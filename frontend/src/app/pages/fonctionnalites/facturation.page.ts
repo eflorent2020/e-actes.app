@@ -2,10 +2,10 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import type { RouteMeta } from '@analogjs/router';
 
-import { InvoiceMock, TimeMock } from '../ui/billing-mocks';
-import { EaIcon } from '../ui/icon';
-import { PageHero, SectionHead } from '../ui/page-hero';
-import { ROUTES } from '../routes';
+import { InvoiceMock, TimeMock } from '../../ui/billing-mocks';
+import { EaIcon } from '../../ui/icon';
+import { PageHero, SectionHead } from '../../ui/page-hero';
+import { ROUTES } from '../../routes';
 
 export const routeMeta: RouteMeta = {
   title: 'Temps passé, facturation électronique et règlements · e-actes.app',
@@ -33,7 +33,10 @@ interface Point {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [RouterLink, EaIcon, PageHero, SectionHead, TimeMock, InvoiceMock],
   template: `
-    <ea-page-hero eyebrow="Temps, facturation, règlements">
+    <ea-page-hero
+      eyebrow="Temps, facturation, règlements"
+      [parent]="{ label: 'Fonctionnalités', path: ROUTES.fonctionnalites }"
+    >
       <span heading>Du temps passé à la facture réglée, <em>dans le dossier</em></span>
       <span lede>
         Le temps se saisit dans le dossier, la facture en part, le règlement s’y impute. Factures
@@ -183,7 +186,7 @@ interface Point {
               >Installer le plugin</a
             >
             <a class="btn btn--onDark btn--lg" [routerLink]="ROUTES.fonctionnalites"
-              >Fonctionnalités</a
+              >Toutes les fonctionnalités</a
             >
           </div>
         </div>

@@ -7,7 +7,8 @@
  *   /securite            Sécurité et secret professionnel : ce qui sort du poste, ce qui n'en sort jamais
  *   /assistant-ia        Le workflow assistant IA : ingénierie de contexte, anonymisation, garde-fous
  *   /fonctionnalites     La gestion du cabinet : dossiers, pièces, délais, audiences, courrier
- *   /facturation         Temps passé, facturation électronique, règlements
+ *   /fonctionnalites/facturation   Temps passé, facturation électronique, règlements
+ *   /ressources          Guides (Markdown de src/content/ressources), un par fiche
  *   /demarrer            Prérequis et installation
  *   /mentions-legales /confidentialite
  */
@@ -19,10 +20,18 @@ export const ROUTES = {
   securite: '/securite',
   assistant: '/assistant-ia',
   fonctionnalites: '/fonctionnalites',
-  facturation: '/facturation',
+  facturation: '/fonctionnalites/facturation',
+  ressources: '/ressources',
   demarrer: '/demarrer',
   mentionsLegales: '/mentions-legales',
   confidentialite: '/confidentialite',
 } as const;
 
-export const PRERENDER_ROUTES: string[] = [...Object.values(ROUTES), '/404'];
+/** Les ressources (`src/content/ressources/<slug>.md`) : une fiche pré-rendue par entrée. */
+export const RESSOURCES = ['qu-est-ce-qu-obsidian'] as const;
+
+export const PRERENDER_ROUTES: string[] = [
+  ...Object.values(ROUTES),
+  ...RESSOURCES.map((slug) => `${ROUTES.ressources}/${slug}`),
+  '/404',
+];

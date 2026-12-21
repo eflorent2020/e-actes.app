@@ -2,13 +2,13 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import type { RouteMeta } from '@analogjs/router';
 
-import { EaIcon } from '../ui/icon';
-import { PageHero, SectionHead } from '../ui/page-hero';
-import { ActeMock } from '../ui/acte-mock';
-import { DocMock } from '../ui/doc-mock';
-import { BordereauMock, ClasserMock, MailMock } from '../ui/pieces-mocks';
-import { VaultMock } from '../ui/vault-mock';
-import { ROUTES } from '../routes';
+import { EaIcon } from '../../ui/icon';
+import { PageHero, SectionHead } from '../../ui/page-hero';
+import { ActeMock } from '../../ui/acte-mock';
+import { DocMock } from '../../ui/doc-mock';
+import { BordereauMock, ClasserMock, MailMock } from '../../ui/pieces-mocks';
+import { VaultMock } from '../../ui/vault-mock';
+import { ROUTES } from '../../routes';
 
 export const routeMeta: RouteMeta = {
   title:
@@ -53,6 +53,20 @@ interface Group {
         contrôle et tient à jour.
       </span>
     </ea-page-hero>
+
+    <nav class="section--tight" style="padding-block-end: 0" aria-label="Sur cette page">
+      <div class="wrap">
+        <ul class="chips">
+          @for (a of anchors; track a.label) {
+            <li>
+              <a class="chip" [routerLink]="a.path" [fragment]="a.fragment">
+                <ea-icon [name]="a.icon" [size]="14" /> {{ a.label }}
+              </a>
+            </li>
+          }
+        </ul>
+      </div>
+    </nav>
 
     <section class="section">
       <div class="wrap">
@@ -331,6 +345,28 @@ interface Group {
       </section>
     }
 
+    <!-- Facturation : sous-page ---------------------------------------------- -->
+    <section id="facturation" class="section" aria-labelledby="facturation-h">
+      <div class="wrap">
+        <a
+          class="card card--link card--accent facturation-teaser"
+          [routerLink]="ROUTES.facturation"
+        >
+          <div>
+            <p class="eyebrow">Temps, facturation, règlements</p>
+            <h2 id="facturation-h">Du temps passé à la facture réglée, <em>dans le dossier</em></h2>
+            <p>
+              Temps saisi au dixième d’heure, factures Factur-X numérotées sans trou et figées à
+              l’émission, avoirs, provisions, règlements imputés, relances et livre des recettes.
+            </p>
+          </div>
+          <span class="textlink"
+            >La facturation en détail <ea-icon name="arrow-right" [size]="16"
+          /></span>
+        </a>
+      </div>
+    </section>
+
     <section class="band band--ink section--tight">
       <div class="wrap">
         <div class="cta">
@@ -352,6 +388,31 @@ interface Group {
 })
 export default class FonctionnalitesPage {
   protected readonly ROUTES = ROUTES;
+
+  protected readonly anchors = [
+    { label: 'Dossiers', icon: 'folder', path: ROUTES.fonctionnalites, fragment: undefined },
+    {
+      label: 'Pièces et bordereaux',
+      icon: 'hash',
+      path: ROUTES.fonctionnalites,
+      fragment: 'pieces',
+    },
+    { label: 'Courriels', icon: 'mail', path: ROUTES.fonctionnalites, fragment: 'courrier' },
+    {
+      label: 'Modèles, Word et PDF',
+      icon: 'wand',
+      path: ROUTES.fonctionnalites,
+      fragment: 'modeles',
+    },
+    {
+      label: 'Délais et audiences',
+      icon: 'clock',
+      path: ROUTES.fonctionnalites,
+      fragment: 'procedure',
+    },
+    { label: 'Agenda', icon: 'calendar', path: ROUTES.fonctionnalites, fragment: 'agenda' },
+    { label: 'Facturation', icon: 'database', path: ROUTES.facturation, fragment: undefined },
+  ];
 
   protected readonly entrees = [
     {

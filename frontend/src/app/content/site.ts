@@ -51,7 +51,7 @@ export const NAV = [
   { label: 'Sécurité', path: ROUTES.securite },
   { label: 'Assistant IA', path: ROUTES.assistant },
   { label: 'Fonctionnalités', path: ROUTES.fonctionnalites },
-  { label: 'Facturation', path: ROUTES.facturation },
+  { label: 'Ressources', path: ROUTES.ressources },
   { label: 'Démarrer', path: ROUTES.demarrer },
 ] as const;
 
@@ -66,6 +66,7 @@ export const FOOTER_COLUMNS = [
       { label: 'Modèles, Word et PDF', path: `${ROUTES.fonctionnalites}#modeles` },
       { label: 'Temps et facturation', path: ROUTES.facturation },
       { label: 'Démarrer', path: ROUTES.demarrer },
+      { label: 'Ressources', path: ROUTES.ressources },
     ],
   },
   {

@@ -24,8 +24,10 @@ export default defineConfig(({ mode }) => ({
     },
   },
   plugins: [
-    // File-based routes (src/app/pages/*.page.ts).
-    analog(),
+    // File-based routes (src/app/pages/*.page.ts) and Markdown content (src/content/ressources).
+    // A highlighter is required: without one, @analogjs/content stays external to the SSR bundle, loads its
+    // own @angular/core, and the resources pages pre-render empty (NG0203).
+    analog({ content: { highlighter: 'prism' } }),
     angular(),
     // SSR + static pre-rendering are Nitro's job. Without this plugin (Analog 3 on Vite 8) `vite build`
     // only produces the client; the Dockerfile expects dist/analog/public (one page per folder).
