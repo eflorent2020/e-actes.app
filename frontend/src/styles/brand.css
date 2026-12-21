@@ -21,7 +21,8 @@
 
 .serif,
 h1 em,
-h2 em {
+h2 em,
+.feature__title em {
   font-family: var(--font-serif);
   font-style: italic;
   font-weight: 500;
@@ -29,7 +30,8 @@ h2 em {
 }
 
 h1 em,
-h2 em {
+h2 em,
+.feature__title em {
   background: linear-gradient(100deg, #e4dbff 5%, #a882ff 60%, #8b5cf6 100%);
   -webkit-background-clip: text;
   background-clip: text;
@@ -654,4 +656,243 @@ h2 em {
 .card__list ea-icon,
 .rule-list ea-icon {
   align-self: start;
+}
+
+/* --- modèle d'acte : variables et valeurs --------------------------------- */
+
+.acte__text {
+  padding: 1.1rem 1.25rem;
+  font-size: 0.86rem;
+  line-height: 1.9;
+  color: var(--night-text);
+  white-space: pre-line;
+  min-height: 250px;
+}
+
+.acte__text mark {
+  border-radius: 5px;
+  padding: 0.04rem 0.3rem;
+}
+
+.acte__text mark.is-var {
+  background: var(--token-soft);
+  color: var(--token);
+  font-family: var(--font-mono);
+  font-size: 0.8em;
+}
+
+.acte__text mark.is-value {
+  background: rgba(68, 207, 110, 0.12);
+  color: #b9f0c9;
+}
+
+.acte__text mark.is-var.is-missing {
+  background: var(--real-soft);
+  color: var(--real);
+}
+
+.acte__notice ea-icon {
+  color: var(--accent-ink);
+}
+
+/* --- chaîne : fiche → modèle → acte → présentation → document -------------- */
+
+.chain {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.4rem;
+}
+
+.chain li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.chain li + li::before {
+  content: '→';
+  color: var(--ink-3);
+  margin-inline-end: 0.1rem;
+}
+
+.chain .chip {
+  white-space: normal;
+}
+
+/* --- aperçu d'un export Word ------------------------------------------------ */
+
+.docmock {
+  border-radius: var(--r-xl);
+  border: 1px solid var(--night-line);
+  background:
+    radial-gradient(90% 70% at 70% 0%, rgba(124, 58, 237, 0.22) 0%, transparent 65%),
+    linear-gradient(180deg, #171226 0%, #100d1c 100%);
+  box-shadow:
+    var(--shadow-lg),
+    0 24px 80px -32px rgba(124, 58, 237, 0.5);
+  overflow: hidden;
+}
+
+.docmock__stage {
+  position: relative;
+  padding: 1.75rem 1.5rem 1.25rem;
+  min-height: 380px;
+}
+
+.docmock__sheet {
+  position: relative;
+  margin-inline: auto;
+  max-width: 300px;
+  aspect-ratio: 210 / 297;
+  background: #fbfaf7;
+  color: #2a2633;
+  border-radius: 4px;
+  padding: 7% 9% 5%;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  box-shadow: 0 18px 40px -16px rgba(0, 0, 0, 0.7);
+  font-family: var(--font-serif);
+  font-style: normal;
+}
+
+.docmock__sheet--back {
+  position: absolute;
+  inset-block-start: 1rem;
+  inset-inline: 0;
+  transform: translateX(16%) rotate(3deg) scale(0.94);
+  opacity: 0.55;
+}
+
+.docmock__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding-block-end: 0.5rem;
+  border-bottom: 1.5px solid #6d28d9;
+  font-family: var(--font-sans);
+}
+
+.docmock__head--light {
+  border-bottom-width: 1px;
+  border-bottom-color: #c9c3d6;
+  font-size: 0.55rem;
+  color: #6b6478;
+}
+
+.docmock__brand {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.docmock__brand b {
+  display: block;
+  font-size: 0.62rem;
+  letter-spacing: 0.08em;
+  color: #2a2633;
+}
+
+.docmock__brand small,
+.docmock__addr {
+  display: block;
+  font-size: 0.5rem;
+  line-height: 1.35;
+  color: #6b6478;
+}
+
+.docmock__addr {
+  text-align: right;
+}
+
+.docmock__logo {
+  inline-size: 16px;
+  block-size: 18px;
+  background: linear-gradient(160deg, #a882ff, #4d3970);
+  clip-path: polygon(50% 0, 100% 27%, 100% 71%, 50% 100%, 0 71%, 0 27%);
+}
+
+.docmock__title {
+  text-align: center;
+  font-weight: 700;
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
+  margin-block: 0.6rem 0.2rem;
+}
+
+.docmock__h1 {
+  font-family: var(--font-sans);
+  font-weight: 700;
+  font-size: 0.55rem;
+  letter-spacing: 0.04em;
+  color: #4d3970;
+}
+
+.docmock__lines {
+  display: grid;
+  gap: 0.32rem;
+}
+
+.docmock__lines i {
+  display: block;
+  block-size: 4px;
+  border-radius: 2px;
+  background: #ddd8e5;
+}
+
+.docmock__lines i.m {
+  inline-size: 70%;
+}
+
+.docmock__lines i.s {
+  inline-size: 45%;
+}
+
+.docmock__foot {
+  margin-block-start: auto;
+  padding-block-start: 0.4rem;
+  border-top: 1px solid #e3dfea;
+  text-align: center;
+  font-family: var(--font-sans);
+  font-size: 0.48rem;
+  color: #8a8398;
+}
+
+.anon__dict span {
+  flex: 1 1 0;
+  min-width: 12rem;
+}
+
+.acte__text mark {
+  padding-inline: 0.2rem;
+}
+
+/* Les maquettes sont des éléments personnalisés : sans display, elles prennent leur largeur
+   min-content dans la grille et débordent à 375px. */
+ea-anon-demo,
+ea-acte-mock,
+ea-vault-mock,
+ea-doc-mock {
+  display: block;
+  min-width: 0;
+}
+
+.feature__aside {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.acte__text,
+.anon__text {
+  overflow-wrap: anywhere;
+}
+
+/* Un chemin long (60 Documentation/Modèles/Présentations/) peut passer à la ligne sur mobile. */
+.feature__points .path,
+.feature__points code {
+  white-space: normal;
+  overflow-wrap: anywhere;
 }

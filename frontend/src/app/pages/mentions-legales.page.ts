@@ -30,8 +30,7 @@ export const routeMeta: RouteMeta = {
         <dl class="kv">
           <dt>Éditeur</dt>
           <dd>
-            <strong>{{ editor.name }}</strong
-            >, {{ editor.profession }}
+            <strong>{{ editor.name }}</strong>, {{ editor.profession }}
           </dd>
           <dt>Adresse</dt>
           <dd>{{ editor.address }}</dd>

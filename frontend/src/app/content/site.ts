@@ -61,6 +61,7 @@ export const FOOTER_COLUMNS = [
       { label: 'Sécurité et secret', path: ROUTES.securite },
       { label: 'Workflow assistant IA', path: ROUTES.assistant },
       { label: 'Fonctionnalités', path: ROUTES.fonctionnalites },
+      { label: 'Modèles et export Word', path: `${ROUTES.fonctionnalites}#modeles` },
       { label: 'Démarrer', path: ROUTES.demarrer },
     ],
   },

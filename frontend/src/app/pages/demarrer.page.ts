@@ -49,8 +49,8 @@ export const routeMeta: RouteMeta = {
                   <h3>Claudian et Templater</h3>
                   <p>
                     Depuis <span class="cmd">Réglages → Modules complémentaires</span>, installez et
-                    activez <a [href]="links.claudian" rel="noopener">Claudian</a> (l’assistant
-                    Claude dans Obsidian) et Templater.
+                    activez <a [href]="links.claudian" rel="noopener">Claudian</a> (l’assistant IA
+                    dans Obsidian, avec votre clé d’API) et Templater.
                   </p>
                 </div>
               </li>

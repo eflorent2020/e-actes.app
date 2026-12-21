@@ -97,9 +97,9 @@ export const routeMeta: RouteMeta = {
               Il ne lit que ce que vous avez <em>anonymisé</em>.
             </h2>
             <p class="lede">
-              L’assistant est Claude, par le plugin Claudian. Ce qu’il lit part chez son fournisseur
-              : c’est pourquoi e-actes.app ne lui ouvre, par défaut, que le bac à sable anonymisé et
-              la documentation du cabinet.
+              L’assistant passe par le plugin Claudian, avec votre clé d’API. Ce qu’il lit part chez
+              son fournisseur : c’est pourquoi e-actes.app ne lui ouvre, par défaut, que le bac à
+              sable anonymisé et la documentation du cabinet.
             </p>
             <ul class="feature__points">
               <li>

@@ -360,6 +360,11 @@ export default class HomePage {
       text: 'Les pièces appartiennent au dossier ; chaque bordereau les numérote. Un numéro communiqué n’est jamais réattribué.',
     },
     {
+      icon: 'wand',
+      title: 'Actes rédigés depuis vos modèles',
+      text: 'Identité du client et de l’adversaire tirée des fiches, puis export Word ou PDF sur le papier à en-tête du cabinet.',
+    },
+    {
       icon: 'bell',
       title: 'Rappels, agenda, Outlook',
       text: 'Rappels à J-1 et le jour même, export agenda.ics, calendrier Outlook dédié sous Windows.',
@@ -400,7 +405,7 @@ export default class HomePage {
     },
     {
       q: 'Quel assistant IA est utilisé ?',
-      a: 'Claude, par le plugin Claudian (Claude Code dans Obsidian). e-actes.app lui prépare le contexte (règles du cabinet, organisation des dossiers, compétences) et limite ce qu’il peut lire et écrire.',
+      a: 'Celui du plugin Claudian, l’assistant IA dans Obsidian, avec votre propre clé d’API sur le modèle de votre choix. e-actes.app lui prépare le contexte (règles du cabinet, organisation des dossiers, compétences) et limite ce qu’il peut lire et écrire.',
     },
     {
       q: 'Faut-il créer un compte e-actes ?',
