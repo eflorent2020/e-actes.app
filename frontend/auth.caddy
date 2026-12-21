@@ -1,7 +1,8 @@
-# Temporary private-site gate (basic_auth). Imported by Caddyfile only when SITE_AUTH points to this file;
-# the default (/dev/null) keeps the site public. Enable on the host (DEPLOY.md "Temporary private site"):
-#   echo 'SITE_AUTH=/etc/caddy/auth.caddy' >> /opt/eactes/.env && docker compose up -d web
-# Credentials: test / test. To change the password:
+# Private-site gate (basic_auth), ON by default in production: docker-compose.prod.yml points SITE_AUTH at this
+# file while the site is being designed. Locally the default (/dev/null) keeps the site public; to test the gate:
+#   SITE_AUTH=/etc/caddy/auth.caddy docker compose up -d web
+# Credentials: test / test — the same bcrypt hash as mcp.e-actes.app's frontend/auth.caddy, one password for
+# both gates. To change it:
 #   docker run --rm caddy:2.11.9-alpine caddy hash-password --plaintext '<password>' --algorithm bcrypt --bcrypt-cost 10
 #
 # /healthz stays open for the container healthcheck. /api/* is routed to the API by the edge and stays public.
