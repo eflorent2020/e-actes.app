@@ -12,6 +12,7 @@
  *   /demarrer            Prérequis et installation
  *   /mentions-legales /confidentialite
  *   /compte/connexion    Login (cookie de session, API same-origin /api)
+ *   /compte              Mon compte : identité de facturation (raison sociale, adresse, SIREN, SIRET, TVA)
  *   /compte/inscription  Création de compte, confirmation par email
  *   /compte/mot-de-passe-oublie   Demande de lien de réinitialisation
  *   /compte/nouveau-mot-de-passe?token=…  La page du lien email (POST au clic uniquement)
@@ -30,6 +31,7 @@ export const ROUTES = {
   demarrer: '/demarrer',
   mentionsLegales: '/mentions-legales',
   confidentialite: '/confidentialite',
+  compte: '/compte',
   connexion: '/compte/connexion',
   inscription: '/compte/inscription',
   motDePasseOublie: '/compte/mot-de-passe-oublie',

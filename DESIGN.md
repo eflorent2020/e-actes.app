@@ -94,6 +94,13 @@ Spring Security's resource server (6.5+) or a filter doing step 5 with Nimbus. *
   Serve `/autoriser` with `Content-Security-Policy: frame-ancestors 'none'`.
 - **Errors**: problem details with a stable `code` everywhere (`openapi.yaml` Problem); RFC 6749 `{error}` on
   `/oauth/token` and `/oauth/revoke` only.
+- **Billing identity**: `/compte` (rubrique « Informations de facturation ») → `PUT /api/account/billing` →
+  `eactes.billing_profile`, one row per account (`user_id` is the key, `ON DELETE CASCADE`). Raison sociale,
+  address, SIREN always; SIRET and French VAT number optional. Numbers are stored normalized (digits only, VAT
+  upper-cased, separators typed by the lawyer removed) and checked before the write: 9 and 14 digits, their Luhn
+  key, and the SIRET beginning with the SIREN (`BillingRules`, repeated by CHECK constraints in V3). The whole
+  profile is replaced at every save, so an empty optional field clears it. `GET /api/account` carries it as
+  `billing`, `null` until it is filled; admin listings do not return it.
 - **Local**: emails are printed to the API log, links included (`docker compose logs api | grep -A8 "mail (log"`).
   Give a test user access: `UPDATE eactes.app_user SET roles='{USER,CUSTOMER}' WHERE email='…'` (local db:
   `docker compose exec db psql -U eactes eactes`).

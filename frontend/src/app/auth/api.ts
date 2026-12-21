@@ -6,6 +6,25 @@
 
 export type Role = 'USER' | 'ADMIN' | 'CUSTOMER' | 'FREEBIE';
 
+/** Le profil de facturation (eactes.billing_profile) : numéros stockés sans séparateur, TVA en majuscules. */
+export interface BillingProfile {
+  company: string;
+  address: string;
+  siren: string;
+  siret: string | null;
+  vatNumber: string | null;
+  updatedAt: string;
+}
+
+/** Corps de PUT /api/account/billing : le profil entier, les optionnels peuvent être vides. */
+export interface BillingRequest {
+  company: string;
+  address: string;
+  siren: string;
+  siret: string | null;
+  vatNumber: string | null;
+}
+
 /** L'utilisateur connecté, tel qu'il se voit lui-même (GET /api/account, POST /api/auth/login). */
 export interface Account {
   id: string;
@@ -15,6 +34,8 @@ export interface Account {
   emailVerified: boolean;
   createdAt: string;
   passwordChangedAt?: string;
+  /** Toujours présent dans la réponse ; null tant que l'avocat n'a rien saisi. */
+  billing: BillingProfile | null;
 }
 
 /** RFC 9457 : détails de problème, avec un `code` stable côté machine. */

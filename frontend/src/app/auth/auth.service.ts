@@ -3,7 +3,14 @@ import { Injectable, PLATFORM_ID, inject, signal } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { Observable, catchError, of, shareReplay, switchMap, tap, throwError } from 'rxjs';
 
-import type { Account, LoginRequest, RegisterRequest, ResetPasswordRequest } from './api';
+import type {
+  Account,
+  BillingProfile,
+  BillingRequest,
+  LoginRequest,
+  RegisterRequest,
+  ResetPasswordRequest,
+} from './api';
 
 /**
  * La session du site, côté client. Le cookie `__Host-eactes_session` est HttpOnly : seul le
@@ -72,6 +79,20 @@ export class AuthService {
 
   resendVerification(email: string): Observable<unknown> {
     return this.post('/api/auth/verify-email/resend', { email });
+  }
+
+  /**
+   * PUT /api/account/billing : le profil entier est écrit, le serveur répond la version normalisée
+   * (chiffres sans séparateur) et le signal `account` est mis à jour avec.
+   */
+  saveBilling(body: BillingRequest): Observable<BillingProfile> {
+    return this.csrf().pipe(
+      switchMap(() => this.http.put<BillingProfile>('/api/account/billing', body)),
+      tap((billing) => {
+        const current = this.account();
+        if (current) this.account.set({ ...current, billing });
+      }),
+    );
   }
 
   /** Idempotent côté API ; même en cas d'échec réseau, la session locale est fermée. */
