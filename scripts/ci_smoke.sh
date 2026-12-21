@@ -57,21 +57,21 @@ for _ in $(seq 60); do
     sleep 2
 done
 [ "$ready" = '{"status":"UP"}' ] || fail "readiness: '$ready'"
-curl -fsS "http://127.0.0.1:$API_PORT/api/" | grep -q '"service":"eactes-api"' || fail "banner"
+grep -q '"service":"eactes-api"' <<< "$(curl -fsS "http://127.0.0.1:$API_PORT/api/")" || fail "banner"
 [ "$(psql_admin -tAc 'select max(version::int) from eactes.flyway_schema_history where success')" -ge 2 ] \
     || fail "migration V2 (accounts) not applied"
 jwks=$(curl -fsS "http://127.0.0.1:$API_PORT/api/.well-known/jwks.json") || fail "jwks"
 echo "$jwks" | grep -q '"kty":"EC"' || fail "jwks has no EC key: $jwks"
 if echo "$jwks" | grep -q '"d"'; then fail "jwks leaks a private key"; fi
-curl -fsS "http://127.0.0.1:$API_PORT/api/.well-known/oauth-authorization-server" | grep -q '"dpop_signing_alg_values_supported"' \
+grep -q '"dpop_signing_alg_values_supported"' <<< "$(curl -fsS "http://127.0.0.1:$API_PORT/api/.well-known/oauth-authorization-server")" \
     || fail "oauth metadata"
-curl -fsS -D - -o /dev/null "http://127.0.0.1:$API_PORT/api/auth/csrf" | grep -qi '^set-cookie: XSRF-TOKEN=' || fail "csrf cookie"
+grep -qi '^set-cookie: XSRF-TOKEN=' <<< "$(curl -fsS -D - -o /dev/null "http://127.0.0.1:$API_PORT/api/auth/csrf")" || fail "csrf cookie"
 code=$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$API_PORT/api/account")
 [ "$code" = 401 ] || fail "GET /api/account without a session: $code (expected 401)"
 code=$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: application/json' -d '{}' \
     "http://127.0.0.1:$API_PORT/api/auth/login")
 [ "$code" = 403 ] || fail "POST /api/auth/login without CSRF: $code (expected 403)"
-curl -fsS "http://127.0.0.1:$API_PORT/api/openapi.yaml" | grep -q '^openapi: 3.1' || fail "openapi.yaml"
+grep -q '^openapi: 3.1' <<< "$(curl -fsS "http://127.0.0.1:$API_PORT/api/openapi.yaml")" || fail "openapi.yaml"
 curl -fsSL -o /dev/null "http://127.0.0.1:$API_PORT/api/swagger-ui.html" || fail "swagger ui"
 [ "$(psql_admin -tAc 'select count(*) from eactes.flyway_schema_history where success')" -ge 1 ] \
     || fail "flyway did not run in schema eactes"
@@ -88,12 +88,12 @@ echo "== 2. web ($WEB_IMAGE)"
 docker run -d --name "$P-web" --network "$P" -p "127.0.0.1:$WEB_PORT:8080" -e API_UPSTREAM=api:8080 \
     "$WEB_IMAGE" >/dev/null
 for _ in $(seq 30); do curl -fsS "http://127.0.0.1:$WEB_PORT/healthz" >/dev/null 2>&1 && break; sleep 1; done
-curl -fsS "http://127.0.0.1:$WEB_PORT/" | grep -q '<h1' || fail "index.html not pre-rendered (no <h1>)"
+grep -q '<h1' <<< "$(curl -fsS "http://127.0.0.1:$WEB_PORT/")" || fail "index.html not pre-rendered (no <h1>)"
 code=$(curl -s -o "$ROOT/.smoke-404.html" -w '%{http_code}' "http://127.0.0.1:$WEB_PORT/some/deep/link")
 [ "$code" = 404 ] || fail "/some/deep/link: $code (expected 404)"
 grep -q '<h1' "$ROOT/.smoke-404.html" || fail "404 page not rendered"
 rm -f "$ROOT/.smoke-404.html"
-curl -fsS "http://127.0.0.1:$WEB_PORT/api/" | grep -q '"service":"eactes-api"' || fail "/api/ through web"
+grep -q '"service":"eactes-api"' <<< "$(curl -fsS "http://127.0.0.1:$WEB_PORT/api/")" || fail "/api/ through web"
 echo "web: pre-rendered pages, 404, /api forwarded"
 
 echo "SMOKE OK: $API_IMAGE $WEB_IMAGE"

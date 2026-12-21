@@ -158,7 +158,7 @@ curl -fsS "https://$API_DOMAIN/healthz/readiness" && echo
 curl -fsS "https://$API_DOMAIN/" && echo
 curl -fsS "https://$DOMAIN/api/healthz/readiness" && echo
 curl -fsS -o /dev/null -w "site: %{http_code}\n" "https://$DOMAIN/"
-curl -fsS "https://$API_DOMAIN/.well-known/jwks.json" | grep -q '"kty":"EC"' && echo "jwks: ok"
+grep -q '"kty":"EC"' <<< "$(curl -fsS "https://$API_DOMAIN/.well-known/jwks.json")" && echo "jwks: ok"
 grep '^EACTES_MAIL_MODE=' .env
 cat <<EOF
 
