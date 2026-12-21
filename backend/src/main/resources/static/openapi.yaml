@@ -1,0 +1,978 @@
+openapi: 3.1.0
+info:
+  title: e-actes.app API — accounts and desktop app tokens
+  version: 0.2.0-draft
+  summary: Account lifecycle for www.e-actes.app users, and access tokens for the desktop app.
+  description: |
+    Account creation with email confirmation, login, lost password, and account deletion confirmed by email.
+
+    **Sessions.** Login sets an opaque session in the `__Host-eactes_session` cookie (HttpOnly, Secure,
+    SameSite=Lax, 30 days, sliding). The site calls the API same-origin (`https://www.e-actes.app/api`), so no
+    token ever reaches JavaScript.
+
+    **CSRF.** Every state-changing request carrying the session cookie must echo the `XSRF-TOKEN` cookie in the
+    `X-XSRF-TOKEN` header (Spring Security's cookie CSRF repository; Angular's HttpClient does it natively).
+    Every response sets the cookie when it is missing; `GET /auth/csrf` exists to get it before the first POST.
+
+    **No account enumeration.** `register`, `verify-email/resend` and `password/forgot` answer `202` whatever the
+    address. An already-registered address receives an "you already have an account" email instead.
+
+    **Links in emails** point to pages of the site (`/compte/confirmer?token=…`), which then call the API with
+    `POST`. A `GET` must never consume a token: mail scanners prefetch links.
+
+    **Errors** are RFC 9457 problem details (`application/problem+json`) with a stable `code`, except on the
+    OAuth endpoints (`/oauth/token`, `/oauth/revoke`), which answer RFC 6749 errors (`{"error": "invalid_grant"}`).
+
+    **Desktop app (e-actes Desktop, Electron).** The API is the OAuth 2.0 authorization server of the e-actes
+    services. The desktop app never sees the user's password: it opens the system browser on
+    `https://www.e-actes.app/autoriser` (authorization code + PKCE, RFC 8252 loopback redirect), where the
+    logged-in user approves it. It then receives:
+    - **access tokens**: JWT (RFC 9068, `typ: at+jwt`), signed ES256, valid 5 minutes, for exactly one service
+      (`aud` = `https://ocr.e-actes.app` or `https://mcp.e-actes.app`, chosen per request with `resource`,
+      RFC 8707), and **sender-constrained with DPoP** (RFC 9449): useless without a proof signed by the app's
+      non-exportable private key;
+    - a **refresh token**: opaque, bound to the same DPoP key, rotated at every use; presenting an already-used
+      one revokes the whole device.
+
+    Services verify access tokens offline with the public keys at `/.well-known/jwks.json`.
+  contact:
+    name: e-actes.app
+    url: https://www.e-actes.app
+servers:
+  - url: https://api.e-actes.app
+    description: Public API host (the edge prefixes /api)
+  - url: https://www.e-actes.app/api
+    description: Same-origin, used by the site (session cookie)
+  - url: http://localhost:8095/api
+    description: Local docker compose
+
+tags:
+  - name: Registration
+    description: Create an account and confirm its email address.
+  - name: Session
+    description: Log in and out.
+  - name: Password
+    description: Lost password and password change.
+  - name: Account
+    description: The logged-in user's own account, including its deletion.
+  - name: Admin
+    description: User administration (role ADMIN).
+  - name: Desktop app
+    description: |
+      OAuth 2.0 for the desktop app: consent on the site, then tokens. Only one client exists,
+      `eactes-desktop` (public client: no secret, PKCE S256 and DPoP mandatory).
+  - name: Discovery
+    description: Public metadata and signing keys, read by the desktop app and by the services (ocr, mcp).
+
+paths:
+  /auth/csrf:
+    get:
+      tags: [Session]
+      operationId: csrf
+      summary: Get the CSRF cookie
+      description: Sets the `XSRF-TOKEN` cookie (readable by the site's scripts, Path=/). No body.
+      security: []  # public
+      responses:
+        '204': { description: Cookie set. }
+
+  /auth/register:
+    post:
+      tags: [Registration]
+      operationId: register
+      security: []  # public
+      summary: Create an account
+      description: |
+        Creates an unconfirmed account and queues a confirmation email (link valid 48 h). Unconfirmed accounts
+        are deleted after 7 days. If the address is already registered, nothing is created and the owner gets
+        an informational email instead: the response is the same either way.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RegisterRequest' }
+      responses:
+        '202': { $ref: '#/components/responses/Accepted' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /auth/verify-email:
+    post:
+      tags: [Registration]
+      operationId: verifyEmail
+      security: []  # public
+      summary: Confirm the email address
+      description: Consumes the token from the confirmation link, marks the address as confirmed and opens a session.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TokenRequest' }
+      responses:
+        '200':
+          description: Address confirmed; the user is logged in.
+          headers:
+            Set-Cookie: { $ref: '#/components/headers/SessionCookie' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Account' }
+        '400': { $ref: '#/components/responses/InvalidToken' }
+
+  /auth/verify-email/resend:
+    post:
+      tags: [Registration]
+      operationId: resendVerification
+      security: []  # public
+      summary: Send the confirmation email again
+      description: Invalidates previous confirmation links. Answers 202 even for unknown or already confirmed addresses.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/EmailRequest' }
+      responses:
+        '202': { $ref: '#/components/responses/Accepted' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /auth/login:
+    post:
+      tags: [Session]
+      operationId: login
+      security: []  # public
+      summary: Log in
+      description: |
+        After 5 consecutive failures the account is locked for 15 minutes (`locked_until`); the answer stays
+        `INVALID_CREDENTIALS` so a lock does not reveal that the address exists.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LoginRequest' }
+      responses:
+        '200':
+          description: Logged in.
+          headers:
+            Set-Cookie: { $ref: '#/components/headers/SessionCookie' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Account' }
+        '401':
+          description: Wrong email or password (or account locked).
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+              example: { type: about:blank, title: Unauthorized, status: 401, code: INVALID_CREDENTIALS }
+        '403':
+          description: Correct password, address not confirmed yet. The client offers to resend the email.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+              example: { type: about:blank, title: Forbidden, status: 403, code: EMAIL_NOT_VERIFIED }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /auth/logout:
+    post:
+      tags: [Session]
+      operationId: logout
+      summary: Log out
+      description: Revokes the current session and clears the cookie. Idempotent.
+      security:
+        - session: []
+      responses:
+        '204':
+          description: Logged out.
+          headers:
+            Set-Cookie: { $ref: '#/components/headers/ClearSessionCookie' }
+
+  /auth/password/forgot:
+    post:
+      tags: [Password]
+      operationId: forgotPassword
+      security: []  # public
+      summary: Ask for a password reset link
+      description: Queues a reset email (link valid 1 h, single use). Answers 202 whatever the address.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/EmailRequest' }
+      responses:
+        '202': { $ref: '#/components/responses/Accepted' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /auth/password/reset:
+    post:
+      tags: [Password]
+      operationId: resetPassword
+      security: []  # public
+      summary: Set a new password with a reset link
+      description: |
+        Consumes the token, sets the new password, revokes every session of the user and sends a
+        "your password was changed" email. Also confirms the address if it was not confirmed yet (the user
+        proved they read the mailbox).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ResetPasswordRequest' }
+      responses:
+        '204': { description: Password changed. The user logs in again. }
+        '400':
+          description: Invalid or expired token, or a password that breaks the policy.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
+  /account:
+    get:
+      tags: [Account]
+      operationId: getAccount
+      summary: The logged-in user
+      security:
+        - session: []
+      responses:
+        '200':
+          description: The account.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Account' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+
+  /account/password:
+    put:
+      tags: [Password]
+      operationId: changePassword
+      summary: Change the password
+      description: Requires the current password. Revokes the user's other sessions and sends a notification email.
+      security:
+        - session: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ChangePasswordRequest' }
+      responses:
+        '204': { description: Password changed. }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403':
+          description: Current password is wrong.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+              example: { type: about:blank, title: Forbidden, status: 403, code: WRONG_PASSWORD }
+
+  /account/deletion:
+    post:
+      tags: [Account]
+      operationId: requestAccountDeletion
+      summary: Ask to delete the account
+      description: |
+        Requires the password. Nothing is deleted yet: an email with a confirmation link (valid 1 h) is sent
+        to the account's address.
+      security:
+        - session: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PasswordRequest' }
+      responses:
+        '202': { $ref: '#/components/responses/Accepted' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403':
+          description: Password is wrong.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+              example: { type: about:blank, title: Forbidden, status: 403, code: WRONG_PASSWORD }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /account/deletion/confirm:
+    post:
+      tags: [Account]
+      operationId: confirmAccountDeletion
+      security: []  # public
+      summary: Confirm the deletion with the emailed link
+      description: |
+        Consumes the token and deletes the account for good: the user row and, by cascade, its tokens and
+        sessions. A last "your account was deleted" email is sent. Works without a session, so the link can be
+        opened on another device.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TokenRequest' }
+      responses:
+        '204':
+          description: Account deleted.
+          headers:
+            Set-Cookie: { $ref: '#/components/headers/ClearSessionCookie' }
+        '400': { $ref: '#/components/responses/InvalidToken' }
+
+  /admin/users:
+    get:
+      tags: [Admin]
+      operationId: listUsers
+      summary: List users
+      security:
+        - session: []
+      parameters:
+        - name: q
+          in: query
+          description: Part of an email address.
+          schema: { type: string, maxLength: 254 }
+        - name: role
+          in: query
+          schema: { $ref: '#/components/schemas/Role' }
+        - name: page
+          in: query
+          schema: { type: integer, minimum: 0, default: 0 }
+        - name: size
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+      responses:
+        '200':
+          description: One page of users, newest first.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UserPage' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/NotAdmin' }
+
+  /admin/users/{userId}/roles:
+    put:
+      tags: [Admin]
+      operationId: setUserRoles
+      summary: Replace a user's roles
+      description: |
+        `USER` is always kept. An admin cannot remove `ADMIN` from themselves (409 `CANNOT_DEMOTE_SELF`), so at
+        least one admin always remains. The first admin is granted in SQL (see schema.sql).
+      security:
+        - session: []
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RolesRequest' }
+      responses:
+        '200':
+          description: The updated user.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminUser' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/NotAdmin' }
+        '404': { description: No such user. }
+        '409':
+          description: Would remove ADMIN from the caller.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+              example: { type: about:blank, title: Conflict, status: 409, code: CANNOT_DEMOTE_SELF }
+
+  /account/devices:
+    get:
+      tags: [Desktop app]
+      operationId: listDevices
+      summary: Desktop apps connected to the account
+      description: One entry per approved installation (an OAuth grant), active ones first.
+      security:
+        - session: []
+      responses:
+        '200':
+          description: Connected devices.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Device' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+
+  /account/devices/{deviceId}:
+    delete:
+      tags: [Desktop app]
+      operationId: revokeDevice
+      summary: Disconnect a desktop app
+      description: |
+        Revokes the grant and its refresh tokens at once. Access tokens already issued stay valid until they
+        expire (5 minutes at most).
+      security:
+        - session: []
+      parameters:
+        - name: deviceId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '204': { description: Disconnected (also when it already was). }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { description: No such device on this account. }
+
+  /oauth/authorize/check:
+    post:
+      tags: [Desktop app]
+      operationId: checkAuthorization
+      summary: Validate an authorization request before showing the consent screen
+      description: |
+        Called by the page `https://www.e-actes.app/autoriser` with the query parameters the desktop app put in
+        the URL. Validates them all (client, loopback redirect URI, PKCE, DPoP key thumbprint, resources) and
+        returns what the consent screen shows. Never redirects: an invalid request is shown as an error on the
+        page, so a forged link cannot bounce the user anywhere.
+      security:
+        - session: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AuthorizationRequest' }
+      responses:
+        '200':
+          description: Valid request.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuthorizationPreview' }
+        '400':
+          description: Invalid request (unknown client, redirect URI not a loopback, missing PKCE, …).
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+              example: { type: about:blank, title: Bad Request, status: 400, code: INVALID_AUTHORIZATION_REQUEST }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+
+  /oauth/authorize:
+    post:
+      tags: [Desktop app]
+      operationId: authorize
+      summary: Approve or deny the desktop app (the consent click)
+      description: |
+        Requires the session cookie and the CSRF header, so only a click on the site can approve; the page is
+        served with `frame-ancestors 'none'` against clickjacking. On approval, issues an authorization code
+        (single use, 60 s, bound to the client, the redirect URI, the PKCE challenge and the DPoP key
+        thumbprint) and returns the URL the page navigates to:
+        `http://127.0.0.1:<port>/callback?code=…&state=…&iss=https%3A%2F%2Fapi.e-actes.app` (RFC 9207).
+        On denial, the same URL carries `error=access_denied`.
+      security:
+        - session: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: '#/components/schemas/AuthorizationRequest'
+                - type: object
+                  required: [approve]
+                  properties:
+                    approve: { type: boolean }
+                    deviceName:
+                      type: string
+                      maxLength: 64
+                      description: Shown in the device list, e.g. "MacBook du cabinet". Defaults to the client name.
+      responses:
+        '200':
+          description: Where the page sends the browser next.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [redirectTo]
+                properties:
+                  redirectTo: { type: string, format: uri }
+        '400':
+          description: Invalid request (same checks as /oauth/authorize/check).
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403':
+          description: The user's roles do not allow one of the requested resources.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+              example: { type: about:blank, title: Forbidden, status: 403, code: RESOURCE_NOT_ALLOWED }
+
+  /oauth/token:
+    post:
+      tags: [Desktop app]
+      operationId: token
+      summary: Exchange a code, or a refresh token, for an access token
+      description: |
+        RFC 6749 token endpoint, `application/x-www-form-urlencoded`. Every request carries a `DPoP` proof
+        (RFC 9449) signed by the app's key: for a code, its thumbprint must equal the `dpop_jkt` the user approved;
+        for a refresh token, the key the grant is bound to. The server requires its own nonce in the proof: the
+        first request gets `400 use_dpop_nonce` with a `DPoP-Nonce` header, and the app retries with it.
+
+        - `authorization_code`: checks the code (single use; a second use revokes what the first one issued),
+          `redirect_uri` and `code_verifier` (S256). Returns an access token for `resource` and a refresh token.
+        - `refresh_token`: returns a new access token for `resource` (one of the resources the user approved) and
+          a **new** refresh token; the old one stops working. Presenting a refresh token that was already rotated
+          is treated as theft: the whole grant is revoked.
+
+        The access token is a JWT the services verify with `/.well-known/jwks.json`. Header:
+        `{"alg":"ES256","typ":"at+jwt","kid":"…"}`. Claims: `iss` (https://api.e-actes.app), `sub` (user id),
+        `aud` (one resource), `client_id`, `iat`, `nbf`, `exp` (iat + 300), `jti`, `scope`, `roles`,
+        `sid` (device id), `cnf.jkt` (DPoP key thumbprint).
+      security: []  # the client authenticates with PKCE and DPoP, it has no secret
+      parameters:
+        - $ref: '#/components/parameters/DPoP'
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              oneOf:
+                - $ref: '#/components/schemas/CodeTokenRequest'
+                - $ref: '#/components/schemas/RefreshTokenRequest'
+              discriminator: { propertyName: grant_type }
+      responses:
+        '200':
+          description: 'Tokens. Sent with `Cache-Control: no-store`.'
+          headers:
+            DPoP-Nonce: { $ref: '#/components/headers/DPoPNonce' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TokenResponse' }
+        '400':
+          description: |
+            `invalid_grant` (code or refresh token unknown, expired, used, or bound to another key; a used refresh
+            token or one presented with another key revokes the device), `invalid_client`, `unsupported_grant_type`,
+            `invalid_dpop_proof`, `use_dpop_nonce`, `invalid_target` (resource not approved), `invalid_request`.
+          headers:
+            DPoP-Nonce: { $ref: '#/components/headers/DPoPNonce' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OAuthError' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /oauth/revoke:
+    post:
+      tags: [Desktop app]
+      operationId: revoke
+      summary: Revoke a refresh token (sign out of the desktop app)
+      description: RFC 7009. Revokes the whole grant the refresh token belongs to. Always 200, even for an unknown token.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [token, client_id]
+              properties:
+                token: { type: string }
+                token_type_hint: { type: string, enum: [refresh_token] }
+                client_id: { type: string, const: eactes-desktop }
+      responses:
+        '200': { description: 'Revoked, or nothing to revoke.' }
+
+  /.well-known/oauth-authorization-server:
+    get:
+      tags: [Discovery]
+      operationId: authorizationServerMetadata
+      summary: Authorization server metadata (RFC 8414)
+      security: []
+      responses:
+        '200':
+          description: Metadata. Cacheable for 1 hour.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ServerMetadata' }
+
+  /.well-known/jwks.json:
+    get:
+      tags: [Discovery]
+      operationId: jwks
+      summary: Public keys that sign access tokens
+      description: |
+        ES256 (P-256) public keys. The current key and the previous one (until its last tokens expire); the next
+        key appears 1 hour before it starts signing. Services cache this for at most 10 minutes and refetch on an
+        unknown `kid` (at most once a minute).
+      security: []
+      responses:
+        '200':
+          description: 'JWK Set. Sent with `Cache-Control: public, max-age=600`.'
+          content:
+            application/jwk-set+json:
+              schema: { $ref: '#/components/schemas/Jwks' }
+
+components:
+  parameters:
+    DPoP:
+      name: DPoP
+      in: header
+      required: true
+      description: |
+        DPoP proof JWT (RFC 9449): header `{"typ":"dpop+jwt","alg":"ES256","jwk":{…public key…}}`, claims `jti`,
+        `htm` (POST), `htu` (this endpoint's URL), `iat` (within 60 s), `nonce` (from the last `DPoP-Nonce`).
+        Each proof is accepted once (`jti` replay cache).
+      schema: { type: string }
+
+  securitySchemes:
+    session:
+      type: apiKey
+      in: cookie
+      name: __Host-eactes_session
+      description: Opaque session token, set by login or email confirmation. Stored hashed (SHA-256) on the server.
+
+  headers:
+    DPoPNonce:
+      description: Server nonce to put in the next DPoP proof (valid 5 minutes).
+      schema: { type: string }
+    SessionCookie:
+      description: '`__Host-eactes_session=<token>; Path=/; Max-Age=2592000; HttpOnly; Secure; SameSite=Lax`'
+      schema: { type: string }
+    ClearSessionCookie:
+      description: '`__Host-eactes_session=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax`'
+      schema: { type: string }
+
+  responses:
+    Accepted:
+      description: Request accepted; an email may have been queued. Same answer whether or not the address exists.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Message' }
+          example: { message: 'If the address can receive it, an email is on its way.' }
+    ValidationError:
+      description: Malformed request (invalid email, password policy, missing field).
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          example:
+            type: about:blank
+            title: Bad Request
+            status: 400
+            code: VALIDATION_FAILED
+            errors: [{ field: password, code: TOO_SHORT, message: At least 12 characters. }]
+    InvalidToken:
+      description: The link is unknown, already used or expired. The client offers to ask for a new one.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          example: { type: about:blank, title: Bad Request, status: 400, code: INVALID_TOKEN }
+    Unauthenticated:
+      description: No valid session.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          example: { type: about:blank, title: Unauthorized, status: 401, code: UNAUTHENTICATED }
+    NotAdmin:
+      description: The session's user does not have the ADMIN role.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          example: { type: about:blank, title: Forbidden, status: 403, code: FORBIDDEN }
+    TooManyRequests:
+      description: Rate limit (per IP and per email address on email-sending endpoints).
+      headers:
+        Retry-After:
+          schema: { type: integer }
+          description: Seconds before retrying.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          example: { type: about:blank, title: Too Many Requests, status: 429, code: RATE_LIMITED }
+
+  schemas:
+    Email:
+      type: string
+      format: email
+      maxLength: 254
+      description: Trimmed and lower-cased by the server before any comparison or storage.
+      examples: [marie.durand@example.fr]
+    Password:
+      type: string
+      format: password
+      minLength: 12
+      maxLength: 128
+      description: |
+        NIST SP 800-63B style: length over composition rules. 12 to 128 characters, any characters, not equal
+        to the email address. Stored as an Argon2id hash.
+    Role:
+      type: string
+      enum: [USER, ADMIN, CUSTOMER, FREEBIE]
+      description: |
+        Every account has USER. ADMIN administers users. CUSTOMER is a paying customer; FREEBIE is free access
+        granted by an admin. Add values here and in the database CHECK together.
+    Locale:
+      type: string
+      enum: [fr, en]
+      default: fr
+      description: Language of the emails sent to this user.
+
+    RegisterRequest:
+      type: object
+      required: [email, password, acceptTerms]
+      properties:
+        email: { $ref: '#/components/schemas/Email' }
+        password: { $ref: '#/components/schemas/Password' }
+        locale: { $ref: '#/components/schemas/Locale' }
+        acceptTerms:
+          type: boolean
+          const: true
+          description: The user accepted the terms of use (stored as `terms_accepted_at`).
+    EmailRequest:
+      type: object
+      required: [email]
+      properties:
+        email: { $ref: '#/components/schemas/Email' }
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email: { $ref: '#/components/schemas/Email' }
+        password: { type: string, format: password, maxLength: 128 }
+    TokenRequest:
+      type: object
+      required: [token]
+      properties:
+        token:
+          type: string
+          description: The token from the email link (43 characters, base64url of 32 random bytes).
+          pattern: '^[A-Za-z0-9_-]{43}$'
+    ResetPasswordRequest:
+      type: object
+      required: [token, newPassword]
+      properties:
+        token: { $ref: '#/components/schemas/TokenRequest/properties/token' }
+        newPassword: { $ref: '#/components/schemas/Password' }
+    ChangePasswordRequest:
+      type: object
+      required: [currentPassword, newPassword]
+      properties:
+        currentPassword: { type: string, format: password, maxLength: 128 }
+        newPassword: { $ref: '#/components/schemas/Password' }
+    PasswordRequest:
+      type: object
+      required: [password]
+      properties:
+        password: { type: string, format: password, maxLength: 128 }
+    RolesRequest:
+      type: object
+      required: [roles]
+      properties:
+        roles:
+          type: array
+          items: { $ref: '#/components/schemas/Role' }
+          minItems: 1
+          uniqueItems: true
+          examples: [[USER, ADMIN]]
+
+    Account:
+      type: object
+      description: The logged-in user, as they see themselves.
+      required: [id, email, roles, locale, emailVerified, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        email: { $ref: '#/components/schemas/Email' }
+        roles:
+          type: array
+          items: { $ref: '#/components/schemas/Role' }
+          uniqueItems: true
+          examples: [[USER]]
+        locale: { $ref: '#/components/schemas/Locale' }
+        emailVerified: { type: boolean }
+        createdAt: { type: string, format: date-time }
+        passwordChangedAt: { type: string, format: date-time }
+    AdminUser:
+      allOf:
+        - $ref: '#/components/schemas/Account'
+        - type: object
+          properties:
+            lastLoginAt: { type: [string, 'null'], format: date-time }
+            lockedUntil: { type: [string, 'null'], format: date-time }
+    UserPage:
+      type: object
+      required: [items, page, size, total]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/AdminUser' }
+        page: { type: integer }
+        size: { type: integer }
+        total: { type: integer }
+    Resource:
+      type: string
+      enum: [https://ocr.e-actes.app, https://mcp.e-actes.app]
+      description: A service the desktop app can get tokens for (the token's `aud`). RFC 8707 resource indicator.
+    AuthorizationRequest:
+      type: object
+      description: The query parameters of `https://www.e-actes.app/autoriser`, as put there by the desktop app.
+      required: [response_type, client_id, redirect_uri, code_challenge, code_challenge_method, state, resource, dpop_jkt]
+      properties:
+        response_type: { type: string, const: code }
+        client_id: { type: string, const: eactes-desktop }
+        redirect_uri:
+          type: string
+          format: uri
+          description: Loopback only, any port (RFC 8252 §7.3). `localhost` is refused (it can resolve elsewhere).
+          pattern: '^http://(127\.0\.0\.1|\[::1\]):[0-9]{1,5}/callback$'
+          examples: [http://127.0.0.1:53682/callback]
+        code_challenge:
+          type: string
+          description: BASE64URL(SHA-256(code_verifier)); the verifier is 43 to 128 characters.
+          pattern: '^[A-Za-z0-9_-]{43}$'
+        code_challenge_method: { type: string, const: S256 }
+        state:
+          type: string
+          minLength: 22
+          maxLength: 256
+          description: Opaque value the app checks on the callback (CSRF protection on the loopback).
+        resource:
+          type: array
+          items: { $ref: '#/components/schemas/Resource' }
+          minItems: 1
+          uniqueItems: true
+        scope:
+          type: string
+          description: Space-separated. Optional; defaults to the scopes of the requested resources.
+          examples: [ocr:convert mcp:tools]
+        dpop_jkt:
+          type: string
+          description: RFC 7638 thumbprint of the app's DPoP public key; binds the code to that key (RFC 9449 §10).
+          pattern: '^[A-Za-z0-9_-]{43}$'
+    AuthorizationPreview:
+      type: object
+      required: [clientName, resources, scopes]
+      properties:
+        clientName: { type: string, examples: [e-actes Desktop] }
+        resources:
+          type: array
+          items: { $ref: '#/components/schemas/Resource' }
+        scopes:
+          type: array
+          items: { type: string }
+        alreadyConnected:
+          type: boolean
+          description: This account already has a device with the same DPoP key (re-authorization).
+    CodeTokenRequest:
+      type: object
+      required: [grant_type, code, redirect_uri, code_verifier, client_id, resource]
+      properties:
+        grant_type: { type: string, const: authorization_code }
+        code: { type: string }
+        redirect_uri: { type: string, format: uri }
+        code_verifier: { type: string, minLength: 43, maxLength: 128, pattern: '^[A-Za-z0-9._~-]+$' }
+        client_id: { type: string, const: eactes-desktop }
+        resource: { $ref: '#/components/schemas/Resource' }
+    RefreshTokenRequest:
+      type: object
+      required: [grant_type, refresh_token, client_id, resource]
+      properties:
+        grant_type: { type: string, const: refresh_token }
+        refresh_token: { type: string }
+        client_id: { type: string, const: eactes-desktop }
+        resource: { $ref: '#/components/schemas/Resource' }
+    TokenResponse:
+      type: object
+      required: [access_token, token_type, expires_in, refresh_token, scope]
+      properties:
+        access_token: { type: string, description: 'ES256 JWT, `typ: at+jwt`.' }
+        token_type: { type: string, const: DPoP }
+        expires_in: { type: integer, const: 300 }
+        refresh_token: { type: string, description: 'Opaque, 43 characters. Replaces the previous one.' }
+        scope: { type: string }
+    OAuthError:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+          enum: [invalid_request, invalid_client, invalid_grant, unsupported_grant_type, invalid_target,
+                 invalid_dpop_proof, use_dpop_nonce]
+        error_description: { type: string }
+    Device:
+      type: object
+      required: [id, name, createdAt, lastUsedAt, expiresAt, resources]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        resources:
+          type: array
+          items: { $ref: '#/components/schemas/Resource' }
+        createdAt: { type: string, format: date-time }
+        lastUsedAt: { type: string, format: date-time }
+        expiresAt:
+          type: string
+          format: date-time
+          description: When the app must ask the user again (idle 14 days, or 90 days after approval).
+        revokedAt: { type: [string, 'null'], format: date-time }
+    ServerMetadata:
+      type: object
+      description: RFC 8414 subset.
+      properties:
+        issuer: { type: string, const: https://api.e-actes.app }
+        authorization_endpoint: { type: string, const: https://www.e-actes.app/autoriser }
+        token_endpoint: { type: string, const: https://api.e-actes.app/oauth/token }
+        revocation_endpoint: { type: string, const: https://api.e-actes.app/oauth/revoke }
+        jwks_uri: { type: string, const: https://api.e-actes.app/.well-known/jwks.json }
+        response_types_supported: { type: array, items: { type: string }, examples: [[code]] }
+        grant_types_supported: { type: array, items: { type: string }, examples: [[authorization_code, refresh_token]] }
+        code_challenge_methods_supported: { type: array, items: { type: string }, examples: [[S256]] }
+        token_endpoint_auth_methods_supported: { type: array, items: { type: string }, examples: [[none]] }
+        dpop_signing_alg_values_supported: { type: array, items: { type: string }, examples: [[ES256]] }
+        authorization_response_iss_parameter_supported: { type: boolean, const: true }
+    Jwks:
+      type: object
+      required: [keys]
+      properties:
+        keys:
+          type: array
+          items:
+            type: object
+            required: [kty, crv, x, y, kid, use, alg]
+            properties:
+              kty: { type: string, const: EC }
+              crv: { type: string, const: P-256 }
+              x: { type: string }
+              y: { type: string }
+              kid: { type: string }
+              use: { type: string, const: sig }
+              alg: { type: string, const: ES256 }
+    Message:
+      type: object
+      required: [message]
+      properties:
+        message: { type: string }
+    Problem:
+      type: object
+      description: RFC 9457 problem details, plus a stable machine-readable `code`.
+      required: [type, title, status, code]
+      properties:
+        type: { type: string, format: uri-reference, default: about:blank }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        code:
+          type: string
+          enum:
+            - VALIDATION_FAILED
+            - INVALID_CREDENTIALS
+            - EMAIL_NOT_VERIFIED
+            - INVALID_TOKEN
+            - WRONG_PASSWORD
+            - UNAUTHENTICATED
+            - FORBIDDEN
+            - CANNOT_DEMOTE_SELF
+            - INVALID_AUTHORIZATION_REQUEST
+            - RESOURCE_NOT_ALLOWED
+            - CSRF_FAILED
+            - NOT_FOUND
+            - METHOD_NOT_ALLOWED
+            - INTERNAL_ERROR
+            - RATE_LIMITED
+        errors:
+          type: array
+          items:
+            type: object
+            required: [field, code]
+            properties:
+              field: { type: string }
+              code: { type: string }
+              message: { type: string }

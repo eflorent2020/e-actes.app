@@ -2,9 +2,13 @@ name: CI
 
 # Backend (Maven verify, Testcontainers Postgres), frontend (unit tests + pre-rendered production build),
 # workflow lint and, on pull requests, both images built and smoke tested (scripts/ci_smoke.sh).
-# Git flow (CONTRIBUTING.md): feature/* -> develop, release/* and hotfix/* -> main, all through pull requests.
+# Git flow (CONTRIBUTING.md): runs on every branch push, on pull requests to develop and main, and when dispatched
+# by release-start.yaml / release.yaml (their GITHUB_TOKEN pushes trigger nothing).
 # build.yaml calls this workflow before publishing images, so a push is never tested twice.
 on:
+  push:
+    # every working branch; develop and main are tested by build.yaml, which calls this workflow
+    branches-ignore: [develop, main]
   pull_request:
     branches: [develop, main]
   workflow_call:
@@ -21,17 +25,24 @@ concurrency:
 jobs:
   gitflow:
     name: Git flow branch rules
-    if: github.event_name == 'pull_request'
+    # Pull requests and dispatched runs (release-start, release.yaml); not when build.yaml calls this
+    # workflow (github.workflow is then the caller's name), nor on plain branch pushes.
+    if: github.workflow == 'CI' && github.event_name != 'push'
     runs-on: ubuntu-26.04
     steps:
       - name: Source branch allowed for this target
         env:
-          HEAD: ${{ github.head_ref }}
+          EVENT: ${{ github.event_name }}
+          HEAD: ${{ github.head_ref || github.ref_name }}
           BASE: ${{ github.base_ref }}
         run: |
+          # dispatched: no target yet, the branch itself must be a git flow one
+          if [ "$EVENT" != pull_request ]; then BASE=any; fi
           case "$BASE:$HEAD" in
             main:release/*|main:hotfix/*) ;;
-            develop:feature/*|develop:fix/*|develop:chore/*|develop:dependabot/*|develop:release/*|develop:hotfix/*|develop:main) ;;
+            develop:feature/*|develop:feat/*|develop:fix/*|develop:chore/*|develop:perf/*|develop:docs/*|develop:dependabot/*) ;;
+            develop:release/*|develop:hotfix/*|develop:main) ;;
+            any:main|any:develop|any:release/*|any:hotfix/*|any:feature/*|any:feat/*|any:fix/*|any:chore/*|any:perf/*|any:docs/*|any:dependabot/*) ;;
             *) echo "::error::$HEAD -> $BASE is not a git flow merge (see CONTRIBUTING.md)"; exit 1 ;;
           esac
 
@@ -83,10 +94,14 @@ jobs:
       - name: actionlint (+ shellcheck of run blocks)
         run: docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:1.7.7 -color
 
+      - name: Versions consistent (scripts/version.py)
+        working-directory: .
+        run: scripts/version.py check
+
   images:
     name: Image build and smoke test
-    # On pushes, build.yaml builds (and smoke tests) the images it publishes.
-    if: github.event_name == 'pull_request'
+    # Pull requests and dispatched runs; build.yaml smoke tests the images it publishes.
+    if: github.workflow == 'CI' && github.event_name != 'push'
     runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@v7

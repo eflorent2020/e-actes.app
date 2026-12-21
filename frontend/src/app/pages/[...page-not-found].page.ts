@@ -2,8 +2,11 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import type { RouteMeta } from '@analogjs/router';
 
+import { EaIcon } from '../ui/icon';
+import { ROUTES } from '../routes';
+
 export const routeMeta: RouteMeta = {
-  title: 'Page introuvable — e-actes.app',
+  title: 'Page introuvable · e-actes.app',
   meta: [{ name: 'robots', content: 'noindex, follow' }],
 };
 
@@ -11,21 +14,25 @@ export const routeMeta: RouteMeta = {
 @Component({
   selector: 'ea-not-found',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink],
-  styles: `
-    main {
-      min-height: 100vh;
-      display: grid;
-      place-content: center;
-      text-align: center;
-      padding: 1rem;
-    }
-  `,
+  imports: [RouterLink, EaIcon],
   template: `
-    <main>
-      <h1>Cette page n’existe pas.</h1>
-      <p><a routerLink="/">Retour à l’accueil</a></p>
-    </main>
+    <section class="hero" style="min-height: 60vh">
+      <div class="wrap" style="grid-template-columns: minmax(0, 1fr)">
+        <div class="section__head">
+          <p class="eyebrow">Erreur 404</p>
+          <h1>Cette pièce <em>n’est pas au dossier.</em></h1>
+          <p class="lede">La page demandée n’existe pas, ou plus.</p>
+          <p class="cluster" style="margin-top: 1rem">
+            <a class="btn btn--primary" [routerLink]="ROUTES.accueil">
+              <ea-icon name="arrow-left" [size]="16" /> Retour à l’accueil
+            </a>
+            <a class="btn btn--secondary" [routerLink]="ROUTES.securite">Sécurité et secret</a>
+          </p>
+        </div>
+      </div>
+    </section>
   `,
 })
-export default class NotFoundPage {}
+export default class NotFoundPage {
+  protected readonly ROUTES = ROUTES;
+}

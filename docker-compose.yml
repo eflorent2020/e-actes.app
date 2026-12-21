@@ -65,6 +65,11 @@ services:
       EACTES_DB_USER: eactes
       EACTES_DB_PASSWORD: ${EACTES_DB_PASSWORD:-eactes}
       EACTES_VERSION: ${EACTES_VERSION:-dev}
+      # Local: the site is http://localhost:8085 (it forwards /api), emails are printed to the log (links included).
+      EACTES_PUBLIC_URL: ${EACTES_PUBLIC_URL:-http://localhost:8085}
+      EACTES_OAUTH_ISSUER: ${EACTES_OAUTH_ISSUER:-http://localhost:8085/api}
+      EACTES_MAIL_MODE: ${EACTES_MAIL_MODE:-log}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
     depends_on:
       # Only when the localdb profile runs it; in production the database is mcp's.
       db: { condition: service_healthy, required: false }

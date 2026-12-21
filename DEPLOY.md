@@ -12,7 +12,8 @@ mcp.e-actes.app (`/opt/legi`), the OCR API (`/opt/ocr`) and PianoML.
   `www.e-actes.app/api/*` → `eactes-api:8080` (same-origin for the site), everything else → `eactes-web:8080`.
 - **No database container of our own** in production: see [Shared Postgres](#shared-postgres).
 - **Secrets:** `/opt/eactes/.env` (chmod 600), created once by `install.sh` with a generated database password.
-- **Resources:** api capped at 384 MB / 1 CPU (Serial GC, heap = 60 % of the cap), web at 64 MB / 0.25 CPU.
+- **Resources:** api capped at 512 MB / 1 CPU (Serial GC, heap = 60 % of the cap; ~310 MB measured under 6
+  concurrent logins, Argon2id taking 19 MiB per hash), web at 64 MB / 0.25 CPU.
 
 ## Shared Postgres
 
@@ -70,6 +71,40 @@ forward: roll back across one only with a backup.
 **DNS:** `www.e-actes.app` and `api.e-actes.app` A → 51.159.71.181 (done 2026-12-21). The apex `e-actes.app` still points to the
 registrar (Gandi); to serve it from here, point it to the host and add a block to `deploy/caddy/www.caddy`:
 `e-actes.app { redir https://www.e-actes.app{uri} 301 }`.
+
+### Accounts: emails, first admin, desktop app tokens
+
+The API implements accounts (sign-up confirmed by email, login, lost password, deletion confirmed by email,
+roles) and the desktop app's authorization server. Contract: `https://api.e-actes.app/swagger-ui.html`
+(source: `backend/src/main/resources/static/openapi.yaml`).
+
+**Emails (Resend).** Until a key is configured, `EACTES_MAIL_MODE=disabled`: emails wait in `eactes.email_outbox`
+(never in the logs) and leave once mail is enabled. To enable:
+1. In Resend, add the domain `e-actes.app` and copy the DNS records it gives (DKIM `resend._domainkey`, SPF/MX on
+   the `send` subdomain) into Gandi; wait until Resend shows the domain verified.
+2. Create an API key with "Sending access" restricted to `e-actes.app`, then deploy with it once (it is kept in
+   `/opt/eactes/.env`, chmod 600, and never committed):
+   ```bash
+   ssh root@poney.pianoml.org 'RESEND_API_KEY=re_… bash -s' < deploy/install.sh
+   ```
+   This sets `EACTES_MAIL_MODE=resend`. Sender: `e-actes.app <no-reply@e-actes.app>` (`EACTES_MAIL_FROM`).
+3. Follow: `docker compose logs -f api | grep mail:`; queue state:
+   `docker exec legi-db-1 psql -U legi legi -c "select template, status, attempts, last_error from eactes.email_outbox order by id desc limit 20"`.
+
+**First admin** (once, after that person registered and confirmed their address):
+```bash
+docker exec legi-db-1 psql -U legi legi \
+  -c "UPDATE eactes.app_user SET roles = ARRAY['USER','ADMIN'] WHERE email = 'you@example.fr'"
+```
+Admins then grant `CUSTOMER` / `FREEBIE` through `PUT /admin/users/{id}/roles`.
+
+**Desktop app tokens (for ocr and mcp).** Issuer `https://api.e-actes.app`; public keys at
+`https://api.e-actes.app/.well-known/jwks.json` (ES256, rotated every 24 h, in memory only: an API restart
+changes them, clients refresh). Audiences `https://ocr.e-actes.app` (scope `ocr:convert`) and
+`https://mcp.e-actes.app` (scope `mcp:tools`), for roles `CUSTOMER` or `FREEBIE` (`eactes.oauth.resources` in
+`application.yml`). What a service must check is listed in openapi.yaml (`/oauth/token`) and in the design notes:
+`alg`=ES256 and `typ`=at+jwt, signature by `kid` from the JWKS, `iss`, `aud` = itself, `exp`, and the DPoP proof
+bound by `cnf.jkt`.
 
 ### Temporary private site (password gate)
 

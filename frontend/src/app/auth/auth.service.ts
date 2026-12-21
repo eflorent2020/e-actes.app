@@ -1,0 +1,108 @@
+import { HttpClient } from '@angular/common/http';
+import { Injectable, PLATFORM_ID, inject, signal } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
+import { Observable, catchError, of, shareReplay, switchMap, tap, throwError } from 'rxjs';
+
+import type { Account, LoginRequest, RegisterRequest, ResetPasswordRequest } from './api';
+
+/**
+ * La session du site, côté client. Le cookie `__Host-eactes_session` est HttpOnly : seul le
+ * serveur le lit. Ici on ne garde que ce que l'API renvoie (GET /api/account) pour l'en-tête.
+ *
+ * CSRF : Angular HttpClient recopie nativement le cookie `XSRF-TOKEN` dans `X-XSRF-TOKEN`
+ * (withXsrfConfiguration par défaut, exactement ce qu'attend Spring Security). Avant le premier
+ * POST, si le cookie est absent, on le demande : GET /api/auth/csrf (openapi.yaml, DESIGN.md).
+ *
+ * Pré-rendu : aucune requête côté serveur — la sonde de session ne part que dans le navigateur.
+ */
+@Injectable({ providedIn: 'root' })
+export class AuthService {
+  private readonly http = inject(HttpClient);
+  private readonly platformId = inject(PLATFORM_ID);
+
+  /** L'utilisateur connecté, ou null. Mis à jour par login, verify-email, logout et la sonde. */
+  readonly account = signal<Account | null>(null);
+  /** true une fois la sonde initiale terminée (succès ou 401). */
+  readonly checked = signal(false);
+
+  private csrf$: Observable<string> | null = null;
+
+  constructor() {
+    if (isPlatformBrowser(this.platformId)) this.refresh().subscribe();
+  }
+
+  /** Relit la session courante (GET /api/account) ; 401 ou réseau coupé → null, sans bruit. */
+  refresh(): Observable<Account | null> {
+    return this.http.get<Account>('/api/account').pipe(
+      tap((account) => this.account.set(account)),
+      catchError(() => {
+        this.account.set(null);
+        return of(null);
+      }),
+      tap(() => this.checked.set(true)),
+    );
+  }
+
+  login(email: string, password: string): Observable<Account> {
+    const body: LoginRequest = { email, password };
+    return this.post<Account>('/api/auth/login', body).pipe(tap((a) => this.account.set(a)));
+  }
+
+  register(email: string, password: string, acceptTerms: true): Observable<unknown> {
+    const body: RegisterRequest = { email, password, locale: 'fr', acceptTerms };
+    return this.post('/api/auth/register', body);
+  }
+
+  /** 202 quelle que soit l'adresse (anti-énumération) : le message ne doit jamais présumer. */
+  forgotPassword(email: string): Observable<unknown> {
+    return this.post('/api/auth/password/forgot', { email });
+  }
+
+  resetPassword(token: string, newPassword: string): Observable<void> {
+    const body: ResetPasswordRequest = { token, newPassword };
+    return this.post<void>('/api/auth/password/reset', body);
+  }
+
+  /** Consomme le lien de confirmation et ouvre la session (200 + Account). */
+  verifyEmail(token: string): Observable<Account> {
+    return this.post<Account>('/api/auth/verify-email', { token }).pipe(
+      tap((a) => this.account.set(a)),
+    );
+  }
+
+  resendVerification(email: string): Observable<unknown> {
+    return this.post('/api/auth/verify-email/resend', { email });
+  }
+
+  /** Idempotent côté API ; même en cas d'échec réseau, la session locale est fermée. */
+  logout(): Observable<void> {
+    return this.post<void>('/api/auth/logout', {}).pipe(
+      tap(() => this.account.set(null)),
+      catchError(() => {
+        this.account.set(null);
+        return of(undefined);
+      }),
+    );
+  }
+
+  private post<T>(url: string, body: unknown): Observable<T> {
+    return this.csrf().pipe(switchMap(() => this.http.post<T>(url, body)));
+  }
+
+  /** Le cookie XSRF-TOKEN, demandé une seule fois s'il manque (tout POST en a besoin). */
+  private csrf(): Observable<string> {
+    if (!isPlatformBrowser(this.platformId) || this.hasXsrfCookie()) return of('');
+    this.csrf$ ??= this.http.get('/api/auth/csrf', { responseType: 'text' }).pipe(
+      catchError((err) => {
+        this.csrf$ = null;
+        return throwError(() => err);
+      }),
+      shareReplay(1),
+    );
+    return this.csrf$;
+  }
+
+  private hasXsrfCookie(): boolean {
+    return document.cookie.split(';').some((cookie) => cookie.trim().startsWith('XSRF-TOKEN='));
+  }
+}

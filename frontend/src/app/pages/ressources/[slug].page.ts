@@ -1,0 +1,128 @@
+import { AsyncPipe } from '@angular/common';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { Meta, Title } from '@angular/platform-browser';
+import { RouterLink } from '@angular/router';
+import { injectContent, injectContentFiles } from '@analogjs/content';
+import { injectParams, type RouteMeta } from '@analogjs/router';
+import { tap } from 'rxjs';
+
+import { EaIcon } from '../../ui/icon';
+import { byReadingOrder, formatDate, type RessourceAttrs } from '../../content/ressources';
+import { ROUTES } from '../../routes';
+
+export const routeMeta: RouteMeta = {
+  title: 'Ressource · e-actes.app',
+  meta: [
+    {
+      name: 'description',
+      content:
+        'Guide e-actes.app pour les avocats : Obsidian, le cabinet dans un coffre, l’assistant IA.',
+    },
+    { property: 'og:type', content: 'article' },
+  ],
+};
+
+/**
+ * Fiche de ressource. Le corps vient d'un fichier Markdown de `src/content/ressources`, rendu au
+ * pré-rendu : la page statique contient le texte complet.
+ */
+@Component({
+  selector: 'ea-ressource',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [RouterLink, AsyncPipe, EaIcon],
+  template: `
+    @if (file$ | async; as file) {
+      @if (file.slug) {
+        <article class="wrap wrap--narrow article">
+          <header class="article__head">
+            <nav aria-label="Fil d’Ariane">
+              <ol class="breadcrumb">
+                <li><a [routerLink]="ROUTES.accueil">Accueil</a></li>
+                <li aria-hidden="true">/</li>
+                <li><a [routerLink]="ROUTES.ressources">Ressources</a></li>
+              </ol>
+            </nav>
+            <p class="res__meta">
+              <span class="chip chip--sm chip--brand">{{ file.attributes.categorie }}</span>
+              @if (file.attributes.lecture) {
+                <span>{{ file.attributes.lecture }} de lecture</span>
+              }
+              <span aria-hidden="true">·</span>
+              <span>{{ formatDate(file.attributes.date) }}</span>
+            </p>
+            <h1>{{ file.attributes.title }}</h1>
+            @if (file.attributes.description) {
+              <p class="lede">{{ file.attributes.description }}</p>
+            }
+          </header>
+
+          <div class="prose" [innerHTML]="html(file.content)"></div>
+
+          <footer class="article__foot">
+            @if (next(); as n) {
+              <a class="article__next" [routerLink]="[ROUTES.ressources, n.slug]">
+                <span>Guide suivant</span>
+                {{ n.attributes.title }}
+              </a>
+            }
+            <div class="cluster">
+              <a class="btn btn--primary" [routerLink]="ROUTES.demarrer">
+                Installer le plugin <ea-icon name="arrow-right" [size]="16" />
+              </a>
+              <a class="btn btn--secondary" [routerLink]="ROUTES.ressources"
+                >Toutes les ressources</a
+              >
+            </div>
+          </footer>
+        </article>
+      } @else {
+        <div class="wrap section">
+          <p class="eyebrow">Ressource introuvable</p>
+          <h1>Ce guide n’existe pas à cette adresse.</h1>
+          <p style="margin-top: 1.25rem">
+            <a class="btn btn--primary" [routerLink]="ROUTES.ressources">
+              <ea-icon name="arrow-left" [size]="16" /> Toutes les ressources
+            </a>
+          </p>
+        </div>
+      }
+    }
+  `,
+})
+export default class RessourcePage {
+  protected readonly ROUTES = ROUTES;
+  protected readonly formatDate = formatDate;
+
+  private readonly params = injectParams();
+
+  private readonly title = inject(Title);
+  private readonly meta = inject(Meta);
+
+  /** Le titre et la description de la page viennent du frontmatter de la fiche. */
+  protected readonly file$ = injectContent<RessourceAttrs>(
+    { param: 'slug', subdirectory: 'ressources' },
+    'Contenu indisponible.',
+  ).pipe(
+    tap((file) => {
+      if (!file.attributes.title) return;
+      this.title.setTitle(`${file.attributes.title} · e-actes.app`);
+      if (file.attributes.description) {
+        this.meta.updateTag({ name: 'description', content: file.attributes.description });
+      }
+    }),
+  );
+
+  private readonly all = [
+    ...injectContentFiles<RessourceAttrs>((f) => f.filename.includes('/ressources/')),
+  ].sort(byReadingOrder);
+
+  /** Le guide suivant dans l'ordre de lecture conseillé. */
+  protected readonly next = computed(() => {
+    const i = this.all.findIndex((f) => f.slug === this.params()['slug']);
+    return i >= 0 ? (this.all[i + 1] ?? null) : null;
+  });
+
+  protected html(content: unknown): string {
+    return typeof content === 'string' ? content : '';
+  }
+}

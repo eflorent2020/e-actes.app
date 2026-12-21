@@ -32,17 +32,28 @@ jobs:
     steps:
       - name: API ready on its own host (Postgres reachable)
         run: |
-          curl -fsS --retry 5 --retry-delay 10 --retry-all-errors "$API_URL/healthz/readiness" | tee /dev/stderr \
-            | grep -q '"status":"UP"'
-          curl -fsS "$API_URL/" | tee /dev/stderr | grep -q '"service":"eactes-api"'
+          ready=$(curl -fsS --retry 5 --retry-delay 10 --retry-all-errors "$API_URL/healthz/readiness")
+          echo "$ready"
+          grep -q '"status":"UP"' <<< "$ready"
+          grep -q '"service":"eactes-api"' <<< "$(curl -fsS "$API_URL/")"
+
+      - name: Desktop app authorization server (keys, metadata, spec)
+        run: |
+          jwks=$(curl -fsS "$API_URL/.well-known/jwks.json")
+          echo "$jwks" | grep -q '"alg":"ES256"'
+          if echo "$jwks" | grep -q '"d"'; then echo "private key published"; exit 1; fi
+          grep -q "\"issuer\":\"$API_URL\"" <<< "$(curl -fsS "$API_URL/.well-known/oauth-authorization-server")"
+          grep -q '^openapi: 3.1' <<< "$(curl -fsS "$API_URL/openapi.yaml")"
+          code=$(curl -s -o /dev/null -w '%{http_code}' "$API_URL/account")
+          [ "$code" = 401 ] || { echo "GET /account without a session: $code"; exit 1; }
 
       - name: API same-origin under the site (/api)
         run: |
-          curl -fsS "$URL/api/healthz/readiness" | grep -q '"status":"UP"'
-          curl -fsS "$URL/api/" | grep -q '"service":"eactes-api"'
+          grep -q '"status":"UP"' <<< "$(curl -fsS "$URL/api/healthz/readiness")"
+          grep -q '"service":"eactes-api"' <<< "$(curl -fsS "$URL/api/")"
 
       - name: Site pre-rendered, real 404
         run: |
-          curl -fsS "$URL/" | grep -q '<h1'
+          grep -q '<h1' <<< "$(curl -fsS "$URL/")"
           code=$(curl -s -o /dev/null -w '%{http_code}' "$URL/nope-not-a-page")
           [ "$code" = 404 ] || { echo "unknown path: $code (expected 404)"; exit 1; }
