@@ -63,7 +63,7 @@ export const FOOTER_COLUMNS = [
       { label: 'Workflow assistant IA', path: ROUTES.assistant },
       { label: 'Fonctionnalités', path: ROUTES.fonctionnalites },
       { label: 'Pièces et bordereaux', path: `${ROUTES.fonctionnalites}#pieces` },
-      { label: 'Modèles et export Word', path: `${ROUTES.fonctionnalites}#modeles` },
+      { label: 'Modèles, Word et PDF', path: `${ROUTES.fonctionnalites}#modeles` },
       { label: 'Temps et facturation', path: ROUTES.facturation },
       { label: 'Démarrer', path: ROUTES.demarrer },
     ],

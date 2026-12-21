@@ -12,7 +12,7 @@ import { ROUTES } from '../routes';
 
 export const routeMeta: RouteMeta = {
   title:
-    'Fonctionnalités : pièces, bordereaux, courriels, modèles d’actes, export Word · e-actes.app',
+    'Fonctionnalités : pièces, bordereaux, courriels, modèles d’actes, Word et PDF · e-actes.app',
   meta: [
     {
       name: 'description',
@@ -201,9 +201,9 @@ interface Group {
         <ea-section-head
           headingId="modeles-h"
           eyebrow="Modèles d’actes et mise en page"
-          text="Deux modèles, deux rôles. Le modèle d’acte donne le texte, rempli depuis les fiches du dossier. Le modèle de présentation, un fichier Word du cabinet, donne la mise en page."
+          text="Deux modèles, deux rôles. Le modèle d’acte donne le texte, rempli depuis les fiches du dossier. Le modèle de présentation, un fichier Word du cabinet, donne la mise en page. Le PDF sort du Word, avec les outils déjà installés sur le poste."
         >
-          Du modèle à l’acte, <em>de l’acte au Word</em>
+          Du modèle à l’acte, <em>du Word au PDF</em>
         </ea-section-head>
 
         <ol class="chain" aria-label="De la fiche au document">
@@ -260,6 +260,50 @@ interface Group {
             </ul>
           </div>
           <div class="feature__aside"><ea-doc-mock /></div>
+        </div>
+
+        <div class="feature" style="margin-top: clamp(3rem, 6vw, 4.5rem)">
+          <div>
+            <p class="eyebrow">3 · Du Word au PDF</p>
+            <h3 class="feature__title">Le PDF, <em>fidèle au Word</em></h3>
+            <p class="lede">
+              Icône PDF sur la note d’acte : même choix de présentation, puis
+              <code>&lt;acte&gt; (projet).pdf</code> dans le dossier de l’acte. Le plugin prend le
+              premier outil disponible sur le poste et vous dit lequel a servi.
+            </p>
+            <ul class="feature__points">
+              @for (f of pdf; track f.title) {
+                <li>
+                  <ea-icon [name]="f.icon" [size]="20" />
+                  <div>
+                    <h4>{{ f.title }}</h4>
+                    <p [innerHTML]="f.text"></p>
+                  </div>
+                </li>
+              }
+            </ul>
+          </div>
+          <div class="feature__aside">
+            <ol class="cascade" aria-label="Outils utilisés pour le PDF, dans l’ordre">
+              @for (c of cascade; track c.tool) {
+                <li>
+                  <span class="cascade__rank">{{ $index + 1 }}</span>
+                  <div>
+                    <p class="cascade__tool">
+                      {{ c.tool }}
+                      <span
+                        class="chip chip--sm"
+                        [class.chip--ok]="$index < 2"
+                        [class.chip--accent]="$index === 2"
+                        >{{ c.result }}</span
+                      >
+                    </p>
+                    <p>{{ c.text }}</p>
+                  </div>
+                </li>
+              }
+            </ol>
+          </div>
         </div>
       </div>
     </section>
@@ -396,7 +440,44 @@ export default class FonctionnalitesPage {
     { icon: 'contract', label: 'Modèle d’acte' },
     { icon: 'file', label: 'Acte (note Markdown)' },
     { icon: 'layers', label: 'Modèle de présentation .docx' },
-    { icon: 'download', label: '(projet).docx · .pdf' },
+    { icon: 'file', label: '(projet).docx' },
+    { icon: 'download', label: '(projet).pdf' },
+  ];
+
+  protected readonly cascade = [
+    {
+      tool: 'Microsoft Word',
+      result: 'identique',
+      text: 'Windows ou Mac : le PDF est celui que Word produirait. Sur Mac, autorisez une fois Obsidian à piloter Word.',
+    },
+    {
+      tool: 'LibreOffice',
+      result: 'très fidèle',
+      text: 'Tous systèmes, détecté seul ; un réglage permet d’indiquer son emplacement.',
+    },
+    {
+      tool: 'Rendu intégré',
+      result: 'proche',
+      text: 'Sans Word ni LibreOffice : en-tête, pied de page, « Page X sur Y », polices et couleurs du modèle. Une confirmation est demandée avant.',
+    },
+  ];
+
+  protected readonly pdf = [
+    {
+      icon: 'refresh',
+      title: 'Un relais automatique',
+      text: 'Si un outil échoue (Word qui ne répond pas…), le suivant prend le relais, et la notice le signale.',
+    },
+    {
+      icon: 'shield',
+      title: 'Jamais à la place de l’original',
+      text: 'Le PDF de projet ne remplace jamais le fichier propre de l’acte, la version déposée ou signifiée. La note d’acte n’est pas modifiée.',
+    },
+    {
+      icon: 'info',
+      title: 'Ce qui manque encore',
+      text: 'Les images de l’acte ne sont pas encore exportées ; la notice le signale.',
+    },
   ];
 
   protected readonly acte = [
@@ -440,13 +521,13 @@ export default class FonctionnalitesPage {
     },
     {
       icon: 'file',
-      title: 'Word ou PDF, en un clic',
-      text: 'Deux icônes sur la note d’acte. Le PDF passe par Word ou LibreOffice s’ils sont installés, sinon par un rendu simplifié, annoncé avant l’export.',
+      title: 'Word en un clic',
+      text: 'Icône Word sur la note d’acte : choix de la présentation, la dernière utilisée en tête. « Sans modèle » donne une page simple (A4, Times 12). Une variable encore vide est signalée avant l’export.',
     },
     {
       icon: 'shield',
       title: 'Un projet, jamais l’original',
-      text: 'Le document s’appelle <code>&lt;acte&gt; (projet).docx</code>. Il ne remplace jamais la version déposée ou signifiée, et la note d’acte n’est pas modifiée.',
+      text: 'Le document s’appelle <code>&lt;acte&gt; (projet).docx</code>, dans le dossier de l’acte. Il ne remplace jamais la version déposée ou signifiée.',
     },
   ];
 
