@@ -12,6 +12,7 @@
 #   5. Caddy site installed, `caddy validate` BEFORE `caddy reload` (the edge serves other sites: on a
 #      validation failure our file is reverted and nothing is reloaded)
 #   6. public checks over HTTPS
+#   7. autodeploy: /usr/local/sbin/eactes-autodeploy + its timer, enabled once the checks above have passed
 set -euo pipefail
 
 REPO=${EACTES_REPO:-eflorent2020/e-actes.app}
@@ -57,11 +58,15 @@ log "2. files in $DIR (ref $REF)"
 install -d -m 0755 "$DIR" "$DIR/deploy/caddy"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
-for file in docker-compose.yml docker-compose.prod.yml deploy/caddy/www.caddy; do
+for file in docker-compose.yml docker-compose.prod.yml deploy/caddy/www.caddy \
+        deploy/autodeploy.sh deploy/systemd/eactes-autodeploy.service deploy/systemd/eactes-autodeploy.timer; do
     curl -fsSL "$RAW/$file" -o "$tmp/$(basename "$file")" || die "cannot fetch $RAW/$file"
 done
 install -m 0644 "$tmp/docker-compose.yml" "$tmp/docker-compose.prod.yml" "$DIR/"
 install -m 0644 "$tmp/www.caddy" "$DIR/deploy/caddy/www.caddy"
+install -d -m 0755 "$DIR/deploy/systemd"
+install -m 0755 "$tmp/autodeploy.sh" "$DIR/deploy/autodeploy.sh"
+install -m 0644 "$tmp/eactes-autodeploy.service" "$tmp/eactes-autodeploy.timer" "$DIR/deploy/systemd/"
 cd "$DIR"
 
 set_env() {  # key value: rewrite or append one .env line
@@ -166,6 +171,23 @@ else
 fi
 grep -q '"kty":"EC"' <<< "$(curl -fsS "https://$API_DOMAIN/.well-known/jwks.json")" && echo "jwks: ok"
 grep '^EACTES_MAIL_MODE=' .env
+
+log "7. autodeploy (systemd)"
+install -m 0755 "$DIR/deploy/autodeploy.sh" /usr/local/sbin/eactes-autodeploy
+if ! cmp -s "$DIR/deploy/systemd/eactes-autodeploy.service" /etc/systemd/system/eactes-autodeploy.service \
+        || ! cmp -s "$DIR/deploy/systemd/eactes-autodeploy.timer" /etc/systemd/system/eactes-autodeploy.timer; then
+    install -m 0644 "$DIR/deploy/systemd/eactes-autodeploy.service" "$DIR/deploy/systemd/eactes-autodeploy.timer" \
+        /etc/systemd/system/
+    systemctl daemon-reload
+    echo "units installed"
+fi
+systemctl enable --now eactes-autodeploy.timer
+if grep -qE '^EACTES_(API|WEB)_IMAGE=.*:[0-9]' .env; then
+    echo "note: .env pins a version, so the timer will find nothing new. To follow releases:"
+    echo "      set the image lines to :main (the default of this script) and run it again."
+else
+    echo "following: $(grep -m1 '^EACTES_API_IMAGE=' .env)"
+fi
 cat <<EOF
 
 Deployed $API_IMAGE + $WEB_IMAGE: https://$DOMAIN  https://$API_DOMAIN
