@@ -1,0 +1,48 @@
+name: E2E (production)
+
+# Checks the live deployment over HTTPS. Deploys run on the host (deploy/install.sh), not in CI, so this is
+# triggered right after a deploy (`gh workflow run e2e.yaml`) and daily as a health check.
+on:
+  workflow_dispatch:
+    inputs:
+      url:
+        description: "Site URL"
+        default: "https://www.e-actes.app"
+      api_url:
+        description: "API URL"
+        default: "https://api.e-actes.app"
+  schedule:
+    - cron: "45 6 * * *"  # daily 06:45 UTC
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e
+  cancel-in-progress: false
+
+jobs:
+  e2e:
+    name: Public checks
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    env:
+      URL: ${{ inputs.url || 'https://www.e-actes.app' }}
+      API_URL: ${{ inputs.api_url || 'https://api.e-actes.app' }}
+    steps:
+      - name: API ready on its own host (Postgres reachable)
+        run: |
+          curl -fsS --retry 5 --retry-delay 10 --retry-all-errors "$API_URL/healthz/readiness" | tee /dev/stderr \
+            | grep -q '"status":"UP"'
+          curl -fsS "$API_URL/" | tee /dev/stderr | grep -q '"service":"eactes-api"'
+
+      - name: API same-origin under the site (/api)
+        run: |
+          curl -fsS "$URL/api/healthz/readiness" | grep -q '"status":"UP"'
+          curl -fsS "$URL/api/" | grep -q '"service":"eactes-api"'
+
+      - name: Site pre-rendered, real 404
+        run: |
+          curl -fsS "$URL/" | grep -q '<h1'
+          code=$(curl -s -o /dev/null -w '%{http_code}' "$URL/nope-not-a-page")
+          [ "$code" = 404 ] || { echo "unknown path: $code (expected 404)"; exit 1; }

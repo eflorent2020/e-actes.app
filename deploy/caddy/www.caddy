@@ -1,0 +1,29 @@
+# Site file for the host's shared edge Caddy (DEPLOY.md). Installed as
+# /opt/pianoml/edge/caddy/sites/www.caddy; the edge Caddyfile imports sites/*.caddy. Every name below must
+# resolve to the host before this file is loaded: Caddy requests the Let's Encrypt certificates as soon as it
+# reads it. Upstreams are the container aliases on the edge network (docker-compose.prod.yml).
+#
+# Spring Boot serves everything under /api (server.servlet.context-path). Two ways in:
+#   www.e-actes.app/api/*  -> as is      (the site calls its API same-origin: no CORS)
+#   api.e-actes.app/*      -> /api/*     (the public API host: https://api.e-actes.app/healthz)
+
+www.e-actes.app {
+	encode zstd gzip
+
+	handle /api/* {
+		reverse_proxy eactes-api:8080
+	}
+
+	handle {
+		reverse_proxy eactes-web:8080
+	}
+}
+
+api.e-actes.app {
+	encode zstd gzip
+
+	# Already-prefixed paths (/api/...) pass unchanged, so links built for www also work here.
+	@unprefixed not path /api /api/*
+	rewrite @unprefixed /api{uri}
+	reverse_proxy eactes-api:8080
+}

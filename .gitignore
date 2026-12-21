@@ -1,0 +1,8 @@
+# Each project keeps its own .gitignore (backend/, frontend/). Repository-wide:
+.env
+/data/
+# cccc binary (AGENT.md), reinstall from https://github.com/moznion/cccc/releases
+/bin/
+.idea/
+.vscode/
+.DS_Store

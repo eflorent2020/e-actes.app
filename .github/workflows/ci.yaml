@@ -1,0 +1,117 @@
+name: CI
+
+# Backend (Maven verify, Testcontainers Postgres), frontend (unit tests + pre-rendered production build),
+# workflow lint and, on pull requests, both images built and smoke tested (scripts/ci_smoke.sh).
+# Git flow (CONTRIBUTING.md): feature/* -> develop, release/* and hotfix/* -> main, all through pull requests.
+# build.yaml calls this workflow before publishing images, so a push is never tested twice.
+on:
+  pull_request:
+    branches: [develop, main]
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  # workflow_call runs inherit the caller's event (push): keep them in their own group
+  group: ci-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gitflow:
+    name: Git flow branch rules
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-26.04
+    steps:
+      - name: Source branch allowed for this target
+        env:
+          HEAD: ${{ github.head_ref }}
+          BASE: ${{ github.base_ref }}
+        run: |
+          case "$BASE:$HEAD" in
+            main:release/*|main:hotfix/*) ;;
+            develop:feature/*|develop:fix/*|develop:chore/*|develop:dependabot/*|develop:release/*|develop:hotfix/*|develop:main) ;;
+            *) echo "::error::$HEAD -> $BASE is not a git flow merge (see CONTRIBUTING.md)"; exit 1 ;;
+          esac
+
+  backend:
+    name: Backend tests
+    runs-on: ubuntu-26.04
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "25"  # same as the image (eclipse-temurin:25-jre)
+          cache: maven
+          cache-dependency-path: backend/pom.xml
+
+      - name: Maven verify
+        run: ./mvnw -B -ntp verify
+
+  frontend:
+    name: Frontend tests and build
+    runs-on: ubuntu-26.04
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"  # same as the image (node:24-alpine)
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - run: npm ci --no-audit --no-fund
+      # Tests only where AGENT.md asks for them (cognitive complexity > 5, or a regex): none yet.
+      - run: npx vitest run --passWithNoTests
+      - run: npm run build
+
+  workflows:
+    name: Workflow lint
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: actionlint (+ shellcheck of run blocks)
+        run: docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:1.7.7 -color
+
+  images:
+    name: Image build and smoke test
+    # On pushes, build.yaml builds (and smoke tests) the images it publishes.
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: docker/setup-buildx-action@v4
+        with:
+          cleanup: false
+
+      - name: Build eactes-api (not pushed)
+        uses: docker/build-push-action@v7
+        with:
+          context: backend
+          load: true
+          provenance: false
+          tags: eactes-api:ci
+          cache-from: type=gha,scope=api
+
+      - name: Build eactes-web (not pushed)
+        uses: docker/build-push-action@v7
+        with:
+          context: frontend
+          load: true
+          provenance: false
+          tags: eactes-web:ci
+          cache-from: type=gha,scope=web
+
+      - name: Smoke test
+        run: scripts/ci_smoke.sh eactes-api:ci eactes-web:ci

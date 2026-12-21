@@ -1,0 +1,11 @@
+# Temporary private-site gate (basic_auth). Imported by Caddyfile only when SITE_AUTH points to this file;
+# the default (/dev/null) keeps the site public. Enable on the host (DEPLOY.md "Temporary private site"):
+#   echo 'SITE_AUTH=/etc/caddy/auth.caddy' >> /opt/eactes/.env && docker compose up -d web
+# Credentials: test / test. To change the password:
+#   docker run --rm caddy:2.11.9-alpine caddy hash-password --plaintext '<password>' --algorithm bcrypt --bcrypt-cost 10
+#
+# /healthz stays open for the container healthcheck. /api/* is routed to the API by the edge and stays public.
+@private not path /healthz
+basic_auth @private {
+	test $2a$10$jy7nQHGJzLs2E8eSwTfZpOjWI.rvg7ZKBrkSE1cxJfzIsmM0BUvyW
+}

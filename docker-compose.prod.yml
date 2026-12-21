@@ -1,0 +1,40 @@
+# Production override for poney.pianoml.org (DEPLOY.md). Applied through .env:
+#   COMPOSE_FILE=docker-compose.yml:docker-compose.prod.yml
+#
+# - NO published port anywhere. Published ports are DNATed before the host firewall, so they would expose
+#   plain HTTP to the internet. The only way in is the host's edge Caddy, over HTTPS.
+# - api and web join the shared edge network under the aliases deploy/caddy/www.caddy proxies to.
+# - api also joins mcp.e-actes.app's private network (legi_default) to reach its Postgres (container
+#   legi-db-1), where it owns the `eactes` schema only. That network is never the edge network.
+# - Resource caps: low traffic, and the host (12 cores / 31 GB) also runs PianoML, the OCR API and mcp.
+
+services:
+  api:
+    ports: !reset []
+    environment:
+      EACTES_DB_URL: jdbc:postgresql://${EACTES_DB_HOST:-legi-db-1}:5432/${EACTES_DB_NAME:-legi}?currentSchema=eactes
+      EACTES_DB_PASSWORD: ${EACTES_DB_PASSWORD:?set EACTES_DB_PASSWORD in .env (deploy/install.sh generates it)}
+    mem_limit: ${API_MEM_LIMIT:-384m}
+    cpus: ${API_CPUS:-1}
+    networks:
+      default:
+      edge:
+        aliases: ["eactes-api"]
+      mcp-db:
+
+  web:
+    ports: !reset []
+    mem_limit: 64m
+    cpus: 0.25
+    networks:
+      default:
+      edge:
+        aliases: ["eactes-web"]
+
+networks:
+  edge:
+    external: true
+    name: ${EDGE_NETWORK:?set EDGE_NETWORK in .env (the edge Caddy's shared Docker network)}
+  mcp-db:
+    external: true
+    name: ${EACTES_DB_NETWORK:-legi_default}

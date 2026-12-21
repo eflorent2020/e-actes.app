@@ -1,0 +1,151 @@
+name: Build and publish images
+
+# CI first, then both images are built, smoke tested together in the runner's daemon and only then
+# pushed to GHCR (ghcr.io/<owner>/eactes-api, ghcr.io/<owner>/eactes-web). Git flow tags:
+#   push to develop -> :develop, :sha-<12>     (integration; pull it locally or on a staging host)
+#   push to main    -> :main,    :sha-<12>     (a release or hotfix was merged: what production follows)
+#   tag vX.Y.Z      -> :X.Y.Z, :X.Y, :latest, :sha-<12>
+# Deploying is a separate, manual step on the host (deploy/install.sh, DEPLOY.md).
+on:
+  push:
+    branches: [develop, main]
+    tags: ["v*.*.*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A newer push supersedes an in-flight build, so an older run can never finish last and leave
+# :develop / :main pointing at stale code. Release tags are never cancelled.
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+
+env:
+  REGISTRY: ghcr.io
+
+jobs:
+  ci:
+    name: CI
+    uses: ./.github/workflows/ci.yaml
+
+  images:
+    name: Images
+    needs: ci
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Image names and tags
+        id: meta
+        env:
+          OWNER: ${{ github.repository_owner }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          tags_for() {  # image -> comma-separated tags
+            local image="$1" tags="$1:sha-${SHA:0:12}"
+            if [ "$REF_TYPE" = tag ]; then
+              local version="${REF_NAME#v}"
+              tags="${tags},${image}:${version},${image}:${version%.*},${image}:latest"
+            elif [ "$REF_NAME" = main ] || [ "$REF_NAME" = develop ]; then
+              tags="${tags},${image}:${REF_NAME}"
+            fi
+            echo "$tags"
+          }
+          base="${REGISTRY}/${OWNER,,}"
+          {
+            echo "api_tags=$(tags_for "${base}/eactes-api")"
+            echo "web_tags=$(tags_for "${base}/eactes-web")"
+            echo "created=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          } >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@v4
+        with:
+          cleanup: false
+
+      - name: Login to GHCR
+        uses: docker/login-action@v4
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # Build into the local daemon first and smoke test, so a broken image is never pushed.
+      - name: Build eactes-api (local)
+        uses: docker/build-push-action@v7
+        with:
+          context: backend
+          load: true
+          provenance: false
+          tags: eactes-api:smoke
+          cache-from: type=gha,scope=api
+          cache-to: type=gha,scope=api,mode=max
+
+      - name: Build eactes-web (local)
+        uses: docker/build-push-action@v7
+        with:
+          context: frontend
+          load: true
+          provenance: false
+          tags: eactes-web:smoke
+          cache-from: type=gha,scope=web
+          cache-to: type=gha,scope=web,mode=max
+
+      - name: Smoke test
+        run: scripts/ci_smoke.sh eactes-api:smoke eactes-web:smoke
+
+      # Same inputs, fully cached: these only export the tested layers with the final tags.
+      - name: Push eactes-api
+        id: push_api
+        uses: docker/build-push-action@v7
+        with:
+          context: backend
+          push: true
+          provenance: false
+          tags: ${{ steps.meta.outputs.api_tags }}
+          cache-from: type=gha,scope=api
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.created=${{ steps.meta.outputs.created }}
+            org.opencontainers.image.title=eactes-api
+
+      - name: Push eactes-web
+        id: push_web
+        uses: docker/build-push-action@v7
+        with:
+          context: frontend
+          push: true
+          provenance: false
+          tags: ${{ steps.meta.outputs.web_tags }}
+          cache-from: type=gha,scope=web
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.created=${{ steps.meta.outputs.created }}
+            org.opencontainers.image.title=eactes-web
+
+      - name: Summary
+        env:
+          API_TAGS: ${{ steps.meta.outputs.api_tags }}
+          WEB_TAGS: ${{ steps.meta.outputs.web_tags }}
+          API_DIGEST: ${{ steps.push_api.outputs.digest }}
+          WEB_DIGEST: ${{ steps.push_web.outputs.digest }}
+        run: |
+          {
+            echo "### Images pushed"
+            echo
+            echo "eactes-api \`${API_DIGEST}\`"
+            tr ',' '\n' <<< "$API_TAGS" | while read -r tag; do echo "- \`${tag}\`"; done
+            echo
+            echo "eactes-web \`${WEB_DIGEST}\`"
+            tr ',' '\n' <<< "$WEB_TAGS" | while read -r tag; do echo "- \`${tag}\`"; done
+            echo
+            echo "Deploy: \`ssh root@poney.pianoml.org 'bash -s' < deploy/install.sh\`"
+          } >> "$GITHUB_STEP_SUMMARY"

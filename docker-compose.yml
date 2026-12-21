@@ -1,0 +1,87 @@
+# www.e-actes.app: backend (Spring Boot, /api) + frontend (Analog, static, served by Caddy).
+#
+# This base file is the local stack: services publish on 127.0.0.1 only, and the `localdb` profile
+# (COMPOSE_PROFILES=localdb in .env.example) starts a small Postgres of our own.
+# On the server, .env sets
+#   COMPOSE_FILE=docker-compose.yml:docker-compose.prod.yml
+# and no profile: there is no `db` service there, the API uses mcp.e-actes.app's Postgres instance
+# (database `legi`, schema + role `eactes`, see DEPLOY.md "Shared Postgres").
+#
+# Images: GHCR builds (.github/workflows/build.yaml); `docker compose up --build` builds them locally instead.
+
+name: eactes
+
+services:
+  # Local development / CI only: same Postgres major as mcp's instance, sized for a laptop-idle footprint
+  # (~40 MB RSS at rest). Never started on the server (no profile there).
+  db:
+    image: postgres:19.0-alpine
+    profiles: ["localdb"]
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: eactes
+      POSTGRES_USER: eactes
+      POSTGRES_PASSWORD: ${EACTES_DB_PASSWORD:-eactes}
+    volumes:
+      - db:/var/lib/postgresql
+    # Low use / low CPU / low RAM: small caches, few connections and background workers, no parallel
+    # query, no JIT. Keep shared_buffers + max_connections x work_mem well under mem_limit.
+    command: >
+      postgres
+      -c shared_buffers=32MB
+      -c effective_cache_size=96MB
+      -c work_mem=2MB
+      -c maintenance_work_mem=16MB
+      -c max_connections=20
+      -c max_worker_processes=2
+      -c max_parallel_workers=0
+      -c max_parallel_workers_per_gather=0
+      -c max_parallel_maintenance_workers=0
+      -c autovacuum_max_workers=1
+      -c autovacuum_naptime=5min
+      -c max_wal_size=128MB
+      -c min_wal_size=32MB
+      -c wal_buffers=1MB
+      -c checkpoint_timeout=15min
+      -c jit=off
+      -c huge_pages=off
+    shm_size: 64m
+    mem_limit: 192m
+    cpus: 0.5
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U eactes -d eactes"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    ports:
+      - "127.0.0.1:${EACTES_DB_PORT:-5433}:5432"
+
+  api:
+    build: ./backend
+    image: ${EACTES_API_IMAGE:-eactes-api:local}
+    restart: unless-stopped
+    environment:
+      EACTES_DB_URL: ${EACTES_DB_URL:-jdbc:postgresql://db:5432/eactes?currentSchema=eactes}
+      EACTES_DB_USER: eactes
+      EACTES_DB_PASSWORD: ${EACTES_DB_PASSWORD:-eactes}
+      EACTES_VERSION: ${EACTES_VERSION:-dev}
+    depends_on:
+      # Only when the localdb profile runs it; in production the database is mcp's.
+      db: { condition: service_healthy, required: false }
+    ports:
+      - "127.0.0.1:${EACTES_API_PORT:-8095}:8080"
+
+  web:
+    build: ./frontend
+    image: ${EACTES_WEB_IMAGE:-eactes-web:local}
+    restart: unless-stopped
+    environment:
+      # Locally the web container forwards /api/* to the api service (no edge Caddy here).
+      API_UPSTREAM: api:8080
+      # Temporary password gate: SITE_AUTH=/etc/caddy/auth.caddy makes every page private (DEPLOY.md).
+      SITE_AUTH: ${SITE_AUTH:-/dev/null}
+    ports:
+      - "127.0.0.1:${EACTES_WEB_PORT:-8085}:8080"
+
+volumes:
+  db:

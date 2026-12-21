@@ -1,0 +1,64 @@
+# Every value that differs between environments comes from the environment (docker-compose.yml / .env).
+# Database: in production the API shares mcp.e-actes.app's Postgres instance (database `legi`) and owns only
+# the `eactes` schema, through its own `eactes` role (DEPLOY.md). Locally, the `localdb` profile of
+# docker-compose.yml starts a small Postgres of its own; the layout (schema `eactes`) is the same.
+# Sized for a low-traffic service on a shared host: small connection pool, virtual threads, few Tomcat threads.
+spring:
+  application:
+    name: eactes-api
+  threads:
+    virtual:
+      enabled: true
+  datasource:
+    url: ${EACTES_DB_URL:jdbc:postgresql://localhost:5433/eactes?currentSchema=eactes}
+    username: ${EACTES_DB_USER:eactes}
+    password: ${EACTES_DB_PASSWORD:eactes}
+    hikari:
+      # The shared instance serves mcp.e-actes.app too (max_connections=50): stay small.
+      maximum-pool-size: ${EACTES_DB_POOL_SIZE:5}
+      minimum-idle: 1
+      idle-timeout: 300000   # ms
+  flyway:
+    # Migrations: src/main/resources/db/migration (V<n>__<what>.sql). They only move forward.
+    # Everything, including flyway_schema_history, lives in the `eactes` schema: the shared database
+    # already has mcp's own flyway_schema_history in `public`, which must never be touched.
+    locations: classpath:db/migration
+    schemas: ${EACTES_DB_SCHEMA:eactes}
+    default-schema: ${EACTES_DB_SCHEMA:eactes}
+
+server:
+  port: 8080
+  shutdown: graceful
+  servlet:
+    # The site and the API share www.e-actes.app: the edge Caddy routes /api/* here (no CORS needed).
+    context-path: /api
+  # The edge Caddy terminates TLS and sets X-Forwarded-*.
+  forward-headers-strategy: framework
+  tomcat:
+    threads:
+      min-spare: 2
+
+eactes:
+  version: ${EACTES_VERSION:dev}
+
+# Only the health endpoints are exposed: /api/healthz (aggregate, no details),
+# /api/healthz/liveness (the process, container healthcheck), /api/healthz/readiness (process + Postgres).
+management:
+  endpoints:
+    web:
+      base-path: /
+      path-mapping:
+        health: healthz
+      exposure:
+        include: health
+  endpoint:
+    health:
+      probes:
+        enabled: true
+        add-additional-paths: false
+      group:
+        readiness:
+          include: readinessState,db
+  info:
+    env:
+      enabled: false

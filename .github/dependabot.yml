@@ -1,0 +1,43 @@
+version: 2
+# Git flow: dependency updates target develop and ship with the next release.
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    target-branch: "develop"
+    schedule:
+      interval: "weekly"
+
+  - package-ecosystem: "maven"
+    directory: "/backend"
+    target-branch: "develop"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+
+  - package-ecosystem: "npm"
+    directory: "/frontend"
+    target-branch: "develop"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+    groups:
+      # Angular and Analog packages move together (ng update): one PR per release.
+      angular:
+        patterns: ["@angular/*", "@angular-devkit/*", "@analogjs/*"]
+
+  - package-ecosystem: "docker"
+    directories: ["/backend", "/frontend"]
+    target-branch: "develop"
+    schedule:
+      interval: "weekly"
+
+  # The local Postgres in docker-compose.yml must stay on the major of mcp.e-actes.app's instance (production):
+  # majors are upgraded together with that stack, by hand.
+  - package-ecosystem: "docker-compose"
+    directory: "/"
+    target-branch: "develop"
+    schedule:
+      interval: "weekly"
+    ignore:
+      - dependency-name: "postgres"
+        update-types: ["version-update:semver-major"]

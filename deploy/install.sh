@@ -1,0 +1,157 @@
+#!/usr/bin/env bash
+# Install or update www.e-actes.app ON THE HOST, behind its shared edge Caddy (DEPLOY.md). As root, e.g.:
+#   ssh root@poney.pianoml.org 'bash -s' < deploy/install.sh                          # follow :main
+#   ssh root@poney.pianoml.org 'EACTES_IMAGE_TAG=1.0.0 bash -s' < deploy/install.sh   # pin a release
+# Idempotent. Steps (each one checks before it changes anything):
+#   1. prerequisites: the edge Caddyfile imports sites/*.caddy, edge network + Caddy container exist, DNS
+#      (www + api) points here, mcp.e-actes.app's Postgres (legi-db-1) runs and its network exists
+#   2. compose files + Caddy site fetched from GitHub (EACTES_REF); .env created once (generated password,
+#      chmod 600), on updates only the image lines are rewritten
+#   3. database: role `eactes` + schema `eactes` on mcp's instance (created once, password kept in sync)
+#   4. docker compose pull + up (never builds on the host), wait until every service is healthy
+#   5. Caddy site installed, `caddy validate` BEFORE `caddy reload` (the edge serves other sites: on a
+#      validation failure our file is reverted and nothing is reloaded)
+#   6. public checks over HTTPS
+set -euo pipefail
+
+REPO=${EACTES_REPO:-eflorent2020/e-actes.app}
+REF=${EACTES_REF:-main}                           # git ref for the compose files + Caddy site
+IMAGE_TAG=${EACTES_IMAGE_TAG:-main}               # :main = latest release merged to main; pin X.Y.Z
+DIR=${EACTES_DIR:-/opt/eactes}
+DOMAIN=${EACTES_DOMAIN:-www.e-actes.app}           # the site (+ /api, same origin)
+API_DOMAIN=${EACTES_API_DOMAIN:-api.e-actes.app}   # the public API host (/x -> /api/x)
+CADDY_DIR=${CADDY_DIR:-/opt/pianoml/edge/caddy}
+CADDY_CONTAINER=${CADDY_CONTAINER:-pianoml-edge-caddy-1}
+EDGE_NETWORK=${EDGE_NETWORK:-pianoml-edge}
+# mcp.e-actes.app's Postgres (/opt/legi, Compose project `legi`): we own only the `eactes` schema in it.
+DB_CONTAINER=${EACTES_DB_HOST:-legi-db-1}
+DB_NETWORK=${EACTES_DB_NETWORK:-legi_default}
+DB_NAME=${EACTES_DB_NAME:-legi}
+DB_ADMIN=${LEGI_DB_ADMIN:-legi}                   # the instance's superuser (POSTGRES_USER of mcp's stack)
+
+log() { printf '\n== %s\n' "$*"; }
+die() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
+[ "$(id -u)" = 0 ] || die "run as root"
+OWNER=${REPO%%/*}
+API_IMAGE="ghcr.io/${OWNER,,}/eactes-api:${IMAGE_TAG}"
+WEB_IMAGE="ghcr.io/${OWNER,,}/eactes-web:${IMAGE_TAG}"
+RAW="https://raw.githubusercontent.com/${REPO}/${REF}"
+
+log "1. prerequisites"
+grep -q '^[[:space:]]*import sites/\*\.caddy' "$CADDY_DIR/Caddyfile" \
+    || die "$CADDY_DIR/Caddyfile does not import sites/*.caddy"
+docker network inspect "$EDGE_NETWORK" >/dev/null 2>&1 || die "docker network $EDGE_NETWORK missing"
+[ "$(docker inspect -f '{{.State.Running}}' "$CADDY_CONTAINER" 2>/dev/null)" = true ] \
+    || die "Caddy container $CADDY_CONTAINER is not running"
+for domain in "$DOMAIN" "$API_DOMAIN"; do
+    resolved=$(getent ahostsv4 "$domain" | awk 'NR==1 {print $1}')
+    [ -n "$resolved" ] || die "$domain does not resolve (create the A record first: Let's Encrypt rate limits)"
+    grep -qx "$resolved" < <(hostname -I | tr ' ' '\n') || die "$domain resolves to $resolved, not this host"
+done
+[ "$(docker inspect -f '{{.State.Running}}' "$DB_CONTAINER" 2>/dev/null)" = true ] \
+    || die "Postgres container $DB_CONTAINER (mcp.e-actes.app, /opt/legi) is not running"
+docker network inspect "$DB_NETWORK" >/dev/null 2>&1 || die "docker network $DB_NETWORK (mcp's stack) missing"
+echo "ok"
+
+log "2. files in $DIR (ref $REF)"
+install -d -m 0755 "$DIR" "$DIR/deploy/caddy"
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+for file in docker-compose.yml docker-compose.prod.yml deploy/caddy/www.caddy; do
+    curl -fsSL "$RAW/$file" -o "$tmp/$(basename "$file")" || die "cannot fetch $RAW/$file"
+done
+install -m 0644 "$tmp/docker-compose.yml" "$tmp/docker-compose.prod.yml" "$DIR/"
+install -m 0644 "$tmp/www.caddy" "$DIR/deploy/caddy/www.caddy"
+cd "$DIR"
+
+set_env() {  # key value: rewrite or append one .env line
+    if grep -q "^$1=" .env; then sed -i "s|^$1=.*|$1=$2|" .env; else echo "$1=$2" >> .env; fi
+}
+if [ ! -f .env ]; then
+    umask 077
+    cat > .env <<ENV
+# Created by deploy/install.sh on $(date -u +%Y-%m-%dT%H:%M:%SZ). Reference: .env.example
+COMPOSE_PROJECT_NAME=eactes
+COMPOSE_FILE=docker-compose.yml:docker-compose.prod.yml
+EDGE_NETWORK=$EDGE_NETWORK
+EACTES_DB_NETWORK=$DB_NETWORK
+EACTES_DB_HOST=$DB_CONTAINER
+EACTES_DB_NAME=$DB_NAME
+EACTES_DB_PASSWORD=$(openssl rand -hex 24)
+# Low traffic; the host (12 cores / 31 GB) is shared with PianoML, the OCR API and mcp.
+API_MEM_LIMIT=384m
+API_CPUS=1
+ENV
+    umask 022
+    echo "created .env (database password generated)"
+else
+    echo "kept existing .env"
+fi
+set_env EACTES_API_IMAGE "$API_IMAGE"
+set_env EACTES_WEB_IMAGE "$WEB_IMAGE"
+set_env EACTES_VERSION "$IMAGE_TAG"
+chmod 600 .env
+DB_PASSWORD=$(sed -n 's/^EACTES_DB_PASSWORD=//p' .env)
+[[ "$DB_PASSWORD" =~ ^[0-9a-f]{16,}$ ]] || die "EACTES_DB_PASSWORD in $DIR/.env must be hex (openssl rand -hex 24)"
+
+# </dev/null (or a heredoc) on every docker call: when this script is piped in (`ssh ... 'bash -s' <
+# install.sh`), stdin IS the script, and a docker command would swallow the rest of it.
+log "3. role + schema eactes on $DB_CONTAINER/$DB_NAME"
+# The password goes through stdin (never on a command line). Idempotent: creates once, then only re-syncs
+# the password with .env. The role gets no grant on anything else in the database (mcp's tables in public).
+docker exec -i "$DB_CONTAINER" psql -q -v ON_ERROR_STOP=1 -U "$DB_ADMIN" -d "$DB_NAME" <<SQL
+SELECT 'CREATE ROLE eactes LOGIN' WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'eactes')\gexec
+ALTER ROLE eactes WITH LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE CONNECTION LIMIT 10 PASSWORD '$DB_PASSWORD';
+CREATE SCHEMA IF NOT EXISTS eactes AUTHORIZATION eactes;
+ALTER ROLE eactes IN DATABASE $DB_NAME SET search_path = eactes;
+SQL
+echo "ok: role eactes, schema eactes"
+
+log "4. pull + up ($API_IMAGE, $WEB_IMAGE)"
+docker compose pull --quiet </dev/null
+docker compose up -d --no-build --remove-orphans </dev/null
+echo -n "waiting for healthy services"
+for _ in $(seq 60); do
+    unhealthy=$(docker compose ps --format '{{.Service}} {{.Health}}' </dev/null | awk '$2 != "healthy"')
+    [ -z "$unhealthy" ] && break
+    echo -n .; sleep 3
+done
+echo
+docker compose ps </dev/null
+[ -z "$unhealthy" ] || { docker compose logs --tail 30 </dev/null; die "not healthy: $unhealthy"; }
+docker compose exec -T api curl -fsS http://127.0.0.1:8080/api/healthz/readiness </dev/null && echo
+
+log "5. Caddy site"
+site="$CADDY_DIR/sites/www.caddy"
+previous=""
+if [ -f "$site" ]; then previous=$(cat "$site"); fi
+if [ "$previous" = "$(cat deploy/caddy/www.caddy)" ]; then
+    echo "site file unchanged: no reload"
+else
+    install -m 0644 deploy/caddy/www.caddy "$site"
+    if docker exec "$CADDY_CONTAINER" caddy validate --config /etc/caddy/Caddyfile </dev/null >/dev/null 2>&1; then
+        docker exec "$CADDY_CONTAINER" caddy reload --config /etc/caddy/Caddyfile </dev/null
+        echo "validated + reloaded"
+    else
+        if [ -n "$previous" ]; then printf '%s\n' "$previous" > "$site"; else rm -f "$site"; fi
+        docker exec "$CADDY_CONTAINER" caddy validate --config /etc/caddy/Caddyfile </dev/null || true
+        die "caddy validate failed: our site file was reverted, nothing reloaded"
+    fi
+fi
+
+log "6. public checks"
+for _ in $(seq 30); do
+    curl -fsS "https://$DOMAIN/api/healthz" >/dev/null 2>&1 \
+        && curl -fsS "https://$API_DOMAIN/healthz" >/dev/null 2>&1 && break
+    sleep 2  # first load: Let's Encrypt issuance
+done
+curl -fsS "https://$API_DOMAIN/healthz/readiness" && echo
+curl -fsS "https://$API_DOMAIN/" && echo
+curl -fsS "https://$DOMAIN/api/healthz/readiness" && echo
+curl -fsS -o /dev/null -w "site: %{http_code}\n" "https://$DOMAIN/"
+cat <<EOF
+
+Deployed $API_IMAGE + $WEB_IMAGE: https://$DOMAIN  https://$API_DOMAIN
+Next, from a workstation with the GitHub CLI:
+  gh workflow run e2e.yaml --repo $REPO && gh run watch --repo $REPO
+EOF
