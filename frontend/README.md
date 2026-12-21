@@ -12,3 +12,12 @@ npx vitest run     # tests only where AGENT.md requires them
 ```
 
 The API is same-origin: call `/api/...` with `HttpClient`.
+
+## Layout
+
+- `src/app/routes.ts`: every route (pre-render list, sitemap, navigation).
+- `src/app/content/site.ts`: brand, links, legal identity, navigation. Claims about the plugin must match its
+  README (https://github.com/eflorent2020/e-actes-obsidian-plugin).
+- `src/app/ui/`: header, footer, page hero, icons (`ea-icon`), the vault and anonymisation mock-ups.
+- `src/styles/`: `base`, `layout`, `components` come from mcp.e-actes.app (same brand); `brand.css` holds what
+  this site adds (serif accent, mock-ups, workflow, network boundary).

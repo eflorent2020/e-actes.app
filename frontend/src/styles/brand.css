@@ -1,0 +1,657 @@
+/* =============================================================================
+   www.e-actes.app — ce que le site ajoute à la marque de mcp.e-actes.app
+   1. Un serif éditorial (Source Serif 4, italique) réservé aux mots qui portent
+      la promesse : le registre de l'écrit juridique, sans quitter Inter.
+   2. Un texte discret plus contrasté (AA sur les cartes).
+   3. Les maquettes : coffre Obsidian, anonymisation, frontière réseau, workflow.
+   ============================================================================= */
+
+:root {
+  --font-serif: 'Source Serif 4 Variable', 'Source Serif 4', Georgia, 'Times New Roman', serif;
+  --ink-3: #9791ad;
+
+  /* Jetons de l'anonymisation : nom réel (chaud) → jeton (améthyste). */
+  --real: #f2b571;
+  --real-soft: rgba(233, 151, 63, 0.14);
+  --token: #c9b6ff;
+  --token-soft: rgba(139, 92, 246, 0.18);
+}
+
+/* --- accent serif ------------------------------------------------------------ */
+
+.serif,
+h1 em,
+h2 em {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+
+h1 em,
+h2 em {
+  background: linear-gradient(100deg, #e4dbff 5%, #a882ff 60%, #8b5cf6 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  padding-inline-end: 0.04em; /* l'italique déborde de sa boîte */
+}
+
+.hero h1 {
+  font-size: clamp(2.5rem, 1.6rem + 3.6vw, 4rem);
+}
+
+.hero__kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+/* --- piliers ------------------------------------------------------------------ */
+
+.pillar {
+  display: grid;
+  gap: 0.6rem;
+  align-content: start;
+  padding-block-start: 1.4rem;
+  border-top: 1px solid var(--line-strong);
+  position: relative;
+}
+
+.pillar::before {
+  content: '';
+  position: absolute;
+  inset-block-start: -1px;
+  inset-inline-start: 0;
+  inline-size: 56px;
+  block-size: 2px;
+  background: linear-gradient(90deg, #c9b6ff, #7c3aed);
+}
+
+.pillar__num {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--brand);
+  letter-spacing: 0.06em;
+}
+
+.pillar h3 {
+  font-family: var(--font-sans);
+  font-size: var(--fs-500);
+  font-weight: 650;
+  letter-spacing: -0.015em;
+}
+
+.pillar p {
+  font-size: var(--fs-300);
+  color: var(--ink-2);
+}
+
+/* --- maquette du coffre Obsidian --------------------------------------------- */
+
+.vault {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 360px;
+}
+
+@media (min-width: 640px) {
+  .vault {
+    grid-template-columns: 200px minmax(0, 1fr);
+  }
+}
+
+.vault__tree {
+  display: none;
+  border-inline-end: 1px solid var(--night-line);
+  padding: 0.85rem 0.6rem;
+  font-size: 0.78rem;
+  background: rgba(13, 10, 24, 0.5);
+}
+
+@media (min-width: 640px) {
+  .vault__tree {
+    display: block;
+  }
+}
+
+.vault__tree ul {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 0.1rem;
+}
+
+.vault__tree ul ul {
+  padding-inline-start: 0.85rem;
+  border-inline-start: 1px solid var(--night-line);
+  margin-inline-start: 0.45rem;
+}
+
+.vault__tree li > span {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.22rem 0.4rem;
+  border-radius: 6px;
+  color: var(--night-mute);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.vault__tree li > span.is-open {
+  color: var(--night-text);
+}
+
+.vault__tree li > span.is-active {
+  background: rgba(139, 92, 246, 0.16);
+  color: var(--brand-strong);
+}
+
+.vault__tree li > span.is-sandbox {
+  color: var(--ok);
+}
+
+.vault__note {
+  padding: 1.1rem 1.25rem 1.25rem;
+  display: grid;
+  gap: 0.85rem;
+  align-content: start;
+}
+
+.vault__title {
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--ink);
+  letter-spacing: -0.015em;
+}
+
+.props {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 0.3rem 1rem;
+  font-size: 0.76rem;
+  padding: 0.7rem 0.8rem;
+  border: 1px solid var(--night-line);
+  border-radius: var(--r-md);
+  background: rgba(168, 130, 255, 0.03);
+}
+
+.props dt {
+  font-family: var(--font-mono);
+  color: var(--night-mute);
+}
+
+.props dd {
+  margin: 0;
+  color: var(--night-text);
+  font-family: var(--font-mono);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.props dd.is-warn {
+  color: var(--accent-ink);
+}
+
+.vault__body {
+  font-size: 0.84rem;
+  color: var(--night-mute);
+  line-height: 1.65;
+}
+
+.vault__body strong {
+  color: var(--night-text);
+  font-weight: 600;
+}
+
+/* --- démonstration d'anonymisation -------------------------------------------- */
+
+.anon__switch {
+  margin-inline-start: auto;
+  display: inline-flex;
+  padding: 0.2rem;
+  border-radius: 999px;
+  border: 1px solid var(--night-line);
+  background: rgba(168, 130, 255, 0.05);
+}
+
+.anon__switch button {
+  border: 0;
+  background: transparent;
+  color: var(--night-mute);
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 0.3rem 0.75rem;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: all 0.18s var(--ease);
+}
+
+.anon__switch button[aria-pressed='true'] {
+  background: linear-gradient(180deg, #8b5cf6, var(--brand-deep));
+  color: #fff;
+}
+
+.anon__text {
+  padding: 1.1rem 1.25rem;
+  font-size: 0.9rem;
+  line-height: 1.85;
+  color: var(--night-text);
+  min-height: 190px;
+}
+
+.anon__text mark {
+  border-radius: 5px;
+  padding: 0.05rem 0.35rem;
+  font-weight: 600;
+  transition:
+    background 0.25s var(--ease),
+    color 0.25s var(--ease);
+}
+
+.anon__text mark.is-real {
+  background: var(--real-soft);
+  color: var(--real);
+}
+
+.anon__text mark.is-token {
+  background: var(--token-soft);
+  color: var(--token);
+  font-family: var(--font-mono);
+  font-size: 0.85em;
+}
+
+/* Ce qui reste lisible : dates, montants, juridictions — souligné, pas masqué. */
+.anon__text .kept {
+  text-decoration: underline dotted rgba(68, 207, 110, 0.7);
+  text-underline-offset: 4px;
+}
+
+.anon__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.2rem;
+  padding: 0.75rem 1.25rem;
+  border-top: 1px solid var(--night-line);
+  font-size: 0.72rem;
+  color: var(--night-mute);
+}
+
+.anon__legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.anon__legend i {
+  inline-size: 10px;
+  block-size: 10px;
+  border-radius: 3px;
+}
+
+.anon__dict {
+  border-top: 1px solid var(--night-line);
+  padding: 0.75rem 1.25rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  color: var(--night-mute);
+}
+
+.anon__dict ea-icon {
+  color: var(--ok);
+}
+
+/* --- workflow assistant IA ---------------------------------------------------- */
+
+.flow {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 1rem;
+  counter-reset: step;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (min-width: 980px) {
+  .flow {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 0.75rem;
+  }
+}
+
+.flow li {
+  position: relative;
+  padding: 1.25rem 1.1rem 1.2rem;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--card);
+  display: grid;
+  gap: 0.5rem;
+  align-content: start;
+}
+
+.flow li::before {
+  counter-increment: step;
+  content: counter(step, decimal-leading-zero);
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--brand);
+}
+
+.flow li.is-ai {
+  border-color: var(--brand-soft-2);
+  background:
+    radial-gradient(120% 80% at 50% 0%, rgba(124, 58, 237, 0.18) 0%, transparent 65%), var(--card);
+}
+
+.flow li.is-human {
+  border-color: color-mix(in oklab, var(--ok) 32%, transparent);
+}
+
+.flow h4 {
+  font-family: var(--font-sans);
+  font-size: var(--fs-400);
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.flow p {
+  font-size: var(--fs-200);
+  line-height: 1.55;
+  color: var(--ink-2);
+}
+
+.flow .who {
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+.flow li.is-ai .who {
+  color: var(--brand-strong);
+}
+
+.flow li.is-human .who {
+  color: var(--ok);
+}
+
+/* Le périmètre où l'assistant a le droit de lire et d'écrire. */
+.perimeter {
+  margin-block-start: 1.25rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  font-size: var(--fs-200);
+  color: var(--ink-3);
+}
+
+/* --- frontière réseau : ce qui sort, ce qui reste -------------------------- */
+
+.boundary {
+  display: grid;
+  gap: var(--gap);
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (min-width: 900px) {
+  .boundary {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+  }
+}
+
+.boundary__local {
+  border: 1px solid color-mix(in oklab, var(--ok) 30%, transparent);
+  border-radius: var(--r-xl);
+  padding: clamp(1.3rem, 2.4vw, 1.8rem);
+  background:
+    radial-gradient(120% 90% at 0% 0%, rgba(68, 207, 110, 0.08) 0%, transparent 60%), var(--card);
+}
+
+.boundary__out {
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--r-xl);
+  padding: clamp(1.3rem, 2.4vw, 1.8rem);
+  background: var(--paper-2);
+}
+
+.boundary h3 {
+  font-family: var(--font-sans);
+  font-size: var(--fs-500);
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-block-end: 1rem;
+}
+
+.boundary__local h3 ea-icon {
+  color: var(--ok);
+}
+
+.boundary__out h3 ea-icon {
+  color: var(--brand);
+}
+
+.egress {
+  list-style: none;
+  padding: 0;
+  display: grid;
+}
+
+.egress li {
+  display: grid;
+  gap: 0.2rem 1rem;
+  grid-template-columns: minmax(0, 1fr);
+  padding-block: 0.8rem;
+  border-top: 1px solid var(--line);
+  font-size: var(--fs-300);
+}
+
+@media (min-width: 560px) {
+  .egress li {
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  }
+}
+
+.egress li:first-child {
+  border-top: 0;
+  padding-block-start: 0;
+}
+
+.egress b {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.egress span {
+  color: var(--ink-2);
+}
+
+.egress small {
+  display: block;
+  color: var(--ink-3);
+  font-size: var(--fs-200);
+}
+
+/* --- encadrés ----------------------------------------------------------------- */
+
+.callout {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  gap: 0.75rem;
+  padding: 1rem 1.15rem;
+  border-radius: var(--r-lg);
+  border: 1px solid var(--line-strong);
+  background: var(--brand-soft);
+  font-size: var(--fs-300);
+  color: var(--ink-2);
+}
+
+.callout ea-icon {
+  color: var(--brand);
+  margin-block-start: 0.15rem;
+}
+
+.callout strong {
+  color: var(--ink);
+}
+
+.callout--warn {
+  border-color: color-mix(in oklab, var(--accent) 34%, transparent);
+  background: var(--accent-soft);
+}
+
+.callout--warn ea-icon {
+  color: var(--accent-ink);
+}
+
+/* --- citation de principe ---------------------------------------------------- */
+
+.maxim {
+  max-width: 46rem;
+  margin-inline: auto;
+  text-align: center;
+  display: grid;
+  gap: 1rem;
+  justify-items: center;
+}
+
+.maxim blockquote {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: clamp(1.45rem, 1.1rem + 1.4vw, 2.1rem);
+  line-height: 1.35;
+  color: var(--ink);
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+.maxim cite {
+  font-style: normal;
+  font-size: var(--fs-200);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+/* --- étapes d'installation --------------------------------------------------- */
+
+.steps {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 1.25rem;
+  counter-reset: s;
+}
+
+.steps > li {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  gap: 1rem;
+}
+
+.steps > li::before {
+  counter-increment: s;
+  content: counter(s);
+  display: grid;
+  place-items: center;
+  inline-size: 36px;
+  block-size: 36px;
+  border-radius: 50%;
+  border: 1px solid var(--brand-soft-2);
+  background: var(--brand-soft);
+  color: var(--brand-strong);
+  font-weight: 700;
+  font-size: var(--fs-300);
+}
+
+.steps h3 {
+  font-family: var(--font-sans);
+  font-size: var(--fs-500);
+  margin-block: 0.35rem 0.4rem;
+}
+
+.steps p,
+.steps li li {
+  font-size: var(--fs-300);
+  color: var(--ink-2);
+}
+
+/* --- chemin de fichier, raccourci ------------------------------------------- */
+
+.path {
+  font-family: var(--font-mono);
+  font-size: 0.86em;
+  color: var(--brand-strong);
+  background: var(--paper-3);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 0.08rem 0.38rem;
+  white-space: nowrap;
+}
+
+.cmd {
+  font-weight: 600;
+  color: var(--ink);
+  border-bottom: 1px dashed var(--line-strong);
+}
+
+/* --- pied : trois colonnes de liens ---------------------------------------- */
+
+@media (min-width: 1080px) {
+  .site-footer__top {
+    grid-template-columns: minmax(0, 1.5fr) repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* La barre de la démonstration doit tenir à 360px : l'URL rétrécit, le sélecteur passe dessous. */
+.console__bar {
+  flex-wrap: wrap;
+}
+
+.console__url {
+  min-width: 0;
+  flex: 1 1 12rem;
+}
+
+.anon__switch {
+  flex: none;
+}
+
+/* Le chapô de section ne doit pas recolorer ni grossir le sur-titre. */
+.section__head p.eyebrow {
+  color: var(--brand);
+  font-size: var(--fs-200);
+}
+
+.band--ink .section__head p.eyebrow {
+  color: var(--brand);
+}
+
+/* Les valeurs de propriétés passent à la ligne plutôt que d'être tronquées. */
+.props dd {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.site-footer__bottom ul.cluster {
+  display: flex;
+}
+
+.feature__points > li > ea-icon,
+.ticks li > ea-icon,
+.card__list ea-icon,
+.rule-list ea-icon {
+  align-self: start;
+}

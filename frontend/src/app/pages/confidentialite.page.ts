@@ -1,0 +1,84 @@
+import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import type { RouteMeta } from '@analogjs/router';
+
+import { PageHero } from '../ui/page-hero';
+import { EDITOR, LINKS } from '../content/site';
+import { ROUTES } from '../routes';
+
+export const routeMeta: RouteMeta = {
+  title: 'Politique de confidentialité · e-actes.app',
+  meta: [
+    {
+      name: 'description',
+      content:
+        'Les données personnelles traitées par le site www.e-actes.app et par le plugin e-actes.app.',
+    },
+  ],
+};
+
+@Component({
+  selector: 'ea-confidentialite',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [PageHero, RouterLink],
+  template: `
+    <ea-page-hero eyebrow="Données personnelles">
+      <span heading>Politique de confidentialité</span>
+      <span lede>Ce que ce site et le plugin font de vos données, au sens du RGPD.</span>
+    </ea-page-hero>
+
+    <div class="wrap legal">
+      <section>
+        <h2>Ce site</h2>
+        <p>
+          www.e-actes.app est un site statique. Il ne dépose aucun cookie de mesure d’audience ou de
+          publicité et n’appelle aucun service tiers : les polices sont servies depuis nos serveurs.
+        </p>
+        <p>Le serveur ne tient aucun journal des visites : ni adresse IP, ni page consultée.</p>
+      </section>
+
+      <section>
+        <h2>Le plugin</h2>
+        <p>
+          Le plugin s’exécute sur votre ordinateur. Vos dossiers restent dans votre coffre Obsidian
+          ; e-actes ne les reçoit pas et n’en est pas responsable de traitement. Le plugin ne
+          transmet aucune télémétrie.
+        </p>
+        <p>
+          Les seuls échanges réseau sont ceux que vous déclenchez, vers le service qui les traite :
+          Légifrance et Judilibre par votre compte PISTE, votre messagerie, Service-Public.fr, et le
+          service d’OCR ocr.e-actes.app pour les documents que vous choisissez de numériser. Le
+          détail est sur la page
+          <a [routerLink]="ROUTES.securite" fragment="sorties">Sécurité</a>.
+        </p>
+      </section>
+
+      <section>
+        <h2>Le service d’OCR</h2>
+        <p>
+          Les documents envoyés à ocr.e-actes.app sont traités pour en extraire le texte, qui vous
+          est renvoyé. Le service ne conserve rien : ni le document, ni le texte reconnu, ni journal
+          des requêtes. Il est hébergé chez Scaleway.
+        </p>
+        <p>
+          Pour toute question sur ce traitement, écrivez à
+          <a [href]="'mailto:' + links.mail.privacy">{{ links.mail.privacy }}</a>.
+        </p>
+      </section>
+
+      <section>
+        <h2>Vos droits</h2>
+        <p>
+          Accès, rectification, effacement, limitation, opposition et portabilité :
+          <a [href]="'mailto:' + links.mail.privacy">{{ links.mail.privacy }}</a>. Responsable :
+          {{ editor.name }}, {{ editor.address }}. Vous pouvez saisir la CNIL (www.cnil.fr).
+        </p>
+      </section>
+    </div>
+  `,
+})
+export default class ConfidentialitePage {
+  protected readonly ROUTES = ROUTES;
+  protected readonly editor = EDITOR;
+  protected readonly links = LINKS;
+}

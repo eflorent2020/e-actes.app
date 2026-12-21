@@ -1,26 +1,15 @@
-:root {
-  color-scheme: light dark;
-  --bg: #ffffff;
-  --ink: #1a1a1f;
-  --ink-2: #5a5a66;
-  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  line-height: 1.5;
-}
+/* =============================================================================
+   www.e-actes.app — feuille globale
+   Même marque que mcp.e-actes.app (nuit violacée, gemme améthyste, Inter),
+   enrichie pour un public d'avocats : un serif éditorial en accent, des
+   maquettes du coffre Obsidian et de l'anonymisation. Polices auto-hébergées :
+   aucune requête vers un tiers, aucun cookie.
+   ============================================================================= */
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #111114;
-    --ink: #ececf1;
-    --ink-2: #a0a0ad;
-  }
-}
+@import '@fontsource-variable/inter/index.css';
+@import '@fontsource-variable/source-serif-4/wght-italic.css';
 
-* {
-  box-sizing: border-box;
-}
-
-body {
-  margin: 0;
-  background: var(--bg);
-  color: var(--ink);
-}
+@import './styles/base.css';
+@import './styles/layout.css';
+@import './styles/components.css';
+@import './styles/brand.css';

@@ -1,30 +1,414 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import type { RouteMeta } from '@analogjs/router';
 
+import { AnonDemo } from '../ui/anon-demo';
+import { EaIcon } from '../ui/icon';
+import { SectionHead } from '../ui/page-hero';
+import { VaultMock } from '../ui/vault-mock';
+import { LINKS, SITE } from '../content/site';
+import { ROUTES } from '../routes';
+
+const DESCRIPTION =
+  'Plugin Obsidian pour avocats : dossiers, pièces, délais et audiences en Markdown sur votre disque, et un assistant IA qui ne voit que des copies anonymisées. Sans compte, sans cloud, sans télémétrie.';
+
 export const routeMeta: RouteMeta = {
-  title: 'e-actes.app',
+  title: 'e-actes.app · L’IA au cabinet, sans lever le secret professionnel',
+  meta: [
+    { name: 'description', content: DESCRIPTION },
+    { property: 'og:title', content: 'e-actes.app · L’IA au cabinet, sans lever le secret' },
+    { property: 'og:description', content: DESCRIPTION },
+    { property: 'og:url', content: 'https://www.e-actes.app/' },
+  ],
+  jsonLd: {
+    '@context': 'https://schema.org',
+    '@type': 'SoftwareApplication',
+    name: 'e-actes.app',
+    applicationCategory: 'BusinessApplication',
+    operatingSystem: 'Windows, macOS, Linux (Obsidian desktop)',
+    url: 'https://www.e-actes.app',
+    description: SITE.description,
+    license: 'https://www.gnu.org/licenses/gpl-3.0.html',
+    inLanguage: 'fr',
+  },
 };
 
 @Component({
   selector: 'ea-home',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  styles: `
-    main {
-      min-height: 100vh;
-      display: grid;
-      place-content: center;
-      text-align: center;
-      padding: 1rem;
-    }
-    p {
-      color: var(--ink-2);
-    }
-  `,
+  imports: [RouterLink, EaIcon, AnonDemo, VaultMock, SectionHead],
   template: `
-    <main>
-      <h1>e-actes.app</h1>
-      <p>Bientôt disponible.</p>
-    </main>
+    <!-- Promesse ------------------------------------------------------------- -->
+    <section class="hero">
+      <div class="wrap">
+        <div>
+          <span class="chip chip--brand hero__kicker">
+            <ea-icon name="scales" [size]="15" />
+            Plugin Obsidian pour cabinets d’avocats
+          </span>
+          <h1>L’IA au cabinet, <em>sans lever le secret.</em></h1>
+          <p class="lede">
+            Vos dossiers restent des fichiers sur votre disque. L’assistant IA ne lit qu’une copie
+            où chaque nom de personne est remplacé par un jeton. Il travaille selon les règles
+            écrites de votre cabinet.
+          </p>
+
+          <div class="cluster" style="margin-top: 1.75rem">
+            <a class="btn btn--primary btn--lg" [routerLink]="ROUTES.demarrer">
+              Installer le plugin
+              <ea-icon name="arrow-right" [size]="18" />
+            </a>
+            <a class="btn btn--secondary btn--lg" [routerLink]="ROUTES.assistant"
+              >Voir le workflow IA</a
+            >
+          </div>
+
+          <ul class="ticks" style="margin-top: 2rem">
+            <li>
+              <ea-icon name="check" [size]="18" />
+              <span
+                ><strong>Vos fichiers, sur votre disque</strong> : du Markdown, lisible dans vingt
+                ans.</span
+              >
+            </li>
+            <li>
+              <ea-icon name="check" [size]="18" />
+              <span><strong>Aucun compte, aucun cloud e-actes, aucune télémétrie.</strong></span>
+            </li>
+            <li>
+              <ea-icon name="check" [size]="18" />
+              <span
+                ><strong>Anonymisation locale</strong>, avant que l’assistant ne lise quoi que ce
+                soit.</span
+              >
+            </li>
+          </ul>
+        </div>
+
+        <ea-anon-demo />
+      </div>
+    </section>
+
+    <!-- Quatre piliers ------------------------------------------------------- -->
+    <section class="section" aria-labelledby="piliers">
+      <div class="wrap">
+        <ea-section-head
+          headingId="piliers"
+          eyebrow="Conçu pour la déontologie"
+          text="Un assistant IA lit tout ce qu’on lui donne. e-actes.app choisit ce qu’il reçoit, ce qu’il a le droit de toucher et les règles qu’il suit."
+        >
+          Quatre garanties, <em>par construction</em>
+        </ea-section-head>
+
+        <div class="grid grid--4">
+          @for (p of pillars; track p.title; let i = $index) {
+            <article class="pillar">
+              <span class="pillar__num">0{{ i + 1 }} · {{ p.tag }}</span>
+              <h3>{{ p.title }}</h3>
+              <p>{{ p.text }}</p>
+              <a class="textlink" [routerLink]="p.route" [fragment]="p.fragment">
+                {{ p.more }} <ea-icon name="arrow-right" [size]="15" />
+              </a>
+            </article>
+          }
+        </div>
+      </div>
+    </section>
+
+    <!-- Workflow ----------------------------------------------------------- -->
+    <section class="band band--ink section" aria-labelledby="workflow">
+      <div class="wrap">
+        <ea-section-head
+          headingId="workflow"
+          eyebrow="Le workflow assistant IA"
+          text="Cinq temps, dont deux ne quittent jamais votre poste et un seul confié à l’IA. La décision finale reste à l’avocat."
+        >
+          Du dossier réel au dossier relu, <em>sans fuite de nom</em>
+        </ea-section-head>
+
+        <ol class="flow">
+          @for (s of flow; track s.title) {
+            <li [class.is-ai]="s.kind === 'ai'" [class.is-human]="s.kind === 'human'">
+              <span class="who">{{ s.who }}</span>
+              <h4>{{ s.title }}</h4>
+              <p>{{ s.text }}</p>
+            </li>
+          }
+        </ol>
+
+        <p class="perimeter">
+          <ea-icon name="shield" [size]="16" />
+          L’assistant ne peut lire et écrire que dans
+          <span class="path">15 Bac à sable/</span> et <span class="path">60 Documentation/</span>.
+          Les règles de permission sont écrites par le plugin.
+        </p>
+        <p style="margin-top: 1.75rem">
+          <a class="btn btn--onDark" [routerLink]="ROUTES.assistant">
+            Le détail du workflow <ea-icon name="arrow-right" [size]="16" />
+          </a>
+        </p>
+      </div>
+    </section>
+
+    <!-- Règles du cabinet ---------------------------------------------------- -->
+    <section class="section section--tight">
+      <div class="wrap">
+        <figure class="maxim">
+          <blockquote>
+            « Ne jamais modifier un acte déposé. Ne jamais renuméroter une pièce. Ne jamais inventer
+            une jurisprudence. Respecter le secret professionnel. »
+          </blockquote>
+          <figcaption>
+            <cite>Les règles du cabinet, écrites pour l’assistant dans AGENTS.md</cite>
+          </figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- Le cabinet ----------------------------------------------------------- -->
+    <section class="band section" aria-labelledby="cabinet">
+      <div class="wrap">
+        <div class="feature">
+          <div>
+            <p class="eyebrow">Gestion du cabinet</p>
+            <h2 class="feature__title" id="cabinet">Tout le dossier est <em>une note</em>.</h2>
+            <p class="lede">
+              Dossiers, procédures, actes, pièces, délais, audiences, courriels et personnes sont
+              des notes Markdown aux propriétés typées. Rien n’est caché dans une base de données :
+              un humain, un assistant IA et Obsidian lisent les mêmes fichiers.
+            </p>
+            <ul class="feature__points">
+              @for (f of cabinet; track f.title) {
+                <li>
+                  <ea-icon [name]="f.icon" [size]="20" />
+                  <div>
+                    <h4>{{ f.title }}</h4>
+                    <p>{{ f.text }}</p>
+                  </div>
+                </li>
+              }
+            </ul>
+            <p style="margin-top: 1.75rem">
+              <a class="textlink" [routerLink]="ROUTES.fonctionnalites">
+                Toutes les fonctionnalités <ea-icon name="arrow-right" [size]="16" />
+              </a>
+            </p>
+          </div>
+          <div class="feature__aside">
+            <ea-vault-mock />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Ce qui sort du poste ------------------------------------------------ -->
+    <section class="section" aria-labelledby="sorties">
+      <div class="wrap">
+        <ea-section-head
+          headingId="sorties"
+          eyebrow="Transparence"
+          text="Le plugin n’a pas de serveur central. Les données ne quittent votre poste que pour quatre usages, et chacun ne part que vers le service qui le traite."
+        >
+          Ce qui sort de votre poste, <em>et rien d’autre</em>
+        </ea-section-head>
+
+        <div class="grid grid--4">
+          @for (e of egress; track e.title) {
+            <article class="card">
+              <div class="card__icon"><ea-icon [name]="e.icon" [size]="22" /></div>
+              <h3>{{ e.title }}</h3>
+              <p>{{ e.text }}</p>
+            </article>
+          }
+        </div>
+        <p style="margin-top: 2rem">
+          <a class="textlink" [routerLink]="ROUTES.securite" fragment="sorties">
+            Le détail, service par service <ea-icon name="arrow-right" [size]="16" />
+          </a>
+        </p>
+      </div>
+    </section>
+
+    <!-- Questions ---------------------------------------------------------- -->
+    <section class="band section" aria-labelledby="faq">
+      <div class="wrap wrap--narrow">
+        <ea-section-head headingId="faq" eyebrow="Questions"
+          >Ce que demandent les confrères</ea-section-head
+        >
+        <div class="faq">
+          @for (q of faq; track q.q) {
+            <details>
+              <summary>
+                {{ q.q }}
+                <span class="sign"><ea-icon name="plus" [size]="14" /></span>
+              </summary>
+              <div class="faq__body">
+                <p>{{ q.a }}</p>
+              </div>
+            </details>
+          }
+        </div>
+      </div>
+    </section>
+
+    <!-- Appel final -------------------------------------------------------- -->
+    <section class="band band--ink section--tight">
+      <div class="wrap">
+        <div class="cta">
+          <div>
+            <p class="eyebrow">Commencer</p>
+            <h2>Un coffre Obsidian, un dossier anonymisé, <em>dix minutes.</em></h2>
+            <p class="lede" style="margin-top: 0.75rem">
+              Le plugin crée les dossiers système et les tableaux de bord au premier lancement, sans
+              toucher à ce qui existe déjà.
+            </p>
+          </div>
+          <div class="cta__actions">
+            <a class="btn btn--primary btn--lg" [routerLink]="ROUTES.demarrer"
+              >Installer le plugin</a
+            >
+            <a class="btn btn--onDark btn--lg" [href]="links.code" rel="noopener">
+              Lire le code <ea-icon name="external" [size]="15" />
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
   `,
 })
-export default class HomePage {}
+export default class HomePage {
+  protected readonly ROUTES = ROUTES;
+  protected readonly links = LINKS;
+
+  protected readonly pillars = [
+    {
+      tag: 'Sécurité',
+      title: 'Des garde-fous écrits',
+      text: 'L’assistant est cantonné au bac à sable et à la documentation par des règles de permission. Il ne peut pas ouvrir les vrais dossiers.',
+      more: 'Les garde-fous',
+      route: ROUTES.assistant,
+      fragment: 'garde-fous',
+    },
+    {
+      tag: 'Confidentialité',
+      title: 'Vos fichiers, votre disque',
+      text: 'Aucun serveur e-actes entre vous et vos dossiers. Pas de compte, pas de télémétrie, pas de format propriétaire.',
+      more: 'Ce qui sort du poste',
+      route: ROUTES.securite,
+      fragment: 'sorties',
+    },
+    {
+      tag: 'Contexte',
+      title: 'Un assistant qui connaît le cabinet',
+      text: 'AGENTS.md et CLAUDE.md décrivent vos règles, vos dossiers et vos propriétés. L’assistant les suit dès le premier message.',
+      more: 'L’ingénierie de contexte',
+      route: ROUTES.assistant,
+      fragment: 'contexte',
+    },
+    {
+      tag: 'Anonymisation',
+      title: 'Des jetons à la place des noms',
+      text: 'Un clic droit produit une copie anonymisée, en local. Les noms deviennent des jetons stables ; la ré-identification se fait sur confirmation.',
+      more: 'Voir l’anonymisation',
+      route: ROUTES.assistant,
+      fragment: 'anonymisation',
+    },
+  ];
+
+  protected readonly flow = [
+    {
+      kind: 'local',
+      who: 'Votre poste',
+      title: 'Le dossier réel',
+      text: 'Actes, pièces numérisées et courriels, en Markdown dans votre coffre.',
+    },
+    {
+      kind: 'local',
+      who: 'Votre poste',
+      title: 'Anonymiser',
+      text: 'Clic droit sur le dossier. Une copie part dans le bac à sable, les noms remplacés par des jetons.',
+    },
+    {
+      kind: 'ai',
+      who: 'Assistant IA',
+      title: 'Analyser, rédiger',
+      text: 'Critique des conclusions, réponse à l’adversaire, recherche de jurisprudence, sur la copie seulement.',
+    },
+    {
+      kind: 'ai',
+      who: 'Légifrance · Judilibre',
+      title: 'Vérifier les références',
+      text: 'Articles à la date de l’acte, décisions citées. Seules les références partent, jamais le texte.',
+    },
+    {
+      kind: 'human',
+      who: 'L’avocat',
+      title: 'Relire et ré-identifier',
+      text: 'Vous confirmez la liste des notes modifiées. Le retour échoue si l’original a changé entre-temps.',
+    },
+  ];
+
+  protected readonly cabinet = [
+    {
+      icon: 'clock',
+      title: 'Délais calculés, jamais présumés',
+      text: 'Articles 641 et 642 du CPC, jours fériés. Chaque date calculée reste « à vérifier » jusqu’à la confirmation d’un avocat.',
+    },
+    {
+      icon: 'hash',
+      title: 'Pièces et bordereaux',
+      text: 'Les pièces appartiennent au dossier ; chaque bordereau les numérote. Un numéro communiqué n’est jamais réattribué.',
+    },
+    {
+      icon: 'bell',
+      title: 'Rappels, agenda, Outlook',
+      text: 'Rappels à J-1 et le jour même, export agenda.ics, calendrier Outlook dédié sous Windows.',
+    },
+  ];
+
+  protected readonly egress = [
+    {
+      icon: 'landmark',
+      title: 'Légifrance, Judilibre',
+      text: 'Via votre compte PISTE : des références et des questions de droit, jamais le contenu du dossier.',
+    },
+    {
+      icon: 'scan',
+      title: 'OCR',
+      text: 'Le seul document que vous choisissez de numériser part vers ocr.e-actes.app.',
+    },
+    {
+      icon: 'mail',
+      title: 'Votre messagerie',
+      text: 'Votre serveur IMAP/SMTP ou Outlook. Le plugin n’envoie jamais rien de lui-même.',
+    },
+    {
+      icon: 'globe',
+      title: 'Service-Public.fr',
+      text: 'Un nom de juridiction ou un numéro de département, pour trouver un tribunal.',
+    },
+  ];
+
+  protected readonly faq = [
+    {
+      q: 'L’assistant IA voit-il les noms de mes clients ?',
+      a: 'Pas par défaut. Il ne lit que le bac à sable, où chaque nom de personne est remplacé par un jeton stable (Jean DUPONT devient JDU_1 dans tout le dossier). Les dates, adresses, juridictions et montants restent lisibles : relisez la copie avant de la confier à l’assistant si ces éléments suffisent à identifier votre client.',
+    },
+    {
+      q: 'Où sont stockés mes dossiers ?',
+      a: 'Dans votre coffre Obsidian, sur votre disque, en fichiers Markdown. Il n’y a ni base de données, ni format propriétaire, ni serveur e-actes. Vous pouvez lire vos dossiers sans le plugin et sans Obsidian.',
+    },
+    {
+      q: 'Quel assistant IA est utilisé ?',
+      a: 'Claude, par le plugin Claudian (Claude Code dans Obsidian). e-actes.app lui prépare le contexte (règles du cabinet, organisation des dossiers, compétences) et limite ce qu’il peut lire et écrire.',
+    },
+    {
+      q: 'Faut-il créer un compte e-actes ?',
+      a: 'Non pour la gestion du cabinet, l’anonymisation et la vérification des références. Une clé d’API n’est nécessaire que pour l’OCR des pièces scannées ; Légifrance et Judilibre passent par votre propre compte PISTE, gratuit.',
+    },
+    {
+      q: 'Sur quels systèmes fonctionne le plugin ?',
+      a: 'Obsidian pour ordinateur, sous Windows, macOS et Linux. La synchronisation avec Outlook est réservée à Windows ; l’agenda .ics fonctionne partout.',
+    },
+  ];
+}
