@@ -66,8 +66,8 @@ service URL without query/fragment, `ath`=base64url(sha256(access_token)), plus 
 - **Clock**: `iat` must be within ±60 s of the server, `exp`/`nbf` get 60 s of skew. A desktop clock off by
   more fails every call with `401`: say so to the user rather than looping.
 - **`401`** (`WWW-Authenticate: DPoP error="invalid_token", algs="ES256"`, no detail): refresh the mcp token
-  once, retry with a new proof; a second `401` → back to step 1 if the refresh itself fails with `invalid_grant`,
-  otherwise surface the error.
+  once and retry with a new proof. A refresh failing with `invalid_grant` → back to step 1; a second `401` after
+  a good refresh → surface the error (often the clock), do not loop.
 - **`403`** (`error="insufficient_scope"`): the token is valid but the account has no `CUSTOMER`/`FREEBIE` role,
   or the device was authorized without the mcp resource (`scope` empty in the token response). Do not retry:
   tell the user (subscription, or authorize again with both `resource=` parameters).
