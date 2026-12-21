@@ -11,6 +11,11 @@
  *   /ressources          Guides (Markdown de src/content/ressources), un par fiche
  *   /demarrer            Prérequis et installation
  *   /mentions-legales /confidentialite
+ *   /compte/connexion    Login (cookie de session, API same-origin /api)
+ *   /compte/inscription  Création de compte, confirmation par email
+ *   /compte/mot-de-passe-oublie   Demande de lien de réinitialisation
+ *   /compte/nouveau-mot-de-passe?token=…  La page du lien email (POST au clic uniquement)
+ *   /compte/confirmer?token=…             La page du lien de confirmation (POST au clic)
  */
 
 export const SITE_URL = 'https://www.e-actes.app';
@@ -25,6 +30,11 @@ export const ROUTES = {
   demarrer: '/demarrer',
   mentionsLegales: '/mentions-legales',
   confidentialite: '/confidentialite',
+  connexion: '/compte/connexion',
+  inscription: '/compte/inscription',
+  motDePasseOublie: '/compte/mot-de-passe-oublie',
+  nouveauMotDePasse: '/compte/nouveau-mot-de-passe',
+  confirmer: '/compte/confirmer',
 } as const;
 
 /** Les ressources (`src/content/ressources/<slug>.md`) : une fiche pré-rendue par entrée. */

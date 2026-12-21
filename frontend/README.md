@@ -16,6 +16,9 @@ The API is same-origin: call `/api/...` with `HttpClient`.
 ## Layout
 
 - `src/app/routes.ts`: every route (pre-render list, sitemap, navigation).
+- `src/app/auth/`: the API contract types, the session service (same-origin `/api`, CSRF cookie) and
+  the client-side validators; `src/app/pages/compte/`: the account pages (login, register, lost
+  password, and the two emailed-link pages). Flow and endpoints: [DESIGN.md](../DESIGN.md).
 - `src/app/content/site.ts`: brand, links, legal identity, navigation. Claims about the plugin must match its
   README (https://github.com/eflorent2020/e-actes-obsidian-plugin).
 - `src/app/ui/`: header, footer, page hero, icons (`ea-icon`), the vault and anonymisation mock-ups.

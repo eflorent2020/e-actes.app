@@ -1,0 +1,655 @@
+/* =============================================================================
+   www.e-actes.app — pages de compte (connexion, inscription, mot de passe)
+   Même nuit violacée que le reste du site : halo améthyste, grille et grain,
+   une carte centrée. Champs sombres, anneau de focus améthyste, jauge de
+   longueur NIST, bandeaux de retour, pastille de compte dans l'en-tête.
+   ============================================================================= */
+
+:root {
+  --danger-ink: #ff9b9e;
+  --ok-ink: #8ce5ab;
+}
+
+/* --- écrin ------------------------------------------------------------------ */
+
+.auth {
+  position: relative;
+  overflow: clip;
+  display: grid;
+  place-items: center;
+  min-height: calc(100svh - var(--header-h));
+  padding-block: clamp(2.5rem, 6vw, 4.5rem);
+  background:
+    radial-gradient(75% 60% at 50% -10%, rgba(124, 58, 237, 0.28) 0%, transparent 60%),
+    radial-gradient(50% 45% at 88% 105%, rgba(139, 92, 246, 0.1) 0%, transparent 60%),
+    linear-gradient(180deg, var(--night-2) 0%, var(--paper) 75%);
+}
+
+.auth::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(to right, rgba(168, 130, 255, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(168, 130, 255, 0.06) 1px, transparent 1px);
+  background-size: 74px 74px;
+  mask-image: radial-gradient(70% 60% at 50% 0%, #000 0%, transparent 75%);
+  pointer-events: none;
+}
+
+.auth::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.05;
+  background-image: var(--grain);
+  background-size: 160px 160px;
+  mix-blend-mode: overlay;
+}
+
+.auth__inner {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 500px;
+  padding-inline: var(--pad);
+  display: grid;
+  justify-items: center;
+}
+
+.auth__brand {
+  display: grid;
+  place-items: center;
+  margin-block-end: 1.4rem;
+  filter: drop-shadow(0 6px 18px rgba(124, 58, 237, 0.55));
+  transition: transform 0.2s var(--ease);
+}
+
+.auth__brand:hover {
+  transform: translateY(-2px);
+}
+
+.auth__brand img {
+  inline-size: 46px;
+  block-size: 46px;
+}
+
+.auth-card {
+  width: 100%;
+  display: grid;
+  gap: 0.95rem;
+  padding: clamp(1.6rem, 4vw, 2.3rem);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-xl);
+  background: linear-gradient(
+    180deg,
+    color-mix(in oklab, var(--card-2) 65%, var(--card)) 0%,
+    var(--card) 100%
+  );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.04),
+    var(--shadow-lg),
+    var(--glow);
+  animation: auth-in 0.45s var(--ease) both;
+}
+
+@keyframes auth-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+.auth-card__title {
+  font-size: var(--fs-600);
+  letter-spacing: -0.02em;
+}
+
+.auth-card__lede {
+  font-size: var(--fs-300);
+  color: var(--ink-2);
+  line-height: 1.6;
+  margin-block-start: -0.35rem;
+}
+
+.auth-card__lede strong {
+  color: var(--ink);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.auth__foot {
+  margin-block-start: 1.4rem;
+  font-size: var(--fs-300);
+  color: var(--ink-3);
+  text-align: center;
+}
+
+.auth__foot a {
+  font-weight: 600;
+}
+
+/* --- formulaires ------------------------------------------------------------- */
+
+.form {
+  display: grid;
+  gap: 1.05rem;
+  margin-block-start: 0.35rem;
+}
+
+.field {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.field__label {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.field__label label {
+  font-size: var(--fs-200);
+  font-weight: 600;
+  color: var(--ink-2);
+  letter-spacing: 0.01em;
+}
+
+.field__aside {
+  font-size: var(--fs-200);
+  font-weight: 550;
+  color: var(--brand);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.field__aside:hover {
+  color: var(--brand-strong);
+  text-decoration: underline;
+}
+
+.input-wrap {
+  position: relative;
+}
+
+.input {
+  width: 100%;
+  padding: 0.78rem 0.95rem;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-md);
+  background: var(--paper-2);
+  color: var(--ink);
+  font-size: var(--fs-300);
+  line-height: 1.4;
+  transition:
+    border-color 0.16s var(--ease),
+    box-shadow 0.16s var(--ease);
+}
+
+.input::placeholder {
+  color: var(--ink-3);
+  opacity: 0.75;
+}
+
+.input:hover {
+  border-color: rgba(168, 130, 255, 0.42);
+}
+
+.input:focus {
+  outline: none;
+  border-color: var(--brand-bright);
+  box-shadow: 0 0 0 3px var(--brand-soft);
+}
+
+.input[aria-invalid='true'] {
+  border-color: color-mix(in oklab, var(--danger) 65%, transparent);
+}
+
+.input[aria-invalid='true']:focus {
+  box-shadow: 0 0 0 3px var(--danger-soft);
+}
+
+.input--password {
+  padding-inline-end: 3rem;
+}
+
+/* L'autofill des navigateurs ne doit pas repeindre le champ en blanc. */
+.input:-webkit-autofill {
+  -webkit-text-fill-color: var(--ink);
+  box-shadow: inset 0 0 0 1000px var(--paper-2);
+}
+
+.field__toggle {
+  position: absolute;
+  inset-inline-end: 0.4rem;
+  top: 50%;
+  translate: 0 -50%;
+  display: grid;
+  place-items: center;
+  inline-size: 34px;
+  block-size: 34px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink-3);
+  cursor: pointer;
+  transition:
+    color 0.15s var(--ease),
+    background 0.15s var(--ease);
+}
+
+.field__toggle:hover {
+  color: var(--ink);
+  background: var(--brand-soft);
+}
+
+.field__error {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.4rem;
+  font-size: var(--fs-200);
+  line-height: 1.45;
+  color: var(--danger-ink);
+}
+
+.field__error ea-icon {
+  flex: none;
+  margin-block-start: 0.16rem;
+}
+
+.field__hint {
+  font-size: var(--fs-200);
+  line-height: 1.5;
+  color: var(--ink-3);
+}
+
+/* --- case à cocher (conditions) ---------------------------------------------- */
+
+.check {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  gap: 0.6rem;
+  align-items: start;
+  font-size: var(--fs-200);
+  line-height: 1.55;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+
+.check input {
+  inline-size: 16px;
+  block-size: 16px;
+  margin-block-start: 0.18rem;
+  accent-color: var(--brand-deep);
+  cursor: pointer;
+}
+
+.check a {
+  font-weight: 600;
+}
+
+/* --- jauge de mot de passe (la longueur fait la force, NIST) ------------------ */
+
+.meter {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.meter__bars {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.meter__bars i {
+  block-size: 4px;
+  border-radius: 2px;
+  background: var(--line);
+  transition: background 0.25s var(--ease);
+}
+
+.meter[data-level='1'] .meter__bars i:nth-child(-n + 1) {
+  background: var(--danger);
+}
+
+.meter[data-level='2'] .meter__bars i:nth-child(-n + 2) {
+  background: var(--accent);
+}
+
+.meter[data-level='3'] .meter__bars i:nth-child(-n + 3) {
+  background: var(--brand-bright);
+}
+
+.meter[data-level='4'] .meter__bars i:nth-child(-n + 4) {
+  background: var(--ok);
+}
+
+.meter__label {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  font-size: var(--fs-100);
+  color: var(--ink-3);
+}
+
+.meter__label span:first-child {
+  font-weight: 600;
+}
+
+.meter[data-level='1'] .meter__label span:first-child {
+  color: var(--danger-ink);
+}
+
+.meter[data-level='2'] .meter__label span:first-child {
+  color: var(--accent-ink);
+}
+
+.meter[data-level='3'] .meter__label span:first-child {
+  color: var(--brand-strong);
+}
+
+.meter[data-level='4'] .meter__label span:first-child {
+  color: var(--ok-ink);
+}
+
+/* --- bandeaux de retour -------------------------------------------------------- */
+
+.alert {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  gap: 0.65rem;
+  align-items: start;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-md);
+  font-size: var(--fs-300);
+  line-height: 1.55;
+}
+
+.alert > ea-icon {
+  margin-block-start: 0.15rem;
+}
+
+.alert__body {
+  display: grid;
+  gap: 0.6rem;
+  justify-items: start;
+}
+
+.alert--error {
+  background: var(--danger-soft);
+  border-color: color-mix(in oklab, var(--danger) 38%, transparent);
+  color: var(--danger-ink);
+}
+
+.alert--error > ea-icon {
+  color: var(--danger);
+}
+
+.alert--ok {
+  background: var(--ok-soft);
+  border-color: color-mix(in oklab, var(--ok) 35%, transparent);
+  color: var(--ok-ink);
+}
+
+.alert--ok > ea-icon {
+  color: var(--ok);
+}
+
+.alert--info {
+  background: var(--brand-soft);
+  border-color: var(--brand-soft-2);
+  color: var(--ink-2);
+}
+
+.alert--info > ea-icon {
+  color: var(--brand);
+}
+
+.alert__note {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: var(--fs-200);
+  color: var(--ok-ink);
+}
+
+/* --- panneaux « email envoyé », succès, lien invalide --------------------------- */
+
+.sent {
+  display: grid;
+  gap: 1rem;
+  justify-items: center;
+  text-align: center;
+  padding-block: 0.35rem;
+}
+
+.sent p {
+  font-size: var(--fs-300);
+  color: var(--ink-2);
+  line-height: 1.65;
+  max-width: 42ch;
+}
+
+.sent p strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.sent .btn--link {
+  font-size: var(--fs-200);
+}
+
+.sent__icon {
+  display: grid;
+  place-items: center;
+  inline-size: 56px;
+  block-size: 56px;
+  border-radius: 50%;
+  background: var(--brand-soft);
+  border: 1px solid var(--brand-soft-2);
+  color: var(--brand);
+}
+
+.sent__icon--ok {
+  background: var(--ok-soft);
+  border-color: color-mix(in oklab, var(--ok) 32%, transparent);
+  color: var(--ok);
+}
+
+.sent__icon--warn {
+  background: var(--accent-soft);
+  border-color: color-mix(in oklab, var(--accent) 34%, transparent);
+  color: var(--accent-ink);
+}
+
+/* --- bouton en cours d'envoi ----------------------------------------------------- */
+
+.btn.is-loading {
+  pointer-events: none;
+  opacity: 0.85;
+}
+
+.btn.is-loading::before {
+  content: '';
+  flex: none;
+  inline-size: 15px;
+  block-size: 15px;
+  border-radius: 50%;
+  border: 2px solid color-mix(in oklab, currentColor 30%, transparent);
+  border-top-color: currentColor;
+  animation: ea-spin 0.7s linear infinite;
+}
+
+@keyframes ea-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* --- pastille de compte (en-tête) ------------------------------------------------ */
+
+.account {
+  position: relative;
+}
+
+.account__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  max-width: 260px;
+  padding: 0.3rem 0.65rem 0.3rem 0.3rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--ink);
+  cursor: pointer;
+  transition:
+    border-color 0.16s var(--ease),
+    background 0.16s var(--ease);
+}
+
+.account__btn:hover {
+  border-color: var(--brand-soft-2);
+  background: var(--card-2);
+}
+
+.account__btn > ea-icon {
+  flex: none;
+  color: var(--ink-3);
+}
+
+.account__avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: 28px;
+  block-size: 28px;
+  border-radius: 50%;
+  background: linear-gradient(160deg, #8b5cf6, var(--brand-deeper));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  color: #fff;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.account__avatar--lg {
+  inline-size: 36px;
+  block-size: 36px;
+  font-size: 0.8rem;
+}
+
+.account__email {
+  max-width: 150px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-200);
+  font-weight: 550;
+}
+
+.account__menu {
+  position: absolute;
+  inset-inline-end: 0;
+  inset-block-start: calc(100% + 0.5rem);
+  z-index: 60;
+  min-width: 250px;
+  max-width: min(320px, calc(100vw - 2rem));
+  padding: 0.4rem;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-lg);
+  background: var(--paper-3);
+  box-shadow: var(--shadow-lg);
+  animation: account-in 0.16s var(--ease) both;
+}
+
+@keyframes account-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+.account__head {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.65rem 0.7rem;
+  margin-block-end: 0.35rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.account__who {
+  min-width: 0;
+  display: grid;
+  gap: 0.1rem;
+}
+
+.account__name {
+  font-size: var(--fs-200);
+  font-weight: 600;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.account__role {
+  font-size: var(--fs-100);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+.account__item {
+  inline-size: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.6rem 0.7rem;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--ink-2);
+  font-size: var(--fs-300);
+  font-weight: 550;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background 0.15s var(--ease),
+    color 0.15s var(--ease);
+}
+
+.account__item:hover {
+  background: var(--brand-soft);
+  color: var(--ink);
+}
+
+.account__item--danger:hover {
+  background: var(--danger-soft);
+  color: var(--danger-ink);
+}
+
+/* Ligne du compte dans le menu mobile. */
+.mobile-nav__account {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.35rem 0.5rem;
+  font-size: var(--fs-200);
+  color: var(--ink-2);
+  overflow-wrap: anywhere;
+}
+
+.mobile-nav__account ea-icon {
+  flex: none;
+  color: var(--brand);
+}
+
+@media (max-width: 480px) {
+  .account__email {
+    max-width: 110px;
+  }
+}

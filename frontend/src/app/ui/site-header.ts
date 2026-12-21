@@ -11,14 +11,16 @@ import { filter } from 'rxjs';
 
 import { EaIcon } from './icon';
 import { BrandLogo } from './brand-logo';
+import { AccountMenu } from './account-menu';
 import { NAV } from '../content/site';
+import { AuthService } from '../auth/auth.service';
 import { ROUTES } from '../routes';
 
 /** En-tête collant : marque, quatre entrées, un seul appel à l’action. Menu déroulant sous 1040px. */
 @Component({
   selector: 'ea-site-header',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, RouterLinkActive, EaIcon, BrandLogo],
+  imports: [RouterLink, RouterLinkActive, EaIcon, BrandLogo, AccountMenu],
   template: `
     <header class="site-header" [class.is-scrolled]="scrolled()">
       <div class="wrap">
@@ -34,6 +36,11 @@ import { ROUTES } from '../routes';
           </nav>
 
           <div class="site-header__actions">
+            @if (auth.account(); as account) {
+              <ea-account-menu [account]="account" />
+            } @else {
+              <a class="btn btn--ghost btn--sm" [routerLink]="ROUTES.connexion">Connexion</a>
+            }
             <a class="btn btn--primary btn--sm" [routerLink]="ROUTES.demarrer">
               Installer le plugin
               <ea-icon name="arrow-right" [size]="15" />
@@ -61,6 +68,18 @@ import { ROUTES } from '../routes';
               </a>
             }
             <div class="mobile-nav__actions">
+              @if (auth.account(); as account) {
+                <p class="mobile-nav__account">
+                  <ea-icon name="mail" [size]="16" /> {{ account.email }}
+                </p>
+                <button type="button" class="btn btn--secondary btn--block" (click)="logout()">
+                  <ea-icon name="logout" [size]="16" /> Se déconnecter
+                </button>
+              } @else {
+                <a class="btn btn--secondary btn--block" [routerLink]="ROUTES.connexion"
+                  >Connexion</a
+                >
+              }
               <a class="btn btn--primary btn--block" [routerLink]="ROUTES.demarrer"
                 >Installer le plugin</a
               >
@@ -76,6 +95,7 @@ export class SiteHeader {
   protected readonly nav = NAV;
   protected readonly open = signal(false);
   protected readonly scrolled = signal(false);
+  protected readonly auth = inject(AuthService);
 
   constructor() {
     const router = inject(Router);
@@ -93,5 +113,10 @@ export class SiteHeader {
         nav.unsubscribe();
       });
     });
+  }
+
+  protected logout(): void {
+    this.open.set(false);
+    this.auth.logout().subscribe();
   }
 }
