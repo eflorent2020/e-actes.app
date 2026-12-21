@@ -29,6 +29,11 @@ services:
 
   web:
     ports: !reset []
+    environment:
+      # Design phase: the site stays locked behind the same basic_auth as mcp.e-actes.app (the bcrypt line in
+      # frontend/auth.caddy is byte-identical, credentials test / test). Set SITE_AUTH=/dev/null in .env to
+      # open it for the launch. /healthz and /api/* stay reachable, so install.sh and the e2e run still pass.
+      SITE_AUTH: ${SITE_AUTH:-/etc/caddy/auth.caddy}
     mem_limit: 64m
     cpus: 0.25
     networks:

@@ -54,6 +54,10 @@ jobs:
 
       - name: Site pre-rendered, real 404
         run: |
-          grep -q '<h1' <<< "$(curl -fsS "$URL/")"
-          code=$(curl -s -o /dev/null -w '%{http_code}' "$URL/nope-not-a-page")
+          # The site is gated during the design phase (SITE_AUTH -> frontend/auth.caddy): probe, then carry
+          # its credentials. Works gate on and gate off. /api above is routed by the edge, never gated.
+          AUTH=()
+          if [ "$(curl -s -o /dev/null -w '%{http_code}' "$URL/")" = 401 ]; then AUTH=(-u test:test); fi
+          grep -q '<h1' <<< "$(curl -fsS "${AUTH[@]}" "$URL/")"
+          code=$(curl -s -o /dev/null -w '%{http_code}' "${AUTH[@]}" "$URL/nope-not-a-page")
           [ "$code" = 404 ] || { echo "unknown path: $code (expected 404)"; exit 1; }
