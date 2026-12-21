@@ -49,8 +49,8 @@ export const routeMeta: RouteMeta = {
           <h1>L’IA au cabinet, <em>sans lever le secret.</em></h1>
           <p class="lede">
             Vos dossiers restent des fichiers sur votre disque. L’assistant IA ne lit qu’une copie
-            où chaque nom de personne est remplacé par un jeton. Il travaille selon les règles
-            écrites de votre cabinet.
+            où chaque nom de personne est remplacé par un jeton. Mais ce n’est pas tout, e-actes en
+            fait beaucoup plus ...
           </p>
 
           <div class="cluster" style="margin-top: 1.75rem">
@@ -124,7 +124,7 @@ export const routeMeta: RouteMeta = {
         <ea-section-head
           headingId="workflow"
           eyebrow="Le workflow assistant IA"
-          text="Cinq temps, dont deux ne quittent jamais votre poste et un seul confié à l’IA. La décision finale reste à l’avocat."
+          text="Sept temps, dont quatre ne quittent jamais votre poste et un seul confié à l’IA. La décision finale reste à l’avocat."
         >
           Du dossier réel au dossier relu, <em>sans fuite de nom</em>
         </ea-section-head>
@@ -331,6 +331,18 @@ export default class HomePage {
       who: 'Votre poste',
       title: 'Le dossier réel',
       text: 'Actes, pièces numérisées et courriels, en Markdown dans votre coffre.',
+    },
+    {
+      kind: 'local',
+      who: 'Votre poste',
+      title: 'Ingestion des pièces',
+      text: 'Des pièces arrivent par courriel ou se déposent dans un dossier sur votre disque : classées dans l’affaire, référencées, numérisées, formatées, étudiées.',
+    },
+    {
+      kind: 'local',
+      who: 'Votre poste',
+      title: 'Courriers et actes sur modèles',
+      text: 'Vous choisissez le modèle d’acte : l’assignation est entièrement remplie à partir des fiches du dossier, puis exportée en Word ou PDF sur votre papier à en-tête.',
     },
     {
       kind: 'local',
