@@ -55,12 +55,26 @@ public final class AccountDtos {
     public record Message(String message) {
     }
 
-    public record Account(UUID id, String email, List<String> roles, String locale, boolean emailVerified,
-            Instant createdAt, Instant passwordChangedAt) {
+    /**
+     * What the site posts as the billing profile. The three numbers arrive as typed ("123 456 782"): shapes and
+     * keys are BillingRules' job, this only bounds what is read. An optional field may arrive empty.
+     */
+    public record BillingRequest(@NotBlank @Size(max = 160) String company,
+            @NotBlank @Size(max = 500) String address, @NotBlank @Size(max = 24) String siren,
+            @Size(max = 24) String siret, @Size(max = 24) String vatNumber) {
+    }
 
-        static Account of(UserRepository.User u) {
+    /** eactes.billing_profile as the account sees it: normalized digits, no separator, never re-formatted. */
+    public record Billing(String company, String address, String siren, String siret, String vatNumber,
+            Instant updatedAt) {
+    }
+
+    public record Account(UUID id, String email, List<String> roles, String locale, boolean emailVerified,
+            Instant createdAt, Instant passwordChangedAt, Billing billing) {
+
+        static Account of(UserRepository.User u, Billing billing) {
             return new Account(u.id(), u.email(), u.roles(), u.locale(), u.verified(), u.createdAt(),
-                    u.passwordChangedAt());
+                    u.passwordChangedAt(), billing);
         }
     }
 

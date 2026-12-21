@@ -15,6 +15,8 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.util.UriComponentsBuilder;
 
 import app.eactes.api.account.AccountDtos.Account;
+import app.eactes.api.account.AccountDtos.Billing;
+import app.eactes.api.account.AccountDtos.BillingRequest;
 import app.eactes.api.account.UserRepository.User;
 import app.eactes.api.account.UserTokenRepository.Purpose;
 import app.eactes.api.common.ApiException;
@@ -51,12 +53,13 @@ public class AccountService {
     private final PasswordService passwords;
     private final Outbox outbox;
     private final RateLimiter limiter;
+    private final BillingRepository billing;
     private final EactesProperties properties;
     private final Clock clock;
 
     public AccountService(UserRepository users, UserTokenRepository tokens, SessionRepository sessions,
             GrantRepository grants, PasswordService passwords, Outbox outbox, RateLimiter limiter,
-            EactesProperties properties, Clock clock) {
+            BillingRepository billing, EactesProperties properties, Clock clock) {
         this.users = users;
         this.tokens = tokens;
         this.sessions = sessions;
@@ -64,6 +67,7 @@ public class AccountService {
         this.passwords = passwords;
         this.outbox = outbox;
         this.limiter = limiter;
+        this.billing = billing;
         this.properties = properties;
         this.clock = clock;
     }
@@ -101,7 +105,7 @@ public class AccountService {
         users.markVerified(userId, now);
         users.recordLoginSuccess(userId, now);
         User user = users.findById(userId).orElseThrow(ApiException::invalidToken);
-        return new LoggedIn(Account.of(user), sessions.create(userId, userAgent, properties.session().ttl(), now));
+        return new LoggedIn(profile(user), sessions.create(userId, userAgent, properties.session().ttl(), now));
     }
 
     @Transactional
@@ -140,7 +144,7 @@ public class AccountService {
             users.rehashPassword(user.id(), passwords.hash(password));
         }
         users.recordLoginSuccess(user.id(), now);
-        return new LoggedIn(Account.of(user), sessions.create(user.id(), userAgent, properties.session().ttl(), now));
+        return new LoggedIn(profile(user), sessions.create(user.id(), userAgent, properties.session().ttl(), now));
     }
 
     @Transactional
@@ -174,7 +178,23 @@ public class AccountService {
 
     @Transactional(readOnly = true)
     public Account account(UUID userId) {
-        return users.findById(userId).map(Account::of).orElseThrow(ApiException::unauthenticated);
+        return users.findById(userId).map(this::profile).orElseThrow(ApiException::unauthenticated);
+    }
+
+    /**
+     * The billing profile, whole: the site always posts every field, so an optional field left empty clears it.
+     * Everything is checked before anything is written (BillingRules), an invoice is printed from these values.
+     */
+    @Transactional
+    public Billing saveBilling(UUID userId, BillingRequest body) {
+        String company = BillingRules.company(body.company());
+        String address = BillingRules.address(body.address());
+        String siren = BillingRules.siren(body.siren());
+        String siret = BillingRules.siret(body.siret(), siren);
+        String vatNumber = BillingRules.vatNumber(body.vatNumber());
+        users.findById(userId).orElseThrow(ApiException::unauthenticated);
+        Instant now = clock.instant();
+        return billing.save(userId, new Billing(company, address, siren, siret, vatNumber, null), now);
     }
 
     @Transactional
@@ -218,6 +238,11 @@ public class AccountService {
         grants.revokeAllForUser(user.id(), "PASSWORD_CHANGED", now);
         outbox.enqueue(user.id(), user.email(), Template.PASSWORD_CHANGED, user.locale(),
                 Map.of("link", link("/compte/mot-de-passe-oublie", null)), now);
+    }
+
+    /** A user as the site shows them: their account and their billing profile, if any. */
+    private Account profile(User user) {
+        return Account.of(user, billing.find(user.id()).orElse(null));
     }
 
     private void sendVerification(UUID userId, String email, String locale, Instant now) {
