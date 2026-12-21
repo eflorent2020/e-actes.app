@@ -14,7 +14,7 @@ export const routeMeta: RouteMeta = {
     {
       name: 'description',
       content:
-        'Comment e-actes.app prépare le contexte de l’assistant IA (AGENTS.md, compétences, serveur MCP Légifrance), anonymise le dossier en local et le cantonne au bac à sable.',
+        'Comment e-actes.app prépare le contexte de l’assistant IA (AGENTS.md, compétences, serveur MCP mcp.e-actes.app), anonymise le dossier en local et le cantonne au bac à sable.',
     },
   ],
 };
@@ -235,9 +235,13 @@ export const routeMeta: RouteMeta = {
 
         <p class="perimeter">
           <ea-icon name="info" [size]="16" />
-          Le serveur MCP du plugin tourne dans Obsidian, sur 127.0.0.1, protégé par un jeton. Il
-          interroge Légifrance et Judilibre avec votre compte PISTE ; les réponses sont mises en
-          cache localement.
+          L’assistant interroge le droit par le serveur MCP
+          <span class="path">mcp.e-actes.app/mcp</span>, avec votre compte e-actes.app. Seules des
+          références et des questions de droit y partent ; ses journaux ne gardent jamais la
+          question.
+          <a [routerLink]="ROUTES.ressources + '/qu-est-ce-qu-un-serveur-mcp'"
+            >Qu’est-ce qu’un serveur MCP ?</a
+          >
         </p>
       </div>
     </section>
@@ -299,7 +303,7 @@ export default class AssistantIaPage {
   protected readonly can = [
     'Lire et écrire dans le bac à sable anonymisé.',
     'Lire la documentation du cabinet : notes de jurisprudence, modèles d’actes.',
-    'Interroger Légifrance et Judilibre par le serveur MCP local.',
+    'Interroger Légifrance et Judilibre par le serveur MCP mcp.e-actes.app.',
     'Déposer son analyse sous forme de note dans le dossier Notes/ de la copie.',
   ];
 
@@ -324,7 +328,7 @@ export default class AssistantIaPage {
     {
       icon: 'landmark',
       title: 'Jurisprudence ciblée',
-      text: 'Décisions appliquant un article, jurisprudence publiée et récente sur une question, décisions de la cour d’appel et du tribunal judiciaire de la procédure.',
+      text: 'Décisions rendues au visa d’un article, jurisprudence pertinente et récente sur une question, décisions de la cour d’appel de la procédure.',
     },
   ];
 

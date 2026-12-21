@@ -233,14 +233,13 @@ export default class SecuritePage {
     'La conversion des courriels déposés en pièces (.eml, .msg).',
     'Le calcul des délais, les rappels et l’agenda agenda.ics.',
     'Le cache des réponses Légifrance et Judilibre (SQLite local).',
-    'Le serveur MCP de l’assistant, sur 127.0.0.1, protégé par un jeton.',
   ];
 
   protected readonly egress = [
     {
       service: 'Légifrance, Judilibre',
       when: 'vérification, recherche',
-      what: 'Les références d’articles et de décisions, et vos questions de droit. Jamais le texte de l’acte ni le contenu du dossier. Par votre propre compte PISTE.',
+      what: 'Pour la vérification des références et les fiches de jurisprudence du plugin : des références d’articles et de décisions. Jamais le texte de l’acte ni le contenu du dossier. Par votre propre compte PISTE.',
     },
     {
       service: 'ocr.e-actes.app',
@@ -255,7 +254,7 @@ export default class SecuritePage {
     {
       service: 'mcp.e-actes.app',
       when: 'recherche juridique de l’assistant',
-      what: 'Les recherches de l’assistant dans le droit français : articles, décisions, questions de droit. Pas le contenu du dossier.',
+      what: 'Les recherches de l’assistant dans le droit français : un article, une décision, une question de droit. Jamais le contenu du dossier. Les journaux du service ne gardent jamais la question.',
     },
     {
       service: 'Votre messagerie',

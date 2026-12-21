@@ -152,7 +152,7 @@ export default class DemarrerPage {
   protected readonly options = [
     {
       title: 'Compte PISTE',
-      text: 'gratuit, sur piste.gouv.fr, pour Légifrance et Judilibre (vérification des références, serveur MCP).',
+      text: 'gratuit, sur piste.gouv.fr, pour la vérification des références et les fiches de jurisprudence du plugin.',
     },
     {
       title: 'Compte e-actes.app',
