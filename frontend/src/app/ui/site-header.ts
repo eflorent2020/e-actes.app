@@ -72,6 +72,9 @@ import { ROUTES } from '../routes';
                 <p class="mobile-nav__account">
                   <ea-icon name="mail" [size]="16" /> {{ account.email }}
                 </p>
+                <a class="btn btn--secondary btn--block" [routerLink]="ROUTES.compte">
+                  <ea-icon name="briefcase" [size]="16" /> Mon compte
+                </a>
                 <button type="button" class="btn btn--secondary btn--block" (click)="logout()">
                   <ea-icon name="logout" [size]="16" /> Se déconnecter
                 </button>

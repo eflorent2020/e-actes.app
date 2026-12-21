@@ -54,6 +54,11 @@ const FIELD_CODE_MESSAGES: Record<string, string> = {
   TOO_SHORT: 'Au moins 12 caractères.',
   TOO_LONG: 'Au plus 128 caractères.',
   SAME_AS_EMAIL: 'Le mot de passe ne peut pas être votre adresse email.',
+  INVALID: 'Cette valeur n’est pas valide.',
+  INVALID_SIREN: 'Un SIREN comporte 9 chiffres, et sa clé de contrôle doit être juste.',
+  INVALID_SIRET: 'Un SIRET comporte 14 chiffres, et sa clé de contrôle doit être juste.',
+  SIRET_MISMATCH: 'Ce SIRET ne commence pas par le SIREN saisi.',
+  INVALID_VAT: 'Un numéro de TVA français est FR, 2 chiffres, puis les 9 chiffres du SIREN.',
 };
 
 function serverFieldText(error: FieldError): string {

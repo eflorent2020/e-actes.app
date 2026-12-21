@@ -8,19 +8,20 @@ import {
   input,
   signal,
 } from '@angular/core';
-import { NavigationEnd, Router } from '@angular/router';
+import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { filter } from 'rxjs';
 
 import { EaIcon } from './icon';
 import type { Account } from '../auth/api';
 import { AuthService } from '../auth/auth.service';
 import { initialsOf } from '../auth/validators';
+import { ROUTES } from '../routes';
 
 /** Le compte connecté dans l'en-tête : pastille d'initiales, menu avec la déconnexion. */
 @Component({
   selector: 'ea-account-menu',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [EaIcon],
+  imports: [RouterLink, EaIcon],
   template: `
     <div class="account">
       <button
@@ -46,6 +47,10 @@ import { initialsOf } from '../auth/validators';
               <p class="account__role">{{ roleLabel() }}</p>
             </div>
           </div>
+          <a class="account__item" role="menuitem" [routerLink]="ROUTES.compte">
+            <ea-icon name="briefcase" [size]="17" />
+            Mon compte
+          </a>
           <button
             type="button"
             role="menuitem"
@@ -62,6 +67,8 @@ import { initialsOf } from '../auth/validators';
 })
 export class AccountMenu {
   readonly account = input.required<Account>();
+
+  protected readonly ROUTES = ROUTES;
 
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);

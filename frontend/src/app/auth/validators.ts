@@ -8,6 +8,9 @@ import { AbstractControl, FormControl, ValidatorFn } from '@angular/forms';
 
 export const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 export const TOKEN_RE = /^[A-Za-z0-9_-]{43}$/;
+export const SIREN_RE = /^\d{9}$/;
+export const SIRET_RE = /^\d{14}$/;
+export const VAT_RE = /^FR\d{2}[0-9A-Z]{9}$/;
 
 export const PASSWORD_MIN = 12;
 export const PASSWORD_MAX = 128;
@@ -17,9 +20,61 @@ export function lengthOf(value: string): number {
   return [...value].length;
 }
 
+/** Une date d'API en français long : « 21 décembre 2026 à 19:45 ». */
+export function textStamp(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return iso;
+  return new Intl.DateTimeFormat('fr-FR', { dateStyle: 'long', timeStyle: 'short' }).format(date);
+}
+
 export function isToken(value: string): boolean {
   return TOKEN_RE.test(value);
 }
+
+/** Les séparateurs qu'un cabinet tape (448 746 757, 448.746.757) et que le backend retire aussi. */
+export function onlyDigits(value: string): string {
+  return value.replace(/[\s.,-/]+/g, '');
+}
+
+/** Clé de Luhn (mod 10) : celle d'INSEE sur un SIREN comme sur un SIRET, la même que côté backend. */
+export function luhnValid(value: string): boolean {
+  if (!/^\d+$/.test(value)) return false;
+  let sum = 0;
+  for (let i = 0; i < value.length; i++) {
+    const typed = Number(value.at(value.length - 1 - i));
+    const doubled = i % 2 === 1 ? typed * 2 : typed;
+    sum += doubled > 9 ? doubled - 9 : doubled;
+  }
+  return sum % 10 === 0;
+}
+
+/** Un SIREN est exigé ; saisi avec ou sans séparateurs, le serveur tranche en dernier. */
+export const sirenValidator: ValidatorFn = (control: AbstractControl) => {
+  const value = onlyDigits(String(control.value ?? ''));
+  if (!value) return { required: true };
+  return SIREN_RE.test(value) && luhnValid(value) ? null : { siren: true };
+};
+
+/** SIRET optionnel : 14 chiffres, leur propre clé, et le SIREN en tête. */
+export function siretValidator(siren: () => string): ValidatorFn {
+  return (control: AbstractControl) => {
+    const value = onlyDigits(String(control.value ?? ''));
+    if (!value) return null;
+    if (!SIRET_RE.test(value) || !luhnValid(value)) return { siret: true };
+    return value.startsWith(onlyDigits(siren())) ? null : { siretMismatch: true };
+  };
+}
+
+/** Numéro de TVA intracommunautaire, optionnel, forme française seulement. */
+export const vatValidator: ValidatorFn = (control: AbstractControl) => {
+  const value = onlyDigits(String(control.value ?? '')).toUpperCase();
+  if (!value) return null;
+  return VAT_RE.test(value) ? null : { vat: true };
+};
+
+/** Texte obligatoire. La longueur est bornée par `maxlength` sur le champ, et par le backend (160, 500). */
+export const notEmptyValidator: ValidatorFn = (control: AbstractControl) =>
+  String(control.value ?? '').trim() ? null : { required: true };
 
 export const emailValidator: ValidatorFn = (control: AbstractControl) => {
   const value = String(control.value ?? '').trim();
@@ -96,6 +151,10 @@ const FIELD_MESSAGES: Record<string, string> = {
   sameAsEmail: 'Le mot de passe ne peut pas être votre adresse email.',
   mismatch: 'Les deux mots de passe ne correspondent pas.',
   acceptTerms: 'Vous devez accepter les conditions pour créer un compte.',
+  siren: 'Un SIREN comporte 9 chiffres, et sa clé de contrôle doit être juste.',
+  siret: 'Un SIRET comporte 14 chiffres, et sa clé de contrôle doit être juste.',
+  siretMismatch: 'Ce SIRET ne commence pas par le SIREN saisi.',
+  vat: 'Un numéro de TVA français est FR, 2 chiffres, puis les 9 chiffres du SIREN.',
 };
 
 /** Le premier message d'erreur d'un champ, en français ; `server` porte le message du backend. */
