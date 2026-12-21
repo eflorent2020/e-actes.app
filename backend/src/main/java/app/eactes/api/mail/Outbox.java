@@ -1,0 +1,40 @@
+package app.eactes.api.mail;
+
+import static app.eactes.api.common.Sql.ts;
+
+import java.time.Instant;
+import java.util.Map;
+import java.util.UUID;
+
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Component;
+
+import com.nimbusds.jose.util.JSONObjectUtils;
+
+/**
+ * Queues an email in eactes.email_outbox, inside the caller's transaction: a rolled-back change sends nothing, and
+ * a mail provider outage loses nothing (OutboxWorker retries).
+ */
+@Component
+public class Outbox {
+
+    public enum Template {
+        VERIFY_EMAIL, ALREADY_REGISTERED, RESET_PASSWORD, PASSWORD_CHANGED, CONFIRM_DELETION, ACCOUNT_DELETED
+    }
+
+    private final JdbcClient jdbc;
+
+    public Outbox(JdbcClient jdbc) {
+        this.jdbc = jdbc;
+    }
+
+    public void enqueue(UUID userId, String recipient, Template template, String locale, Map<String, String> params,
+            Instant now) {
+        jdbc.sql("""
+                INSERT INTO email_outbox (user_id, recipient, template, locale, params, next_attempt_at, created_at)
+                VALUES (:user, :to, :template, :locale, CAST(:params AS jsonb), :now, :now)""")
+                .param("user", userId).param("to", recipient).param("template", template.name())
+                .param("locale", locale).param("params", JSONObjectUtils.toJSONString(Map.copyOf(params)))
+                .param("now", ts(now)).update();
+    }
+}

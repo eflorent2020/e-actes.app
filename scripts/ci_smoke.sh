@@ -3,7 +3,8 @@
 #   scripts/ci_smoke.sh eactes-api:ci eactes-web:ci
 # Reproduces the production database layout on a throwaway network: a Postgres with mcp's database `legi`
 # (its own flyway_schema_history in public), the `eactes` role + schema created as deploy/install.sh does.
-#   1. api: healthcheck healthy, /api/healthz/readiness UP, /api/ banner, Flyway ran in `eactes` only
+#   1. api: healthcheck healthy, /api/healthz/readiness UP, /api/ banner, Flyway ran in `eactes` only (V2),
+#      JWKS public keys only, OAuth metadata, CSRF cookie, 401 without session, 403 without CSRF, Swagger UI
 #   2. web: pre-rendered pages served, real 404 on an unknown path, /api/* forwarded to the api
 set -euo pipefail
 
@@ -57,6 +58,21 @@ for _ in $(seq 60); do
 done
 [ "$ready" = '{"status":"UP"}' ] || fail "readiness: '$ready'"
 curl -fsS "http://127.0.0.1:$API_PORT/api/" | grep -q '"service":"eactes-api"' || fail "banner"
+[ "$(psql_admin -tAc 'select max(version::int) from eactes.flyway_schema_history where success')" -ge 2 ] \
+    || fail "migration V2 (accounts) not applied"
+jwks=$(curl -fsS "http://127.0.0.1:$API_PORT/api/.well-known/jwks.json") || fail "jwks"
+echo "$jwks" | grep -q '"kty":"EC"' || fail "jwks has no EC key: $jwks"
+if echo "$jwks" | grep -q '"d"'; then fail "jwks leaks a private key"; fi
+curl -fsS "http://127.0.0.1:$API_PORT/api/.well-known/oauth-authorization-server" | grep -q '"dpop_signing_alg_values_supported"' \
+    || fail "oauth metadata"
+curl -fsS -D - -o /dev/null "http://127.0.0.1:$API_PORT/api/auth/csrf" | grep -qi '^set-cookie: XSRF-TOKEN=' || fail "csrf cookie"
+code=$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$API_PORT/api/account")
+[ "$code" = 401 ] || fail "GET /api/account without a session: $code (expected 401)"
+code=$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: application/json' -d '{}' \
+    "http://127.0.0.1:$API_PORT/api/auth/login")
+[ "$code" = 403 ] || fail "POST /api/auth/login without CSRF: $code (expected 403)"
+curl -fsS "http://127.0.0.1:$API_PORT/api/openapi.yaml" | grep -q '^openapi: 3.1' || fail "openapi.yaml"
+curl -fsSL -o /dev/null "http://127.0.0.1:$API_PORT/api/swagger-ui.html" || fail "swagger ui"
 [ "$(psql_admin -tAc 'select count(*) from eactes.flyway_schema_history where success')" -ge 1 ] \
     || fail "flyway did not run in schema eactes"
 [ "$(psql_admin -tAc 'select count(*) from public.flyway_schema_history')" = 1 ] \
@@ -66,7 +82,7 @@ for _ in $(seq 30); do
     sleep 2
 done
 [ "$(docker inspect -f '{{.State.Health.Status}}' "$P-api")" = healthy ] || fail "api container healthcheck"
-echo "api: ready, healthy, Flyway in schema eactes, public untouched"
+echo "api: ready, healthy, Flyway V2 in schema eactes, public untouched, JWKS/metadata/CSRF/401/swagger ok"
 
 echo "== 2. web ($WEB_IMAGE)"
 docker run -d --name "$P-web" --network "$P" -p "127.0.0.1:$WEB_PORT:8080" -e API_UPSTREAM=api:8080 \

@@ -14,7 +14,12 @@ services:
     environment:
       EACTES_DB_URL: jdbc:postgresql://${EACTES_DB_HOST:-legi-db-1}:5432/${EACTES_DB_NAME:-legi}?currentSchema=eactes
       EACTES_DB_PASSWORD: ${EACTES_DB_PASSWORD:?set EACTES_DB_PASSWORD in .env (deploy/install.sh generates it)}
-    mem_limit: ${API_MEM_LIMIT:-384m}
+      EACTES_PUBLIC_URL: https://www.e-actes.app
+      EACTES_OAUTH_ISSUER: https://api.e-actes.app
+      # resend once RESEND_API_KEY is in .env (install.sh); disabled = emails wait in the outbox, never in the logs.
+      EACTES_MAIL_MODE: ${EACTES_MAIL_MODE:-disabled}
+      EACTES_MAIL_FROM: ${EACTES_MAIL_FROM:-e-actes.app <no-reply@e-actes.app>}
+    mem_limit: ${API_MEM_LIMIT:-512m}
     cpus: ${API_CPUS:-1}
     networks:
       default:

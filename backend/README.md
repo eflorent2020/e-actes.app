@@ -10,3 +10,13 @@ docker compose up -d db          # from the repository root: local Postgres on 1
 ```
 
 Migrations: `src/main/resources/db/migration/V<n>__<what>.sql`, forward only.
+
+| Package | What |
+|---|---|
+| `account` | sign-up, email confirmation, login (Argon2id, lockout), lost password, deletion, admin roles |
+| `security` | session cookie `__Host-eactes_session` (HttpOnly, hashed in DB), CSRF (`XSRF-TOKEN` / `X-XSRF-TOKEN`) |
+| `oauth` | desktop app: authorization code + PKCE + DPoP, ES256 access tokens, in-memory rotating keys, JWKS |
+| `mail` | transactional outbox, sent through Resend (`log` mode locally) |
+| `maintenance` | daily retention job |
+
+Contract: `src/main/resources/static/openapi.yaml` (Swagger UI at `/api/swagger-ui.html`).
