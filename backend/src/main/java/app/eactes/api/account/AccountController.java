@@ -12,6 +12,8 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import app.eactes.api.account.AccountDtos.Account;
+import app.eactes.api.account.AccountDtos.Billing;
+import app.eactes.api.account.AccountDtos.BillingRequest;
 import app.eactes.api.account.AccountDtos.ChangePasswordRequest;
 import app.eactes.api.account.AccountDtos.Message;
 import app.eactes.api.account.AccountDtos.PasswordRequest;
@@ -37,6 +39,12 @@ class AccountController {
     @GetMapping
     Account account(@AuthenticationPrincipal AuthUser user) {
         return accounts.account(user.id());
+    }
+
+    /** Create or replace the billing profile the invoices are addressed to (site: /compte). */
+    @PutMapping("/billing")
+    Billing saveBilling(@AuthenticationPrincipal AuthUser user, @Valid @RequestBody BillingRequest body) {
+        return accounts.saveBilling(user.id(), body);
     }
 
     @PutMapping("/password")

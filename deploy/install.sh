@@ -157,7 +157,13 @@ done
 curl -fsS "https://$API_DOMAIN/healthz/readiness" && echo
 curl -fsS "https://$API_DOMAIN/" && echo
 curl -fsS "https://$DOMAIN/api/healthz/readiness" && echo
-curl -fsS -o /dev/null -w "site: %{http_code}\n" "https://$DOMAIN/"
+site=$(curl -s -o /dev/null -w '%{http_code}' "https://$DOMAIN/")
+if [ "$site" = 401 ]; then  # design-phase gate on: it must answer 200 to the credentials in frontend/auth.caddy
+    curl -fsS -u test:test -o /dev/null -w "site: %{http_code} (password gate on)\n" "https://$DOMAIN/"
+else
+    [ "$site" = 200 ] || die "site: $site (expected 200, or 401 when the gate is on)"
+    echo "site: 200 (gate off)"
+fi
 grep -q '"kty":"EC"' <<< "$(curl -fsS "https://$API_DOMAIN/.well-known/jwks.json")" && echo "jwks: ok"
 grep '^EACTES_MAIL_MODE=' .env
 cat <<EOF

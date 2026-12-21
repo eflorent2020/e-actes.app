@@ -108,18 +108,23 @@ bound by `cnf.jkt`.
 
 ### Temporary private site (password gate)
 
-`frontend/auth.caddy` (`basic_auth`, bcrypt, **test / test**) is baked into the web image and imported only when
-`SITE_AUTH` points to it:
+Locked while the site is being designed: `docker-compose.prod.yml` defaults `SITE_AUTH` to
+`/etc/caddy/auth.caddy`, the `basic_auth` snippet baked into the web image from `frontend/auth.caddy`
+(bcrypt, **test / test**). Those are mcp.e-actes.app's own credentials — the hashed line is identical in the
+two repositories, so one password opens both gates.
 
 ```bash
 cd /opt/eactes
-echo 'SITE_AUTH=/etc/caddy/auth.caddy' >> .env && docker compose up -d web    # private
-sed -i '/^SITE_AUTH=/d' .env && docker compose up -d web                        # public again
+echo 'SITE_AUTH=/dev/null' >> .env && docker compose up -d web    # open it, at launch
+sed -i '/^SITE_AUTH=/d' .env && docker compose up -d web           # locked again (the default)
 ```
 
-Only the site is gated (`/healthz` stays open); `/api/*` is routed by the edge and stays public. Change the
+Only the pages are gated (`/healthz` stays open for the healthcheck, `/api/*` is routed by the edge and stays
+public), so the API, `install.sh` and the e2e workflow still pass: both send `test:test` as soon as they see a
+401. The repository is public and names those credentials — a design-phase keep-out, not a secret. Change the
 password: `docker run --rm caddy:2.11.9-alpine caddy hash-password --plaintext '<pw>' --algorithm bcrypt
---bcrypt-cost 10`, put the hash in `frontend/auth.caddy`, rebuild.
+--bcrypt-cost 10`, put the hash in `frontend/auth.caddy`, the plaintext in `deploy/install.sh` and
+`.github/workflows/e2e.yaml`, rebuild.
 
 ## Operations
 
