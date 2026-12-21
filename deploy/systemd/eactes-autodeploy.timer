@@ -1,0 +1,13 @@
+# e-actes.app: check for new images every 3 minutes (deploy/systemd/eactes-autodeploy.service).
+# Enabled by deploy/install.sh. To stop deploying automatically: systemctl disable --now eactes-autodeploy.timer,
+# or keep the timer and write ENABLED=0 in /opt/eactes/autodeploy.env.
+[Unit]
+Description=e-actes.app: check for new images every 3min
+
+[Timer]
+OnBootSec=3min
+OnUnitActiveSec=3min
+RandomizedDelaySec=30s
+
+[Install]
+WantedBy=timers.target
