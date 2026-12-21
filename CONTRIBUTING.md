@@ -8,8 +8,15 @@
 | `release/X.Y.Z` | `develop` | `main` (PR), then back to `develop` | while stabilizing the release |
 | `hotfix/X.Y.Z` | `main` | `main` (PR), then back to `develop` | until merged |
 
-`ci.yaml` rejects pull requests that break these rules (e.g. a `feature/*` to `main`). Protect `main` and
-`develop` on GitHub (Settings → Branches): pull request required, status checks of `CI` required.
+`ci.yaml` rejects pull requests that break these rules (e.g. a `feature/*` to `main`).
+
+**Branch protection** (GitHub, on `main` and `develop`, admins included): no direct push, no force push, no
+deletion; a pull request with every `CI` job green (`Git flow branch rules`, `Backend tests`, `Frontend tests and
+build`, `Workflow lint`, `Image build and smoke test`) and resolved conversations. No approval required (solo
+maintainer: GitHub does not let you approve your own PR). `main` also requires the branch to be up to date.
+Only **merge commits** are allowed: a squash or rebase would rewrite the release commits, and `main` and
+`develop` would stop sharing history (every back-merge would conflict). Merged branches are deleted
+automatically. Tags (`vX.Y.Z`) are not protected and are pushed directly.
 
 ## Feature
 
@@ -34,7 +41,7 @@ gh pr create --base main --title "Release 1.2.0"
 # once merged:
 git switch main && git pull
 git tag -a v1.2.0 -m "1.2.0" && git push origin v1.2.0      # -> :1.2.0, :1.2, :latest
-git switch develop && git merge --no-ff main && git push     # back-merge (or a PR main -> develop)
+gh pr create --base develop --head main --title "Back-merge 1.2.0"   # develop is protected: back-merge by PR
 ```
 
 Then deploy (DEPLOY.md): `ssh root@poney.pianoml.org 'EACTES_IMAGE_TAG=1.2.0 bash -s' < deploy/install.sh`.
@@ -46,7 +53,7 @@ git switch main && git pull
 git switch -c hotfix/1.2.1
 # ... fix ...
 gh pr create --base main
-# once merged: tag v1.2.1 on main, back-merge main into develop (as for a release)
+# once merged: tag v1.2.1 on main, then the back-merge PR main -> develop (as for a release)
 ```
 
 ## Rules of thumb
