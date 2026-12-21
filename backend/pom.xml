@@ -10,7 +10,7 @@
 	</parent>
 	<groupId>app.eactes</groupId>
 	<artifactId>eactes-api</artifactId>
-	<version>0.0.1-SNAPSHOT</version>
+	<version>1.0.0</version>
 	<name>eactes-api</name>
 	<description>API of www.e-actes.app</description>
 
