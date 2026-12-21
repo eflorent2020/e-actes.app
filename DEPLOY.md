@@ -126,6 +126,30 @@ password: `docker run --rm caddy:2.11.9-alpine caddy hash-password --plaintext '
 --bcrypt-cost 10`, put the hash in `frontend/auth.caddy`, the plaintext in `deploy/install.sh` and
 `.github/workflows/e2e.yaml`, rebuild.
 
+### Automatic deploy (systemd timer)
+
+`deploy/autodeploy.sh` is installed as `/usr/local/sbin/eactes-autodeploy` by step 7 of `deploy/install.sh`,
+together with `eactes-autodeploy.timer`, which wakes it every 3 minutes. A run pulls the images `.env` points
+at, recreates only the services whose container does not run the image its tag now points to, waits for each of
+them to be healthy, checks `/api/healthz/readiness`, writes `/var/lib/eactes-autodeploy/state.json` and drops the
+replaced images. `flock` keeps a slow pull from overlapping the next tick.
+
+**Only images move here.** Compose files, `.env`, the edge Caddy site and any configuration change still go
+through `deploy/install.sh`. The stack follows `:main`, which `build.yaml` republishes only when a release or a
+hotfix is merged to `main` (CONTRIBUTING.md): the timer deploys releases, not experiments. Pinning `X.Y.Z` in
+`.env` freezes the host — a run then logs `up to date` and changes nothing.
+
+```bash
+systemctl start eactes-autodeploy.service                       # deploy now, without waiting for the tick
+journalctl -u eactes-autodeploy.service -f                      # follow a run
+DRY_RUN=1 /usr/local/sbin/eactes-autodeploy                     # pull and report, change nothing
+echo 'ENABLED=0' >> /opt/eactes/autodeploy.env                  # kill switch, no unit change
+systemctl disable --now eactes-autodeploy.timer                 # stop checking entirely
+```
+
+A service that never becomes healthy leaves the run failed in the journal with the last 40 lines of that service,
+and the state file keeps describing the last successful deploy.
+
 ## Operations
 
 ```bash
