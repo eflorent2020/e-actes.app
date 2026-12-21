@@ -195,6 +195,13 @@ export const routeMeta: RouteMeta = {
               <a class="textlink" [routerLink]="ROUTES.fonctionnalites">
                 Toutes les fonctionnalités <ea-icon name="arrow-right" [size]="16" />
               </a>
+              <a
+                class="textlink"
+                [routerLink]="ROUTES.facturation"
+                style="margin-inline-start: 1.5rem"
+              >
+                Temps et facturation <ea-icon name="arrow-right" [size]="16" />
+              </a>
             </p>
           </div>
           <div class="feature__aside">
@@ -366,6 +373,11 @@ export default class HomePage {
       icon: 'wand',
       title: 'Actes rédigés depuis vos modèles',
       text: 'Identité du client et de l’adversaire tirée des fiches, puis export Word ou PDF sur le papier à en-tête du cabinet.',
+    },
+    {
+      icon: 'database',
+      title: 'Temps passé, factures, règlements',
+      text: 'Temps saisi au dixième d’heure, factures Factur-X numérotées sans trou et figées à l’émission, règlements imputés et relances.',
     },
     {
       icon: 'bell',

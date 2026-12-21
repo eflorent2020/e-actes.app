@@ -1061,3 +1061,105 @@ table.bordereau tr.is-new td {
 .vault__body p + p {
   margin-block-start: 0.15rem;
 }
+
+/* --- facturation : temps passés, facture ----------------------------------- */
+
+ea-time-mock,
+ea-invoice-mock {
+  display: block;
+  min-width: 0;
+}
+
+.table-scroll {
+  overflow-x: auto;
+}
+
+table.timesheet td:first-child {
+  width: auto;
+  white-space: nowrap;
+  font-size: 0.74rem;
+}
+
+table.timesheet td:nth-child(2) {
+  white-space: nowrap;
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+}
+
+table.timesheet td:last-child {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--night-mute);
+}
+
+table.bordereau tr.is-muted td {
+  opacity: 0.55;
+}
+
+.totals,
+.invoice > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  font-size: 0.82rem;
+  color: var(--night-mute);
+}
+
+.totals {
+  padding: 0.6rem 0.75rem;
+  border-radius: var(--r-md);
+  background: rgba(68, 207, 110, 0.08);
+  border: 1px solid color-mix(in oklab, var(--ok) 28%, transparent);
+}
+
+.totals b {
+  color: var(--ok);
+  font-variant-numeric: tabular-nums;
+}
+
+.invoice {
+  display: grid;
+  gap: 0.35rem;
+  padding: 0.75rem 0.85rem;
+  border: 1px solid var(--night-line);
+  border-radius: var(--r-md);
+  background: rgba(168, 130, 255, 0.03);
+}
+
+.invoice b {
+  color: var(--night-text);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.invoice__total {
+  padding-block-start: 0.4rem;
+  border-top: 1px solid var(--night-line);
+}
+
+.invoice__total span,
+.invoice__total b {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.invoice__paid b {
+  color: var(--ok);
+}
+
+.invoice__due b {
+  color: var(--accent-ink);
+  font-weight: 700;
+}
+
+/* Quatre cartes : deux par deux, jamais trois plus une orpheline. */
+.grid--pairs {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (min-width: 720px) {
+  .grid--pairs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

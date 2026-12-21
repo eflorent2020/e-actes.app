@@ -272,7 +272,7 @@ interface Group {
           }}</ea-section-head>
           <div
             class="grid"
-            [class.grid--2]="g.items.length === 4"
+            [class.grid--pairs]="g.items.length === 4"
             [class.grid--3]="g.items.length !== 4"
           >
             @for (f of g.items; track f.title) {

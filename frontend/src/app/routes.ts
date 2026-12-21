@@ -7,6 +7,7 @@
  *   /securite            Sécurité et secret professionnel : ce qui sort du poste, ce qui n'en sort jamais
  *   /assistant-ia        Le workflow assistant IA : ingénierie de contexte, anonymisation, garde-fous
  *   /fonctionnalites     La gestion du cabinet : dossiers, pièces, délais, audiences, courrier
+ *   /facturation         Temps passé, facturation électronique, règlements
  *   /demarrer            Prérequis et installation
  *   /mentions-legales /confidentialite
  */
@@ -18,6 +19,7 @@ export const ROUTES = {
   securite: '/securite',
   assistant: '/assistant-ia',
   fonctionnalites: '/fonctionnalites',
+  facturation: '/facturation',
   demarrer: '/demarrer',
   mentionsLegales: '/mentions-legales',
   confidentialite: '/confidentialite',
