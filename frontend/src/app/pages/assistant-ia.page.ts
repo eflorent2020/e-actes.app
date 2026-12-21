@@ -237,8 +237,7 @@ export const routeMeta: RouteMeta = {
           <ea-icon name="info" [size]="16" />
           L’assistant interroge le droit par le serveur MCP
           <span class="path">mcp.e-actes.app/mcp</span>, avec votre compte e-actes.app. Seules des
-          références et des questions de droit y partent ; ses journaux ne gardent jamais la
-          question.
+          références et des questions de droit y partent ; le serveur ne les stocke pas.
           <a [routerLink]="ROUTES.ressources + '/qu-est-ce-qu-un-serveur-mcp'"
             >Qu’est-ce qu’un serveur MCP ?</a
           >
@@ -328,7 +327,7 @@ export default class AssistantIaPage {
     {
       icon: 'landmark',
       title: 'Jurisprudence ciblée',
-      text: 'Décisions rendues au visa d’un article, jurisprudence pertinente et récente sur une question, décisions de la cour d’appel de la procédure.',
+      text: 'Textes de Légifrance cherchés par mots-clés, décisions rendues au visa d’un article, jurisprudence pertinente et récente sur une question.',
     },
   ];
 

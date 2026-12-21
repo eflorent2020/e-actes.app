@@ -55,8 +55,9 @@ Ce qu’il permet à votre assistant :
 
 | L’assistant peut… | Par exemple |
 |---|---|
+| chercher dans Légifrance **par mots-clés** | les textes sur la prestation compensatoire, quand la référence n’est pas connue |
 | lire un texte dans sa version **à une date donnée** | l’article 271 du Code civil tel qu’il était au jour des conclusions |
-| chercher des décisions avec les filtres officiels | chambre, formation, solution, période, publication au Bulletin, juridiction |
+| chercher des décisions avec les filtres officiels | chambre, formation, solution, période, publication au Bulletin |
 | lire le texte intégral d’une décision | dans sa version pseudonymisée, telle que publiée |
 | trouver les décisions **qui visent un article** | les arrêts rendus au visa de l’article 271, les plus récents d’abord |
 | sur une question de droit, réunir la jurisprudence **pertinente et récente** | deux listes, dédupliquées, pour ne pas manquer un revirement |
@@ -66,7 +67,7 @@ Chaque réponse commence par une ligne de référence : identifiant du texte, é
 une décision, juridiction, chambre, date, numéro de pourvoi. C’est cette ligne qui voyage jusqu’à la réponse de
 l’assistant, et qui vous permet de vérifier.
 
-L’accès passe par votre **compte e-actes.app** : il ne sert qu’à réguler l’accès au service. Vos dossiers, eux,
+L’accès passe par votre **compte e-actes.app** et sa clé d’accès : ils ne servent qu’à réguler l’accès au service. Vos dossiers, eux,
 ne passent par aucun serveur e-actes.
 
 ## Sur un dossier anonymisé : un exemple
@@ -88,7 +89,6 @@ lisibles.
 | le texte invoqué, à la bonne date | « article 271, Code civil, version au 18 décembre 2026 » |
 | la jurisprudence qui l’applique | « décisions au visa de l’article 271 du Code civil » |
 | l’état du droit sur la question | « prestation compensatoire, durée du mariage, disparité, critères » |
-| la pratique de la juridiction | « cour d’appel de Lyon, prestation compensatoire » |
 | une décision citée par l’adversaire | le numéro de pourvoi cité dans les conclusions |
 
 **4. Il rédige une note de critique** dans la copie : les moyens faibles, les références à corriger, la
@@ -98,8 +98,8 @@ jurisprudence plus récente ou contraire, chaque décision citée avec sa juridi
 décidez.
 
 Rien de ce qui est parti vers le serveur ne nomme votre cliente : une recherche juridique n’a pas besoin de
-noms. Et parce que l’anonymisation garde les dates et la juridiction, les recherches restent précises :
-l’assistant sait quelle version du texte lire et quelle cour d’appel interroger.
+noms. Et parce que l’anonymisation garde les dates, les recherches restent précises : l’assistant sait
+quelle version du texte lire.
 
 ## Ce qui part, ce qui ne part pas
 
@@ -107,15 +107,15 @@ l’assistant sait quelle version du texte lire et quelle cour d’appel interro
 |---|---|
 | des références : un article, un code, un numéro de décision | le texte des conclusions ou des pièces |
 | des questions de droit, en notions | les noms des parties, même sous forme de jeton |
-| des filtres : juridiction, chambre, période | le dossier, ses faits, sa correspondance |
+| des filtres : chambre, solution, période | le dossier, ses faits, sa correspondance |
 
 Deux garde-fous se cumulent. D’abord une **règle écrite** : `AGENTS.md`, que l’assistant lit avant toute
 chose, lui interdit de mettre un nom ou un fait du dossier dans une recherche. C’est une consigne, pas une
 barrière technique. Ensuite la **copie anonymisée** : même si l’assistant s’écartait de la consigne, il ne
 pourrait transmettre que des jetons, puisque c’est tout ce qu’il a lu.
 
-Côté serveur, les journaux de mcp.e-actes.app gardent l’outil appelé, la durée et l’erreur éventuelle ;
-**jamais la question**.
+Côté serveur, mcp.e-actes.app **ne stocke pas les recherches** et ne transmet aucune donnée personnelle : il ne
+garde que le volume d’utilisation de votre compte. Le logiciel est open source : vous pouvez le vérifier.
 
 Reste un point à garder en tête : ce que l’assistant lit dans le bac à sable est envoyé au fournisseur du
 modèle d’IA que vous avez choisi, comme pour toute conversation avec un assistant. C’est précisément pour cela
@@ -128,14 +128,13 @@ qu’il ne travaille que sur une copie anonymisée.
   version d’aujourd’hui.
 - **La jurisprudence récente et contraire.** L’outil de recherche par question réunit les décisions
   pertinentes et les plus récentes, pour ne pas manquer un revirement.
-- **La pratique locale.** Les décisions d’une cour d’appel donnée, sur la question posée.
 
 Mais un assistant qui cite n’est pas un assistant qui vérifie. Les outils donnent l’identifiant et la date pour
 que la vérification soit possible, pas pour qu’elle devienne facultative.
 
 ## Les limites, dites franchement
 
-- La recherche plein texte dans Légifrance n’est pas encore servie : l’assistant lit un texte par sa référence.
+- L’assistant ne filtre pas encore la jurisprudence par siège de juridiction (une cour d’appel donnée).
 - Judilibre ne contient que ce qu’il publie : une décision absente de la base n’existe pas pour le serveur.
 - Les décisions sont pseudonymisées par leur source, pas par e-actes.app.
 - Rien ne remplace la vérification sur la publication officielle quand une date ou une rédaction est

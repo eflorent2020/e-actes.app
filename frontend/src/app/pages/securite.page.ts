@@ -254,7 +254,7 @@ export default class SecuritePage {
     {
       service: 'mcp.e-actes.app',
       when: 'recherche juridique de l’assistant',
-      what: 'Les recherches de l’assistant dans le droit français : un article, une décision, une question de droit. Jamais le contenu du dossier. Les journaux du service ne gardent jamais la question.',
+      what: 'Les recherches de l’assistant dans le droit français : un article, une décision, une question de droit. Jamais le contenu du dossier. Le service ne stocke pas ces recherches : il ne garde que le volume d’utilisation (code ouvert, vérifiable).',
     },
     {
       service: 'Votre messagerie',
