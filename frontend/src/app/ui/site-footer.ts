@@ -1,0 +1,73 @@
+import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { RouterLink } from '@angular/router';
+
+import { BrandLogo } from './brand-logo';
+import { EaIcon } from './icon';
+import { parseLink } from './link';
+import { FOOTER_COLUMNS, LINKS, SITE } from '../content/site';
+import { ROUTES } from '../routes';
+
+@Component({
+  selector: 'ea-site-footer',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [RouterLink, EaIcon, BrandLogo],
+  template: `
+    <footer class="site-footer">
+      <div class="wrap">
+        <div class="site-footer__top">
+          <div class="site-footer__brand">
+            <ea-brand-logo />
+            <p>{{ site.description }}</p>
+            <p class="footer-note">
+              Aucune télémétrie, aucune publicité, aucun cookie de suivi : ni sur ce site, ni dans
+              le plugin.
+            </p>
+          </div>
+
+          @for (column of columns; track column.title) {
+            <div>
+              <h4>{{ column.title }}</h4>
+              <ul>
+                @for (link of column.links; track link.label) {
+                  <li>
+                    @if (link.external) {
+                      <a [href]="link.route" rel="noopener">
+                        {{ link.label }} <ea-icon name="external" [size]="13" />
+                      </a>
+                    } @else {
+                      <a [routerLink]="link.route" [fragment]="link.fragment">{{ link.label }}</a>
+                    }
+                  </li>
+                }
+              </ul>
+            </div>
+          }
+        </div>
+
+        <div class="site-footer__bottom">
+          <p>
+            © {{ year }} e-actes · {{ site.domain }}. Obsidian est une marque de Dynalist Inc., sans
+            lien avec e-actes.
+          </p>
+          <ul class="cluster" style="list-style: none; padding: 0; margin: 0">
+            <li><a [routerLink]="ROUTES.mentionsLegales">Mentions légales</a></li>
+            <li><a [routerLink]="ROUTES.confidentialite">Confidentialité</a></li>
+            <li>
+              <a [href]="'mailto:' + links.mail.contact">{{ links.mail.contact }}</a>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </footer>
+  `,
+})
+export class SiteFooter {
+  protected readonly site = SITE;
+  protected readonly links = LINKS;
+  protected readonly ROUTES = ROUTES;
+  protected readonly year = 2026;
+  protected readonly columns = FOOTER_COLUMNS.map((column) => ({
+    ...column,
+    links: column.links.map((link) => ({ label: link.label, ...parseLink(link.path) })),
+  }));
+}
