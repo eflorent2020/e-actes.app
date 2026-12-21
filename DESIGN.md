@@ -1,0 +1,106 @@
+# Design: accounts and service authorization
+
+The API (`backend/`) is the identity provider of the e-actes services. The website uses an HttpOnly session
+cookie. The desktop app (Electron) gets **DPoP-bound ES256 access tokens** that the services (ocr, mcp) verify
+offline. Contract: `backend/src/main/resources/static/openapi.yaml` (Swagger: https://api.e-actes.app/swagger-ui.html).
+Reference client in Java: `backend/src/test/java/app/eactes/api/oauth/DesktopApp.java` and `DesktopAuthorizationTests.java`.
+
+## Constants
+
+| What | Production | Local (`docker compose up`) |
+|---|---|---|
+| Issuer (`iss`) | `https://api.e-actes.app` | `http://localhost:8085/api` |
+| Token endpoint (= DPoP `htu`) | `https://api.e-actes.app/oauth/token` | `http://localhost:8085/api/oauth/token` |
+| Revocation | `https://api.e-actes.app/oauth/revoke` | `…/api/oauth/revoke` |
+| JWKS | `https://api.e-actes.app/.well-known/jwks.json` | `…/api/.well-known/jwks.json` |
+| Consent page (site) | `https://www.e-actes.app/autoriser` | `http://localhost:8085/autoriser` |
+| `client_id` | `eactes-desktop` (public client: no secret) | same |
+| Resources → scope | `https://ocr.e-actes.app` → `ocr:convert`; `https://mcp.e-actes.app` → `mcp:tools` | same URIs |
+| Roles allowed on both | `CUSTOMER` or `FREEBIE` | same |
+| Lifetimes | access token 5 min, code 60 s, refresh token 14 days idle, device 90 days | same |
+
+## 1. Electron: getting credentials for a service
+
+Once per installation (or when a refresh fails with `invalid_grant`):
+
+1. **DPoP key**: `crypto.subtle.generateKey({name:"ECDSA", namedCurve:"P-256"}, false, ["sign"])` in the renderer;
+   persist the `CryptoKey` in IndexedDB (non-extractable: it can sign, never be read). `jkt` = RFC 7638 thumbprint of
+   the public JWK: `base64url(sha256('{"crv":"P-256","kty":"EC","x":"…","y":"…"}'))` (members in that order, no spaces).
+2. **PKCE**: `verifier` = 32 random bytes base64url (43 chars); `challenge` = base64url(sha256(verifier)).
+   **state** = 32 random bytes base64url.
+3. **Loopback**: listen on `127.0.0.1`, random free port, path `/callback`. Never `localhost`, never a custom scheme.
+4. **Open the system browser** (`shell.openExternal`, never a BrowserWindow) on
+   `https://www.e-actes.app/autoriser?response_type=code&client_id=eactes-desktop&redirect_uri=http%3A%2F%2F127.0.0.1%3A<port>%2Fcallback&code_challenge=<challenge>&code_challenge_method=S256&state=<state>&dpop_jkt=<jkt>&resource=https%3A%2F%2Focr.e-actes.app&resource=https%3A%2F%2Fmcp.e-actes.app`
+5. **Callback** `GET /callback?code=…&state=…&iss=…`: check `state` and `iss` equal yours, else drop it.
+   `error=access_denied` means the user refused.
+6. **Exchange** (form-encoded `POST` to the token endpoint, header `DPoP: <proof>`):
+   `grant_type=authorization_code&code=…&redirect_uri=<same>&code_verifier=…&client_id=eactes-desktop&resource=https://ocr.e-actes.app`
+   → `{access_token, token_type:"DPoP", expires_in:300, refresh_token, scope}`.
+7. **Store** `refresh_token` with `safeStorage.encryptString` (main process). Keep access tokens in memory only.
+
+**DPoP proof** (a JWT signed with the key, one per request, never reused):
+header `{"typ":"dpop+jwt","alg":"ES256","jwk":{public JWK: kty, crv, x, y}}`,
+claims `{"jti":<uuid>,"htm":"POST","htu":<token endpoint, exact>,"iat":<now s>,"nonce":<last DPoP-Nonce>}`.
+WebCrypto ECDSA signatures are already the raw `r||s` that JWS expects.
+
+**Nonce**: the token endpoint answers every response with a `DPoP-Nonce` header. With no or an old nonce it answers
+`400 {"error":"use_dpop_nonce"}`: retry once with the new nonce. Keep the latest one.
+
+**Refresh** (one access token per service, `aud` is a single resource): `grant_type=refresh_token&refresh_token=…&client_id=eactes-desktop&resource=<service>`
+→ a new access token **and a new refresh token**: store it at once, the old one is dead. Refresh when
+`expires_in` is nearly over or on a `401` from a service. Serialize refreshes: two parallel refreshes with the same
+token are a replay, and the server revokes the device (`invalid_grant`, back to step 1).
+
+**Calling a service**: `Authorization: DPoP <access_token>` and `DPoP: <proof>` with `htm`=method, `htu`=the
+service URL without query/fragment, `ath`=base64url(sha256(access_token)), plus `nonce` if the service asked for one.
+
+**Sign out**: form `POST /oauth/revoke` `token=<refresh_token>&client_id=eactes-desktop`; delete the stored token and key.
+
+## 2. A service (ocr, mcp): checking authorization
+
+For every request, in this order; any failure → `401` with
+`WWW-Authenticate: DPoP error="invalid_token", algs="ES256"` (no detail on which check failed):
+
+1. `Authorization: DPoP <jwt>` present (not `Bearer`: a DPoP-bound token must never be accepted as bearer).
+2. JWT header: `alg` exactly `ES256`, `typ` exactly `at+jwt`, `kid` present. Reject anything else before any
+   key lookup (`none`, `HS256`, embedded `jwk`/`jku`/`x5u` are ignored, never followed).
+3. Key = JWKS entry with that `kid`. Cache the JWKS ≤ 10 min; on an unknown `kid`, refetch at most once per minute
+   (keys rotate daily and change on every API restart). Verify the signature.
+4. Claims: `iss` = issuer; `aud` contains this service's resource URI; `exp` > now and `nbf` ≤ now (60 s skew max);
+   `client_id` = `eactes-desktop`.
+5. DPoP proof (header `DPoP`, exactly one): `typ`=`dpop+jwt`, `alg`=`ES256`, `jwk` a **public** P-256 key, signature
+   valid with that `jwk`; `htm` = request method; `htu` = this request's external URL (scheme+host+path, as the
+   client sees it behind Caddy); `iat` within ±60 s; `ath` = base64url(sha256(the access token)); `jti` never seen
+   in the last 5 min (in-memory set); RFC 7638 thumbprint of `jwk` = the token's `cnf.jkt`.
+6. Authorization: `scope` contains this service's scope; `roles` contain `CUSTOMER` or `FREEBIE` (or a finer
+   service rule). Failure here → `403` `error="insufficient_scope"`.
+7. Identity for logs and quotas: `sub` (user UUID), `sid` (device). Never log the token or the proof.
+
+Libraries: **mcp (Spring Boot)**: `spring-boot-starter-oauth2-resource-server` with
+`NimbusJwtDecoder.withJwkSetUri(jwks).jwsAlgorithm(ES256)` plus issuer/audience validators, and the DPoP support of
+Spring Security's resource server (6.5+) or a filter doing step 5 with Nimbus. **ocr (Python)**: PyJWT
+`PyJWKClient(jwks)` + `jwt.decode(token, key, algorithms=["ES256"], audience=…, issuer=…)`, then step 5 with
+`jwt.decode(proof, PyJWK(header["jwk"]).key, algorithms=["ES256"])`. Test with real proofs (see `DesktopApp.java`).
+
+## 3. Useful to know
+
+- **Website pages to build** (Angular, same origin, `HttpClient` with `withXsrfConfiguration()` defaults:
+  cookie `XSRF-TOKEN`, header `X-XSRF-TOKEN`; call `GET /api/auth/csrf` before the first POST):
+  `/compte/confirmer?token=` → `POST /api/auth/verify-email`; `/compte/nouveau-mot-de-passe?token=` →
+  `POST /api/auth/password/reset`; `/compte/supprimer?token=` → `POST /api/account/deletion/confirm`;
+  `/compte/mot-de-passe-oublie` → `POST /api/auth/password/forgot`; `/autoriser?…` → `POST /api/oauth/authorize/check`
+  to show the screen, then `POST /api/oauth/authorize` with the same fields + `approve` (+ `deviceName`), then
+  `location.href = redirectTo`. A token page must POST only after a user click (mail scanners open links).
+  Serve `/autoriser` with `Content-Security-Policy: frame-ancestors 'none'`.
+- **Errors**: problem details with a stable `code` everywhere (`openapi.yaml` Problem); RFC 6749 `{error}` on
+  `/oauth/token` and `/oauth/revoke` only.
+- **Local**: emails are printed to the API log, links included (`docker compose logs api | grep -A8 "mail (log"`).
+  Give a test user access: `UPDATE eactes.app_user SET roles='{USER,CUSTOMER}' WHERE email='…'` (local db:
+  `docker compose exec db psql -U eactes eactes`).
+- **Secrets never stored in clear**: session cookies, email links, codes, refresh tokens are SHA-256 hashed in the
+  database; passwords Argon2id; signing keys exist only in the API's memory.
+- **Revocation**: password change/reset, role removal, account deletion and the device list revoke devices at
+  once; already-issued access tokens live ≤ 5 min (services need no revocation check).
+- **Changing the contract**: edit `openapi.yaml` and the controller together; `SpecContractTests` fails otherwise.
+  New tables: a new Flyway `V<n>__…sql` in the `eactes` schema only (the database is shared with mcp).
+- **Tests**: only for code with cccc cognitive complexity > 5 or a regex (AGENT.md).

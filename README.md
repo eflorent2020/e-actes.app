@@ -26,6 +26,8 @@ also reaches it same-origin under `/api` (no CORS). In production the API has no
 it owns the `eactes` schema of mcp.e-actes.app's Postgres instance, through a dedicated role that cannot
 read anything else ([DEPLOY.md](DEPLOY.md#shared-postgres)).
 
+Accounts, the website session and the desktop app's tokens for ocr and mcp: [DESIGN.md](DESIGN.md).
+
 ## Local
 
 ```bash
@@ -50,6 +52,10 @@ cd frontend && npm install && npm start       # http://localhost:4200, /api prox
 - **Backend tests:** `cd backend && ./mvnw verify` (Testcontainers: needs Docker).
 - **Frontend:** `npm run build` pre-renders every route listed in `src/app/routes.ts` to `dist/analog/public`.
   A page under `src/app/pages/` that is not listed there is not pre-rendered, and answers 404 in production.
+- **API contract:** `backend/src/main/resources/static/openapi.yaml`, served with Swagger UI at
+  `/api/swagger-ui.html` (production: https://api.e-actes.app/swagger-ui.html). `SpecContractTests` fails when a
+  controller and the spec disagree.
+- **Emails locally** are printed to the API log, links included (`EACTES_MAIL_MODE=log` in docker-compose.yml).
 - **Database changes:** a new `backend/src/main/resources/db/migration/V<n>__<what>.sql`. Never edit an applied one.
 - **Tests:** see [AGENT.md](AGENT.md): only for code with cccc cognitive complexity > 5, or containing a regex.
 

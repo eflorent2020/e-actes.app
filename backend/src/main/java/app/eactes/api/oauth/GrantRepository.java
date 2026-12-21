@@ -1,0 +1,104 @@
+package app.eactes.api.oauth;
+
+import static app.eactes.api.common.Sql.instant;
+import static app.eactes.api.common.Sql.textArray;
+import static app.eactes.api.common.Sql.ts;
+
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.time.Instant;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Repository;
+
+/** eactes.oauth_grant: one approved installation of the desktop app ("connected device"). */
+@Repository
+public class GrantRepository {
+
+    public record Grant(UUID id, UUID userId, String clientId, String deviceName, String dpopJkt,
+            List<String> resources, List<String> scopes, Instant createdAt, Instant lastUsedAt, Instant expiresAt,
+            Instant revokedAt) {
+
+        public boolean liveAt(Instant now) {
+            return revokedAt == null && expiresAt.isAfter(now);
+        }
+    }
+
+    private static final String COLUMNS = "id, user_id, client_id, device_name, dpop_jkt, resources, scopes, "
+            + "created_at, last_used_at, expires_at, revoked_at";
+
+    private final JdbcClient jdbc;
+
+    public GrantRepository(JdbcClient jdbc) {
+        this.jdbc = jdbc;
+    }
+
+    public UUID create(UUID userId, String clientId, String deviceName, String jkt, List<String> resources,
+            List<String> scopes, Instant expiresAt, Instant now) {
+        return jdbc.sql("""
+                INSERT INTO oauth_grant (user_id, client_id, device_name, dpop_jkt, resources, scopes, created_at,
+                    last_used_at, expires_at)
+                VALUES (:user, :client, :name, :jkt, CAST(:resources AS text[]), CAST(:scopes AS text[]), :now, :now, :expires)
+                RETURNING id""")
+                .param("user", userId).param("client", clientId).param("name", deviceName).param("jkt", jkt)
+                .param("resources", resources.toArray(String[]::new)).param("scopes", scopes.toArray(String[]::new))
+                .param("now", ts(now)).param("expires", ts(expiresAt))
+                .query(UUID.class).single();
+    }
+
+    public Optional<Grant> lock(UUID id) {
+        return jdbc.sql("SELECT " + COLUMNS + " FROM oauth_grant WHERE id = :id FOR UPDATE")
+                .param("id", id).query(GrantRepository::map).optional();
+    }
+
+    public List<Grant> listForUser(UUID userId) {
+        return jdbc.sql("SELECT " + COLUMNS + " FROM oauth_grant WHERE user_id = :user "
+                + "ORDER BY (revoked_at IS NULL) DESC, last_used_at DESC")
+                .param("user", userId).query(GrantRepository::map).list();
+    }
+
+    public boolean liveWithKey(UUID userId, String jkt, Instant now) {
+        return jdbc.sql("""
+                SELECT EXISTS (SELECT 1 FROM oauth_grant
+                WHERE user_id = :user AND dpop_jkt = :jkt AND revoked_at IS NULL AND expires_at > :now)""")
+                .param("user", userId).param("jkt", jkt).param("now", ts(now)).query(Boolean.class).single();
+    }
+
+    public void touch(UUID id, Instant now) {
+        jdbc.sql("UPDATE oauth_grant SET last_used_at = :now WHERE id = :id").param("id", id).param("now", ts(now))
+                .update();
+    }
+
+    /** Revokes one grant (its refresh tokens die with it: they are only valid while the grant is live). */
+    public boolean revoke(UUID id, String reason, Instant now) {
+        return jdbc.sql("UPDATE oauth_grant SET revoked_at = :now, revoked_reason = :reason WHERE id = :id AND revoked_at IS NULL")
+                .param("id", id).param("reason", reason).param("now", ts(now)).update() > 0;
+    }
+
+    public boolean revokeForUser(UUID id, UUID userId, String reason, Instant now) {
+        return jdbc.sql("""
+                UPDATE oauth_grant SET revoked_at = coalesce(revoked_at, :now), revoked_reason = coalesce(revoked_reason, :reason)
+                WHERE id = :id AND user_id = :user""")
+                .param("id", id).param("user", userId).param("reason", reason).param("now", ts(now)).update() > 0;
+    }
+
+    public void revokeAllForUser(UUID userId, String reason, Instant now) {
+        jdbc.sql("UPDATE oauth_grant SET revoked_at = :now, revoked_reason = :reason WHERE user_id = :user AND revoked_at IS NULL")
+                .param("user", userId).param("reason", reason).param("now", ts(now)).update();
+    }
+
+    public int deleteOld(Instant cutoff) {
+        return jdbc.sql("DELETE FROM oauth_grant WHERE expires_at < :cutoff OR revoked_at < :cutoff")
+                .param("cutoff", ts(cutoff)).update();
+    }
+
+    static Grant map(ResultSet rs, int row) throws SQLException {
+        return new Grant(rs.getObject("id", UUID.class), rs.getObject("user_id", UUID.class),
+                rs.getString("client_id"), rs.getString("device_name"), rs.getString("dpop_jkt"),
+                textArray(rs, "resources"), textArray(rs, "scopes"), instant(rs, "created_at"),
+                instant(rs, "last_used_at"), instant(rs, "expires_at"), instant(rs, "revoked_at"));
+    }
+}

@@ -79,7 +79,7 @@ EACTES_DB_HOST=$DB_CONTAINER
 EACTES_DB_NAME=$DB_NAME
 EACTES_DB_PASSWORD=$(openssl rand -hex 24)
 # Low traffic; the host (12 cores / 31 GB) is shared with PianoML, the OCR API and mcp.
-API_MEM_LIMIT=384m
+API_MEM_LIMIT=512m
 API_CPUS=1
 ENV
     umask 022
@@ -90,6 +90,15 @@ fi
 set_env EACTES_API_IMAGE "$API_IMAGE"
 set_env EACTES_WEB_IMAGE "$WEB_IMAGE"
 set_env EACTES_VERSION "$IMAGE_TAG"
+# Resend (transactional emails), when passed in install.sh's environment; .env keeps it afterwards (never in the
+# repository). Without it emails wait in the outbox (EACTES_MAIL_MODE=disabled) and leave once it is set.
+if [ -n "${RESEND_API_KEY:-}" ]; then
+    set_env RESEND_API_KEY "$RESEND_API_KEY"
+    set_env EACTES_MAIL_MODE resend
+fi
+grep -q '^EACTES_MAIL_MODE=' .env || set_env EACTES_MAIL_MODE disabled
+# 384m (first installs) is too tight since accounts landed: Argon2id takes 19 MiB per concurrent hash.
+if [ "$(sed -n 's/^API_MEM_LIMIT=//p' .env)" = 384m ]; then set_env API_MEM_LIMIT 512m; fi
 chmod 600 .env
 DB_PASSWORD=$(sed -n 's/^EACTES_DB_PASSWORD=//p' .env)
 [[ "$DB_PASSWORD" =~ ^[0-9a-f]{16,}$ ]] || die "EACTES_DB_PASSWORD in $DIR/.env must be hex (openssl rand -hex 24)"
@@ -149,6 +158,8 @@ curl -fsS "https://$API_DOMAIN/healthz/readiness" && echo
 curl -fsS "https://$API_DOMAIN/" && echo
 curl -fsS "https://$DOMAIN/api/healthz/readiness" && echo
 curl -fsS -o /dev/null -w "site: %{http_code}\n" "https://$DOMAIN/"
+curl -fsS "https://$API_DOMAIN/.well-known/jwks.json" | grep -q '"kty":"EC"' && echo "jwks: ok"
+grep '^EACTES_MAIL_MODE=' .env
 cat <<EOF
 
 Deployed $API_IMAGE + $WEB_IMAGE: https://$DOMAIN  https://$API_DOMAIN

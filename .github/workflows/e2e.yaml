@@ -36,6 +36,16 @@ jobs:
             | grep -q '"status":"UP"'
           curl -fsS "$API_URL/" | tee /dev/stderr | grep -q '"service":"eactes-api"'
 
+      - name: Desktop app authorization server (keys, metadata, spec)
+        run: |
+          jwks=$(curl -fsS "$API_URL/.well-known/jwks.json")
+          echo "$jwks" | grep -q '"alg":"ES256"'
+          if echo "$jwks" | grep -q '"d"'; then echo "private key published"; exit 1; fi
+          curl -fsS "$API_URL/.well-known/oauth-authorization-server" | grep -q "\"issuer\":\"$API_URL\""
+          curl -fsS "$API_URL/openapi.yaml" | grep -q '^openapi: 3.1'
+          code=$(curl -s -o /dev/null -w '%{http_code}' "$API_URL/account")
+          [ "$code" = 401 ] || { echo "GET /account without a session: $code"; exit 1; }
+
       - name: API same-origin under the site (/api)
         run: |
           curl -fsS "$URL/api/healthz/readiness" | grep -q '"status":"UP"'

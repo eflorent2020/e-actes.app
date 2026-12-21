@@ -16,6 +16,11 @@
 
 	<properties>
 		<java.version>25</java.version>
+		<!-- the version Spring Security 7.2.1 is built against -->
+		<nimbus-jose-jwt.version>10.9.1</nimbus-jose-jwt.version>
+		<!-- Argon2id password hashing (Spring Security's Argon2PasswordEncoder) -->
+		<bouncycastle.version>1.87</bouncycastle.version>
+		<springdoc.version>3.3.0</springdoc.version>
 	</properties>
 
 	<dependencies>
@@ -33,7 +38,28 @@
 		</dependency>
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-security</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-validation</artifactId>
+		</dependency>
+		<!-- ES256 access tokens, JWKS, DPoP proof verification -->
+		<dependency>
+			<groupId>com.nimbusds</groupId>
+			<artifactId>nimbus-jose-jwt</artifactId>
+			<version>${nimbus-jose-jwt.version}</version>
+		</dependency>
+		<dependency>
+			<groupId>org.bouncycastle</groupId>
+			<artifactId>bcprov-jdk18on</artifactId>
+			<version>${bouncycastle.version}</version>
+		</dependency>
+		<!-- Swagger UI over the hand-written contract (src/main/resources/openapi/eactes-api.yaml) -->
+		<dependency>
+			<groupId>org.springdoc</groupId>
+			<artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
+			<version>${springdoc.version}</version>
 		</dependency>
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
@@ -67,6 +93,11 @@
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-webmvc-test</artifactId>
+			<scope>test</scope>
+		</dependency>
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-security-test</artifactId>
 			<scope>test</scope>
 		</dependency>
 		<dependency>
