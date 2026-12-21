@@ -4,11 +4,12 @@
 |---|---|---|---|
 | `main` | — | — | forever; production, every commit is a release or a hotfix |
 | `develop` | `main` | — | forever; integration, the next release |
-| `feature/<topic>` (`fix/`, `chore/` too) | `develop` | `develop` (PR) | until merged |
+| `feature/<topic>` (`feat/`, `fix/`, `chore/`, `perf/`, `docs/` too) | `develop` | `develop` (PR) | until merged |
 | `release/X.Y.Z` | `develop` | `main` (PR), then back to `develop` | while stabilizing the release |
 | `hotfix/X.Y.Z` | `main` | `main` (PR), then back to `develop` | until merged |
 
-`ci.yaml` rejects pull requests that break these rules (e.g. a `feature/*` to `main`).
+`ci.yaml` rejects pull requests that break these rules (e.g. a `feature/*` to `main`). CI runs on every branch push,
+on pull requests to `develop` and `main`, and when the release workflows dispatch it. Dependabot targets `develop`.
 
 **Branch protection** (GitHub, on `main` and `develop`, admins included): no direct push, no force push, no
 deletion; a pull request with every `CI` job green (`Git flow branch rules`, `Backend tests`, `Frontend tests and
@@ -30,31 +31,29 @@ gh pr create --base develop
 
 After the merge, `build.yaml` publishes `:develop` images.
 
-## Release
+## Release (automated)
 
-```bash
-git switch develop && git pull
-git switch -c release/1.2.0
-# bump versions if needed (backend/pom.xml, frontend/package.json), last fixes only
-git push -u origin release/1.2.0
-gh pr create --base main --title "Release 1.2.0"
-# once merged:
-git switch main && git pull
-git tag -a v1.2.0 -m "1.2.0" && git push origin v1.2.0      # -> :1.2.0, :1.2, :latest
-gh pr create --base develop --head main --title "Back-merge 1.2.0"   # develop is protected: back-merge by PR
-```
+1. **Actions → Release start → Run workflow** (`type: release`, `bump: minor|patch|major|beta|current`).
+   It branches `release/X.Y.Z` from `develop`, sets the version everywhere (`scripts/version.py`: `backend/pom.xml`,
+   `frontend/package.json`, `package-lock.json`), runs CI on it and opens the pull request to `main`.
+   Same from a terminal: `gh workflow run release-start.yaml -f type=release -f bump=minor`.
+2. Last fixes only, pushed to `release/X.Y.Z`; merge the pull request (merge commit) once CI is green.
+3. `release.yaml` then, by itself: checks the version, tags `vX.Y.Z` and creates the GitHub release (notes from
+   the merged pull requests, by label: `.github/release.yml`), dispatches `build.yaml` on the tag
+   (`:X.Y.Z`, `:X.Y`, `:latest`; a `X.Y.Z-beta.N` is a pre-release and only gets its own tag), deletes the branch
+   and opens the back-merge pull request `main` → `develop` (CI dispatched on `main` for its checks): merge it.
+4. Deploy (DEPLOY.md): `ssh root@poney.pianoml.org 'EACTES_IMAGE_TAG=X.Y.Z bash -s' < deploy/install.sh`.
 
-Then deploy (DEPLOY.md): `ssh root@poney.pianoml.org 'EACTES_IMAGE_TAG=1.2.0 bash -s' < deploy/install.sh`.
+Versions must agree in every file: CI checks it (`scripts/version.py check`, Workflow lint job).
 
 ## Hotfix
 
-```bash
-git switch main && git pull
-git switch -c hotfix/1.2.1
-# ... fix ...
-gh pr create --base main
-# once merged: tag v1.2.1 on main, then the back-merge PR main -> develop (as for a release)
-```
+Same workflow with `type: hotfix` (`bump: patch`): `hotfix/X.Y.Z` from `main`, pull request to `main`, then the
+same automatic tag, release, images and back-merge.
+
+Runs started by the release workflows use `GITHUB_TOKEN`, whose pushes and pull requests trigger no workflow: they
+dispatch `ci.yaml` themselves, so the required checks report on the release branch and on `main`. Repository
+setting needed: *Actions → General → Allow GitHub Actions to create and approve pull requests*.
 
 ## Rules of thumb
 

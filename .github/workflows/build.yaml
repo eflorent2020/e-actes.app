@@ -4,7 +4,8 @@ name: Build and publish images
 # pushed to GHCR (ghcr.io/<owner>/eactes-api, ghcr.io/<owner>/eactes-web). Git flow tags:
 #   push to develop -> :develop, :sha-<12>     (integration; pull it locally or on a staging host)
 #   push to main    -> :main,    :sha-<12>     (a release or hotfix was merged: what production follows)
-#   tag vX.Y.Z      -> :X.Y.Z, :X.Y, :latest, :sha-<12>
+#   tag vX.Y.Z      -> :X.Y.Z, :X.Y, :latest, :sha-<12>   (X.Y.Z-beta.N: only :X.Y.Z-beta.N)
+#   (release tags are created by release.yaml, which dispatches this workflow on them)
 # Deploying is a separate, manual step on the host (deploy/install.sh, DEPLOY.md).
 on:
   push:
@@ -52,7 +53,8 @@ jobs:
             local image="$1" tags="$1:sha-${SHA:0:12}"
             if [ "$REF_TYPE" = tag ]; then
               local version="${REF_NAME#v}"
-              tags="${tags},${image}:${version},${image}:${version%.*},${image}:latest"
+              tags="${tags},${image}:${version}"
+              case "$version" in *-*) ;; *) tags="${tags},${image}:${version%.*},${image}:latest" ;; esac
             elif [ "$REF_NAME" = main ] || [ "$REF_NAME" = develop ]; then
               tags="${tags},${image}:${REF_NAME}"
             fi
