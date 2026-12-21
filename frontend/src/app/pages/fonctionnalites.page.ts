@@ -6,16 +6,18 @@ import { EaIcon } from '../ui/icon';
 import { PageHero, SectionHead } from '../ui/page-hero';
 import { ActeMock } from '../ui/acte-mock';
 import { DocMock } from '../ui/doc-mock';
+import { BordereauMock, ClasserMock, MailMock } from '../ui/pieces-mocks';
 import { VaultMock } from '../ui/vault-mock';
 import { ROUTES } from '../routes';
 
 export const routeMeta: RouteMeta = {
-  title: 'Fonctionnalités : dossiers, délais, modèles d’actes, export Word · e-actes.app',
+  title:
+    'Fonctionnalités : pièces, bordereaux, courriels, modèles d’actes, export Word · e-actes.app',
   meta: [
     {
       name: 'description',
       content:
-        'Dossiers et procédures, pièces et bordereaux, délais des articles 641 et 642 du CPC, audiences, rappels, agenda, Outlook, correspondance IMAP, OCR, génération d’actes depuis vos modèles et mise en page avec le modèle Word du cabinet.',
+        'Dossiers et procédures, pièces versées depuis la messagerie ou le bureau, bordereaux numérotés, délais des articles 641 et 642 du CPC, audiences, rappels, agenda, Outlook, correspondance IMAP, OCR, génération d’actes depuis vos modèles et mise en page avec le modèle Word du cabinet.',
     },
   ],
 };
@@ -30,7 +32,18 @@ interface Group {
 @Component({
   selector: 'ea-fonctionnalites',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, EaIcon, PageHero, SectionHead, VaultMock, ActeMock, DocMock],
+  imports: [
+    RouterLink,
+    EaIcon,
+    PageHero,
+    SectionHead,
+    VaultMock,
+    ActeMock,
+    DocMock,
+    ClasserMock,
+    BordereauMock,
+    MailMock,
+  ],
   template: `
     <ea-page-hero eyebrow="Fonctionnalités">
       <span heading>La pratique du cabinet, <em>dans Obsidian</em></span>
@@ -77,6 +90,107 @@ interface Group {
             </ul>
           </div>
           <div class="feature__aside"><ea-vault-mock /></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Pièces : courriel, bureau, bordereau --------------------------------- -->
+    <section id="pieces" class="band section" aria-labelledby="pieces-h">
+      <div class="wrap">
+        <ea-section-head
+          headingId="pieces-h"
+          eyebrow="Pièces et bordereaux"
+          text="Les pièces arrivent par la messagerie ou le bureau, et passent par 00 A classer avant d’être rangées dans le dossier. Elles n’ont pas de numéro propre : c’est le bordereau de chaque acte qui les numérote."
+        >
+          Du courriel au bordereau, <em>sans ressaisie</em>
+        </ea-section-head>
+
+        <div class="grid grid--3">
+          @for (e of entrees; track e.title) {
+            <article class="card">
+              <div class="card__icon"><ea-icon [name]="e.icon" [size]="22" /></div>
+              <h3>{{ e.title }}</h3>
+              <p [innerHTML]="e.text"></p>
+            </article>
+          }
+        </div>
+
+        <div class="feature" style="margin-top: clamp(3rem, 6vw, 4.5rem)">
+          <div>
+            <p class="eyebrow">Classer</p>
+            <h3 class="feature__title">Le dossier <em>reconnu</em>, les pièces cochées</h3>
+            <p class="lede">
+              Clic droit sur un courriel importé, « Classer dans un dossier… ». Le plugin reconnaît
+              l’expéditeur dans les fiches du dossier et vous propose le bon dossier ; vous cochez
+              les pièces jointes à verser.
+            </p>
+            <ul class="feature__points">
+              @for (f of classer; track f.title) {
+                <li>
+                  <ea-icon [name]="f.icon" [size]="20" />
+                  <div>
+                    <h4>{{ f.title }}</h4>
+                    <p [innerHTML]="f.text"></p>
+                  </div>
+                </li>
+              }
+            </ul>
+          </div>
+          <div class="feature__aside"><ea-classer-mock /></div>
+        </div>
+
+        <div class="feature feature--reverse" style="margin-top: clamp(3rem, 6vw, 4.5rem)">
+          <div>
+            <p class="eyebrow">Communiquer</p>
+            <h3 class="feature__title">Un bordereau <em>qui ne se trompe pas</em></h3>
+            <p class="lede">
+              Sur l’acte, « Communiquer des pièces… » : choisissez les pièces du dossier, le plugin
+              les numérote et écrit le bordereau de l’acte.
+            </p>
+            <ul class="feature__points">
+              @for (f of bordereau; track f.title) {
+                <li>
+                  <ea-icon [name]="f.icon" [size]="20" />
+                  <div>
+                    <h4>{{ f.title }}</h4>
+                    <p [innerHTML]="f.text"></p>
+                  </div>
+                </li>
+              }
+            </ul>
+          </div>
+          <div class="feature__aside"><ea-bordereau-mock /></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Courrier ------------------------------------------------------------ -->
+    <section id="courrier" class="section" aria-labelledby="courrier-h">
+      <div class="wrap">
+        <div class="feature">
+          <div>
+            <p class="eyebrow">Courriels et courrier</p>
+            <h2 class="feature__title" id="courrier-h">
+              Votre messagerie, <em>rangée par dossier</em>
+            </h2>
+            <p class="lede">
+              Outlook sous Windows, ou n’importe quelle messagerie IMAP/SMTP (OVH, Gandi,
+              Infomaniak, Gmail…). Le plugin importe et prépare ; c’est toujours vous qui cliquez
+              sur Envoyer.
+            </p>
+            <ul class="feature__points">
+              @for (f of courrier; track f.title) {
+                <li>
+                  <ea-icon [name]="f.icon" [size]="20" />
+                  <div>
+                    <h4>{{ f.title }}</h4>
+                    <p [innerHTML]="f.text"></p>
+                  </div>
+                </li>
+              }
+            </ul>
+          </div>
+          <div class="feature__aside"><ea-mail-mock /></div>
         </div>
       </div>
     </section>
@@ -195,6 +309,88 @@ interface Group {
 export default class FonctionnalitesPage {
   protected readonly ROUTES = ROUTES;
 
+  protected readonly entrees = [
+    {
+      icon: 'mail',
+      title: 'Par la messagerie',
+      text: 'Glissez les courriels dans le dossier <span class="path">a_classer</span> de votre messagerie. Un clic sur <span class="path">00 A classer</span> les importe : le message, l’original <code>.eml</code> ou <code>.msg</code> et toutes les pièces jointes. Jamais deux fois le même.',
+    },
+    {
+      icon: 'inbox',
+      title: 'Par le bureau',
+      text: 'Déposez scans, PDF, photos ou fichiers d’une clé USB dans le dossier <span class="path">A classer e-actes</span> du bureau, sous-dossiers compris. Chaque fichier devient une pièce à classer ; l’original part dans <span class="path">Importés</span>, rien n’est supprimé.',
+    },
+    {
+      icon: 'refresh',
+      title: 'Après coup',
+      text: 'Une pièce jointe d’un courriel déjà classé devient une pièce par un clic droit, « Ajouter comme pièce au dossier… ». Le fichier est copié ; l’original reste dans la correspondance.',
+    },
+  ];
+
+  protected readonly classer = [
+    {
+      icon: 'users',
+      title: 'Dossier suggéré',
+      text: 'D’après l’adresse de l’expéditeur, retrouvée dans les fiches liées au dossier : client, avocat adverse, parties adverses, tiers. Les dossiers reconnus passent en tête.',
+    },
+    {
+      icon: 'tag',
+      title: 'Notre pièce ou pièce adverse',
+      text: 'Pour chaque pièce jointe, avec aperçu des PDF et des images. Les fichiers techniques (<code>winmail.dat</code>, signatures, invitations) ne sont jamais proposés.',
+    },
+    {
+      icon: 'hash',
+      title: 'Une pièce qui fait preuve',
+      text: 'Date du document, métadonnées (prise de vue, appareil, auteur, coordonnées GPS) et empreinte SHA-256 qui prouve que le fichier n’a pas changé. Puis le texte est reconnu par l’OCR.',
+    },
+  ];
+
+  protected readonly bordereau = [
+    {
+      icon: 'lock',
+      title: 'Un numéro communiqué ne change plus',
+      text: 'Dans une procédure, une pièce déjà communiquée reprend son numéro, verrouillé. Une nouvelle pièce prend le numéro suivant. Un numéro n’est jamais réattribué.',
+    },
+    {
+      icon: 'scales',
+      title: 'Deux numérotations',
+      text: 'Nos actes et ceux de l’adversaire ont chacun leur suite. Les actes hors procédure (mise en demeure, convention) ont la leur, dans le dossier.',
+    },
+    {
+      icon: 'layers',
+      title: 'Une pièce, plusieurs actes',
+      text: 'La même pièce peut servir plusieurs actes et plusieurs procédures : la fiche de la pièce les liste, sans copie.',
+    },
+    {
+      icon: 'file',
+      title: 'Le bordereau est une note',
+      text: 'Un tableau « N° | Pièce » dans <span class="path">Bordereau des pièces.md</span>, créé avec l’acte. C’est lui qui fait foi, et l’assistant y vérifie la cohérence des conclusions.',
+    },
+  ];
+
+  protected readonly courrier = [
+    {
+      icon: 'pen',
+      title: 'Écrire depuis l’acte ou le dossier',
+      text: 'Clic droit sur un acte, « Nouvelle correspondance » : objet pré-rempli (dossier, RG, acte), PDF de l’acte joint si vous le cochez. Courriel ou courrier postal.',
+    },
+    {
+      icon: 'file',
+      title: 'Joindre des pièces du dossier',
+      text: 'Choisies dans la liste des pièces, ou depuis l’ordinateur. Leur fichier est copié dans le dossier du courriel ; la pièce reste intacte.',
+    },
+    {
+      icon: 'refresh',
+      title: 'Répondre dans le fil',
+      text: 'Répondre ou Répondre à tous depuis un courriel classé : la réponse se range dans la même conversation, chez vous comme chez le confrère.',
+    },
+    {
+      icon: 'eye',
+      title: 'Vous relisez, vous envoyez',
+      text: 'Avec Outlook, le message est préparé dans le dossier « A envoyer ». En SMTP, un aperçu montre le message final avant l’envoi. La copie envoyée est rangée dans le dossier.',
+    },
+  ];
+
   protected readonly chain = [
     { icon: 'users', label: 'Fiches client et adverse' },
     { icon: 'contract', label: 'Modèle d’acte' },
@@ -258,13 +454,8 @@ export default class FonctionnalitesPage {
     {
       id: 'procedure',
       eyebrow: 'Procédure',
-      title: 'Pièces, délais, audiences',
+      title: 'Délais, audiences, jurisprudence',
       items: [
-        {
-          icon: 'hash',
-          title: 'Pièces et bordereaux',
-          text: 'Les pièces appartiennent au dossier, sans numéro propre. Chaque bordereau les numérote ; un numéro communiqué n’est jamais réutilisé.',
-        },
         {
           icon: 'clock',
           title: 'Délais de procédure',
@@ -284,6 +475,11 @@ export default class FonctionnalitesPage {
           icon: 'seal',
           title: 'Audit du catalogue',
           text: 'Le plugin vérifie que la base légale de chaque délai du catalogue est toujours en vigueur sur Légifrance.',
+        },
+        {
+          icon: 'scan',
+          title: 'OCR des pièces',
+          text: 'Clic droit sur une pièce, ou « Numériser toutes les pièces » du dossier. Le texte reconnu devient du Markdown cherchable, lisible par l’assistant. Les courriels sont convertis sur le poste.',
         },
         {
           icon: 'book',
@@ -311,33 +507,6 @@ export default class FonctionnalitesPage {
           icon: 'briefcase',
           title: 'Outlook (Windows)',
           text: 'Délais et audiences dans un calendrier Outlook dédié, synchronisé. Les dates se changent dans les notes, jamais dans le calendrier.',
-        },
-      ],
-    },
-    {
-      id: 'courrier',
-      eyebrow: 'Courrier et pièces',
-      title: 'De la boîte aux lettres à l’acte',
-      items: [
-        {
-          icon: 'mail',
-          title: 'Correspondance',
-          text: 'Outlook ou tout serveur IMAP/SMTP. Import d’un dossier de messagerie, classement avec dossier suggéré, réponses dans le fil. Vous relisez, vous envoyez.',
-        },
-        {
-          icon: 'inbox',
-          title: 'Dépôt depuis le bureau',
-          text: 'Déposez scans, PDF et photos dans « A classer e-actes » : chaque fichier devient une pièce datée, avec son empreinte SHA-256, puis numérisée.',
-        },
-        {
-          icon: 'scan',
-          title: 'OCR des pièces',
-          text: 'Clic droit, Reconnaissance de texte, ou toutes les pièces d’un dossier. Le texte devient du Markdown cherchable. Les courriels .eml et .msg sont convertis en local.',
-        },
-        {
-          icon: 'puzzle',
-          title: 'Fichiers ouverts',
-          text: 'Markdown et propriétés : vos dossiers restent lisibles sans le plugin, sans Obsidian, dans vingt ans.',
         },
       ],
     },

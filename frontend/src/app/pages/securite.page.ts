@@ -148,7 +148,8 @@ export const routeMeta: RouteMeta = {
                 <strong>Seuls les noms de personnes sont remplacés.</strong> Dates, adresses,
                 juridictions, montants et numéro de dossier restent lisibles, parce que l’analyse
                 juridique en a besoin. Une adresse ou un fait singulier peut suffire à identifier
-                votre client : relisez la copie avant de lancer l’assistant.
+                votre client, et les initiales d’un jeton restent un indice : relisez la copie avant
+                de lancer l’assistant.
               </div>
             </div>
             <div class="callout">
@@ -217,7 +218,7 @@ export default class SecuritePage {
     {
       icon: 'cloud-off',
       title: 'Aucun serveur e-actes',
-      text: 'Pas de compte pour gérer vos dossiers, pas de synchronisation chez nous. Le plugin ne nous transmet rien sur vous, vos dossiers ou votre usage.',
+      text: 'Vos dossiers ne passent par aucun serveur à nous, aucune synchronisation chez nous. Un compte e-actes.app est nécessaire pour l’OCR et le serveur MCP : il ne sert qu’à en réguler l’accès.',
     },
     {
       icon: 'eye',
@@ -245,6 +246,16 @@ export default class SecuritePage {
       service: 'ocr.e-actes.app',
       when: 'numérisation d’une pièce',
       what: 'Uniquement le document que vous choisissez de numériser (ou les nouvelles pièces, si vous avez activé la reconnaissance automatique). Le service ne conserve rien ; il est hébergé chez Scaleway.',
+    },
+    {
+      service: 'Compte e-actes.app',
+      when: 'accès à l’OCR et au MCP',
+      what: 'Votre identification, pour autoriser l’accès à ces deux services. L’autorisation est liée à votre appareil et révocable. Aucun contenu de dossier.',
+    },
+    {
+      service: 'mcp.e-actes.app',
+      when: 'recherche juridique de l’assistant',
+      what: 'Les recherches de l’assistant dans le droit français : articles, décisions, questions de droit. Pas le contenu du dossier.',
     },
     {
       service: 'Votre messagerie',

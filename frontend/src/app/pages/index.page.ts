@@ -10,7 +10,7 @@ import { LINKS, SITE } from '../content/site';
 import { ROUTES } from '../routes';
 
 const DESCRIPTION =
-  'Plugin Obsidian pour avocats : dossiers, pièces, délais et audiences en Markdown sur votre disque, et un assistant IA qui ne voit que des copies anonymisées. Sans compte, sans cloud, sans télémétrie.';
+  'Plugin Obsidian pour avocats : dossiers, pièces, délais et audiences en Markdown sur votre disque, et un assistant IA qui ne voit que des copies anonymisées. Vos dossiers restent sur votre poste, sans télémétrie.';
 
 export const routeMeta: RouteMeta = {
   title: 'e-actes.app · L’IA au cabinet, sans lever le secret professionnel',
@@ -73,7 +73,10 @@ export const routeMeta: RouteMeta = {
             </li>
             <li>
               <ea-icon name="check" [size]="18" />
-              <span><strong>Aucun compte, aucun cloud e-actes, aucune télémétrie.</strong></span>
+              <span
+                ><strong>Aucun serveur e-actes pour vos dossiers, aucune télémétrie.</strong> Le
+                compte ne sert qu’à l’accès à l’OCR et au MCP.</span
+              >
             </li>
             <li>
               <ea-icon name="check" [size]="18" />
@@ -207,7 +210,7 @@ export const routeMeta: RouteMeta = {
         <ea-section-head
           headingId="sorties"
           eyebrow="Transparence"
-          text="Le plugin n’a pas de serveur central. Les données ne quittent votre poste que pour quatre usages, et chacun ne part que vers le service qui le traite."
+          text="Le plugin n’a pas de serveur central : vos dossiers restent sur votre poste. Les données n’en sortent que pour quatre usages, chacun vers le service qui le traite. Un compte e-actes.app régule seulement l’accès à l’OCR et au MCP."
         >
           Ce qui sort de votre poste, <em>et rien d’autre</em>
         </ea-section-head>
@@ -292,7 +295,7 @@ export default class HomePage {
     {
       tag: 'Confidentialité',
       title: 'Vos fichiers, votre disque',
-      text: 'Aucun serveur e-actes entre vous et vos dossiers. Pas de compte, pas de télémétrie, pas de format propriétaire.',
+      text: 'Aucun serveur e-actes ne reçoit vos dossiers. Pas de télémétrie, pas de format propriétaire. Le compte e-actes.app ne sert qu’à ouvrir l’OCR et le MCP.',
       more: 'Ce qui sort du poste',
       route: ROUTES.securite,
       fragment: 'sorties',
@@ -356,8 +359,8 @@ export default class HomePage {
     },
     {
       icon: 'hash',
-      title: 'Pièces et bordereaux',
-      text: 'Les pièces appartiennent au dossier ; chaque bordereau les numérote. Un numéro communiqué n’est jamais réattribué.',
+      title: 'Pièces du courriel et du bureau, bordereaux sûrs',
+      text: 'Pièces jointes et scans versés au dossier en un clic, avec date et empreinte SHA-256. Chaque bordereau les numérote ; un numéro communiqué n’est jamais réattribué.',
     },
     {
       icon: 'wand',
@@ -409,7 +412,7 @@ export default class HomePage {
     },
     {
       q: 'Faut-il créer un compte e-actes ?',
-      a: 'Non pour la gestion du cabinet, l’anonymisation et la vérification des références. Une clé d’API n’est nécessaire que pour l’OCR des pièces scannées ; Légifrance et Judilibre passent par votre propre compte PISTE, gratuit.',
+      a: 'Oui, pour deux services : la reconnaissance de texte (OCR) des pièces et le serveur MCP du droit. Il n’y a pas de serveur e-actes pour vos dossiers : le compte sert seulement à réguler l’accès à ces deux services. La gestion du cabinet, l’anonymisation et le courrier fonctionnent sur votre poste ; Légifrance et Judilibre passent par votre propre compte PISTE, gratuit.',
     },
     {
       q: 'Sur quels systèmes fonctionne le plugin ?',

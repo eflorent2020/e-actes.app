@@ -896,3 +896,168 @@ ea-doc-mock {
   white-space: normal;
   overflow-wrap: anywhere;
 }
+
+/* --- fenêtres du plugin (classer, communiquer des pièces) ------------------ */
+
+ea-classer-mock,
+ea-bordereau-mock,
+ea-mail-mock {
+  display: block;
+  min-width: 0;
+}
+
+.dialog {
+  padding: 1.1rem 1.25rem 1.2rem;
+  display: grid;
+  gap: 0.7rem;
+  min-height: 260px;
+  align-content: start;
+}
+
+.dialog__title {
+  font-weight: 650;
+  color: var(--ink);
+  font-size: 0.95rem;
+}
+
+.dialog__hint {
+  font-size: 0.76rem;
+  line-height: 1.55;
+  color: var(--night-mute);
+  padding: 0.6rem 0.75rem;
+  border-left: 2px solid var(--brand-bright);
+  background: var(--brand-soft);
+  border-radius: 0 var(--r-sm) var(--r-sm) 0;
+}
+
+.dialog__label {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--night-mute);
+}
+
+.dialog__field {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.dialog__select {
+  display: grid;
+  gap: 0.1rem;
+  padding: 0.55rem 0.75rem;
+  border: 1px solid rgba(139, 92, 246, 0.5);
+  border-radius: var(--r-md);
+  background: rgba(139, 92, 246, 0.08);
+  font-size: 0.84rem;
+  color: var(--night-text);
+}
+
+.dialog__select small {
+  font-size: 0.7rem;
+  color: var(--ok);
+}
+
+.dialog__list {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 0.4rem;
+}
+
+.dialog__list li {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.5rem 0.65rem;
+  border: 1px solid var(--night-line);
+  border-radius: var(--r-md);
+  background: rgba(168, 130, 255, 0.03);
+  font-size: 0.8rem;
+  color: var(--night-text);
+}
+
+.dialog__list li.is-off {
+  opacity: 0.55;
+}
+
+.dialog__name {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: grid;
+  overflow-wrap: anywhere;
+}
+
+.dialog__name small {
+  font-size: 0.68rem;
+  color: var(--accent-ink);
+}
+
+.dialog__lock {
+  color: var(--night-mute);
+}
+
+.box {
+  flex: none;
+  display: grid;
+  place-items: center;
+  inline-size: 16px;
+  block-size: 16px;
+  border-radius: 4px;
+  border: 1px solid var(--line-strong);
+}
+
+.box.is-on {
+  background: var(--brand-deep);
+  border-color: var(--brand-bright);
+  color: #fff;
+}
+
+table.bordereau {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.82rem;
+}
+
+table.bordereau th,
+table.bordereau td {
+  text-align: left;
+  padding: 0.5rem 0.6rem;
+  border-bottom: 1px solid var(--night-line);
+  color: var(--night-text);
+}
+
+table.bordereau th {
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--night-mute);
+}
+
+table.bordereau td:first-child {
+  font-family: var(--font-mono);
+  color: var(--brand-strong);
+  width: 3.5rem;
+}
+
+table.bordereau tr.is-new td {
+  background: rgba(68, 207, 110, 0.06);
+}
+
+.mailmock__send {
+  margin-inline-start: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 0.3rem 0.7rem;
+  border-radius: var(--r-sm);
+  background: linear-gradient(180deg, #8b5cf6, var(--brand-deep));
+  color: #fff;
+}
+
+.vault__body p + p {
+  margin-block-start: 0.15rem;
+}

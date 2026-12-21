@@ -11,7 +11,7 @@ export const routeMeta: RouteMeta = {
     {
       name: 'description',
       content:
-        'Prérequis et installation du plugin e-actes.app : Obsidian pour ordinateur, Claudian, Templater, et en option un compte PISTE et une clé OCR.',
+        'Prérequis et installation du plugin e-actes.app : Obsidian pour ordinateur, Claudian, Templater, et en option un compte PISTE et un compte e-actes.app (OCR et MCP).',
     },
   ],
 };
@@ -154,7 +154,10 @@ export default class DemarrerPage {
       title: 'Compte PISTE',
       text: 'gratuit, sur piste.gouv.fr, pour Légifrance et Judilibre (vérification des références, serveur MCP).',
     },
-    { title: 'Clé OCR', text: 'pour numériser les pièces scannées via ocr.e-actes.app.' },
+    {
+      title: 'Compte e-actes.app',
+      text: 'pour l’OCR des pièces scannées (ocr.e-actes.app) et le serveur MCP du droit (mcp.e-actes.app). Il sert uniquement à en réguler l’accès : vos dossiers restent sur votre poste.',
+    },
     { title: 'Messagerie', text: 'votre serveur IMAP/SMTP, ou Outlook sous Windows.' },
     { title: 'LibreOffice ou Word', text: 'pour exporter les actes en Word ou PDF.' },
   ];

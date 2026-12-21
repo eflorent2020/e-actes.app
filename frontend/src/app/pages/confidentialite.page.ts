@@ -47,9 +47,20 @@ export const routeMeta: RouteMeta = {
         <p>
           Les seuls échanges réseau sont ceux que vous déclenchez, vers le service qui les traite :
           Légifrance et Judilibre par votre compte PISTE, votre messagerie, Service-Public.fr, et le
-          service d’OCR ocr.e-actes.app pour les documents que vous choisissez de numériser. Le
-          détail est sur la page
+          service d’OCR ocr.e-actes.app pour les documents que vous choisissez de numériser, et le
+          serveur MCP mcp.e-actes.app pour les recherches juridiques de l’assistant. Le détail est
+          sur la page
           <a [routerLink]="ROUTES.securite" fragment="sorties">Sécurité</a>.
+        </p>
+      </section>
+
+      <section>
+        <h2>Votre compte e-actes.app</h2>
+        <p>
+          Il n’y a pas de serveur e-actes pour vos dossiers. Un compte est toutefois nécessaire pour
+          utiliser le service d’OCR et le serveur MCP : il sert uniquement à en réguler l’accès. Il
+          contient votre adresse électronique et les autorisations données à vos appareils, que vous
+          pouvez révoquer. Aucun contenu de dossier n’y est associé.
         </p>
       </section>
 
