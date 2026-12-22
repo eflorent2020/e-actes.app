@@ -28,6 +28,9 @@ const PROBLEM_MESSAGES: Record<string, string> = {
   RATE_LIMITED: 'Trop de tentatives. Patientez un moment avant de réessayer.',
   VALIDATION_FAILED: 'Certains champs ne sont pas valides.',
   INTERNAL_ERROR: 'Le service rencontre un problème. Réessayez dans un instant.',
+  INVALID_AUTHORIZATION_REQUEST:
+    'Ce lien d’autorisation n’est pas valide ou a expiré. Relancez la connexion depuis l’application.',
+  RESOURCE_NOT_ALLOWED: 'Votre compte n’a pas accès à ces services : un abonnement est nécessaire.',
 };
 
 function retryAfterSeconds(err: unknown): number | null {

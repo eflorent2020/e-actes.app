@@ -111,7 +111,8 @@ Spring Security's resource server (6.5+) or a filter doing step 5 with Nimbus. *
   `/compte/mot-de-passe-oublie` → `POST /api/auth/password/forgot`; `/autoriser?…` → `POST /api/oauth/authorize/check`
   to show the screen, then `POST /api/oauth/authorize` with the same fields + `approve` (+ `deviceName`), then
   `location.href = redirectTo`. A token page must POST only after a user click (mail scanners open links).
-  Serve `/autoriser` with `Content-Security-Policy: frame-ancestors 'none'`.
+  Serve `/autoriser` with `Content-Security-Policy: frame-ancestors 'none'`. Built: `frontend/src/app/pages/autoriser.page.ts`
+  (no session → `/compte/connexion?retour=` and back), header in `frontend/Caddyfile`.
 - **Errors**: problem details with a stable `code` everywhere (`openapi.yaml` Problem); RFC 6749 `{error}` on
   `/oauth/token` and `/oauth/revoke` only.
 - **Billing identity**: `/compte` (rubrique « Informations de facturation ») → `PUT /api/account/billing` →
