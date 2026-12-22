@@ -48,7 +48,7 @@ export const HOST = {
 
 export const NAV = [
   { label: 'Sécurité', path: ROUTES.securite },
-  { label: 'Assistant IA', path: ROUTES.assistant },
+  { label: 'Assistant\u00A0IA', path: ROUTES.assistant },
   { label: 'Fonctionnalités', path: ROUTES.fonctionnalites },
   { label: 'Ressources', path: ROUTES.ressources },
   { label: 'Démarrer', path: ROUTES.demarrer },

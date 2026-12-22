@@ -432,7 +432,7 @@ export default class HomePage {
     },
     {
       q: 'Quel assistant IA est utilisé ?',
-      a: 'Celui de l’application Claudian, l’assistant IA dans Obsidian, avec votre propre clé d’API sur le modèle de votre choix. e-actes.app lui prépare le contexte (règles du cabinet, organisation des dossiers, compétences) et limite ce qu’il peut lire et écrire.',
+      a: 'Celui du plugin Claudian, l’assistant IA dans Obsidian, avec votre propre clé d’API sur le modèle de votre choix. e-actes.app lui prépare le contexte (règles du cabinet, organisation des dossiers, compétences) et limite ce qu’il peut lire et écrire.',
     },
     {
       q: 'Faut-il créer un compte e-actes ?',
