@@ -20,7 +20,7 @@ import { EaIcon } from '../ui/icon';
 import type { AuthorizationPreview } from '../auth/api';
 import { AuthService } from '../auth/auth.service';
 import { authErrorMessage } from '../auth/auth-errors';
-import { authorizationRequestOf, resourceLabel } from '../auth/authorize';
+import { authorizationRequestOf, defaultDeviceName, resourceLabel } from '../auth/authorize';
 import { ROUTES } from '../routes';
 
 export const routeMeta: RouteMeta = {
@@ -101,7 +101,7 @@ export const routeMeta: RouteMeta = {
             id="deviceName"
             [control]="deviceName"
             autocomplete="off"
-            placeholder="Obsidian — bureau"
+            placeholder="Cabinet Dupont — PC-ACCUEIL"
           />
           <p class="xs mute-3">
             Le nom sous lequel ce poste apparaîtra dans la liste de vos appareils. Aucun mot de
@@ -154,10 +154,18 @@ export default class AutoriserPage {
   protected readonly busy = signal(false);
   protected readonly sent = signal(false);
   protected readonly deviceName = new FormControl('Obsidian', { nonNullable: true });
+  private nameProposed = false;
 
   private checking = false;
 
   constructor() {
+    // nom proposé par l'app (« coffre — poste »), sinon « Obsidian — <système> » ; une fois, puis libre
+    effect(() => {
+      const q = this.query();
+      if (!this.browser || !q || this.nameProposed) return;
+      this.nameProposed = true;
+      this.deviceName.setValue(defaultDeviceName(q, navigator.userAgent));
+    });
     effect(() => {
       const request = this.request();
       if (!this.browser || !request || !this.auth.checked()) return;

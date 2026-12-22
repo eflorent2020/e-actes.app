@@ -39,6 +39,34 @@ export function authorizationRequestOf(params: QueryParams): AuthorizationReques
   };
 }
 
+/** Longueur maximale d'un nom d'appareil (API : deviceName ≤ 64). */
+export const DEVICE_NAME_MAX = 64;
+
+/** Le système d'après le navigateur (repli du nom d'appareil). */
+export function systemOf(userAgent: string): string {
+  if (/iPhone|iPad|iPod/.test(userAgent)) return 'iOS';
+  if (/Android/.test(userAgent)) return 'Android';
+  if (/Windows/.test(userAgent)) return 'Windows';
+  if (/Macintosh|Mac OS X/.test(userAgent)) return 'macOS';
+  if (/CrOS/.test(userAgent)) return 'ChromeOS';
+  if (/Linux/.test(userAgent)) return 'Linux';
+  return '';
+}
+
+/**
+ * Le nom d'appareil proposé : celui que l'app de bureau suggère (`device_hint`, « coffre — poste »),
+ * nettoyé et tronqué, sinon « Obsidian — <système> ». Modifiable sur la page.
+ */
+export function defaultDeviceName(params: QueryParams, userAgent: string): string {
+  const hint = (params.get('device_hint') ?? '')
+    .replace(/[\u0000-\u001f\u007f]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (hint) return hint.length > DEVICE_NAME_MAX ? hint.slice(0, DEVICE_NAME_MAX) : hint;
+  const system = systemOf(userAgent);
+  return system ? `Obsidian — ${system}` : 'Obsidian';
+}
+
 /** Les services d'e-actes.app, par ressource (audience des jetons). */
 const RESOURCE_LABELS: Record<string, { title: string; detail: string }> = {
   'https://ocr.e-actes.app': {
