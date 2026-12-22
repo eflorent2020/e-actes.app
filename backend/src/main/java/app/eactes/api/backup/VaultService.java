@@ -1,0 +1,311 @@
+package app.eactes.api.backup;
+
+import static app.eactes.api.backup.BackupDtos.b64;
+import static app.eactes.api.backup.BackupDtos.bytes;
+import static app.eactes.api.backup.BackupDtos.uuidBytes;
+import static app.eactes.api.backup.BackupDtos.uuidOf;
+import static app.eactes.api.common.Sql.instant;
+import static app.eactes.api.common.Sql.ts;
+
+import java.security.SecureRandom;
+import java.time.Clock;
+import java.time.Instant;
+import java.util.Arrays;
+import java.util.HexFormat;
+import java.util.List;
+import java.util.UUID;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import app.eactes.api.backup.BackupDtos.ClientVersions;
+import app.eactes.api.backup.BackupDtos.CreateVaultRequest;
+import app.eactes.api.backup.BackupDtos.DeviceKey;
+import app.eactes.api.backup.BackupDtos.Head;
+import app.eactes.api.backup.BackupDtos.Keyring;
+import app.eactes.api.backup.BackupDtos.PutDeviceRequest;
+import app.eactes.api.backup.BackupDtos.Usage;
+import app.eactes.api.backup.BackupDtos.Vault;
+import app.eactes.api.backup.auth.BackupPrincipal;
+import app.eactes.api.backup.crypto.CommitBody;
+import app.eactes.api.backup.crypto.KeyringHeader;
+import app.eactes.api.common.ApiException;
+
+/**
+ * The account's mirror, its keyring and its usage (BACKUP-SPEC.md §4 and §5). Every method binds its transaction to
+ * the caller's account first ({@link BackupRls}): a query can only see that account's rows.
+ *
+ * The server cannot check a keyring tag (it never has the key): it stores what devices certify, and only refuses a
+ * header that does not describe the vault, epoch, recovery key and device keys stored next to it.
+ */
+@Service
+public class VaultService {
+
+    private static final int KEY = 65;
+    private static final int ENVELOPE_MAX = 256;
+    private static final int HEADER_MAX = 64 * 1024;
+    private static final SecureRandom RANDOM = new SecureRandom();
+
+    private record Row(UUID vaultId, byte[] labelCiphertext, long epoch, byte[] recoveryPub, long seq, long headN,
+            byte[] headToken, boolean rotationRequired, int formatVersion, Instant restoredAt, String displayLabel,
+            Instant createdAt) {
+    }
+
+    private final JdbcClient jdbc;
+    private final BackupRls rls;
+    private final BackupProperties properties;
+    private final Clock clock;
+
+    public VaultService(JdbcClient jdbc, BackupRls rls, BackupProperties properties, Clock clock) {
+        this.jdbc = jdbc;
+        this.rls = rls;
+        this.properties = properties;
+        this.clock = clock;
+    }
+
+    // ---------------------------------------------------------------- GET /head, GET /vault, GET /usage
+
+    /**
+     * The light poll: one row, no usage, no keyring. A device compares headN and headToken with the head it verified
+     * (moved on: pull; moved back or another token: rollback), and sees a pending rotation or a newer format.
+     */
+    @Transactional(readOnly = true)
+    public Head head(BackupPrincipal who) {
+        rls.bind(who.userId());
+        Row v = require(who);
+        return new Head(v.headN(), b64(v.headToken()), v.seq(), v.epoch(), v.rotationRequired(), v.formatVersion());
+    }
+
+    @Transactional(readOnly = true)
+    public Vault vault(BackupPrincipal who) {
+        rls.bind(who.userId());
+        Row v = require(who);
+        ClientVersions client = new ClientVersions(properties.minClientVersion(), properties.nextMinClientVersion(),
+                properties.nextMinClientVersionAt(), properties.recommendedClientVersion());
+        return new Vault(v.vaultId(), b64(v.labelCiphertext()), v.epoch(), b64(v.recoveryPub()), v.seq(), v.headN(),
+                b64(v.headToken()), v.rotationRequired(), v.formatVersion(), properties.allowedFormat(), v.restoredAt(),
+                v.displayLabel(), v.createdAt(), usage(who.userId()), client);
+    }
+
+    @Transactional(readOnly = true)
+    public Usage usage(BackupPrincipal who) {
+        rls.bind(who.userId());
+        return usage(who.userId());
+    }
+
+    private Usage usage(UUID userId) {
+        long quota = jdbc.sql("SELECT backup_quota_bytes FROM app_user WHERE id = :user").param("user", userId)
+                .query(Long.class).single();
+        return jdbc.sql("SELECT stored_bytes, reserved_bytes FROM backup_usage WHERE user_id = :user")
+                .param("user", userId)
+                .query((rs, n) -> new Usage(quota, rs.getLong("stored_bytes"), rs.getLong("reserved_bytes")))
+                .optional().orElse(new Usage(quota, 0, 0));
+    }
+
+    // ---------------------------------------------------------------- PUT /vault
+
+    @Transactional
+    public Vault create(BackupPrincipal who, CreateVaultRequest req) {
+        rls.bind(who.userId());
+        if (find(who.userId()) != null) {
+            throw new ApiException(HttpStatus.CONFLICT, "VAULT_EXISTS",
+                    "This account already has a mirror: join it, or replace it from the site.");
+        }
+        byte[] recoveryPub = publicKey("recoveryPub", req.recoveryPub());
+        byte[] header = bytes("keyring.header", req.keyring().header(), HEADER_MAX);
+        byte[] tag = tag("keyring.tag", req.keyring().tag());
+        byte[] envRec = bytes("keyring.envRec", req.keyring().envRec(), ENVELOPE_MAX);
+        byte[] devicePub = publicKey("device.devicePub", req.device().devicePub());
+        byte[] envDev = bytes("device.envDev", req.device().envDev(), ENVELOPE_MAX);
+        byte[] label = req.labelCiphertext() == null ? null : bytes("labelCiphertext", req.labelCiphertext(), 1024);
+        checkHeader(header, req.vaultId(), 0, recoveryPub, List.of(new DeviceKey(who.grantId(), b64(devicePub))));
+
+        Instant now = clock.instant();
+        jdbc.sql("""
+                INSERT INTO backup_vault (user_id, vault_id, storage_prefix, label_ciphertext, recovery_pub, created_at)
+                VALUES (:user, :vault, :prefix, :label, :rec, :now)""")
+                .param("user", who.userId()).param("vault", req.vaultId()).param("prefix", newPrefix())
+                .param("label", label).param("rec", recoveryPub).param("now", ts(now)).update();
+        jdbc.sql("INSERT INTO backup_keyring (user_id, epoch, header, tag, env_rec, created_at) VALUES (:user, 0, :h, :t, :e, :now)")
+                .param("user", who.userId()).param("h", header).param("t", tag).param("e", envRec).param("now", ts(now))
+                .update();
+        upsertDeviceKey(who.userId(), 0, who.grantId(), devicePub, envDev);
+        jdbc.sql("INSERT INTO backup_usage (user_id) VALUES (:user) ON CONFLICT (user_id) DO NOTHING")
+                .param("user", who.userId()).update();
+        touchDevice(who, now);
+        jdbc.sql("INSERT INTO backup_event (user_id, kind, grant_id, created_at) VALUES (:user, 'VAULT_CREATED', :grant, :now)")
+                .param("user", who.userId()).param("grant", who.grantId()).param("now", ts(now)).update();
+        return vault(who);
+    }
+
+    // ---------------------------------------------------------------- GET /keyring
+
+    @Transactional(readOnly = true)
+    public Keyring keyring(BackupPrincipal who, Long epoch) {
+        rls.bind(who.userId());
+        Row v = require(who);
+        long e = epoch == null ? v.epoch() : epoch;
+        if (e < 0 || e > v.epoch()) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "NO_EPOCH", "No keyring for this epoch.");
+        }
+        return jdbc.sql("SELECT header, tag, env_rec, prev_key FROM backup_keyring WHERE user_id = :user AND epoch = :e")
+                .param("user", who.userId()).param("e", e)
+                .query((rs, n) -> new Keyring(e, b64(rs.getBytes("header")), b64(rs.getBytes("tag")),
+                        b64(rs.getBytes("env_rec")), b64(rs.getBytes("prev_key")), deviceKeys(who.userId(), e),
+                        envelope(who, e)))
+                .optional().orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "NO_EPOCH", "No keyring for this epoch."));
+    }
+
+    private List<DeviceKey> deviceKeys(UUID userId, long epoch) {
+        return jdbc.sql("SELECT grant_id, device_pub FROM backup_device_key WHERE user_id = :user AND epoch = :e ORDER BY grant_id")
+                .param("user", userId).param("e", epoch)
+                .query((rs, n) -> new DeviceKey(rs.getObject("grant_id", UUID.class), b64(rs.getBytes("device_pub"))))
+                .list();
+    }
+
+    private String envelope(BackupPrincipal who, long epoch) {
+        return jdbc.sql("SELECT env_dev FROM backup_device_key WHERE user_id = :user AND epoch = :e AND grant_id = :grant")
+                .param("user", who.userId()).param("e", epoch).param("grant", who.grantId())
+                .query((rs, n) -> b64(rs.getBytes("env_dev"))).optional().orElse(null);
+    }
+
+    // ---------------------------------------------------------------- PUT /keyring/{epoch}/devices/{grantId}
+
+    /**
+     * Adds or renews a device's key at the current epoch: by a device that holds the epoch's key (after pairing),
+     * or by the device itself (after opening the recovery envelope with the recovery phrase).
+     */
+    @Transactional
+    public Keyring putDevice(BackupPrincipal who, long epoch, UUID grantId, PutDeviceRequest req) {
+        rls.bind(who.userId());
+        Row v = require(who);
+        if (epoch != v.epoch()) {
+            throw new ApiException(HttpStatus.CONFLICT, "EPOCH_CHANGED", "The current epoch is " + v.epoch() + ".");
+        }
+        if (!liveDesktopGrant(who.userId(), grantId)) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "UNKNOWN_DEVICE", "No such device on this account.");
+        }
+        if (!grantId.equals(who.grantId()) && envelope(who, epoch) == null) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "NOT_A_KEY_HOLDER",
+                    "Only a device that holds this epoch's key, or the device itself, can add its key.");
+        }
+        byte[] header = bytes("header", req.header(), HEADER_MAX);
+        byte[] tag = tag("tag", req.tag());
+        byte[] devicePub = publicKey("devicePub", req.devicePub());
+        byte[] envDev = bytes("envDev", req.envDev(), ENVELOPE_MAX);
+        List<DeviceKey> after = new java.util.ArrayList<>(deviceKeys(who.userId(), epoch).stream()
+                .filter(d -> !d.grantId().equals(grantId)).toList());
+        after.add(new DeviceKey(grantId, b64(devicePub)));
+        checkHeader(header, v.vaultId(), epoch, v.recoveryPub(), after);
+
+        jdbc.sql("UPDATE backup_keyring SET header = :h, tag = :t WHERE user_id = :user AND epoch = :e")
+                .param("h", header).param("t", tag).param("user", who.userId()).param("e", epoch).update();
+        upsertDeviceKey(who.userId(), epoch, grantId, devicePub, envDev);
+        touchDevice(who, clock.instant());
+        return keyring(who, epoch);
+    }
+
+    // ---------------------------------------------------------------- helpers
+
+    private Row find(UUID userId) {
+        return jdbc.sql("""
+                SELECT vault_id, label_ciphertext, epoch, recovery_pub, seq, head_n, head_token, rotation_required,
+                       format_version, restored_at, display_label, created_at
+                FROM backup_vault WHERE user_id = :user""")
+                .param("user", userId)
+                .query((rs, n) -> new Row(rs.getObject("vault_id", UUID.class), rs.getBytes("label_ciphertext"),
+                        rs.getLong("epoch"), rs.getBytes("recovery_pub"), rs.getLong("seq"), rs.getLong("head_n"),
+                        rs.getBytes("head_token"), rs.getBoolean("rotation_required"), rs.getInt("format_version"),
+                        instant(rs, "restored_at"), rs.getString("display_label"), instant(rs, "created_at")))
+                .optional().orElse(null);
+    }
+
+    /** The mirror, readable by this plugin: 404 NO_VAULT, or 409 FORMAT_UNSUPPORTED (BACKUP-SPEC.md §5.1). */
+    private Row require(BackupPrincipal who) {
+        Row v = find(who.userId());
+        if (v == null) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "NO_VAULT", "This account has no mirror yet.");
+        }
+        if (v.formatVersion() > who.client().maxFormat()) {
+            throw new ApiException(HttpStatus.CONFLICT, "FORMAT_UNSUPPORTED",
+                    "Another device writes a newer format: update the e-actes plugin on this device.");
+        }
+        return v;
+    }
+
+    private boolean liveDesktopGrant(UUID userId, UUID grantId) {
+        return jdbc.sql("""
+                SELECT EXISTS (SELECT 1 FROM oauth_grant WHERE id = :grant AND user_id = :user
+                    AND client_id = 'eactes-desktop' AND revoked_at IS NULL AND expires_at > :now)""")
+                .param("grant", grantId).param("user", userId).param("now", ts(clock.instant()))
+                .query(Boolean.class).single();
+    }
+
+    private void upsertDeviceKey(UUID userId, long epoch, UUID grantId, byte[] pub, byte[] env) {
+        jdbc.sql("""
+                INSERT INTO backup_device_key (user_id, epoch, grant_id, device_pub, env_dev)
+                VALUES (:user, :e, :grant, :pub, :env)
+                ON CONFLICT (user_id, epoch, grant_id) DO UPDATE SET device_pub = :pub, env_dev = :env""")
+                .param("user", userId).param("e", epoch).param("grant", grantId).param("pub", pub).param("env", env)
+                .update();
+    }
+
+    private void touchDevice(BackupPrincipal who, Instant now) {
+        jdbc.sql("""
+                INSERT INTO backup_device (user_id, grant_id, client_version, status_at) VALUES (:user, :grant, :v, :now)
+                ON CONFLICT (user_id, grant_id) DO UPDATE SET client_version = :v""")
+                .param("user", who.userId()).param("grant", who.grantId()).param("v", who.client().version())
+                .param("now", ts(now)).update();
+    }
+
+    /** The stored header must describe this vault, epoch, recovery key and exactly these device keys. */
+    static void checkHeader(byte[] header, UUID vaultId, long epoch, byte[] recoveryPub, List<DeviceKey> devices) {
+        KeyringHeader h;
+        try {
+            h = KeyringHeader.parse(header);
+        } catch (IllegalArgumentException e) {
+            throw mismatch(e.getMessage());
+        }
+        if (!Arrays.equals(h.vaultId(), uuidBytes(vaultId)) || h.epoch() != epoch
+                || !Arrays.equals(h.recoveryPubSha256(), CommitBody.sha256(recoveryPub))) {
+            throw mismatch("vault, epoch or recovery key");
+        }
+        List<String> expected = devices.stream()
+                .map(d -> d.grantId() + ":" + HexFormat.of().formatHex(CommitBody.sha256(bytes("devicePub", d.devicePub(), KEY))))
+                .sorted().toList();
+        List<String> listed = h.devices().stream()
+                .map(d -> uuidOf(d.deviceId()) + ":" + HexFormat.of().formatHex(d.devicePubSha256())).sorted().toList();
+        if (!expected.equals(listed)) {
+            throw mismatch("device keys");
+        }
+    }
+
+    private static ApiException mismatch(String what) {
+        return new ApiException(HttpStatus.BAD_REQUEST, "KEYRING_MISMATCH",
+                "The keyring header does not match the stored " + what + ".");
+    }
+
+    private static byte[] publicKey(String field, String value) {
+        byte[] b = bytes(field, value, KEY);
+        if (b.length != KEY || b[0] != 4) {
+            throw ApiException.validation(field, "BAD_PUBLIC_KEY", field + " must be an uncompressed P-256 key.");
+        }
+        return b;
+    }
+
+    private static byte[] tag(String field, String value) {
+        byte[] b = bytes(field, value, 32);
+        if (b.length != 32) {
+            throw ApiException.validation(field, "BAD_LENGTH", field + " must be 32 bytes.");
+        }
+        return b;
+    }
+
+    private static String newPrefix() {
+        byte[] b = new byte[16];
+        RANDOM.nextBytes(b);
+        return HexFormat.of().formatHex(b);
+    }
+}

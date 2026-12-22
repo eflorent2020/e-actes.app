@@ -37,6 +37,14 @@ curl localhost:8095/api/healthz/readiness    # api: {"status":"UP"} once Postgre
 open http://localhost:8085                   # web (also forwards /api/* to the api)
 ```
 
+The backup's encrypted objects go to a local Garage (`garage`, profile `localdb`, S3-compatible; MinIO no longer
+publishes images). Initialise it once, then put the two printed secrets in `.env` and restart the api:
+
+```bash
+./scripts/garage-init.sh                     # layout, keys, bucket eactes-backup-dev
+docker compose up -d api
+```
+
 The local Postgres (`db`, profile `localdb`) is tuned for low use: 32 MB shared buffers, 20 connections,
 no parallel workers, no JIT, capped at 192 MB / 0.5 CPU (~30 MB at rest). Same major as production.
 

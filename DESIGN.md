@@ -15,7 +15,7 @@ Reference client in Java: `backend/src/test/java/app/eactes/api/oauth/DesktopApp
 | JWKS | `https://api.e-actes.app/.well-known/jwks.json` | `…/api/.well-known/jwks.json` |
 | Consent page (site) | `https://www.e-actes.app/autoriser` | `http://localhost:8085/autoriser` |
 | `client_id` | `eactes-desktop` (public client: no secret) | same |
-| Resources → scope | `https://ocr.e-actes.app` → `ocr:convert`; `https://mcp.e-actes.app` → `mcp:tools` | same URIs |
+| Resources → scope | `https://ocr.e-actes.app` → `ocr:convert`; `https://mcp.e-actes.app` → `mcp:tools`; `https://api.e-actes.app/backup` → `backup:rw` (served by this API under `/backup/v1`, role `BACKUP_BETA` during the beta) | same URIs |
 | Roles allowed on both | `CUSTOMER` or `FREEBIE` | same |
 | Lifetimes | access token 5 min, code 60 s, refresh token 14 days idle, device 90 days | same |
 | MCP endpoint (= DPoP `htu`) | `https://mcp.e-actes.app/mcp` | `http://localhost:8090/mcp` (mcp.e-actes.app stack, `LEGI_AUTH_*` from its `.env.example`) |

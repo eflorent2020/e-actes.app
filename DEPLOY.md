@@ -91,6 +91,14 @@ roles) and the desktop app's authorization server. Contract: `https://api.e-acte
 3. Follow: `docker compose logs -f api | grep mail:`; queue state:
    `docker exec legi-db-1 psql -U legi legi -c "select template, status, attempts, last_error from eactes.email_outbox order by id desc limit 20"`.
 
+**Backup (closed beta).** The desktop app's encrypted backup is served by this API under `/backup/v1` (resource
+`https://api.e-actes.app/backup`, role `BACKUP_BETA`; the plugin's `BACKUP-SPEC.md`). An admin grants the role
+(`PUT /admin/users/{id}/roles`) and a volume (`PUT /admin/users/{id}/backup-quota`). Plugin versions in force:
+`EACTES_BACKUP_MIN_CLIENT_VERSION` (older plugins are refused, 426), and to announce a raise at least 14 days ahead,
+`EACTES_BACKUP_NEXT_MIN_CLIENT_VERSION` with `EACTES_BACKUP_NEXT_MIN_CLIENT_VERSION_AT` (ISO instant). The backup tables
+are protected by Row Level Security: a manual `psql` query as `eactes` sees no backup row unless it first runs
+`SELECT set_config('eactes.user_id', '<account uuid>', false)`.
+
 **First admin** (once, after that person registered and confirmed their address):
 ```bash
 docker exec legi-db-1 psql -U legi legi \

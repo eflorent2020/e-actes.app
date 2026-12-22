@@ -1,0 +1,13 @@
+# Single-node Garage for local development only (docker compose, profile localdb). Not for production: the backup
+# uses any S3-compatible host there (BACKUP-SPEC.md §2.1). Initialise it once: scripts/garage-init.sh
+metadata_dir = "/var/lib/garage/meta"
+data_dir = "/var/lib/garage/data"
+db_engine = "sqlite"
+replication_factor = 1
+rpc_bind_addr = "[::]:3901"
+rpc_public_addr = "127.0.0.1:3901"
+rpc_secret = "e0a0c0f0e0a0c0f0e0a0c0f0e0a0c0f0e0a0c0f0e0a0c0f0e0a0c0f0e0a0c0f0"
+
+[s3_api]
+s3_region = "garage"
+api_bind_addr = "[::]:3900"

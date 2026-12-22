@@ -627,8 +627,241 @@ paths:
             application/jwk-set+json:
               schema: { $ref: '#/components/schemas/Jwks' }
 
+  /admin/users/{userId}/backup-quota:
+    put:
+      tags: [Admin]
+      operationId: setBackupQuota
+      summary: Set the backup volume of an account
+      description: Bytes the account may store in its backup mirror (0 = no backup). At most 10 TiB.
+      security:
+        - session: []
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [quotaBytes]
+              properties:
+                quotaBytes: { type: integer, format: int64, minimum: 0, maximum: 10995116277760 }
+      responses:
+        '200':
+          description: The new quota.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  userId: { type: string, format: uuid }
+                  quotaBytes: { type: integer, format: int64 }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/NotAdmin' }
+        '404': { description: No such user. }
+
+  /backup/v1/head:
+    get:
+      tags: [Backup]
+      operationId: getHead
+      summary: Light poll of the mirror's head
+      description: |
+        What an open device polls every 10 minutes (one row read): the head of the commit chain, the journal
+        position, the key epoch, a pending rotation, the highest format written. The device pulls when the head
+        moved on, and stops (rollback) when it moved back or carries another token for a number it verified.
+        404 `NO_VAULT`; 409 `FORMAT_UNSUPPORTED`.
+      security:
+        - backupDpop: []
+      parameters:
+        - $ref: '#/components/parameters/BackupDPoP'
+        - $ref: '#/components/parameters/EactesClient'
+      responses:
+        '200':
+          description: The head.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  headN: { type: integer, format: int64 }
+                  headToken: { $ref: '#/components/schemas/Bytes' }
+                  seq: { type: integer, format: int64 }
+                  epoch: { type: integer, format: int64 }
+                  rotationRequired: { type: boolean }
+                  formatVersion: { type: integer }
+        '401': { $ref: '#/components/responses/BackupUnauthorized' }
+        '403': { $ref: '#/components/responses/BackupForbidden' }
+        '404': { $ref: '#/components/responses/BackupProblem' }
+        '409': { $ref: '#/components/responses/BackupProblem' }
+        '426': { $ref: '#/components/responses/ClientTooOld' }
+
+  /backup/v1/vault:
+    get:
+      tags: [Backup]
+      operationId: getVault
+      summary: The account's backup mirror
+      description: |
+        The mirror (vault identity, encrypted name, key epoch, head of the commit chain, journal position, format),
+        the account's usage and the plugin versions in force. 404 `NO_VAULT` when the account has none yet;
+        409 `FORMAT_UNSUPPORTED` when another device writes a format this plugin cannot read.
+      security:
+        - backupDpop: []
+      parameters:
+        - $ref: '#/components/parameters/BackupDPoP'
+        - $ref: '#/components/parameters/EactesClient'
+      responses:
+        '200':
+          description: The mirror.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BackupVault' }
+        '401': { $ref: '#/components/responses/BackupUnauthorized' }
+        '403': { $ref: '#/components/responses/BackupForbidden' }
+        '404': { $ref: '#/components/responses/BackupProblem' }
+        '409': { $ref: '#/components/responses/BackupProblem' }
+        '426': { $ref: '#/components/responses/ClientTooOld' }
+    put:
+      tags: [Backup]
+      operationId: createVault
+      summary: Create the account's mirror
+      description: |
+        A new mirror: vault identity, recovery public key, epoch-0 keyring (header, tag, recovery envelope) and the
+        calling device's key and envelope. The header must describe exactly this vault, epoch 0, this recovery key
+        and this device (400 `KEYRING_MISMATCH`). 409 `VAULT_EXISTS` if the account has one: replacing it needs a
+        confirmation on the site.
+      security:
+        - backupDpop: []
+      parameters:
+        - $ref: '#/components/parameters/BackupDPoP'
+        - $ref: '#/components/parameters/EactesClient'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateVaultRequest' }
+      responses:
+        '200':
+          description: The new mirror.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BackupVault' }
+        '400': { $ref: '#/components/responses/BackupProblem' }
+        '401': { $ref: '#/components/responses/BackupUnauthorized' }
+        '403': { $ref: '#/components/responses/BackupForbidden' }
+        '409': { $ref: '#/components/responses/BackupProblem' }
+        '426': { $ref: '#/components/responses/ClientTooOld' }
+
+  /backup/v1/keyring:
+    get:
+      tags: [Backup]
+      operationId: getKeyring
+      summary: The keyring of an epoch
+      description: |
+        Header, tag, recovery envelope, previous epoch's key (sealed), every device key of the epoch (to check the
+        header) and the calling device's own envelope, if it has one. Default: the current epoch.
+      security:
+        - backupDpop: []
+      parameters:
+        - $ref: '#/components/parameters/BackupDPoP'
+        - $ref: '#/components/parameters/EactesClient'
+        - name: epoch
+          in: query
+          required: false
+          schema: { type: integer, format: int64, minimum: 0 }
+      responses:
+        '200':
+          description: The keyring.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BackupKeyring' }
+        '401': { $ref: '#/components/responses/BackupUnauthorized' }
+        '403': { $ref: '#/components/responses/BackupForbidden' }
+        '404': { $ref: '#/components/responses/BackupProblem' }
+        '426': { $ref: '#/components/responses/ClientTooOld' }
+
+  /backup/v1/keyring/{epoch}/devices/{grantId}:
+    put:
+      tags: [Backup]
+      operationId: putDeviceKey
+      summary: Add or renew a device's key at the current epoch
+      description: |
+        By a device that holds the epoch's key (after pairing), or by the device itself (after opening the recovery
+        envelope with the recovery phrase). The new header must list exactly the epoch's device keys with this one
+        (400 `KEYRING_MISMATCH`). 409 `EPOCH_CHANGED` if `epoch` is not current; 404 `UNKNOWN_DEVICE` if the grant
+        is not a live desktop app of the account; 403 `NOT_A_KEY_HOLDER`.
+      security:
+        - backupDpop: []
+      parameters:
+        - $ref: '#/components/parameters/BackupDPoP'
+        - $ref: '#/components/parameters/EactesClient'
+        - name: epoch
+          in: path
+          required: true
+          schema: { type: integer, format: int64, minimum: 0 }
+        - name: grantId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PutDeviceKeyRequest' }
+      responses:
+        '200':
+          description: The updated keyring.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BackupKeyring' }
+        '400': { $ref: '#/components/responses/BackupProblem' }
+        '401': { $ref: '#/components/responses/BackupUnauthorized' }
+        '403': { $ref: '#/components/responses/BackupForbidden' }
+        '404': { $ref: '#/components/responses/BackupProblem' }
+        '409': { $ref: '#/components/responses/BackupProblem' }
+        '426': { $ref: '#/components/responses/ClientTooOld' }
+
+  /backup/v1/usage:
+    get:
+      tags: [Backup]
+      operationId: getBackupUsage
+      summary: Usage and quota of the account
+      security:
+        - backupDpop: []
+      parameters:
+        - $ref: '#/components/parameters/BackupDPoP'
+        - $ref: '#/components/parameters/EactesClient'
+      responses:
+        '200':
+          description: Bytes granted, stored and reserved.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BackupUsage' }
+        '401': { $ref: '#/components/responses/BackupUnauthorized' }
+        '403': { $ref: '#/components/responses/BackupForbidden' }
+        '426': { $ref: '#/components/responses/ClientTooOld' }
+
 components:
   parameters:
+    BackupDPoP:
+      name: DPoP
+      in: header
+      required: true
+      description: |
+        DPoP proof of this request (RFC 9449): claims `jti`, `htm`, `htu` (this URL, without query), `iat` (within
+        60 s) and `ath` (base64url SHA-256 of the access token), signed by the key the token is bound to (`cnf.jkt`).
+      schema: { type: string }
+    EactesClient:
+      name: X-Eactes-Client
+      in: header
+      required: true
+      description: |
+        The plugin and the data formats it reads: `obsidian-plugin/<x.y.z>; formats=<min>-<max>`. Missing, malformed
+        or below the minimum version: 426 `CLIENT_TOO_OLD` on every backup route.
+      schema: { type: string, example: 'obsidian-plugin/0.2.0; formats=1-1' }
     DPoP:
       name: DPoP
       in: header
@@ -640,6 +873,13 @@ components:
       schema: { type: string }
 
   securitySchemes:
+    backupDpop:
+      type: http
+      scheme: DPoP
+      description: |
+        Access token for the resource `https://api.e-actes.app/backup` (scope `backup:rw`, client `eactes-desktop`,
+        role BACKUP_BETA during the beta), DPoP-bound. The device (OAuth grant) must still be live: checked on every
+        request, so a revocation applies at once (403 `DEVICE_REVOKED`).
     session:
       type: apiKey
       in: cookie
@@ -658,6 +898,28 @@ components:
       schema: { type: string }
 
   responses:
+    BackupUnauthorized:
+      description: Invalid or missing access token or DPoP proof (WWW-Authenticate DPoP error="invalid_token").
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    BackupForbidden:
+      description: |
+        `FORBIDDEN` (scope or role missing), `DEVICE_REVOKED` (this device was removed from the account), or a
+        route-specific refusal.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    BackupProblem:
+      description: A backup refusal with a stable `code` (see the operation).
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    ClientTooOld:
+      description: The plugin is older than `minClientVersion` (returned in the body); nothing pending is lost.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
     Accepted:
       description: Request accepted; an email may have been queued. Same answer whether or not the address exists.
       content:
@@ -705,6 +967,84 @@ components:
           example: { type: about:blank, title: Too Many Requests, status: 429, code: RATE_LIMITED }
 
   schemas:
+    Bytes:
+      type: string
+      description: Binary value, base64url without padding.
+      pattern: '^[A-Za-z0-9_-]+$'
+    BackupUsage:
+      type: object
+      properties:
+        quotaBytes: { type: integer, format: int64 }
+        storedBytes: { type: integer, format: int64 }
+        reservedBytes: { type: integer, format: int64 }
+    BackupVault:
+      type: object
+      properties:
+        vaultId: { type: string, format: uuid }
+        labelCiphertext: { $ref: '#/components/schemas/Bytes' }
+        epoch: { type: integer, format: int64 }
+        recoveryPub: { $ref: '#/components/schemas/Bytes' }
+        seq: { type: integer, format: int64 }
+        headN: { type: integer, format: int64 }
+        headToken: { $ref: '#/components/schemas/Bytes' }
+        rotationRequired: { type: boolean }
+        formatVersion: { type: integer }
+        allowedFormat: { type: integer }
+        restoredAt: { type: string, format: date-time }
+        displayLabel: { type: string }
+        createdAt: { type: string, format: date-time }
+        usage: { $ref: '#/components/schemas/BackupUsage' }
+        client:
+          type: object
+          properties:
+            minClientVersion: { type: string }
+            nextMinClientVersion: { type: string }
+            nextMinClientVersionAt: { type: string, format: date-time }
+            recommendedClientVersion: { type: string }
+    CreateVaultRequest:
+      type: object
+      required: [vaultId, recoveryPub, keyring, device]
+      properties:
+        vaultId: { type: string, format: uuid }
+        recoveryPub: { $ref: '#/components/schemas/Bytes' }
+        labelCiphertext: { $ref: '#/components/schemas/Bytes' }
+        keyring:
+          type: object
+          required: [header, tag, envRec]
+          properties:
+            header: { $ref: '#/components/schemas/Bytes' }
+            tag: { $ref: '#/components/schemas/Bytes' }
+            envRec: { $ref: '#/components/schemas/Bytes' }
+        device:
+          type: object
+          required: [devicePub, envDev]
+          properties:
+            devicePub: { $ref: '#/components/schemas/Bytes' }
+            envDev: { $ref: '#/components/schemas/Bytes' }
+    PutDeviceKeyRequest:
+      type: object
+      required: [header, tag, devicePub, envDev]
+      properties:
+        header: { $ref: '#/components/schemas/Bytes' }
+        tag: { $ref: '#/components/schemas/Bytes' }
+        devicePub: { $ref: '#/components/schemas/Bytes' }
+        envDev: { $ref: '#/components/schemas/Bytes' }
+    BackupKeyring:
+      type: object
+      properties:
+        epoch: { type: integer, format: int64 }
+        header: { $ref: '#/components/schemas/Bytes' }
+        tag: { $ref: '#/components/schemas/Bytes' }
+        envRec: { $ref: '#/components/schemas/Bytes' }
+        prevKey: { $ref: '#/components/schemas/Bytes' }
+        devices:
+          type: array
+          items:
+            type: object
+            properties:
+              grantId: { type: string, format: uuid }
+              devicePub: { $ref: '#/components/schemas/Bytes' }
+        envDev: { $ref: '#/components/schemas/Bytes' }
     Email:
       type: string
       format: email
@@ -721,10 +1061,11 @@ components:
         to the email address. Stored as an Argon2id hash.
     Role:
       type: string
-      enum: [USER, ADMIN, CUSTOMER, FREEBIE]
+      enum: [USER, ADMIN, CUSTOMER, FREEBIE, BACKUP_BETA]
       description: |
         Every account has USER. ADMIN administers users. CUSTOMER is a paying customer; FREEBIE is free access
-        granted by an admin. Add values here and in the database CHECK together.
+        granted by an admin. BACKUP_BETA opens the backup (closed beta). Add values here and in the database CHECK
+        together.
     Locale:
       type: string
       enum: [fr, en]
