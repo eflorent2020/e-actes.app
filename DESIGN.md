@@ -18,6 +18,7 @@ Reference client in Java: `backend/src/test/java/app/eactes/api/oauth/DesktopApp
 | Resources → scope | `https://ocr.e-actes.app` → `ocr:convert`; `https://mcp.e-actes.app` → `mcp:tools` | same URIs |
 | Roles allowed on both | `CUSTOMER` or `FREEBIE` | same |
 | Lifetimes | access token 5 min, code 60 s, refresh token 14 days idle, device 90 days | same |
+| MCP endpoint (= DPoP `htu`) | `https://mcp.e-actes.app/mcp` | `http://localhost:8090/mcp` (mcp.e-actes.app stack, `LEGI_AUTH_*` from its `.env.example`) |
 
 ## 1. Electron: getting credentials for a service
 
@@ -53,6 +54,25 @@ token are a replay, and the server revokes the device (`invalid_grant`, back to 
 
 **Calling a service**: `Authorization: DPoP <access_token>` and `DPoP: <proof>` with `htm`=method, `htu`=the
 service URL without query/fragment, `ath`=base64url(sha256(access_token)), plus `nonce` if the service asked for one.
+
+**Calling mcp** (`POST` JSON-RPC to the MCP endpoint; `GET` is a public card, no token):
+- **Its own access token.** The code exchange returns a token for one resource only: get the mcp one with a
+  refresh `resource=https://mcp.e-actes.app`. Keep one access token per service in memory; each refresh also
+  rotates the refresh token, so ocr and mcp refreshes go through the same serialized queue.
+- **A fresh proof on every POST**, notifications included: `htm`=`POST`, `htu`=the endpoint exactly
+  (`https://mcp.e-actes.app/mcp`: no trailing slash, no query; `https://api.legi.e-actes.app/mcp` also answers,
+  then `htu` names that host), `ath`=base64url(sha256(the mcp access token)), `jti` a new UUID (≤ 256 chars),
+  `iat`=now. mcp sends no `DPoP-Nonce` and needs no `nonce` claim.
+- **Clock**: `iat` must be within ±60 s of the server, `exp`/`nbf` get 60 s of skew. A desktop clock off by
+  more fails every call with `401`: say so to the user rather than looping.
+- **`401`** (`WWW-Authenticate: DPoP error="invalid_token", algs="ES256"`, no detail): refresh the mcp token
+  once and retry with a new proof. A refresh failing with `invalid_grant` → back to step 1; a second `401` after
+  a good refresh → surface the error (often the clock), do not loop.
+- **`403`** (`error="insufficient_scope"`): the token is valid but the account has no `CUSTOMER`/`FREEBIE` role,
+  or the device was authorized without the mcp resource (`scope` empty in the token response). Do not retry:
+  tell the user (subscription, or authorize again with both `resource=` parameters).
+- **Other AI clients** (Claude Desktop, `.mcp.json`): static headers cannot carry a per-request proof. They reach
+  mcp only through the desktop app, which holds the key and signs for them (e.g. a local stdio/loopback bridge).
 
 **Sign out**: form `POST /oauth/revoke` `token=<refresh_token>&client_id=eactes-desktop`; delete the stored token and key.
 
