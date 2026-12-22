@@ -17,6 +17,7 @@
  *   /compte/mot-de-passe-oublie   Demande de lien de réinitialisation
  *   /compte/nouveau-mot-de-passe?token=…  La page du lien email (POST au clic uniquement)
  *   /compte/confirmer?token=…             La page du lien de confirmation (POST au clic)
+ *   /autoriser?…         Consentement de l'app de bureau (OAuth, DESIGN.md §1) ; connexion d'abord si besoin
  */
 
 export const SITE_URL = 'https://www.e-actes.app';
@@ -37,6 +38,7 @@ export const ROUTES = {
   motDePasseOublie: '/compte/mot-de-passe-oublie',
   nouveauMotDePasse: '/compte/nouveau-mot-de-passe',
   confirmer: '/compte/confirmer',
+  autoriser: '/autoriser',
 } as const;
 
 /** Les ressources (`src/content/ressources/<slug>.md`) : une fiche pré-rendue par entrée. */

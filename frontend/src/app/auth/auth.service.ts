@@ -5,6 +5,9 @@ import { Observable, catchError, of, shareReplay, switchMap, tap, throwError } f
 
 import type {
   Account,
+  AuthorizationPreview,
+  AuthorizationRequest,
+  AuthorizeBody,
   BillingProfile,
   BillingRequest,
   LoginRequest,
@@ -93,6 +96,16 @@ export class AuthService {
         if (current) this.account.set({ ...current, billing });
       }),
     );
+  }
+
+  /** Écran de consentement de l'app de bureau : la demande est-elle valide, que demande-t-elle ? */
+  checkAuthorization(request: AuthorizationRequest): Observable<AuthorizationPreview> {
+    return this.post<AuthorizationPreview>('/api/oauth/authorize/check', request);
+  }
+
+  /** La décision : l'URL de retour vers l'app (127.0.0.1, avec le code ou error=access_denied). */
+  authorize(body: AuthorizeBody): Observable<{ redirectTo: string }> {
+    return this.post<{ redirectTo: string }>('/api/oauth/authorize', body);
   }
 
   /** Idempotent côté API ; même en cas d'échec réseau, la session locale est fermée. */
