@@ -62,6 +62,15 @@ jobs:
           cache: maven
           cache-dependency-path: backend/pom.xml
 
+      # The backup protocol's test vectors are generated in the plugin repository (scripts/backup-vectors.mjs);
+      # this copy must be byte-identical to the plugin's develop, or the two implementations test different things.
+      - name: Backup vectors identical to the plugin's
+        run: |
+          curl -fsSL -o /tmp/plugin-vectors.json \
+            https://raw.githubusercontent.com/eflorent2020/e-actes-obsidian-plugin/develop/test/fixtures/backup-vectors-v1.json
+          cmp /tmp/plugin-vectors.json src/test/resources/backup-vectors/v1.json \
+            || { echo "::error::backend/src/test/resources/backup-vectors/v1.json differs from the plugin's test/fixtures/backup-vectors-v1.json (develop)"; exit 1; }
+
       - name: Maven verify
         run: ./mvnw -B -ntp verify
 
