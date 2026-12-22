@@ -19,7 +19,7 @@ public final class TestProperties {
                 new EactesProperties.OAuth("https://api.test", "https://www.test/autoriser",
                         List.of(new EactesProperties.OAuth.Client("eactes-desktop", "e-actes Desktop", true, false,
                                         List.of("https://ocr.e-actes.app", "https://mcp.e-actes.app")),
-                                new EactesProperties.OAuth.Client("claude-code", "Claude Code (assistant)", false, true,
+                                new EactesProperties.OAuth.Client("eactes-assistant", "Assistant IA (Claudian, Claude Code…)", false, true,
                                         List.of("https://mcp.e-actes.app"))),
                         Duration.ofMinutes(5), Duration.ofSeconds(60), Duration.ofDays(14),
                         Duration.ofDays(90), Duration.ofHours(24),

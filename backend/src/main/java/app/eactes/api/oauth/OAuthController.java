@@ -65,7 +65,7 @@ class OAuthController {
         // DPoP client: a proof on every request (a missing one fails here). Bearer client: a proof binds only if sent.
         String proof = singleHeader(request, "DPoP");
         String jkt = client.dpop() || proof != null ? dpop.verify(proof, "POST", config.tokenEndpoint()) : null;
-        // `resource` (RFC 8707): the desktop app always names one; Claude Code may not (then the grant's first one)
+        // `resource` (RFC 8707): the desktop app always names one; an MCP assistant may not (then the grant's first one)
         String resource = optional(form, "resource");
         OAuthService.IssuedTokens tokens = switch (required(form, "grant_type")) {
             case "authorization_code" -> oauth.exchangeCode(required(form, "code"), required(form, "redirect_uri"),

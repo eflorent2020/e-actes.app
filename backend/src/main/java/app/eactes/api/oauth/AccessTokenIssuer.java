@@ -22,7 +22,7 @@ import app.eactes.api.config.EactesProperties;
 
 /**
  * Access tokens: RFC 9068 JWT (`typ: at+jwt`), ES256, one audience, `client_id` of the grant; DPoP-bound (`cnf.jkt`,
- * RFC 9449 §6) when the client has a key (desktop app), bearer otherwise (Claude Code, mcp only).
+ * RFC 9449 §6) when the client has a key (desktop app), bearer otherwise (MCP assistants, mcp only).
  */
 @Component
 public class AccessTokenIssuer {

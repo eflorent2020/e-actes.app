@@ -22,7 +22,7 @@ const REQUIRED = [
 
 /**
  * La demande d'autorisation de l'URL, ou null s'il manque un paramètre (lien tronqué, page ouverte à la main).
- * `resource` et `dpop_jkt` sont facultatifs : Claude Code (client `claude-code`) n'en envoie pas forcément ;
+ * `resource` et `dpop_jkt` sont facultatifs : un assistant MCP (client `eactes-assistant`, ex. Claude Code) n'en envoie pas forcément ;
  * l'API exige `dpop_jkt` de l'app de bureau et choisit la ressource par défaut du client.
  */
 export function authorizationRequestOf(params: QueryParams): AuthorizationRequest | null {
@@ -59,7 +59,7 @@ export function systemOf(userAgent: string): string {
 
 /**
  * Le nom d'appareil proposé : celui que l'app de bureau suggère (`device_hint`, « coffre — poste »),
- * nettoyé et tronqué, sinon « Obsidian — <système> » (« Claudian — <système> » pour Claude Code). Modifiable.
+ * nettoyé et tronqué, sinon « Obsidian — <système> » (« Assistant IA — <système> » pour un assistant MCP). Modifiable.
  */
 export function defaultDeviceName(params: QueryParams, userAgent: string): string {
   const hint = (params.get('device_hint') ?? '')
@@ -67,8 +67,8 @@ export function defaultDeviceName(params: QueryParams, userAgent: string): strin
     .replace(/\s+/g, ' ')
     .trim();
   if (hint) return hint.length > DEVICE_NAME_MAX ? hint.slice(0, DEVICE_NAME_MAX) : hint;
-  // Claude Code (Claudian, dans Obsidian) n'envoie pas de nom : on le nomme d'après l'assistant
-  const app = params.get('client_id') === 'claude-code' ? 'Claudian' : 'Obsidian';
+  // un assistant MCP (Claudian, Claude Code…) n'envoie pas de nom
+  const app = params.get('client_id') === 'eactes-assistant' ? 'Assistant IA' : 'Obsidian';
   const system = systemOf(userAgent);
   return system ? `${app} — ${system}` : app;
 }

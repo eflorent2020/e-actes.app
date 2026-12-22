@@ -14,7 +14,7 @@ public record AuthorizationRequest(
         @NotNull @Pattern(regexp = "code") String response_type,
         @NotNull @Size(max = 64) String client_id,
         /**
-         * Loopback only, any port (RFC 8252 §7.3). `localhost` only for a client that needs it (Claude Code): it can
+         * Loopback only, any port (RFC 8252 §7.3). `localhost` only for a client that needs it (MCP assistants): it can
          * resolve elsewhere, so the desktop app keeps 127.0.0.1 (OAuthService.validate).
          */
         @NotNull @Pattern(regexp = "^http://(127\\.0\\.0\\.1|\\[::1\\]|localhost):[0-9]{1,5}/callback$") String redirect_uri,

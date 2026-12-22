@@ -78,10 +78,10 @@ export interface AuthorizationRequest {
   code_challenge: string;
   code_challenge_method: string;
   state: string;
-  /** Facultatif : Claude Code peut ne pas en envoyer (ressource par défaut du client). */
+  /** Facultatif : un assistant MCP (Claude Code…) peut ne pas en envoyer (ressource par défaut du client). */
   resource?: string[];
   scope?: string;
-  /** Exigé de l'app de bureau (DPoP) ; absent pour Claude Code (jetons bearer, mcp seulement). */
+  /** Exigé de l'app de bureau (DPoP) ; absent pour un assistant MCP (jetons bearer, mcp seulement). */
   dpop_jkt?: string;
 }
 

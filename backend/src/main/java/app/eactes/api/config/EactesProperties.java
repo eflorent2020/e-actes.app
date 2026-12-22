@@ -31,7 +31,7 @@ public record EactesProperties(
             /** https://api.e-actes.app; the token endpoint is issuer + /oauth/token (DPoP htu). */
             String issuer,
             String authorizationEndpoint,
-            /** The registered public clients: the desktop app (DPoP) and Claude Code (bearer, mcp only). */
+            /** The registered public clients: the desktop app (DPoP) and MCP assistants (bearer, mcp only). */
             List<Client> clients,
             Duration accessTokenTtl,
             Duration codeTtl,
@@ -57,7 +57,7 @@ public record EactesProperties(
 
         /**
          * A public client (no secret). `dpop`: tokens are DPoP-bound and every token request carries a proof
-         * (desktop app); false: bearer tokens (Claude Code, which cannot sign a proof per request). `localhost`:
+         * (desktop app); false: bearer tokens (MCP assistants such as Claude Code, which cannot sign a proof per request). `localhost`:
          * `http://localhost:<port>/callback` is accepted besides 127.0.0.1 / [::1]. `resources`: what it may ask for,
          * the first one being the default when it names none.
          */
