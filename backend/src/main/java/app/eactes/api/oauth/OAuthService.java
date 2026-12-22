@@ -7,6 +7,7 @@ import java.util.Arrays;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 
@@ -21,14 +22,16 @@ import app.eactes.api.common.ApiException;
 import app.eactes.api.common.RateLimiter;
 import app.eactes.api.common.Tokens;
 import app.eactes.api.config.EactesProperties;
+import app.eactes.api.config.EactesProperties.OAuth.Client;
 import app.eactes.api.config.EactesProperties.OAuth.Resource;
 import app.eactes.api.oauth.AuthorizationCodeRepository.Code;
 import app.eactes.api.oauth.GrantRepository.Grant;
 import app.eactes.api.oauth.RefreshTokenRepository.RefreshToken;
 
 /**
- * The authorization server for the desktop app: one client, authorization code + PKCE S256 + DPoP, refresh token
- * rotation with reuse detection. Every failure of the token endpoint is `invalid_grant` unless the client needs to
+ * The authorization server for the e-actes clients: authorization code + PKCE S256, refresh token rotation with reuse
+ * detection. The desktop app (`eactes-desktop`) gets DPoP-bound tokens; Claude Code (`claude-code`, mcp only) gets
+ * bearer tokens, since it cannot sign a proof per request (EactesProperties.OAuth.Client). Every failure of the token endpoint is `invalid_grant` unless the client needs to
  * act differently (`use_dpop_nonce`, `invalid_target`), and a code or refresh token involved in a failed exchange is
  * burnt. The token methods don't roll back on OAuthException: burning a code and revoking a grant must persist.
  */
@@ -38,7 +41,9 @@ public class OAuthService {
     public record Preview(String clientName, List<String> resources, List<String> scopes, boolean alreadyConnected) {
     }
 
-    public record IssuedTokens(String accessToken, String refreshToken, String scope, long expiresIn) {
+    /** `tokenType`: DPoP for a DPoP-bound token, Bearer otherwise. */
+    public record IssuedTokens(String accessToken, String refreshToken, String scope, long expiresIn,
+            String tokenType) {
     }
 
     private final EactesProperties.OAuth config;
@@ -66,25 +71,29 @@ public class OAuthService {
     // ---------------------------------------------------------------- consent (website, session cookie)
 
     @Transactional(readOnly = true)
-    public Preview check(UUID userId, AuthorizationRequest request) {
+    public Preview check(UUID userId, AuthorizationRequest raw) {
         User user = users.findById(userId).orElseThrow(ApiException::unauthenticated);
-        List<String> scopes = validate(user, request);
-        return new Preview(config.clientName(), request.resource(), scopes,
-                grants.liveWithKey(userId, request.dpop_jkt(), clock.instant()));
+        Client client = clientOf(raw);
+        AuthorizationRequest request = canonical(client, raw);
+        List<String> scopes = validate(user, client, request);
+        boolean connected = request.dpop_jkt() != null && grants.liveWithKey(userId, request.dpop_jkt(), clock.instant());
+        return new Preview(client.name(), request.resource(), scopes, connected);
     }
 
     /** @return the loopback URL the page sends the browser to (code, or error=access_denied) */
     @Transactional
-    public String decide(UUID userId, AuthorizationRequest request, boolean approve, String deviceName) {
+    public String decide(UUID userId, AuthorizationRequest raw, boolean approve, String deviceName) {
         limiter.check("authorize:user:" + userId, 20, Duration.ofMinutes(10));
         User user = users.findById(userId).orElseThrow(ApiException::unauthenticated);
-        List<String> scopes = validate(user, request);
+        Client client = clientOf(raw);
+        AuthorizationRequest request = canonical(client, raw);
+        List<String> scopes = validate(user, client, request);
         UriComponentsBuilder target = UriComponentsBuilder.fromUriString(request.redirect_uri());
         Map<String, String> values;
         if (approve) {
             Instant now = clock.instant();
-            String code = codes.create(userId, request, scopes, cleanDeviceName(deviceName), now.plus(config.codeTtl()),
-                    now);
+            String code = codes.create(userId, request, scopes, cleanDeviceName(deviceName, client.name()),
+                    now.plus(config.codeTtl()), now);
             target.queryParam("code", "{code}");
             values = Map.of("code", code, "state", request.state(), "iss", config.issuer());
         } else {
@@ -95,10 +104,40 @@ public class OAuthService {
                 .encode().buildAndExpand(values).toUriString();
     }
 
-    /** Every check of the consent request; never redirects, so a forged link cannot bounce the user anywhere. */
-    private List<String> validate(User user, AuthorizationRequest request) {
-        if (!config.clientId().equals(request.client_id())) {
+    private Client clientOf(AuthorizationRequest request) {
+        Client client = config.client(request.client_id());
+        if (client == null) {
             throw invalidAuthorization("Unknown client.");
+        }
+        return client;
+    }
+
+    /**
+     * The request with canonical resource URIs (aliases resolved, duplicates dropped), or the client's default
+     * resource when it names none. An unknown URI is kept as is: validate refuses it.
+     */
+    static AuthorizationRequest canonical(Client client, AuthorizationRequest r, EactesProperties.OAuth config) {
+        List<String> named = r.resource() == null || r.resource().isEmpty() ? client.resources().subList(0, 1)
+                : r.resource();
+        List<String> resources = named.stream().map(uri -> {
+            Resource known = config.resource(uri);
+            return known == null ? uri : known.uri();
+        }).distinct().toList();
+        return new AuthorizationRequest(r.response_type(), r.client_id(), r.redirect_uri(), r.code_challenge(),
+                r.code_challenge_method(), r.state(), resources, r.scope(), r.dpop_jkt());
+    }
+
+    private AuthorizationRequest canonical(Client client, AuthorizationRequest request) {
+        return canonical(client, request, config);
+    }
+
+    /** Every check of the consent request; never redirects, so a forged link cannot bounce the user anywhere. */
+    private List<String> validate(User user, Client client, AuthorizationRequest request) {
+        if (client.dpop() && request.dpop_jkt() == null) {
+            throw invalidAuthorization("This client must bind its tokens to a DPoP key (dpop_jkt).");
+        }
+        if (request.redirect_uri().startsWith("http://localhost:") && !client.localhost()) {
+            throw invalidAuthorization("Use http://127.0.0.1:<port>/callback.");
         }
         int port = Integer.parseInt(request.redirect_uri().replaceAll("^.*:([0-9]+)/callback$", "$1"));
         if (port < 1 || port > 65535) {
@@ -107,7 +146,7 @@ public class OAuthService {
         Set<String> allowedScopes = new LinkedHashSet<>();
         for (String uri : new LinkedHashSet<>(request.resource())) {
             Resource resource = config.resource(uri);
-            if (resource == null) {
+            if (resource == null || !client.resources().contains(resource.uri())) {
                 throw invalidAuthorization("Unknown resource " + uri + ".");
             }
             if (!allows(resource, user.roles())) {
@@ -131,6 +170,10 @@ public class OAuthService {
     @Transactional(noRollbackFor = OAuthException.class)
     public IssuedTokens exchangeCode(String code, String redirectUri, String verifier, String clientId, String resource,
             String jkt) {
+        Client client = config.client(clientId);
+        if (client == null || client.dpop() && jkt == null) {
+            throw OAuthException.invalidGrant();
+        }
         Instant now = clock.instant();
         Code row = codes.lock(code).orElseThrow(OAuthException::invalidGrant);
         if (row.consumedAt() != null) {
@@ -145,14 +188,14 @@ public class OAuthService {
                 && verifier != null && verifier.matches("^[A-Za-z0-9._~-]{43,128}$")
                 && Tokens.constantTimeEquals(Tokens.s256(verifier),
                         row.codeChallenge())
-                && row.dpopJkt().equals(jkt);
+                && Objects.equals(row.dpopJkt(), jkt);
         if (!valid) {
             codes.burn(row.hash(), now);
             throw OAuthException.invalidGrant();
         }
         User user = users.findById(row.userId()).filter(User::verified).orElse(null);
-        Resource target = config.resource(resource);
-        if (user == null || target == null || !row.resources().contains(resource) || !allows(target, user.roles())) {
+        Resource target = config.resource(resource == null ? row.resources().get(0) : resource);
+        if (user == null || target == null || !row.resources().contains(target.uri()) || !allows(target, user.roles())) {
             codes.burn(row.hash(), now);
             throw user == null ? OAuthException.invalidGrant() : invalidTarget();
         }
@@ -161,7 +204,7 @@ public class OAuthService {
                 grantExpiry, now);
         codes.consume(row.hash(), grantId, now);
         String refresh = refreshTokens.issue(grantId, earliest(now.plus(config.refreshIdleTtl()), grantExpiry), now);
-        return tokens(user, target, row.scopes(), grantId, jkt, refresh);
+        return tokens(user, target, row.scopes(), grantId, client, jkt, refresh);
     }
 
     @Transactional(noRollbackFor = OAuthException.class)
@@ -173,7 +216,7 @@ public class OAuthService {
             grants.revoke(grant.id(), "REFRESH_TOKEN_REUSE", now); // two parties hold this chain: stop both
             throw OAuthException.invalidGrant();
         }
-        if (!grant.dpopJkt().equals(jkt)) {
+        if (!Objects.equals(grant.dpopJkt(), jkt)) {
             grants.revoke(grant.id(), "KEY_MISMATCH", now); // the token left the device without its key
             throw OAuthException.invalidGrant();
         }
@@ -181,15 +224,19 @@ public class OAuthService {
             throw OAuthException.invalidGrant();
         }
         User user = users.findById(grant.userId()).orElseThrow(OAuthException::invalidGrant);
-        Resource target = config.resource(resource);
-        if (target == null || !grant.resources().contains(resource) || !allows(target, user.roles())) {
+        Client client = config.client(grant.clientId());
+        Resource target = config.resource(resource == null ? grant.resources().get(0) : resource);
+        if (client == null) {
+            throw OAuthException.invalidGrant();
+        }
+        if (target == null || !grant.resources().contains(target.uri()) || !allows(target, user.roles())) {
             throw invalidTarget(); // the refresh token stays valid for the other resources
         }
         refreshTokens.markUsed(rt.hash(), now);
         grants.touch(grant.id(), now);
         String next = refreshTokens.issue(grant.id(), earliest(now.plus(config.refreshIdleTtl()), grant.expiresAt()),
                 now);
-        return tokens(user, target, grant.scopes(), grant.id(), jkt, next);
+        return tokens(user, target, grant.scopes(), grant.id(), client, jkt, next);
     }
 
     /** RFC 7009: sign-out of the app. Revokes the whole grant; silent for unknown tokens. */
@@ -212,19 +259,16 @@ public class OAuthService {
         }
     }
 
-    private IssuedTokens tokens(User user, Resource target, List<String> grantScopes, UUID grantId, String jkt,
-            String refresh) {
+    private IssuedTokens tokens(User user, Resource target, List<String> grantScopes, UUID grantId, Client client,
+            String jkt, String refresh) {
         String scope = grantScopes.contains(target.scope()) ? target.scope() : "";
-        String access = issuer.issue(user.id(), user.roles(), target.uri(), scope, grantId, jkt);
-        return new IssuedTokens(access, refresh, scope, config.accessTokenTtl().toSeconds());
+        String access = issuer.issue(user.id(), user.roles(), target.uri(), scope, grantId, client.id(), jkt);
+        return new IssuedTokens(access, refresh, scope, config.accessTokenTtl().toSeconds(),
+                jkt == null ? "Bearer" : "DPoP");
     }
 
     private static boolean allows(Resource resource, List<String> roles) {
         return resource.roles().stream().anyMatch(roles::contains);
-    }
-
-    private String cleanDeviceName(String name) {
-        return cleanDeviceName(name, config.clientName());
     }
 
     /** Control characters removed, trimmed, at most 64 characters; the fallback when nothing is left. */

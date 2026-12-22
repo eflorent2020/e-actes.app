@@ -859,16 +859,20 @@ components:
       description: A service the desktop app can get tokens for (the token's `aud`). RFC 8707 resource indicator.
     AuthorizationRequest:
       type: object
-      description: The query parameters of `https://www.e-actes.app/autoriser`, as put there by the desktop app.
-      required: [response_type, client_id, redirect_uri, code_challenge, code_challenge_method, state, resource, dpop_jkt]
+      description: |
+        The query parameters of `https://www.e-actes.app/autoriser`, as put there by the client: the desktop app
+        (`eactes-desktop`: DPoP, `dpop_jkt` required, 127.0.0.1) or Claude Code (`claude-code`: bearer tokens for mcp
+        only, no `dpop_jkt`, `http://localhost:<port>/callback` accepted).
+      required: [response_type, client_id, redirect_uri, code_challenge, code_challenge_method, state]
       properties:
         response_type: { type: string, const: code }
-        client_id: { type: string, const: eactes-desktop }
+        client_id: { type: string, enum: [eactes-desktop, claude-code] }
         redirect_uri:
           type: string
           format: uri
-          description: Loopback only, any port (RFC 8252 §7.3). `localhost` is refused (it can resolve elsewhere).
-          pattern: '^http://(127\.0\.0\.1|\[::1\]):[0-9]{1,5}/callback$'
+          description: |
+            Loopback only, any port (RFC 8252 §7.3). `localhost` only for `claude-code` (it can resolve elsewhere).
+          pattern: '^http://(127\.0\.0\.1|\[::1\]|localhost):[0-9]{1,5}/callback$'
           examples: [http://127.0.0.1:53682/callback]
         code_challenge:
           type: string
@@ -882,16 +886,20 @@ components:
           description: Opaque value the app checks on the callback (CSRF protection on the loopback).
         resource:
           type: array
-          items: { $ref: '#/components/schemas/Resource' }
-          minItems: 1
-          uniqueItems: true
+          description: |
+            Optional; defaults to the client's first resource (mcp for `claude-code`). `https://mcp.e-actes.app/mcp`
+            (the MCP endpoint, as MCP clients send it) names `https://mcp.e-actes.app`.
+          items: { type: string, maxLength: 255 }
+          maxItems: 8
         scope:
           type: string
           description: Space-separated. Optional; defaults to the scopes of the requested resources.
           examples: [ocr:convert mcp:tools]
         dpop_jkt:
           type: string
-          description: RFC 7638 thumbprint of the app's DPoP public key; binds the code to that key (RFC 9449 §10).
+          description: |
+            RFC 7638 thumbprint of the app's DPoP public key; binds the code to that key (RFC 9449 §10). Required for
+            `eactes-desktop`; absent for `claude-code` (bearer tokens).
           pattern: '^[A-Za-z0-9_-]{43}$'
     AuthorizationPreview:
       type: object
@@ -909,28 +917,28 @@ components:
           description: This account already has a device with the same DPoP key (re-authorization).
     CodeTokenRequest:
       type: object
-      required: [grant_type, code, redirect_uri, code_verifier, client_id, resource]
+      required: [grant_type, code, redirect_uri, code_verifier, client_id]
       properties:
         grant_type: { type: string, const: authorization_code }
         code: { type: string }
         redirect_uri: { type: string, format: uri }
         code_verifier: { type: string, minLength: 43, maxLength: 128, pattern: '^[A-Za-z0-9._~-]+$' }
-        client_id: { type: string, const: eactes-desktop }
-        resource: { $ref: '#/components/schemas/Resource' }
+        client_id: { type: string, enum: [eactes-desktop, claude-code] }
+        resource: { $ref: '#/components/schemas/Resource', description: 'Optional for claude-code: its grant resource.' }
     RefreshTokenRequest:
       type: object
-      required: [grant_type, refresh_token, client_id, resource]
+      required: [grant_type, refresh_token, client_id]
       properties:
         grant_type: { type: string, const: refresh_token }
         refresh_token: { type: string }
-        client_id: { type: string, const: eactes-desktop }
-        resource: { $ref: '#/components/schemas/Resource' }
+        client_id: { type: string, enum: [eactes-desktop, claude-code] }
+        resource: { $ref: '#/components/schemas/Resource', description: 'Optional for claude-code: its grant resource.' }
     TokenResponse:
       type: object
       required: [access_token, token_type, expires_in, refresh_token, scope]
       properties:
         access_token: { type: string, description: 'ES256 JWT, `typ: at+jwt`.' }
-        token_type: { type: string, const: DPoP }
+        token_type: { type: string, enum: [DPoP, Bearer], description: 'Bearer for `claude-code` (no `cnf`).' }
         expires_in: { type: integer, const: 300 }
         refresh_token: { type: string, description: 'Opaque, 43 characters. Replaces the previous one.' }
         scope: { type: string }

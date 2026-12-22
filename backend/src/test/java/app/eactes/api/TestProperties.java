@@ -16,11 +16,17 @@ public final class TestProperties {
         return new EactesProperties("test", URI.create("https://www.test"),
                 new EactesProperties.Session("__Host-eactes_session", true, Duration.ofDays(30)),
                 new EactesProperties.Mail("disabled", "x <no-reply@test>", "", URI.create("https://resend.test")),
-                new EactesProperties.OAuth("https://api.test", "https://www.test/autoriser", "eactes-desktop",
-                        "e-actes Desktop", Duration.ofMinutes(5), Duration.ofSeconds(60), Duration.ofDays(14),
+                new EactesProperties.OAuth("https://api.test", "https://www.test/autoriser",
+                        List.of(new EactesProperties.OAuth.Client("eactes-desktop", "e-actes Desktop", true, false,
+                                        List.of("https://ocr.e-actes.app", "https://mcp.e-actes.app")),
+                                new EactesProperties.OAuth.Client("claude-code", "Claude Code (assistant)", false, true,
+                                        List.of("https://mcp.e-actes.app"))),
+                        Duration.ofMinutes(5), Duration.ofSeconds(60), Duration.ofDays(14),
                         Duration.ofDays(90), Duration.ofHours(24),
                         List.of(new EactesProperties.OAuth.Resource("https://ocr.e-actes.app", "ocr:convert",
-                                List.of("CUSTOMER", "FREEBIE")))),
+                                List.of("CUSTOMER", "FREEBIE"), List.of()),
+                                new EactesProperties.OAuth.Resource("https://mcp.e-actes.app", "mcp:tools",
+                                        List.of("CUSTOMER", "FREEBIE"), List.of("https://mcp.e-actes.app/mcp")))),
                 new EactesProperties.RateLimit(true));
     }
 }
