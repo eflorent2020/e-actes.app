@@ -28,16 +28,33 @@ describe('authorizationRequestOf', () => {
     ).toBe('ocr:convert');
   });
 
-  it('refuse un lien incomplet (paramètre ou ressource manquant)', () => {
+  it('refuse un lien incomplet (paramètre OAuth manquant)', () => {
     const without = (name: string) => {
       const q = new URLSearchParams(DESKTOP_URL);
       q.delete(name);
       return q;
     };
     expect(authorizationRequestOf(without('state'))).toBeNull();
-    expect(authorizationRequestOf(without('dpop_jkt'))).toBeNull();
-    expect(authorizationRequestOf(without('resource'))).toBeNull();
+    expect(authorizationRequestOf(without('code_challenge'))).toBeNull();
     expect(authorizationRequestOf(new URLSearchParams())).toBeNull();
+  });
+
+  it('accepte la demande d’un assistant MCP (Claude Code) : sans dpop_jkt ni resource, rappel sur localhost', () => {
+    const claude = new URLSearchParams(
+      'response_type=code&client_id=eactes-assistant&redirect_uri=http%3A%2F%2Flocalhost%3A41234%2Fcallback' +
+        '&code_challenge=Qb0AnX9N8ugm69iXgxBdf1zM5HRzgDhNQEYESKzwS_M&code_challenge_method=S256' +
+        '&state=bhauQaV5nfcXji021wIhP910EZ-TK26GhYpuXNM8-1o&scope=mcp%3Atools',
+    );
+    const request = authorizationRequestOf(claude);
+    expect(request).toEqual({
+      response_type: 'code',
+      client_id: 'eactes-assistant',
+      redirect_uri: 'http://localhost:41234/callback',
+      code_challenge: 'Qb0AnX9N8ugm69iXgxBdf1zM5HRzgDhNQEYESKzwS_M',
+      code_challenge_method: 'S256',
+      state: 'bhauQaV5nfcXji021wIhP910EZ-TK26GhYpuXNM8-1o',
+      scope: 'mcp:tools',
+    });
   });
 });
 
@@ -73,6 +90,9 @@ describe('defaultDeviceName', () => {
       'Obsidian — Linux',
     );
     expect(defaultDeviceName(params(''), 'curl/8')).toBe('Obsidian');
+    expect(defaultDeviceName(params('client_id=eactes-assistant'), WINDOWS)).toBe(
+      'Assistant IA — Windows',
+    );
   });
 });
 

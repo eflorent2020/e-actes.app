@@ -20,7 +20,10 @@ import com.nimbusds.jwt.SignedJWT;
 
 import app.eactes.api.config.EactesProperties;
 
-/** Access tokens: RFC 9068 JWT (`typ: at+jwt`), ES256, one audience, DPoP-bound (`cnf.jkt`, RFC 9449 §6). */
+/**
+ * Access tokens: RFC 9068 JWT (`typ: at+jwt`), ES256, one audience, `client_id` of the grant; DPoP-bound (`cnf.jkt`,
+ * RFC 9449 §6) when the client has a key (desktop app), bearer otherwise (MCP assistants, mcp only).
+ */
 @Component
 public class AccessTokenIssuer {
 
@@ -34,9 +37,10 @@ public class AccessTokenIssuer {
         this.clock = clock;
     }
 
-    public String issue(UUID userId, List<String> roles, String audience, String scope, UUID grantId, String jkt) {
+    public String issue(UUID userId, List<String> roles, String audience, String scope, UUID grantId, String clientId,
+            String jkt) {
         Instant now = clock.instant();
-        JWTClaimsSet claims = new JWTClaimsSet.Builder()
+        JWTClaimsSet.Builder builder = new JWTClaimsSet.Builder()
                 .issuer(config.issuer())
                 .subject(userId.toString())
                 .audience(audience)
@@ -44,12 +48,14 @@ public class AccessTokenIssuer {
                 .notBeforeTime(Date.from(now))
                 .expirationTime(Date.from(now.plus(config.accessTokenTtl())))
                 .jwtID(UUID.randomUUID().toString())
-                .claim("client_id", config.clientId())
+                .claim("client_id", clientId)
                 .claim("scope", scope)
                 .claim("roles", roles)
-                .claim("sid", grantId.toString())
-                .claim("cnf", Map.of("jkt", jkt))
-                .build();
+                .claim("sid", grantId.toString());
+        if (jkt != null) {
+            builder.claim("cnf", Map.of("jkt", jkt));
+        }
+        JWTClaimsSet claims = builder.build();
         ECKey key = keys.signingKey();
         JWSHeader header = new JWSHeader.Builder(JWSAlgorithm.ES256)
                 .type(new JOSEObjectType("at+jwt"))

@@ -58,8 +58,21 @@ eactes:
     # The token endpoint is issuer + /oauth/token: the htu every DPoP proof must name exactly.
     issuer: ${EACTES_OAUTH_ISSUER:http://localhost:8095/api}
     authorization-endpoint: ${EACTES_PUBLIC_URL:http://localhost:4200}/autoriser
-    client-id: eactes-desktop
-    client-name: e-actes Desktop
+    clients:
+      # The desktop app (Obsidian plugin): DPoP-bound tokens, 127.0.0.1 callback, ocr and mcp.
+      - id: eactes-desktop
+        name: e-actes Desktop
+        dpop: true
+        localhost: false
+        resources: [https://ocr.e-actes.app, https://mcp.e-actes.app]
+      # MCP assistants (Claude Code, run by Claudian in Obsidian, whatever the model) straight to mcp: they cannot
+      # sign a DPoP proof per request, so bearer tokens, for mcp only (public legal data), with a
+      # http://localhost:<port>/callback.
+      - id: eactes-assistant
+        name: Assistant IA (Claudian, Claude Code…)
+        dpop: false
+        localhost: true
+        resources: [https://mcp.e-actes.app]
     access-token-ttl: 5m
     code-ttl: 60s
     refresh-idle-ttl: 14d
@@ -72,6 +85,7 @@ eactes:
       - uri: https://mcp.e-actes.app
         scope: mcp:tools
         roles: [CUSTOMER, FREEBIE]
+        aliases: [https://mcp.e-actes.app/mcp]
   rate-limit:
     enabled: true
 
