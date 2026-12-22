@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { authorizationRequestOf, resourceLabel } from './authorize';
+import { authorizationRequestOf, defaultDeviceName, resourceLabel, systemOf } from './authorize';
 
 const DESKTOP_URL =
   'response_type=code&client_id=eactes-desktop&redirect_uri=http%3A%2F%2F127.0.0.1%3A43595%2Fcallback' +
@@ -48,5 +48,39 @@ describe('resourceLabel', () => {
       title: 'https://inconnu.example',
       detail: '',
     });
+  });
+});
+
+describe('defaultDeviceName', () => {
+  const WINDOWS =
+    'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36';
+  const params = (s: string) => new URLSearchParams(s);
+
+  it('reprend le nom proposé par l’app (« coffre — poste »)', () => {
+    expect(
+      defaultDeviceName(params('device_hint=Cabinet%20Dupont%20%E2%80%94%20PC-ACCUEIL'), WINDOWS),
+    ).toBe('Cabinet Dupont — PC-ACCUEIL');
+  });
+
+  it('nettoie (caractères de contrôle, espaces) et tronque à 64', () => {
+    expect(defaultDeviceName(params('device_hint=%20A%0A%09B%20%20C%20'), WINDOWS)).toBe('A B C');
+    expect(defaultDeviceName(params(`device_hint=${'x'.repeat(80)}`), WINDOWS)).toHaveLength(64);
+  });
+
+  it('sans nom proposé : « Obsidian — <système> », ou « Obsidian »', () => {
+    expect(defaultDeviceName(params(''), WINDOWS)).toBe('Obsidian — Windows');
+    expect(defaultDeviceName(params('device_hint=%20'), 'Mozilla/5.0 (X11; Linux x86_64)')).toBe(
+      'Obsidian — Linux',
+    );
+    expect(defaultDeviceName(params(''), 'curl/8')).toBe('Obsidian');
+  });
+});
+
+describe('systemOf', () => {
+  it('reconnaît les systèmes courants', () => {
+    expect(systemOf('Mozilla/5.0 (Macintosh; Intel Mac OS X 14_5)')).toBe('macOS');
+    expect(systemOf('Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)')).toBe('iOS');
+    expect(systemOf('Mozilla/5.0 (Linux; Android 14)')).toBe('Android');
+    expect(systemOf('Mozilla/5.0 (X11; CrOS x86_64 15000)')).toBe('ChromeOS');
   });
 });

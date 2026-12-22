@@ -32,6 +32,8 @@ Once per installation (or when a refresh fails with `invalid_grant`):
 3. **Loopback**: listen on `127.0.0.1`, random free port, path `/callback`. Never `localhost`, never a custom scheme.
 4. **Open the system browser** (`shell.openExternal`, never a BrowserWindow) on
    `https://www.e-actes.app/autoriser?response_type=code&client_id=eactes-desktop&redirect_uri=http%3A%2F%2F127.0.0.1%3A<port>%2Fcallback&code_challenge=<challenge>&code_challenge_method=S256&state=<state>&dpop_jkt=<jkt>&resource=https%3A%2F%2Focr.e-actes.app&resource=https%3A%2F%2Fmcp.e-actes.app`
+   Optional, outside OAuth: `&device_hint=<name>` (the Obsidian plugin sends « <vault> — <host> »): the page
+   proposes it as the device name (editable, ≤ 64); without it, « Obsidian — <system> ». The API never reads it.
 5. **Callback** `GET /callback?code=…&state=…&iss=…`: check `state` and `iss` equal yours, else drop it.
    `error=access_denied` means the user refused.
 6. **Exchange** (form-encoded `POST` to the token endpoint, header `DPoP: <proof>`):
