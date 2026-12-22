@@ -26,6 +26,14 @@
 		reverse_proxy {$API_UPSTREAM:api:8080}
 	}
 
+	# The desktop app's consent page (DESIGN.md §1, openapi.yaml /oauth/authorize): never in a frame
+	# (clickjacking would turn a click on the site into an approval).
+	@consent path /autoriser /autoriser/ /autoriser/index.html
+	header @consent {
+		Content-Security-Policy "frame-ancestors 'none'"
+		X-Frame-Options DENY
+	}
+
 	handle {
 		# Hashed bundles are immutable; documents must always be revalidated.
 		@hashed path_regexp -[0-9A-Za-z_-]{8}\.(js|css|woff2)$

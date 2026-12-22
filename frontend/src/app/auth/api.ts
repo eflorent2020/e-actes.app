@@ -67,6 +67,37 @@ export interface LoginRequest {
   password: string;
 }
 
+/**
+ * Les paramètres que l'app de bureau met sur /autoriser (DESIGN.md §1), relayés tels quels à
+ * POST /api/oauth/authorize/check et /authorize (schema AuthorizationRequest).
+ */
+export interface AuthorizationRequest {
+  response_type: string;
+  client_id: string;
+  redirect_uri: string;
+  code_challenge: string;
+  code_challenge_method: string;
+  state: string;
+  resource: string[];
+  scope?: string;
+  dpop_jkt: string;
+}
+
+/** Réponse de POST /api/oauth/authorize/check : ce que l'écran de consentement affiche. */
+export interface AuthorizationPreview {
+  clientName: string;
+  resources: string[];
+  scopes: string[];
+  /** Cet appareil (même clé) est déjà autorisé : une nouvelle autorisation le remplace. */
+  alreadyConnected: boolean;
+}
+
+/** Corps de POST /api/oauth/authorize : la demande, la décision et le nom de l'appareil. */
+export interface AuthorizeBody extends AuthorizationRequest {
+  approve: boolean;
+  deviceName?: string;
+}
+
 export interface ResetPasswordRequest {
   token: string;
   newPassword: string;
