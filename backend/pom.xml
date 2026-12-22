@@ -20,6 +20,8 @@
 		<nimbus-jose-jwt.version>10.9.1</nimbus-jose-jwt.version>
 		<!-- Argon2id password hashing (Spring Security's Argon2PasswordEncoder) -->
 		<bouncycastle.version>1.87</bouncycastle.version>
+		<!-- S3 of the backup (any S3-compatible host; MinIO locally and in tests) -->
+		<awssdk.version>2.60.1</awssdk.version>
 		<springdoc.version>3.3.0</springdoc.version>
 	</properties>
 
@@ -54,6 +56,27 @@
 			<groupId>org.bouncycastle</groupId>
 			<artifactId>bcprov-jdk18on</artifactId>
 			<version>${bouncycastle.version}</version>
+		</dependency>
+		<!-- Backup storage: S3 client and presigner, with the JDK's HTTP client only (no Netty, no Apache client) -->
+		<dependency>
+			<groupId>software.amazon.awssdk</groupId>
+			<artifactId>s3</artifactId>
+			<version>${awssdk.version}</version>
+			<exclusions>
+				<exclusion>
+					<groupId>software.amazon.awssdk</groupId>
+					<artifactId>netty-nio-client</artifactId>
+				</exclusion>
+				<exclusion>
+					<groupId>software.amazon.awssdk</groupId>
+					<artifactId>apache-client</artifactId>
+				</exclusion>
+			</exclusions>
+		</dependency>
+		<dependency>
+			<groupId>software.amazon.awssdk</groupId>
+			<artifactId>url-connection-client</artifactId>
+			<version>${awssdk.version}</version>
 		</dependency>
 		<!-- Swagger UI over the hand-written contract (src/main/resources/openapi/eactes-api.yaml) -->
 		<dependency>
