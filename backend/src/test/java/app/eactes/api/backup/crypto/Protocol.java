@@ -222,6 +222,44 @@ final class Protocol {
         return gcm(Cipher.DECRYPT_MODE, k, Arrays.copyOfRange(blob, 26, 38), Arrays.copyOfRange(blob, 38, blob.length), enc("object", vaultId, u64(epoch), objectId));
     }
 
+    // ---------- content: codec ‖ data (BACKUP-CRYPTO.md §5.3) ----------
+
+    /**
+     * The original file from a decrypted object's clear: codec read, Brotli decompression bounded by {@code size},
+     * then exact size and contentMac checked.
+     */
+    static byte[] unpack(byte[] clear, long size, byte[] kCmp, byte[] contentMac) throws GeneralSecurityException {
+        if (clear.length == 0 || size < 0 || size > Integer.MAX_VALUE - 1) {
+            throw new ProtocolException("BAD_CONTENT");
+        }
+        byte[] body = Arrays.copyOfRange(clear, 1, clear.length);
+        byte[] data = switch (clear[0]) {
+            case 0 -> body;
+            case 1 -> unbrotli(body, (int) size);
+            default -> throw new ProtocolException("UNKNOWN_CODEC");
+        };
+        if (data.length != size) {
+            throw new ProtocolException("CONTENT_SIZE");
+        }
+        if (!MessageDigest.isEqual(hmac(kCmp, data), contentMac)) {
+            throw new ProtocolException("CONTENT_MAC");
+        }
+        return data;
+    }
+
+    /** Reads at most size + 1 bytes: one more than size is a refusal (no decompression bomb). */
+    private static byte[] unbrotli(byte[] stream, int size) {
+        try (var in = new org.brotli.dec.BrotliInputStream(new java.io.ByteArrayInputStream(stream))) {
+            byte[] out = in.readNBytes(size + 1);
+            if (out.length > size) {
+                throw new ProtocolException("CONTENT_TOO_LARGE");
+            }
+            return out;
+        } catch (java.io.IOException e) {
+            throw new ProtocolException("BAD_COMPRESSION");
+        }
+    }
+
     // ---------- metadata ----------
 
     static byte[] metaAad(byte[] vaultId, long epoch, byte[] fileId, BigInteger revision, BigInteger commit) {

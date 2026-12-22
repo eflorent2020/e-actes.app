@@ -208,11 +208,18 @@ class BackupVectorsTests {
 
     @Test
     void objectsAreIdenticalAndAlterationsAreRefused() throws GeneralSecurityException {
+        byte[] kCmp = h(V.get("compareKey").get("out"));
         for (JsonNode c : V.get("objects")) {
-            byte[] blob = Protocol.encryptObject(h(c.get("kContent")), VAULT, l(c.get("epoch")), h(c.get("objectId")), h(c.get("content")), h(c.get("nonce")));
+            byte[] blob = Protocol.encryptObject(h(c.get("kContent")), VAULT, l(c.get("epoch")), h(c.get("objectId")), h(c.get("clear")), h(c.get("nonce")));
             assertThat(hx(blob)).isEqualTo(c.get("blob").asString());
             assertThat(hx(Protocol.sha256(blob))).isEqualTo(c.get("blobSha256").asString());
-            assertThat(hx(Protocol.decryptObject(h(c.get("kContent")), VAULT, h(c.get("objectId")), l(c.get("epoch")), blob))).isEqualTo(c.get("content").asString());
+            byte[] clear = Protocol.decryptObject(h(c.get("kContent")), VAULT, h(c.get("objectId")), l(c.get("epoch")), blob);
+            assertThat(clear[0]).as(c.get("note").asString()).isEqualTo((byte) c.get("codec").asInt());
+            assertThat(hx(Protocol.unpack(clear, l(c.get("size")), kCmp, h(c.get("contentMac"))))).isEqualTo(c.get("content").asString());
+        }
+        for (JsonNode c : V.get("contentNegative")) {
+            refused(() -> Protocol.unpack(h(c.get("clear")), l(c.get("size")), kCmp, h(c.get("contentMac"))),
+                    c.get("code").isNull() ? null : c.get("code").asString());
         }
         JsonNode o = V.get("objects").get(0);
         JsonNode n = V.get("negatives");
