@@ -2,6 +2,7 @@ package app.eactes.api.backup;
 
 import java.util.UUID;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
@@ -13,21 +14,29 @@ import org.springframework.stereotype.Component;
 @Component
 public class BackupPurge {
 
+    /** Published when a prefix was queued: the erasing task starts once the transaction commits. */
+    public record Queued() {
+    }
+
     private final JdbcClient jdbc;
     private final BackupRls rls;
+    private final ApplicationEventPublisher events;
 
-    public BackupPurge(JdbcClient jdbc, BackupRls rls) {
+    public BackupPurge(JdbcClient jdbc, BackupRls rls, ApplicationEventPublisher events) {
         this.jdbc = jdbc;
         this.rls = rls;
+        this.events = events;
     }
 
     /** Call inside the deleting transaction, before the account row is deleted. */
     public void beforeAccountDeletion(UUID userId) {
         rls.bind(userId);
-        jdbc.sql("""
+        if (jdbc.sql("""
                 INSERT INTO backup_purge (storage_prefix)
                 SELECT storage_prefix FROM backup_vault WHERE user_id = :user
                 ON CONFLICT (storage_prefix) DO NOTHING""")
-                .param("user", userId).update();
+                .param("user", userId).update() > 0) {
+            events.publishEvent(new Queued());
+        }
     }
 }
