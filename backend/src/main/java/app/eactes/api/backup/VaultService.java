@@ -23,6 +23,7 @@ import org.springframework.transaction.annotation.Transactional;
 import app.eactes.api.backup.BackupDtos.ClientVersions;
 import app.eactes.api.backup.BackupDtos.CreateVaultRequest;
 import app.eactes.api.backup.BackupDtos.DeviceKey;
+import app.eactes.api.backup.BackupDtos.Head;
 import app.eactes.api.backup.BackupDtos.Keyring;
 import app.eactes.api.backup.BackupDtos.PutDeviceRequest;
 import app.eactes.api.backup.BackupDtos.Usage;
@@ -64,7 +65,18 @@ public class VaultService {
         this.clock = clock;
     }
 
-    // ---------------------------------------------------------------- GET /vault, GET /usage
+    // ---------------------------------------------------------------- GET /head, GET /vault, GET /usage
+
+    /**
+     * The light poll: one row, no usage, no keyring. A device compares headN and headToken with the head it verified
+     * (moved on: pull; moved back or another token: rollback), and sees a pending rotation or a newer format.
+     */
+    @Transactional(readOnly = true)
+    public Head head(BackupPrincipal who) {
+        rls.bind(who.userId());
+        Row v = require(who);
+        return new Head(v.headN(), b64(v.headToken()), v.seq(), v.epoch(), v.rotationRequired(), v.formatVersion());
+    }
 
     @Transactional(readOnly = true)
     public Vault vault(BackupPrincipal who) {

@@ -46,6 +46,10 @@ public final class BackupDtos {
             String displayLabel, Instant createdAt, Usage usage, ClientVersions client) {
     }
 
+    /** GET /head: the light poll every open device makes every 10 minutes (BACKUP-SPEC.md §7.5). */
+    public record Head(long headN, String headToken, long seq, long epoch, boolean rotationRequired, int formatVersion) {
+    }
+
     public record DeviceKey(UUID grantId, String devicePub) {
     }
 

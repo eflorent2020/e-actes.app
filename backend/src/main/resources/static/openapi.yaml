@@ -664,6 +664,41 @@ paths:
         '403': { $ref: '#/components/responses/NotAdmin' }
         '404': { description: No such user. }
 
+  /backup/v1/head:
+    get:
+      tags: [Backup]
+      operationId: getHead
+      summary: Light poll of the mirror's head
+      description: |
+        What an open device polls every 10 minutes (one row read): the head of the commit chain, the journal
+        position, the key epoch, a pending rotation, the highest format written. The device pulls when the head
+        moved on, and stops (rollback) when it moved back or carries another token for a number it verified.
+        404 `NO_VAULT`; 409 `FORMAT_UNSUPPORTED`.
+      security:
+        - backupDpop: []
+      parameters:
+        - $ref: '#/components/parameters/BackupDPoP'
+        - $ref: '#/components/parameters/EactesClient'
+      responses:
+        '200':
+          description: The head.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  headN: { type: integer, format: int64 }
+                  headToken: { $ref: '#/components/schemas/Bytes' }
+                  seq: { type: integer, format: int64 }
+                  epoch: { type: integer, format: int64 }
+                  rotationRequired: { type: boolean }
+                  formatVersion: { type: integer }
+        '401': { $ref: '#/components/responses/BackupUnauthorized' }
+        '403': { $ref: '#/components/responses/BackupForbidden' }
+        '404': { $ref: '#/components/responses/BackupProblem' }
+        '409': { $ref: '#/components/responses/BackupProblem' }
+        '426': { $ref: '#/components/responses/ClientTooOld' }
+
   /backup/v1/vault:
     get:
       tags: [Backup]

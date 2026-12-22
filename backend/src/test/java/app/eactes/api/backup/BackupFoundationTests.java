@@ -198,7 +198,13 @@ class BackupFoundationTests extends IntegrationTest {
 
         mvc.perform(a.call(HttpMethod.GET, "/backup/v1/vault")).andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("NO_VAULT"));
+        mvc.perform(a.call(HttpMethod.GET, "/backup/v1/head")).andExpect(status().isNotFound());
         Created v = createVault(a);
+        mvc.perform(a.call(HttpMethod.GET, "/backup/v1/head")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.headN").value(0)).andExpect(jsonPath("$.headToken").doesNotExist())
+                .andExpect(jsonPath("$.seq").value(0)).andExpect(jsonPath("$.epoch").value(0))
+                .andExpect(jsonPath("$.rotationRequired").value(false)).andExpect(jsonPath("$.formatVersion").value(1))
+                .andExpect(jsonPath("$.usage").doesNotExist());
 
         mvc.perform(a.call(HttpMethod.GET, "/backup/v1/vault")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.vaultId").value(v.vaultId().toString()))
@@ -282,6 +288,7 @@ class BackupFoundationTests extends IntegrationTest {
         Device other = new Device(otherUser, "USER", "BACKUP_BETA");
 
         mvc.perform(other.call(HttpMethod.GET, "/backup/v1/vault")).andExpect(status().isNotFound());
+        mvc.perform(other.call(HttpMethod.GET, "/backup/v1/head")).andExpect(status().isNotFound());
         mvc.perform(other.call(HttpMethod.GET, "/backup/v1/keyring")).andExpect(status().isNotFound());
         mvc.perform(other.call(HttpMethod.GET, "/backup/v1/usage")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.storedBytes").value(0));

@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import app.eactes.api.backup.BackupDtos.CreateVaultRequest;
+import app.eactes.api.backup.BackupDtos.Head;
 import app.eactes.api.backup.BackupDtos.Keyring;
 import app.eactes.api.backup.BackupDtos.PutDeviceRequest;
 import app.eactes.api.backup.BackupDtos.Usage;
@@ -31,6 +32,11 @@ class BackupController {
 
     BackupController(VaultService vaults) {
         this.vaults = vaults;
+    }
+
+    @GetMapping("/head")
+    Head head(HttpServletRequest request) {
+        return vaults.head(BackupPrincipal.of(request));
     }
 
     @GetMapping("/vault")
