@@ -65,7 +65,7 @@ const MODELE: Segment[] = [
           {{
             generated()
               ? '2026-014 Martin c. Dupont/Assignation/_Acte.md'
-              : '60 Documentation/Modèles/Actes/Assignation en divorce.md'
+              : 'Documentation/Modèles/Actes/Assignation en divorce.md'
           }}
         </span>
         <span class="anon__switch" role="group" aria-label="Version affichée">

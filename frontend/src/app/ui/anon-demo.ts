@@ -41,7 +41,7 @@ const NOTE: Segment[] = [
         <span class="console__url">
           {{
             anonymised()
-              ? '15 Bac à sable/2026-014/Conclusions.md'
+              ? 'Bac à sable/2026-014/Conclusions.md'
               : '2026-014 Martin c. Dupont/Conclusions.md'
           }}
         </span>

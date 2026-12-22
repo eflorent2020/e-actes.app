@@ -40,8 +40,7 @@ interface Point {
       <span heading>Du temps passé à la facture réglée, <em>dans le dossier</em></span>
       <span lede>
         Le temps se saisit dans le dossier, la facture en part, le règlement s’y impute. Factures
-        numérotées sans trou, figées une fois émises, au format Factur-X. Nouveauté de la prochaine
-        version du plugin.
+        numérotées sans trou, figées une fois émises, au format Factur-X.
       </span>
     </ea-page-hero>
 
@@ -121,7 +120,7 @@ interface Point {
         <ea-section-head
           headingId="fe-h"
           eyebrow="03 · Facture électronique"
-          text="La réforme impose aux cabinets de recevoir des factures électroniques depuis septembre 2026, puis d’en émettre à partir de septembre 2027 pour les petites structures. Le plugin produit les factures au bon format."
+          text="La réforme impose aux cabinets de recevoir des factures électroniques depuis septembre 2026, puis d’en émettre à partir de septembre 2027 pour les petites structures. L’application produit les factures au bon format."
         >
           Factur-X, <em>dès l’émission</em>
         </ea-section-head>
@@ -139,9 +138,9 @@ interface Point {
         <div class="callout callout--warn" style="margin-top: 1.75rem">
           <ea-icon name="info" [size]="18" />
           <div>
-            <strong>La transmission n’est pas faite par le plugin.</strong> Il produit la facture
-            Factur-X et le XML ; leur dépôt auprès d’une plateforme agréée reste à faire par le
-            cabinet. Le XML n’a pas encore été validé par une plateforme agréée.
+            <strong>La transmission n’est pas faite par l’application.</strong> Elle produit la
+            facture Factur-X et le XML ; leur dépôt auprès d’une plateforme agréée reste à faire par
+            le cabinet. Le XML n’a pas encore été validé par une plateforme agréée.
           </div>
         </div>
       </div>
@@ -175,7 +174,7 @@ interface Point {
         <div class="cta">
           <div>
             <p class="eyebrow">Hors périmètre, assumé</p>
-            <h2>Le plugin facture, <em>le comptable tient les comptes.</em></h2>
+            <h2>L’application facture, <em>le comptable tient les comptes.</em></h2>
             <p class="lede" style="margin-top: 0.75rem">
               Ni comptabilité, ni fonds de tiers : pour la CARPA, seule la référence du règlement
               est notée. Le livre des recettes part chez votre comptable en CSV.
@@ -183,7 +182,7 @@ interface Point {
           </div>
           <div class="cta__actions">
             <a class="btn btn--primary btn--lg" [routerLink]="ROUTES.demarrer"
-              >Installer le plugin</a
+              >Installer l’application</a
             >
             <a class="btn btn--onDark btn--lg" [routerLink]="ROUTES.fonctionnalites"
               >Toutes les fonctionnalités</a
@@ -201,7 +200,7 @@ export default class FacturationPage {
     {
       icon: 'sliders',
       title: 'Le mode d’honoraires du dossier',
-      text: 'Horaire avec son taux, forfait avec son montant, ou aide juridictionnelle avec le numéro de décision. Fixé sur la fiche du dossier, contrôlé par le plugin.',
+      text: 'Horaire avec son taux, forfait avec son montant, ou aide juridictionnelle avec le numéro de décision. Fixé sur la fiche du dossier, contrôlé par l’application.',
     },
     {
       icon: 'clock',
@@ -252,7 +251,7 @@ export default class FacturationPage {
     {
       icon: 'hash',
       title: 'Numérotation sans trou',
-      text: 'Le numéro vient du registre des factures, une suite par année, écrit avant la note. Le plugin contrôle qu’il n’y a ni trou, ni doublon, et que les dates se suivent.',
+      text: 'Le numéro vient du registre des factures, une suite par année, écrit avant la note. L’application contrôle qu’il n’y a ni trou, ni doublon, et que les dates se suivent.',
     },
     {
       icon: 'lock',

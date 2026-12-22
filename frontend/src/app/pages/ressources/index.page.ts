@@ -69,7 +69,7 @@ export const routeMeta: RouteMeta = {
               <ul class="anchor-list">
                 <li>
                   <a [routerLink]="ROUTES.demarrer"
-                    ><ea-icon name="download" [size]="15" /> Installer le plugin</a
+                    ><ea-icon name="download" [size]="15" /> Installer l’application</a
                   >
                 </li>
                 <li>

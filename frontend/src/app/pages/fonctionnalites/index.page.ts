@@ -48,9 +48,11 @@ interface Group {
     <ea-page-hero eyebrow="Fonctionnalités">
       <span heading>La pratique du cabinet, <em>dans Obsidian</em></span>
       <span lede>
-        Contentieux familial, conclusions, pièces et bordereaux, numéros RG, délais de procédure,
-        audiences et correspondance. Le coffre est la seule source de vérité ; le plugin crée,
-        contrôle et tient à jour.
+        Tous vos actes, documentations, pièces, correspondances, rangés en un seul endroit. Ingérés
+        directement depuis votre boîte mail ou par un dossier, et automatiquement convertibles. Les
+        propriétés d’un dossier ou d’un client centralisées à côté de leurs Quid, de l’agenda, la
+        facturation, les modèles d’actes et de correspondances. Tableaux de bord et factures
+        électroniques.
       </span>
     </ea-page-hero>
 
@@ -114,7 +116,7 @@ interface Group {
         <ea-section-head
           headingId="pieces-h"
           eyebrow="Pièces et bordereaux"
-          text="Les pièces arrivent par la messagerie ou le bureau, et passent par 00 A classer avant d’être rangées dans le dossier. Elles n’ont pas de numéro propre : c’est le bordereau de chaque acte qui les numérote."
+          text="Les pièces arrivent par la messagerie ou le bureau, et passent par A classer avant d’être rangées dans le dossier. Pour un acte vous pouvez associer et construire un bordereau des pièces choisies parmi l’ensemble des pièces du dossier, vous pourrez ainsi produire et déposer un dossier organisé."
         >
           Du courriel au bordereau, <em>sans ressaisie</em>
         </ea-section-head>
@@ -134,9 +136,9 @@ interface Group {
             <p class="eyebrow">Classer</p>
             <h3 class="feature__title">Le dossier <em>reconnu</em>, les pièces cochées</h3>
             <p class="lede">
-              Clic droit sur un courriel importé, « Classer dans un dossier… ». Le plugin reconnaît
-              l’expéditeur dans les fiches du dossier et vous propose le bon dossier ; vous cochez
-              les pièces jointes à verser.
+              Clic droit sur un courriel importé, « Classer dans un dossier… ». L’application
+              reconnaît l’expéditeur dans les fiches du dossier et vous propose le bon dossier ;
+              vous cochez les pièces jointes à verser.
             </p>
             <ul class="feature__points">
               @for (f of classer; track f.title) {
@@ -158,8 +160,8 @@ interface Group {
             <p class="eyebrow">Communiquer</p>
             <h3 class="feature__title">Un bordereau <em>qui ne se trompe pas</em></h3>
             <p class="lede">
-              Sur l’acte, « Communiquer des pièces… » : choisissez les pièces du dossier, le plugin
-              les numérote et écrit le bordereau de l’acte.
+              Sur l’acte, « Communiquer des pièces… » : choisissez les pièces du dossier,
+              l’application les numérote et écrit le bordereau de l’acte.
             </p>
             <ul class="feature__points">
               @for (f of bordereau; track f.title) {
@@ -189,8 +191,8 @@ interface Group {
             </h2>
             <p class="lede">
               Outlook sous Windows, ou n’importe quelle messagerie IMAP/SMTP (OVH, Gandi,
-              Infomaniak, Gmail…). Le plugin importe et prépare ; c’est toujours vous qui cliquez
-              sur Envoyer.
+              Infomaniak, Gmail…). L’application importe et prépare ; c’est toujours vous qui
+              cliquez sur Envoyer.
             </p>
             <ul class="feature__points">
               @for (f of courrier; track f.title) {
@@ -259,7 +261,8 @@ interface Group {
             <h3 class="feature__title">Votre papier à en‑tête, <em>sans retouche</em></h3>
             <p class="lede">
               À l’export, l’acte prend la mise en page d’un fichier Word du cabinet : en-tête, pied
-              de page, marges, polices et styles. Vous la changez dans Word, jamais dans le plugin.
+              de page, marges, polices et styles. Vous la changez dans Word, jamais dans
+              l’application.
             </p>
             <ul class="feature__points">
               @for (f of presentation; track f.title) {
@@ -282,8 +285,8 @@ interface Group {
             <h3 class="feature__title">Le PDF, <em>fidèle au Word</em></h3>
             <p class="lede">
               Icône PDF sur la note d’acte : même choix de présentation, puis
-              <code>&lt;acte&gt; (projet).pdf</code> dans le dossier de l’acte. Le plugin prend le
-              premier outil disponible sur le poste et vous dit lequel a servi.
+              <code>&lt;acte&gt; (projet).pdf</code> dans le dossier de l’acte. L’application prend
+              le premier outil disponible sur le poste et vous dit lequel a servi.
             </p>
             <ul class="feature__points">
               @for (f of pdf; track f.title) {
@@ -356,8 +359,9 @@ interface Group {
             <p class="eyebrow">Temps, facturation, règlements</p>
             <h2 id="facturation-h">Du temps passé à la facture réglée, <em>dans le dossier</em></h2>
             <p>
-              Temps saisi au dixième d’heure, factures Factur-X numérotées sans trou et figées à
-              l’émission, avoirs, provisions, règlements imputés, relances et livre des recettes.
+              Temps saisi au dixième d’heure, factures Facture électronique (Factur-X) numérotées
+              sans trou et figées à l’émission, avoirs, provisions, règlements imputés, relances et
+              livre des recettes.
             </p>
           </div>
           <span class="textlink"
@@ -418,7 +422,7 @@ export default class FonctionnalitesPage {
     {
       icon: 'mail',
       title: 'Par la messagerie',
-      text: 'Glissez les courriels dans le dossier <span class="path">a_classer</span> de votre messagerie. Un clic sur <span class="path">00 A classer</span> les importe : le message, l’original <code>.eml</code> ou <code>.msg</code> et toutes les pièces jointes. Jamais deux fois le même.',
+      text: 'Glissez les courriels dans le dossier <span class="path">a_classer</span> de votre messagerie. Un clic sur <span class="path">A classer</span> les importe : le message, l’original <code>.eml</code> ou <code>.msg</code> et toutes les pièces jointes. Jamais deux fois le même.',
     },
     {
       icon: 'inbox',
@@ -534,11 +538,6 @@ export default class FonctionnalitesPage {
       title: 'Jamais à la place de l’original',
       text: 'Le PDF de projet ne remplace jamais le fichier propre de l’acte, la version déposée ou signifiée. La note d’acte n’est pas modifiée.',
     },
-    {
-      icon: 'info',
-      title: 'Ce qui manque encore',
-      text: 'Les images de l’acte ne sont pas encore exportées ; la notice le signale.',
-    },
   ];
 
   protected readonly acte = [
@@ -565,7 +564,7 @@ export default class FonctionnalitesPage {
     {
       icon: 'link',
       title: 'Vos modèles, vos notes',
-      text: 'Un modèle est une note de <span class="path">60 Documentation/Modèles/Actes/</span>. Chaque modèle liste les actes qui en sont issus.',
+      text: 'Un modèle est une note de <span class="path">Documentation/Modèles/Actes/</span>. Chaque modèle liste les actes qui en sont issus.',
     },
   ];
 
@@ -573,7 +572,7 @@ export default class FonctionnalitesPage {
     {
       icon: 'layers',
       title: 'Un fichier Word du cabinet',
-      text: 'Un <code>.docx</code> ou <code>.dotx</code> dans <span class="path">60 Documentation/Modèles/Présentations/</span> : en-tête complet en première page, allégé ensuite, pied de page, « Page X sur Y ». Un coffre neuf reçoit <code>Standard.docx</code>, à personnaliser.',
+      text: 'Un <code>.docx</code> ou <code>.dotx</code> dans <span class="path">Documentation/Modèles/Présentations/</span> : en-tête complet en première page, allégé ensuite, pied de page, « Page X sur Y ». Un coffre neuf reçoit <code>Standard.docx</code>, à personnaliser.',
     },
     {
       icon: 'pen',
@@ -616,7 +615,7 @@ export default class FonctionnalitesPage {
         {
           icon: 'seal',
           title: 'Audit du catalogue',
-          text: 'Le plugin vérifie que la base légale de chaque délai du catalogue est toujours en vigueur sur Légifrance.',
+          text: 'L’application vérifie que la base légale de chaque délai du catalogue est toujours en vigueur sur Légifrance.',
         },
         {
           icon: 'scan',

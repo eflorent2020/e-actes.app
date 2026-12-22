@@ -11,7 +11,7 @@ export const routeMeta: RouteMeta = {
     {
       name: 'description',
       content:
-        'Prérequis et installation du plugin e-actes.app : Obsidian pour ordinateur, Claudian, Templater, et en option un compte PISTE et un compte e-actes.app (OCR et MCP).',
+        'Prérequis et installation de l’application e-actes.app : Obsidian pour ordinateur, Claudian, Templater, et en option un compte PISTE et un compte e-actes.app (OCR et MCP).',
     },
   ],
 };
@@ -39,8 +39,8 @@ export const routeMeta: RouteMeta = {
                   <h3>Obsidian pour ordinateur</h3>
                   <p>
                     Windows, macOS ou Linux. Créez un coffre pour le cabinet, ou ouvrez celui que
-                    vous avez déjà. Le plugin utilise des fonctions de l’application de bureau : il
-                    ne fonctionne pas sur mobile.
+                    vous avez déjà. L’application utilise des fonctions de l’application de bureau :
+                    elle ne fonctionne pas sur mobile.
                   </p>
                 </div>
               </li>
@@ -56,7 +56,7 @@ export const routeMeta: RouteMeta = {
               </li>
               <li>
                 <div>
-                  <h3>Le plugin e-actes.app</h3>
+                  <h3>L’application e-actes.app</h3>
                   <p>
                     Téléchargez <span class="path">e-actes-X.Y.Z.zip</span> depuis la dernière
                     version publiée, décompressez-le dans
@@ -75,9 +75,10 @@ export const routeMeta: RouteMeta = {
                 <div>
                   <h3>Premier lancement</h3>
                   <p>
-                    Le plugin crée les dossiers système, de <span class="path">00 A classer</span> à
-                    <span class="path">70 Archives</span>, les tableaux de bord et les fichiers de
-                    contexte de l’assistant. Ce qui existe déjà n’est pas modifié.
+                    L’application crée les dossiers système, de
+                    <span class="path">00 A classer</span> à <span class="path">70 Archives</span>,
+                    les tableaux de bord et les fichiers de contexte de l’assistant. Ce qui existe
+                    déjà n’est pas modifié.
                   </p>
                 </div>
               </li>
@@ -109,8 +110,8 @@ export const routeMeta: RouteMeta = {
             <article class="card">
               <h3>Besoin d’aide ?</h3>
               <p>
-                Le guide utilisateur détaillé est en français, dans le dépôt du plugin. Pour une
-                question :
+                Le guide utilisateur détaillé est en français, dans le dépôt de l’application. Pour
+                une question :
                 <a [href]="'mailto:' + links.mail.support">{{ links.mail.support }}</a>.
               </p>
               <div class="card__foot">
@@ -129,7 +130,7 @@ export const routeMeta: RouteMeta = {
         <ea-section-head
           headingId="premier-h"
           eyebrow="La première heure"
-          text="Un ordre conseillé pour prendre le plugin en main sur un dossier réel."
+          text="Un ordre conseillé pour prendre l’application en main sur un dossier réel."
         >
           Par où commencer
         </ea-section-head>
@@ -152,7 +153,7 @@ export default class DemarrerPage {
   protected readonly options = [
     {
       title: 'Compte PISTE',
-      text: 'gratuit, sur piste.gouv.fr, pour la vérification des références et les fiches de jurisprudence du plugin.',
+      text: 'gratuit, sur piste.gouv.fr, pour la vérification des références et les fiches de jurisprudence de l’application.',
     },
     {
       title: 'Compte e-actes.app',
@@ -178,7 +179,7 @@ export default class DemarrerPage {
     {
       who: 'Délais',
       title: 'Poser un délai',
-      text: 'Le plugin calcule l’échéance ; vous la confirmez. Elle rejoint l’agenda.',
+      text: 'L’application calcule l’échéance ; vous la confirmez. Elle rejoint l’agenda.',
       ai: false,
     },
     {

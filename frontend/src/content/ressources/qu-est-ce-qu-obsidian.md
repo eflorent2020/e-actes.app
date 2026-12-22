@@ -1,7 +1,7 @@
 ---
-title: "Qu’est-ce qu’Obsidian ?"
+title: 'Qu’est-ce qu’Obsidian ?'
 slug: qu-est-ce-qu-obsidian
-description: "L’application sur laquelle repose e-actes.app, expliquée à un avocat : sa philosophie, la méthode du Zettelkasten qui l’inspire, et pourquoi des notes reliées sont à la fois la forme naturelle d’un dossier et le meilleur contexte pour une IA."
+description: 'La philosophie de la méthode du Zettelkasten qui inspire l’application.'
 categorie: Guide
 date: 2026-12-21
 lecture: 11 min
@@ -76,12 +76,12 @@ rédiger des fiches d’arrêt.
 
 Le dossier d’un cabinet a la même forme :
 
-| Zettelkasten | Dossier d’avocat dans e-actes.app |
-|---|---|
-| une idée par fiche | une pièce, un acte, un délai, une audience, une personne par note |
-| un identifiant stable | le numéro de dossier, le numéro RG, le numéro de pièce jamais réattribué |
-| des renvois | la pièce pointe vers son dossier, le délai vers l’acte qui l’a fait courir |
-| une structure qui émerge | depuis la fiche d’un confrère, tous les dossiers où il intervient |
+| Zettelkasten             | Dossier d’avocat dans e-actes.app                                          |
+| ------------------------ | -------------------------------------------------------------------------- |
+| une idée par fiche       | une pièce, un acte, un délai, une audience, une personne par note          |
+| un identifiant stable    | le numéro de dossier, le numéro RG, le numéro de pièce jamais réattribué   |
+| des renvois              | la pièce pointe vers son dossier, le délai vers l’acte qui l’a fait courir |
+| une structure qui émerge | depuis la fiche d’un confrère, tous les dossiers où il intervient          |
 
 Les logiciels de gestion de cabinet rangent ces éléments dans des tables, derrière des écrans de saisie.
 Obsidian les garde sous la forme que le juriste manipule déjà : des documents qui se citent les uns les
@@ -92,20 +92,20 @@ numérotation des bordereaux, les contrôles.
 
 ### Le coffre : un dossier, rien de plus
 
-Dans Obsidian, l’ensemble de vos notes s’appelle un **coffre** (*vault* en anglais). Un coffre est un dossier
+Dans Obsidian, l’ensemble de vos notes s’appelle un **coffre** (_vault_ en anglais). Un coffre est un dossier
 ordinaire : vous pouvez l’ouvrir dans l’explorateur de fichiers de Windows ou le Finder du Mac, le copier sur
 un disque de sauvegarde, le déplacer.
 
 Pour un cabinet, le coffre contient tout : dossiers clients, procédures, actes, pièces, courriels, délais.
 e-actes.app y crée une arborescence fixe, par exemple :
 
-| Dossier du coffre | Contenu |
-|---|---|
-| `00 A classer` | courriels et fichiers importés, en attente de classement |
-| `10 Dossiers` | un sous-dossier par affaire |
-| `15 Bac à sable` | les copies anonymisées, seules lisibles par l’assistant IA |
-| `60 Documentation` | jurisprudence, modèles d’actes, modèles Word |
-| `70 Archives` | les dossiers clos |
+| Dossier du coffre  | Contenu                                                    |
+| ------------------ | ---------------------------------------------------------- |
+| `00 A classer`     | courriels et fichiers importés, en attente de classement   |
+| `10 Dossiers`      | un sous-dossier par affaire                                |
+| `15 Bac à sable`   | les copies anonymisées, seules lisibles par l’assistant IA |
+| `60 Documentation` | jurisprudence, modèles d’actes, modèles Word               |
+| `70 Archives`      | les dossiers clos                                          |
 
 ### Une note : du texte, au format Markdown
 
@@ -125,11 +125,11 @@ dans les deux sens.
 En haut de chaque note, Obsidian peut afficher des **propriétés** : des champs nommés, avec un type (texte,
 nombre, date, liste, lien). Pour un délai, par exemple :
 
-| Propriété | Valeur |
-|---|---|
-| `dossier` | `[[2026-014 Martin c. Dupont]]` |
-| `echeance` | `2026-12-21` |
-| `base_legale` | CPC art. 641, 642 |
+| Propriété     | Valeur                          |
+| ------------- | ------------------------------- |
+| `dossier`     | `[[2026-014 Martin c. Dupont]]` |
+| `echeance`    | `2026-12-21`                    |
+| `base_legale` | CPC art. 641, 642               |
 
 Ces propriétés sont écrites dans le fichier lui-même, en tête du texte. e-actes.app les contrôle : une date
 mal saisie ou un lien cassé est signalé dans un bandeau, avec une correction en un clic.
@@ -143,7 +143,7 @@ elle lit les notes.
 
 ### Des modules
 
-Obsidian s’enrichit de **modules complémentaires** (*plugins*). Certains sont intégrés à l’application ;
+Obsidian s’enrichit de **modules complémentaires** (_plugins_). Certains sont intégrés à l’application ;
 d’autres, dits **communautaires**, sont écrits par des développeurs indépendants. e-actes.app est un module
 communautaire ; il s’appuie sur **Claudian**, qui intègre un assistant IA dans Obsidian avec votre propre
 clé d’API, et sur **Templater**, pour les modèles.
@@ -197,23 +197,22 @@ Obsidian existe pour Windows, macOS et Linux, et en application mobile pour iPho
 
 ## Le vocabulaire en un coup d’œil
 
-| Terme | Ce que c’est |
-|---|---|
-| Coffre | le dossier qui contient toutes les notes du cabinet |
-| Note | un fichier texte `.md` |
-| Markdown | les conventions d’écriture du texte (titres, gras, listes) |
-| Lien | `[[Nom d'une note]]`, un renvoi vers une autre note |
-| Rétrolien | une note qui pointe vers celle que vous lisez |
-| Propriétés | les champs en tête de note (date, client, RG…) |
-| Base | une vue en tableau des notes, selon leurs propriétés |
-| Module | une extension d’Obsidian, comme e-actes.app |
-| Zettelkasten | la méthode de fiches reliées de Niklas Luhmann |
-| Ingénierie de contexte | choisir ce qu’une IA lit avant de répondre |
+| Terme                  | Ce que c’est                                               |
+| ---------------------- | ---------------------------------------------------------- |
+| Coffre                 | le dossier qui contient toutes les notes du cabinet        |
+| Note                   | un fichier texte `.md`                                     |
+| Markdown               | les conventions d’écriture du texte (titres, gras, listes) |
+| Lien                   | `[[Nom d'une note]]`, un renvoi vers une autre note        |
+| Rétrolien              | une note qui pointe vers celle que vous lisez              |
+| Propriétés             | les champs en tête de note (date, client, RG…)             |
+| Base                   | une vue en tableau des notes, selon leurs propriétés       |
+| Module                 | une extension d’Obsidian, comme e-actes.app                |
+| Zettelkasten           | la méthode de fiches reliées de Niklas Luhmann             |
+| Ingénierie de contexte | choisir ce qu’une IA lit avant de répondre                 |
 
 ## Pour commencer
 
 1. Téléchargez Obsidian sur [obsidian.md](https://obsidian.md) et installez-le.
 2. Créez un coffre pour le cabinet, dans un dossier que vous sauvegardez.
-3. Installez e-actes.app : la marche à suivre est sur la page [Démarrer](/demarrer). Au premier lancement, le
-   plugin crée les dossiers du cabinet et les tableaux de bord, sans toucher à ce qui existe déjà.
+3. Installez e-actes.app : la marche à suivre est sur la page [Démarrer](/demarrer). Au premier lancement, l’application crée les dossiers du cabinet et les tableaux de bord, sans toucher à ce qui existe déjà.
 4. Pour aller plus loin avec l’assistant : [le workflow assistant IA](/assistant-ia).
