@@ -58,6 +58,70 @@ public final class BackupDtos {
             String envDev) {
     }
 
+    // ---------- uploads (POST /objects:prepare, /objects/{id}:complete, /objects:download)
+
+    /** epoch: the key epoch that encrypted it; omitted = current (needed only to adopt an older object). */
+    public record ObjectAnnounce(@NotNull String objectId, long encryptedSize, @NotNull String sha256, Long epoch) {
+    }
+
+    public record PrepareRequest(@NotNull @jakarta.validation.constraints.Size(min = 1, max = 500) List<@Valid ObjectAnnounce> objects) {
+    }
+
+    /**
+     * A presigned upload: send exactly these headers with the PUT. alreadyUploaded: S3 already holds exactly this
+     * object (adopted, BACKUP-SPEC.md §5): nothing to send, no url.
+     */
+    public record UploadUrl(String objectId, String url, java.util.Map<String, List<String>> headers, Instant expiresAt,
+            boolean alreadyUploaded) {
+    }
+
+    public record PrepareResponse(List<UploadUrl> uploads, Usage usage) {
+    }
+
+    public record DownloadRequest(@NotNull @jakarta.validation.constraints.Size(min = 1, max = 500) List<String> objectIds) {
+    }
+
+    public record DownloadUrl(String objectId, String url, long encryptedSize, long epoch) {
+    }
+
+    public record DownloadResponse(List<DownloadUrl> downloads) {
+    }
+
+    // ---------- commits (POST /files:commit) and the journal (GET /changes)
+
+    public record CommitEntry(@NotNull UUID fileId, long baseRevision, @NotNull String meta, String objectId, boolean deleted) {
+    }
+
+    public record CommitRequest(long n, String prevToken, @NotNull String token, @NotNull String body,
+            @NotNull @jakarta.validation.constraints.Size(min = 1, max = 20_000) List<@Valid CommitEntry> entries) {
+    }
+
+    public record Written(UUID fileId, long revision, long seq) {
+    }
+
+    public record CommitResponse(long n, String token, long seq, List<Written> entries) {
+    }
+
+    /** One entry in conflict: its current state, for the device's field-by-field merge. */
+    public record Conflict(UUID fileId, long revision, String meta, String objectId, boolean deleted) {
+    }
+
+    public record ChangeEntry(UUID fileId, long revision, long commitN, long seq, String meta, String objectId,
+            boolean deleted, Long encryptedSize) {
+    }
+
+    public record ChangeCommit(long n, long epoch, String prevToken, String token, String body, UUID grantId) {
+    }
+
+    public record Changes(List<ChangeEntry> entries, List<ChangeCommit> commits, long seq, boolean more, long headN,
+            String headToken) {
+    }
+
+    /** PUT /devices/self/status: disk encryption and system of the calling device (BACKUP-SPEC.md §7.7). */
+    public record DeviceStatus(@NotNull @jakarta.validation.constraints.Pattern(regexp = "ON|OFF|UNKNOWN") String diskEncryption,
+            @jakarta.validation.constraints.Pattern(regexp = "windows|macos|linux") String os) {
+    }
+
     // ---------- bytes on the wire
 
     public static String b64(byte[] bytes) {

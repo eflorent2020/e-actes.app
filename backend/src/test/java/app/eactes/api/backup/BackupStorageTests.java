@@ -16,11 +16,8 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.transaction.support.TransactionTemplate;
 
-import app.eactes.api.IntegrationTest;
 import app.eactes.api.backup.storage.BackupPurgeWorker;
 import app.eactes.api.backup.storage.S3ObjectStorage;
 import app.eactes.api.oauth.AccessTokenIssuer;
@@ -32,25 +29,7 @@ import jakarta.servlet.http.Cookie;
  * uploads an object to a real S3-compatible store (Garage); another account sees none of it. Uploads are bound to
  * their size and SHA-256; deleting the account erases the mirror's objects.
  */
-class BackupStorageTests extends IntegrationTest {
-
-    static final GarageContainer GARAGE = new GarageContainer();
-
-    static {
-        GARAGE.start();
-    }
-
-    @DynamicPropertySource
-    static void storage(DynamicPropertyRegistry registry) {
-        registry.add("eactes.backup.s3.endpoint", GARAGE::endpoint);
-        registry.add("eactes.backup.s3.region", () -> "garage");
-        registry.add("eactes.backup.s3.bucket", () -> GarageContainer.BUCKET);
-        registry.add("eactes.backup.s3.path-style", () -> "true");
-        registry.add("eactes.backup.s3.access-key", () -> GarageContainer.API_KEY);
-        registry.add("eactes.backup.s3.secret-key", () -> GarageContainer.API_SECRET);
-        registry.add("eactes.backup.s3.gc-access-key", () -> GarageContainer.GC_KEY);
-        registry.add("eactes.backup.s3.gc-secret-key", () -> GarageContainer.GC_SECRET);
-    }
+class BackupStorageTests extends BackupS3Test {
 
     /** Headers the JDK client sets by itself and refuses to be given. */
     private static final Set<String> RESTRICTED = Set.of("host", "content-length");
@@ -173,7 +152,8 @@ class BackupStorageTests extends IntegrationTest {
                 .andExpect(status().isNoContent());
 
         // erased right after the commit (background), or by a pass of the worker: wait for either
-        for (int i = 0; i < 100 && storage.head(prefix, id).isPresent(); i++) {
+        for (int i = 0; i < 100 && (storage.head(prefix, id).isPresent()
+                || jdbc.queryForObject("SELECT count(*) FROM backup_purge WHERE storage_prefix = ?", Integer.class, prefix) > 0); i++) {
             purge.runOnce();
             Thread.sleep(100);
         }

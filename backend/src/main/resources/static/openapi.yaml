@@ -844,8 +844,320 @@ paths:
         '403': { $ref: '#/components/responses/BackupForbidden' }
         '426': { $ref: '#/components/responses/ClientTooOld' }
 
+  /backup/v1/objects:prepare:
+    post:
+      tags: [Backup]
+      operationId: prepareObjects
+      summary: Announce encrypted objects before uploading them
+      description: |
+        Up to 500 objects, each with a random new identifier (16 bytes), its encrypted size and SHA-256. Quota is
+        reserved (409 `QUOTA_EXCEEDED`); each gets a presigned PUT bound to that size and SHA-256 (send the returned
+        headers exactly). An object S3 already holds with exactly that size and SHA-256 (republishing after a database
+        restore, or after a crash before `complete`) is **adopted**: `alreadyUploaded`, no URL, counted once. The same
+        announcement again resumes an upload; an identifier reused for anything else is refused (409
+        `OBJECT_ID_TAKEN`). Reservations not confirmed within an hour are released. 400 `FILE_TOO_LARGE`;
+        409 `VAULT_MISMATCH`, `EPOCH_CHANGED`, `ROTATION_REQUIRED`.
+      security:
+        - backupDpop: []
+      parameters:
+        - $ref: '#/components/parameters/BackupDPoP'
+        - $ref: '#/components/parameters/EactesClient'
+        - $ref: '#/components/parameters/VaultId'
+        - $ref: '#/components/parameters/VaultEpoch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [objects]
+              properties:
+                objects:
+                  type: array
+                  minItems: 1
+                  maxItems: 500
+                  items:
+                    type: object
+                    required: [objectId, encryptedSize, sha256]
+                    properties:
+                      objectId: { $ref: '#/components/schemas/Bytes' }
+                      encryptedSize: { type: integer, format: int64 }
+                      sha256: { $ref: '#/components/schemas/Bytes' }
+                      epoch: { type: integer, format: int64, description: 'Key epoch of an object to adopt; default current.' }
+      responses:
+        '200':
+          description: Upload URLs (or adopted objects) and the account's usage.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  uploads:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        objectId: { $ref: '#/components/schemas/Bytes' }
+                        url: { type: string, format: uri }
+                        headers: { type: object, additionalProperties: { type: array, items: { type: string } } }
+                        expiresAt: { type: string, format: date-time }
+                        alreadyUploaded: { type: boolean }
+                  usage: { $ref: '#/components/schemas/BackupUsage' }
+        '400': { $ref: '#/components/responses/BackupProblem' }
+        '401': { $ref: '#/components/responses/BackupUnauthorized' }
+        '403': { $ref: '#/components/responses/BackupForbidden' }
+        '426': { $ref: '#/components/responses/ClientTooOld' }
+        '404': { $ref: '#/components/responses/BackupProblem' }
+        '409': { $ref: '#/components/responses/BackupProblem' }
+
+  /backup/v1/objects/{objectId}:complete:
+    post:
+      tags: [Backup]
+      operationId: completeObject
+      summary: Confirm an upload
+      description: |
+        S3 must hold exactly the announced size and SHA-256 (409 `OBJECT_NOT_UPLOADED`, `OBJECT_MISMATCH`); the object
+        becomes AVAILABLE and its reservation becomes stored bytes. Idempotent. `objectId`: 32 hex digits.
+      security:
+        - backupDpop: []
+      parameters:
+        - $ref: '#/components/parameters/BackupDPoP'
+        - $ref: '#/components/parameters/EactesClient'
+        - name: objectId
+          in: path
+          required: true
+          schema: { type: string, pattern: '^[0-9a-f]{32}$' }
+      responses:
+        '200':
+          description: The account's usage.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BackupUsage' }
+        '400': { $ref: '#/components/responses/BackupProblem' }
+        '401': { $ref: '#/components/responses/BackupUnauthorized' }
+        '403': { $ref: '#/components/responses/BackupForbidden' }
+        '426': { $ref: '#/components/responses/ClientTooOld' }
+        '404': { $ref: '#/components/responses/BackupProblem' }
+        '409': { $ref: '#/components/responses/BackupProblem' }
+
+  /backup/v1/objects:download:
+    post:
+      tags: [Backup]
+      operationId: downloadObjects
+      summary: Presigned downloads
+      description: Up to 500 objects of the account still in S3; 404 `OBJECT_NOT_AVAILABLE` otherwise.
+      security:
+        - backupDpop: []
+      parameters:
+        - $ref: '#/components/parameters/BackupDPoP'
+        - $ref: '#/components/parameters/EactesClient'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [objectIds]
+              properties:
+                objectIds: { type: array, minItems: 1, maxItems: 500, items: { $ref: '#/components/schemas/Bytes' } }
+      responses:
+        '200':
+          description: One presigned GET per object.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  downloads:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        objectId: { $ref: '#/components/schemas/Bytes' }
+                        url: { type: string, format: uri }
+                        encryptedSize: { type: integer, format: int64 }
+                        epoch: { type: integer, format: int64 }
+        '400': { $ref: '#/components/responses/BackupProblem' }
+        '401': { $ref: '#/components/responses/BackupUnauthorized' }
+        '403': { $ref: '#/components/responses/BackupForbidden' }
+        '426': { $ref: '#/components/responses/ClientTooOld' }
+        '404': { $ref: '#/components/responses/BackupProblem' }
+
+  /backup/v1/files:commit:
+    post:
+      tags: [Backup]
+      operationId: commitFiles
+      summary: Commit a batch of file changes
+      description: |
+        The only write of the files' state: an atomic batch chained on the head (`n` = head + 1, `prevToken` = head's
+        token, else 409 `HEAD_MOVED`), each entry on its current revision (`baseRevision`, 0 for a new file, else 409
+        `REVISION_CONFLICT` with the current state of each entry in conflict, nothing applied). The canonical `body`
+        must cite exactly the entries sent (400 `BODY_MISMATCH`); objects must be AVAILABLE (409
+        `OBJECT_NOT_AVAILABLE`). At most 500 new contents and 20 000 entries. Objects a file no longer uses become
+        orphans (kept 30 days).
+      security:
+        - backupDpop: []
+      parameters:
+        - $ref: '#/components/parameters/BackupDPoP'
+        - $ref: '#/components/parameters/EactesClient'
+        - $ref: '#/components/parameters/VaultId'
+        - $ref: '#/components/parameters/VaultEpoch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [n, token, body, entries]
+              properties:
+                n: { type: integer, format: int64 }
+                prevToken: { $ref: '#/components/schemas/Bytes' }
+                token: { $ref: '#/components/schemas/Bytes' }
+                body: { $ref: '#/components/schemas/Bytes' }
+                entries:
+                  type: array
+                  minItems: 1
+                  maxItems: 20000
+                  items:
+                    type: object
+                    required: [fileId, baseRevision, meta, deleted]
+                    properties:
+                      fileId: { type: string, format: uuid }
+                      baseRevision: { type: integer, format: int64 }
+                      meta: { $ref: '#/components/schemas/Bytes' }
+                      objectId: { $ref: '#/components/schemas/Bytes' }
+                      deleted: { type: boolean }
+      responses:
+        '200':
+          description: The new head and the revisions written.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  n: { type: integer, format: int64 }
+                  token: { $ref: '#/components/schemas/Bytes' }
+                  seq: { type: integer, format: int64 }
+                  entries:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        fileId: { type: string, format: uuid }
+                        revision: { type: integer, format: int64 }
+                        seq: { type: integer, format: int64 }
+        '400': { $ref: '#/components/responses/BackupProblem' }
+        '401': { $ref: '#/components/responses/BackupUnauthorized' }
+        '403': { $ref: '#/components/responses/BackupForbidden' }
+        '426': { $ref: '#/components/responses/ClientTooOld' }
+        '404': { $ref: '#/components/responses/BackupProblem' }
+        '409': { $ref: '#/components/responses/BackupProblem' }
+
+  /backup/v1/changes:
+    get:
+      tags: [Backup]
+      operationId: getChanges
+      summary: The journal after a position
+      description: |
+        Entries changed after `since` (their current state) and the commits that wrote them, by whole commits (a
+        page never cuts a commit), about `limit` entries per page; `seq` is where the next page starts, `more` says
+        whether there is one.
+      security:
+        - backupDpop: []
+      parameters:
+        - $ref: '#/components/parameters/BackupDPoP'
+        - $ref: '#/components/parameters/EactesClient'
+        - name: since
+          in: query
+          schema: { type: integer, format: int64, minimum: 0, default: 0 }
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 1000, default: 1000 }
+      responses:
+        '200':
+          description: A page of the journal.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  entries:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        fileId: { type: string, format: uuid }
+                        revision: { type: integer, format: int64 }
+                        commitN: { type: integer, format: int64 }
+                        seq: { type: integer, format: int64 }
+                        meta: { $ref: '#/components/schemas/Bytes' }
+                        objectId: { $ref: '#/components/schemas/Bytes' }
+                        deleted: { type: boolean }
+                        encryptedSize: { type: integer, format: int64 }
+                  commits:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        n: { type: integer, format: int64 }
+                        epoch: { type: integer, format: int64 }
+                        prevToken: { $ref: '#/components/schemas/Bytes' }
+                        token: { $ref: '#/components/schemas/Bytes' }
+                        body: { $ref: '#/components/schemas/Bytes' }
+                        grantId: { type: string, format: uuid }
+                  seq: { type: integer, format: int64 }
+                  more: { type: boolean }
+                  headN: { type: integer, format: int64 }
+                  headToken: { $ref: '#/components/schemas/Bytes' }
+        '401': { $ref: '#/components/responses/BackupUnauthorized' }
+        '403': { $ref: '#/components/responses/BackupForbidden' }
+        '426': { $ref: '#/components/responses/ClientTooOld' }
+        '404': { $ref: '#/components/responses/BackupProblem' }
+        '409': { $ref: '#/components/responses/BackupProblem' }
+
+  /backup/v1/devices/self/status:
+    put:
+      tags: [Backup]
+      operationId: putDeviceStatus
+      summary: Declare this device's disk encryption and system
+      description: Shown on the account page (BACKUP-SPEC.md §7.7).
+      security:
+        - backupDpop: []
+      parameters:
+        - $ref: '#/components/parameters/BackupDPoP'
+        - $ref: '#/components/parameters/EactesClient'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [diskEncryption]
+              properties:
+                diskEncryption: { type: string, enum: [ON, OFF, UNKNOWN] }
+                os: { type: string, enum: [windows, macos, linux] }
+      responses:
+        '204': { description: Recorded. }
+        '400': { $ref: '#/components/responses/BackupProblem' }
+        '401': { $ref: '#/components/responses/BackupUnauthorized' }
+        '403': { $ref: '#/components/responses/BackupForbidden' }
+        '426': { $ref: '#/components/responses/ClientTooOld' }
+        '404': { $ref: '#/components/responses/BackupProblem' }
+
 components:
   parameters:
+    VaultId:
+      name: X-Vault-Id
+      in: header
+      required: true
+      description: The vault the device writes to (409 `VAULT_MISMATCH` if the mirror was replaced).
+      schema: { type: string, format: uuid }
+    VaultEpoch:
+      name: X-Vault-Epoch
+      in: header
+      required: true
+      description: The key epoch the device writes at (409 `EPOCH_CHANGED` otherwise).
+      schema: { type: integer, format: int64 }
     BackupDPoP:
       name: DPoP
       in: header

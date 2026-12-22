@@ -207,6 +207,22 @@ public class VaultService {
         return keyring(who, epoch);
     }
 
+    // ---------------------------------------------------------------- PUT /devices/self/status
+
+    /** The calling device declares its disk encryption and system (BACKUP-SPEC.md §7.7), shown on the account page. */
+    @Transactional
+    public void deviceStatus(BackupPrincipal who, BackupDtos.DeviceStatus status) {
+        rls.bind(who.userId());
+        require(who);
+        jdbc.sql("""
+                INSERT INTO backup_device (user_id, grant_id, disk_encryption, os, client_version, status_at)
+                VALUES (:user, :grant, :disk, :os, :v, :now)
+                ON CONFLICT (user_id, grant_id) DO UPDATE SET disk_encryption = :disk, os = :os, client_version = :v,
+                    status_at = :now""")
+                .param("user", who.userId()).param("grant", who.grantId()).param("disk", status.diskEncryption())
+                .param("os", status.os()).param("v", who.client().version()).param("now", ts(clock.instant())).update();
+    }
+
     // ---------------------------------------------------------------- helpers
 
     private Row find(UUID userId) {
