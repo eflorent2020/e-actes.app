@@ -5,6 +5,9 @@ import java.math.BigInteger;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.text.Normalizer;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
 
 /**
  * Canonical length-prefixed encoding of the backup protocol (plugin's BACKUP-CRYPTO.md §2), used for every bound
@@ -61,6 +64,39 @@ public final class Enc {
 
     public static byte[] bool(boolean b) {
         return new byte[] {(byte) (b ? 1 : 0)};
+    }
+
+    /**
+     * Reads back {@code enc(label, f1, f2, …)}: the fields, or an exception if the bytes are not exactly that label
+     * followed by well-formed length-prefixed fields (truncated, trailing bytes, other domain or label).
+     */
+    public static List<byte[]> decode(String label, byte[] encoded) {
+        List<byte[]> parts = new ArrayList<>();
+        int pos = 0;
+        while (pos < encoded.length) {
+            if (encoded.length - pos < 4) {
+                throw new IllegalArgumentException("truncated length");
+            }
+            int len = ByteBuffer.wrap(encoded, pos, 4).getInt();
+            pos += 4;
+            if (len < 0 || len > encoded.length - pos) {
+                throw new IllegalArgumentException("truncated field");
+            }
+            parts.add(Arrays.copyOfRange(encoded, pos, pos + len));
+            pos += len;
+        }
+        if (parts.size() < 2 || !Arrays.equals(parts.get(0), DOMAIN) || !Arrays.equals(parts.get(1), utf8(label))) {
+            throw new IllegalArgumentException("not an enc(\"" + label + "\", …) value");
+        }
+        return parts.subList(2, parts.size());
+    }
+
+    /** An 8-byte field read back as an unsigned value that fits a {@code long}. */
+    public static long readU64(byte[] field) {
+        if (field.length != 8 || field[0] < 0) {
+            throw new IllegalArgumentException("uint64 field expected");
+        }
+        return ByteBuffer.wrap(field).getLong();
     }
 
     public static byte[] utf8(String s) {

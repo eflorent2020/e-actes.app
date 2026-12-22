@@ -30,7 +30,8 @@ import jakarta.servlet.http.HttpServletResponse;
  * CSRF: Spring's cookie repository. The `XSRF-TOKEN` cookie (readable by the site's scripts, Path=/) must be echoed
  * in `X-XSRF-TOKEN` on every state-changing request; Angular's HttpClient does it by itself. CsrfCookieFilter loads
  * the token on every request, so any first call (e.g. GET /auth/csrf) sets the cookie. The OAuth token and
- * revocation endpoints are exempt: they use no cookie (PKCE + DPoP instead), so there is nothing to forge.
+ * revocation endpoints are exempt: they use no cookie (PKCE + DPoP instead), so there is nothing to forge; so is the
+ * desktop app's backup service (/backup/v1: DPoP access tokens, checked by BackupAuthFilter).
  */
 @Configuration(proxyBeanMethods = false)
 public class SecurityConfig {
@@ -45,7 +46,7 @@ public class SecurityConfig {
 
         http
                 .csrf(csrf -> csrf.csrfTokenRepository(csrfRepository).csrfTokenRequestHandler(csrfHandler)
-                        .ignoringRequestMatchers("/oauth/token", "/oauth/revoke"))
+                        .ignoringRequestMatchers("/oauth/token", "/oauth/revoke", "/backup/v1/**"))
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .httpBasic(AbstractHttpConfigurer::disable)
                 .formLogin(AbstractHttpConfigurer::disable)

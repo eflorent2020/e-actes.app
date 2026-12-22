@@ -34,7 +34,9 @@ public abstract class IntegrationTest {
     public static final String SESSION = "__Host-eactes_session";
     public static final String PASSWORD = "correct horse battery staple";
 
-    static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:19.0-alpine");
+    /** Connected as the restricted `eactes` role, as in production (Row Level Security applies to it). */
+    static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:19.0-alpine")
+            .withInitScript("integration-instance.sql");
 
     static {
         POSTGRES.start();
@@ -43,8 +45,8 @@ public abstract class IntegrationTest {
     @DynamicPropertySource
     static void database(DynamicPropertyRegistry registry) {
         registry.add("spring.datasource.url", () -> POSTGRES.getJdbcUrl() + "&currentSchema=eactes");
-        registry.add("spring.datasource.username", POSTGRES::getUsername);
-        registry.add("spring.datasource.password", POSTGRES::getPassword);
+        registry.add("spring.datasource.username", () -> "eactes");
+        registry.add("spring.datasource.password", () -> "eactes");
     }
 
     @Autowired

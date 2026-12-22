@@ -36,6 +36,7 @@ class DesktopAuthorizationTests extends IntegrationTest {
     static final String TOKEN_ENDPOINT = "https://api.test/oauth/token";
     static final String OCR = "https://ocr.e-actes.app";
     static final String MCP = "https://mcp.e-actes.app";
+    static final String BACKUP = "https://api.e-actes.app/backup";
 
     @Test
     void consentCodeTokenAndRefreshRotation() throws Exception {
@@ -166,6 +167,13 @@ class DesktopAuthorizationTests extends IntegrationTest {
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_AUTHORIZATION_REQUEST"));
         mvc.perform(postJson("/oauth/authorize/check", request(app, OCR)))
                 .andExpect(status().isUnauthorized());
+
+        // the backup is a closed beta: a customer without BACKUP_BETA cannot approve it, a beta account can
+        mvc.perform(postJson("/oauth/authorize/check", request(app, BACKUP)).cookie(customer))
+                .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("RESOURCE_NOT_ALLOWED"));
+        Cookie beta = registeredUser(uniqueEmail(), "USER", "CUSTOMER", "BACKUP_BETA");
+        mvc.perform(postJson("/oauth/authorize/check", request(app, OCR, BACKUP)).cookie(beta))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.scopes[1]").value("backup:rw"));
 
         // denial goes back to the app as access_denied
         String denied = mvc.perform(postJson("/oauth/authorize", decision(app, false, null, OCR)).cookie(customer))
