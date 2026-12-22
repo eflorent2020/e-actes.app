@@ -13,7 +13,7 @@ export const routeMeta: RouteMeta = {
     {
       name: 'description',
       content:
-        'Ce qui sort de votre poste, ce qui n’en sort jamais, et où sont rangés vos secrets : la sécurité du plugin e-actes.app expliquée aux avocats, limites comprises.',
+        'Ce qui sort de votre poste, ce qui n’en sort jamais, et où sont rangés vos secrets : la sécurité de l’application e-actes.app expliquée aux avocats, limites comprises.',
     },
   ],
 };
@@ -27,8 +27,7 @@ export const routeMeta: RouteMeta = {
       <span heading>Le secret professionnel, <em>par construction</em></span>
       <span lede>
         Un outil de cabinet se juge sur ce qu’il fait de vos dossiers. Voici, sans formule
-        commerciale, ce qui reste sur votre poste, ce qui en sort, vers qui, et ce que le plugin ne
-        protège pas à votre place.
+        commerciale, ce qui reste sur votre poste, ce qui en sort, vers qui.
       </span>
     </ea-page-hero>
 
@@ -53,7 +52,7 @@ export const routeMeta: RouteMeta = {
         <ea-section-head
           headingId="sorties-h"
           eyebrow="Frontière réseau"
-          text="Le plugin s’exécute dans Obsidian, sur votre ordinateur. Il n’existe pas de serveur e-actes par lequel transiteraient vos dossiers."
+          text="L’application s’exécute dans Obsidian, sur votre ordinateur. Il n’existe pas de serveur e-actes par lequel transiteraient vos dossiers."
         >
           Ce qui reste, <em>ce qui sort</em>
         </ea-section-head>
@@ -97,9 +96,9 @@ export const routeMeta: RouteMeta = {
               Il ne lit que ce que vous avez <em>anonymisé</em>.
             </h2>
             <p class="lede">
-              L’assistant passe par le plugin Claudian, avec votre clé d’API. Ce qu’il lit part chez
-              son fournisseur : c’est pourquoi e-actes.app ne lui ouvre, par défaut, que le bac à
-              sable anonymisé et la documentation du cabinet.
+              L’assistant passe par l’application Claudian, avec votre clé d’API. Ce qu’il lit part
+              chez son fournisseur : c’est pourquoi e-actes.app ne lui ouvre, par défaut, que le bac
+              à sable anonymisé et la documentation du cabinet.
             </p>
             <ul class="feature__points">
               <li>
@@ -107,8 +106,8 @@ export const routeMeta: RouteMeta = {
                 <div>
                   <h4>Anonymisation locale</h4>
                   <p>
-                    Moteur stella compilé en WebAssembly, embarqué dans le plugin. Rien à installer,
-                    aucun appel réseau, même résultat sous Windows, macOS et Linux.
+                    Moteur stella compilé en WebAssembly, embarqué dans l’application. Rien à
+                    installer, aucun appel réseau, même résultat sous Windows, macOS et Linux.
                   </p>
                 </div>
               </li>
@@ -127,7 +126,7 @@ export const routeMeta: RouteMeta = {
                 <div>
                   <h4>Permissions écrites</h4>
                   <p>
-                    Le plugin écrit les règles qui interdisent à l’assistant les vrais dossiers.
+                    L’application écrit les règles qui interdisent à l’assistant les vrais dossiers.
                     Vous pouvez les lire dans le dossier <span class="path">.claude/</span> du
                     coffre.
                   </p>
@@ -165,24 +164,6 @@ export const routeMeta: RouteMeta = {
       </div>
     </section>
 
-    <!-- Limites ------------------------------------------------------------ -->
-    <section class="band section" aria-labelledby="limites-h">
-      <div class="wrap wrap--narrow">
-        <ea-section-head
-          headingId="limites-h"
-          eyebrow="Votre part"
-          text="Le plugin ne remplace ni la sécurité de votre poste ni votre jugement. Ce qu’il ne fait pas :"
-        >
-          Ce que nous ne promettons pas
-        </ea-section-head>
-        <ul class="rule-list">
-          @for (l of limits; track l) {
-            <li><ea-icon name="info" [size]="18" /><span [innerHTML]="l"></span></li>
-          }
-        </ul>
-      </div>
-    </section>
-
     <!-- Code ouvert ----------------------------------------------------------- -->
     <section class="band band--ink section--tight">
       <div class="wrap">
@@ -191,8 +172,8 @@ export const routeMeta: RouteMeta = {
             <p class="eyebrow">Auditable</p>
             <h2>Ne nous croyez pas sur parole : <em>lisez le code.</em></h2>
             <p class="lede" style="margin-top: 0.75rem">
-              Le plugin est publié sous licence GPL-3.0. Le dépôt ne contient que du code : vos
-              données vivent dans votre coffre, hors du dossier du plugin.
+              L’ensemble du code est publié (sources ouvertes), sous licence
+              <a href="https://www.gnu.org/licenses/gpl-3.0.html" rel="noopener">GPL-3.0</a>.
             </p>
           </div>
           <div class="cta__actions">
@@ -213,7 +194,7 @@ export default class SecuritePage {
     {
       icon: 'file',
       title: 'Vos fichiers, sur votre disque',
-      text: 'Chaque dossier est du Markdown ordinaire, lisible sans le plugin et sans Obsidian. Pas de base de données, pas de format propriétaire, pas d’enfermement.',
+      text: 'Chaque dossier est du Markdown ordinaire, lisible sans l’application et sans Obsidian. Pas de base de données, pas de format propriétaire, pas d’enfermement.',
     },
     {
       icon: 'cloud-off',
@@ -239,7 +220,7 @@ export default class SecuritePage {
     {
       service: 'Légifrance, Judilibre',
       when: 'vérification, recherche',
-      what: 'Pour la vérification des références et les fiches de jurisprudence du plugin : des références d’articles et de décisions. Jamais le texte de l’acte ni le contenu du dossier. Par votre propre compte PISTE.',
+      what: 'Pour la vérification des références et les fiches de jurisprudence de l’application : des références d’articles et de décisions. Jamais le texte de l’acte ni le contenu du dossier. Par votre propre compte PISTE.',
     },
     {
       service: 'ocr.e-actes.app',
@@ -259,7 +240,7 @@ export default class SecuritePage {
     {
       service: 'Votre messagerie',
       when: 'courrier',
-      what: 'Votre serveur IMAP/SMTP ou Outlook. Vous relisez et cliquez sur Envoyer : le plugin n’envoie jamais rien seul.',
+      what: 'Votre serveur IMAP/SMTP ou Outlook. Vous relisez et cliquez sur Envoyer : l’application n’envoie jamais rien seule.',
     },
     {
       service: 'Service-Public.fr',
@@ -271,12 +252,5 @@ export default class SecuritePage {
       when: 'quand vous lancez l’assistant',
       what: 'Ce que l’assistant lit : par défaut, le bac à sable anonymisé et la documentation du cabinet.',
     },
-  ];
-
-  protected readonly limits = [
-    'Les mots de passe et clés d’API sont rangés dans le fichier de réglages du plugin (<code>data.json</code>), en clair dans le dossier du coffre. Protégez le poste : chiffrement du disque, session verrouillée.',
-    'Les journaux du plugin (<code>data.json</code>, <code>journal.log</code>) peuvent contenir des noms de clients et des chemins. Ne les partagez pas, ne les versionnez pas.',
-    'La synchronisation du coffre (Obsidian Sync, un dossier partagé, un disque réseau) relève de votre choix et de votre prestataire.',
-    'Le plugin ne décide pas à votre place ce qui peut être confié à une IA. Les dates calculées restent « à vérifier », les références contrôlées restent à relire.',
   ];
 }

@@ -20,7 +20,7 @@ import { EaIcon } from './icon';
     >
       <div class="console__bar">
         <span class="console__dots" aria-hidden="true"><i></i><i></i><i></i></span>
-        <span class="console__url">00 A classer/2026-12-16 ← martin@avoca… - Conclusions</span>
+        <span class="console__url">A classer/2026-12-16 ← martin@avoca… - Conclusions</span>
       </div>
       <div class="dialog">
         <p class="dialog__title">Classer dans un dossier…</p>

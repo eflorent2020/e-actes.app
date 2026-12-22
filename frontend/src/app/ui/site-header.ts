@@ -42,7 +42,7 @@ import { ROUTES } from '../routes';
               <a class="btn btn--ghost btn--sm" [routerLink]="ROUTES.connexion">Connexion</a>
             }
             <a class="btn btn--primary btn--sm" [routerLink]="ROUTES.demarrer">
-              Installer le plugin
+              Installer l’application
               <ea-icon name="arrow-right" [size]="15" />
             </a>
           </div>
@@ -84,7 +84,7 @@ import { ROUTES } from '../routes';
                 >
               }
               <a class="btn btn--primary btn--block" [routerLink]="ROUTES.demarrer"
-                >Installer le plugin</a
+                >Installer l’application</a
               >
             </div>
           </nav>

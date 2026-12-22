@@ -48,7 +48,7 @@ import { EaIcon } from './icon';
       </div>
       <figcaption class="anon__dict">
         <ea-icon name="layers" [size]="14" />
-        <span>Standard.docx · 60 Documentation/Modèles/Présentations/</span>
+        <span>Standard.docx · Documentation/Modèles/Présentations/</span>
       </figcaption>
     </figure>
   `,

@@ -12,7 +12,7 @@ export const routeMeta: RouteMeta = {
     {
       name: 'description',
       content:
-        'Les données personnelles traitées par le site www.e-actes.app et par le plugin e-actes.app.',
+        'Les données personnelles traitées par le site www.e-actes.app et par l’application e-actes.app.',
     },
   ],
 };
@@ -24,7 +24,7 @@ export const routeMeta: RouteMeta = {
   template: `
     <ea-page-hero eyebrow="Données personnelles">
       <span heading>Politique de confidentialité</span>
-      <span lede>Ce que ce site et le plugin font de vos données, au sens du RGPD.</span>
+      <span lede>Ce que ce site et l’application font de vos données, au sens du RGPD.</span>
     </ea-page-hero>
 
     <div class="wrap legal">
@@ -38,11 +38,11 @@ export const routeMeta: RouteMeta = {
       </section>
 
       <section>
-        <h2>Le plugin</h2>
+        <h2>L’application</h2>
         <p>
-          Le plugin s’exécute sur votre ordinateur. Vos dossiers restent dans votre coffre Obsidian
-          ; e-actes ne les reçoit pas et n’en est pas responsable de traitement. Le plugin ne
-          transmet aucune télémétrie.
+          L’application s’exécute sur votre ordinateur. Vos dossiers restent dans votre coffre
+          Obsidian ; e-actes ne les reçoit pas et n’en est pas responsable de traitement.
+          L’application ne transmet aucune télémétrie.
         </p>
         <p>
           Les seuls échanges réseau sont ceux que vous déclenchez, vers le service qui les traite :

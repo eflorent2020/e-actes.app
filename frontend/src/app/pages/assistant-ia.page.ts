@@ -27,9 +27,10 @@ export const routeMeta: RouteMeta = {
     <ea-page-hero eyebrow="Le workflow assistant IA">
       <span heading>Un assistant qui connaît le cabinet, <em>pas vos clients</em></span>
       <span lede>
-        La qualité d’un assistant IA dépend de ce qu’on lui donne à lire. e-actes.app lui donne les
-        règles du cabinet et l’organisation des dossiers, lui retire les noms, et borne ce qu’il
-        peut toucher.
+        La qualité d’un assistant IA dépend des informations qu’il a. e-actes.app anonymise le
+        dossier que vous êtes en train de travailler et le présente dans son ensemble à l’assistant
+        dans un format optimisé et intelligible à lui. L’application borne ce qu’il peut lire et
+        écrire tout en maximisant son contexte.
       </span>
     </ea-page-hero>
 
@@ -62,8 +63,8 @@ export const routeMeta: RouteMeta = {
               Le cabinet, <em>écrit pour la machine</em>
             </h2>
             <p class="lede">
-              Un assistant générique ignore vos conventions. Le plugin tient à jour, à la racine du
-              coffre, deux fichiers que l’assistant lit avant toute chose.
+              Un assistant générique ignore vos conventions. L’application tient à jour, à la racine
+              du coffre, deux fichiers que l’assistant lit avant toute chose.
             </p>
             <ul class="feature__points">
               <li>
@@ -121,7 +122,7 @@ export const routeMeta: RouteMeta = {
             <h2 class="feature__title" id="anon-h">Un clic droit, <em>une copie sans nom</em></h2>
             <p class="lede">
               Clic droit sur un dossier, <span class="cmd">Anonymiser</span> : une copie part dans
-              <span class="path">15 Bac à sable/</span>. L’assistant y travaille sans voir le nom de
+              <span class="path">Bac à sable/</span>. L’assistant y travaille sans voir le nom de
               vos clients.
             </p>
             <ul class="feature__points">
@@ -263,7 +264,7 @@ export const routeMeta: RouteMeta = {
         </ol>
         <p style="margin-top: 2.25rem" class="cluster">
           <a class="btn btn--primary" [routerLink]="ROUTES.demarrer">
-            Installer le plugin <ea-icon name="arrow-right" [size]="16" />
+            Installer l’application <ea-icon name="arrow-right" [size]="16" />
           </a>
           <a class="btn btn--secondary" [routerLink]="ROUTES.securite">Sécurité et secret</a>
         </p>
@@ -290,12 +291,12 @@ export default class AssistantIaPage {
 - Ne jamais inventer une jurisprudence :
   citer une décision vérifiée dans Judilibre.
 - Secret professionnel : travailler dans
-  « 15 Bac à sable/ » uniquement.
+  « Bac à sable/ » uniquement.
 
 # Organisation du coffre
 
 00 A classer/        pièces et courriels à ranger
-15 Bac à sable/      copies anonymisées
+Bac à sable/         copies anonymisées
 60 Documentation/    jurisprudence, modèles
 70 Archives/`;
 
@@ -310,7 +311,7 @@ export default class AssistantIaPage {
     'Ouvrir les dossiers réels et leurs pièces.',
     'Déchiffrer le dictionnaire de ré-identification : il faut votre mot de passe.',
     'Réécrire le dossier réel : c’est vous qui désanonymisez, après confirmation.',
-    'Envoyer un courriel : le plugin prépare, vous envoyez.',
+    'Envoyer un courriel : l’application prépare, vous envoyez.',
   ];
 
   protected readonly skills = [
@@ -346,7 +347,7 @@ export default class AssistantIaPage {
     },
     {
       title: 'Vérifier les références',
-      text: 'Clic droit sur l’acte, Vérifier les références juridiques : un second rapport, produit par le plugin lui-même et non par l’IA.',
+      text: 'Clic droit sur l’acte, Vérifier les références juridiques : un second rapport, produit par l’application elle-même et non par l’IA.',
     },
     {
       title: 'Rapatrier, si vous le décidez',
