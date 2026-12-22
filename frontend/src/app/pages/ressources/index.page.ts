@@ -88,7 +88,7 @@ export const routeMeta: RouteMeta = {
               <h3>Une question ?</h3>
               <p>
                 Un sujet que ces guides ne couvrent pas :
-                <a [href]="'mailto:' + links.mail.support">{{ links.mail.support }}</a>.
+                <a [href]="'mailto:' + links.mail.contact">{{ links.mail.contact }}</a>.
               </p>
             </article>
           </aside>

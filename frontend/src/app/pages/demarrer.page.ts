@@ -112,7 +112,7 @@ export const routeMeta: RouteMeta = {
               <p>
                 Le guide utilisateur détaillé est en français, dans le dépôt de l’application. Pour
                 une question :
-                <a [href]="'mailto:' + links.mail.support">{{ links.mail.support }}</a>.
+                <a [href]="'mailto:' + links.mail.contact">{{ links.mail.contact }}</a>.
               </p>
               <div class="card__foot">
                 <a class="textlink" [href]="links.code" rel="noopener">

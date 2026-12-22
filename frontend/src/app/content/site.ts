@@ -22,7 +22,6 @@ export const LINKS = {
   mcp: 'https://mcp.e-actes.app',
   mail: {
     contact: 'contact@e-actes.app',
-    support: 'support@e-actes.app',
     privacy: 'dpo@e-actes.app',
   },
 } as const;
@@ -34,7 +33,7 @@ export const EDITOR = {
   name: 'Maître Isabelle Rostaing-Tayard',
   profession: 'avocat au Barreau de Lyon (toque 1919), exerçant à titre individuel',
   address: '123 rue Garibaldi, 69006 Lyon',
-  email: 'support@e-actes.app',
+  email: 'contact@e-actes.app',
   siren: '529 672 735',
   vat: 'FR 10 529 672 735',
   director: 'Isabelle Rostaing-Tayard',
