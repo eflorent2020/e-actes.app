@@ -67,7 +67,7 @@ export const routeMeta: RouteMeta = {
             }
             <div class="cluster">
               <a class="btn btn--primary" [routerLink]="ROUTES.demarrer">
-                Installer le plugin <ea-icon name="arrow-right" [size]="16" />
+                Installer l’application <ea-icon name="arrow-right" [size]="16" />
               </a>
               <a class="btn btn--secondary" [routerLink]="ROUTES.ressources"
                 >Toutes les ressources</a

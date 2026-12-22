@@ -55,7 +55,7 @@ export const routeMeta: RouteMeta = {
 
           <div class="cluster" style="margin-top: 1.75rem">
             <a class="btn btn--primary btn--lg" [routerLink]="ROUTES.demarrer">
-              Installer le plugin
+              Installer l’application
               <ea-icon name="arrow-right" [size]="18" />
             </a>
             <a class="btn btn--secondary btn--lg" [routerLink]="ROUTES.assistant"
@@ -143,7 +143,7 @@ export const routeMeta: RouteMeta = {
           <ea-icon name="shield" [size]="16" />
           L’assistant ne peut lire et écrire que dans
           <span class="path">15 Bac à sable/</span> et <span class="path">60 Documentation/</span>.
-          Les règles de permission sont écrites par le plugin.
+          Les règles de permission sont écrites par l’application.
         </p>
         <p style="margin-top: 1.75rem">
           <a class="btn btn--onDark" [routerLink]="ROUTES.assistant">
@@ -217,7 +217,7 @@ export const routeMeta: RouteMeta = {
         <ea-section-head
           headingId="sorties"
           eyebrow="Transparence"
-          text="Le plugin n’a pas de serveur central : vos dossiers restent sur votre poste. Les données n’en sortent que pour quatre usages, chacun vers le service qui le traite. Un compte e-actes.app régule seulement l’accès à l’OCR et au MCP."
+          text="L’application n’a pas de serveur central : vos dossiers restent sur votre poste. Les données n’en sortent que pour quatre usages, chacun vers le service qui le traite. Un compte e-actes.app régule seulement l’accès à l’OCR et au MCP."
         >
           Ce qui sort de votre poste, <em>et rien d’autre</em>
         </ea-section-head>
@@ -269,13 +269,13 @@ export const routeMeta: RouteMeta = {
             <p class="eyebrow">Commencer</p>
             <h2>Un coffre Obsidian, un dossier anonymisé, <em>dix minutes.</em></h2>
             <p class="lede" style="margin-top: 0.75rem">
-              Le plugin crée les dossiers système et les tableaux de bord au premier lancement, sans
-              toucher à ce qui existe déjà.
+              L’application crée les dossiers système et les tableaux de bord au premier lancement,
+              sans toucher à ce qui existe déjà.
             </p>
           </div>
           <div class="cta__actions">
             <a class="btn btn--primary btn--lg" [routerLink]="ROUTES.demarrer"
-              >Installer le plugin</a
+              >Installer l’application</a
             >
             <a class="btn btn--onDark btn--lg" [href]="links.code" rel="noopener">
               Lire le code <ea-icon name="external" [size]="15" />
@@ -412,7 +412,7 @@ export default class HomePage {
     {
       icon: 'mail',
       title: 'Votre messagerie',
-      text: 'Votre serveur IMAP/SMTP ou Outlook. Le plugin n’envoie jamais rien de lui-même.',
+      text: 'Votre serveur IMAP/SMTP ou Outlook. L’application n’envoie jamais rien d’elle-même.',
     },
     {
       icon: 'globe',
@@ -428,18 +428,18 @@ export default class HomePage {
     },
     {
       q: 'Où sont stockés mes dossiers ?',
-      a: 'Dans votre coffre Obsidian, sur votre disque, en fichiers Markdown. Il n’y a ni base de données, ni format propriétaire, ni serveur e-actes. Vous pouvez lire vos dossiers sans le plugin et sans Obsidian.',
+      a: 'Dans votre coffre Obsidian, sur votre disque, en fichiers Markdown. Il n’y a ni base de données, ni format propriétaire, ni serveur e-actes. Vous pouvez lire vos dossiers sans l’application et sans Obsidian.',
     },
     {
       q: 'Quel assistant IA est utilisé ?',
-      a: 'Celui du plugin Claudian, l’assistant IA dans Obsidian, avec votre propre clé d’API sur le modèle de votre choix. e-actes.app lui prépare le contexte (règles du cabinet, organisation des dossiers, compétences) et limite ce qu’il peut lire et écrire.',
+      a: 'Celui de l’application Claudian, l’assistant IA dans Obsidian, avec votre propre clé d’API sur le modèle de votre choix. e-actes.app lui prépare le contexte (règles du cabinet, organisation des dossiers, compétences) et limite ce qu’il peut lire et écrire.',
     },
     {
       q: 'Faut-il créer un compte e-actes ?',
       a: 'Oui, pour deux services : la reconnaissance de texte (OCR) des pièces et le serveur MCP du droit. Il n’y a pas de serveur e-actes pour vos dossiers : le compte sert seulement à réguler l’accès à ces deux services. La gestion du cabinet, l’anonymisation et le courrier fonctionnent sur votre poste ; Légifrance et Judilibre passent par votre propre compte PISTE, gratuit.',
     },
     {
-      q: 'Sur quels systèmes fonctionne le plugin ?',
+      q: 'Sur quels systèmes fonctionne l’application ?',
       a: 'Obsidian pour ordinateur, sous Windows, macOS et Linux. La synchronisation avec Outlook est réservée à Windows ; l’agenda .ics fonctionne partout.',
     },
   ];

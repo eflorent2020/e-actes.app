@@ -20,7 +20,7 @@ import { ROUTES } from '../routes';
             <p>{{ site.description }}</p>
             <p class="footer-note">
               Aucune télémétrie, aucune publicité, aucun cookie de suivi : ni sur ce site, ni dans
-              le plugin.
+              l’application.
             </p>
           </div>
 

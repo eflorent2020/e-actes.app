@@ -20,10 +20,10 @@ import { EaIcon } from './icon';
         <nav class="vault__tree" aria-hidden="true">
           <ul>
             <li>
-              <span><ea-icon name="inbox" [size]="13" />00 A classer</span>
+              <span><ea-icon name="inbox" [size]="13" />A classer</span>
             </li>
             <li>
-              <span class="is-open"><ea-icon name="folder" [size]="13" />10 Dossiers</span>
+              <span class="is-open"><ea-icon name="folder" [size]="13" />Dossiers</span>
               <ul>
                 <li>
                   <span class="is-open"
@@ -49,13 +49,13 @@ import { EaIcon } from './icon';
               </ul>
             </li>
             <li>
-              <span class="is-sandbox"><ea-icon name="mask" [size]="13" />15 Bac à sable</span>
+              <span class="is-sandbox"><ea-icon name="mask" [size]="13" />Bac à sable</span>
             </li>
             <li>
-              <span><ea-icon name="book" [size]="13" />60 Documentation</span>
+              <span><ea-icon name="book" [size]="13" />Documentation</span>
             </li>
             <li>
-              <span><ea-icon name="layers" [size]="13" />70 Archives</span>
+              <span><ea-icon name="layers" [size]="13" />Archives</span>
             </li>
           </ul>
         </nav>
