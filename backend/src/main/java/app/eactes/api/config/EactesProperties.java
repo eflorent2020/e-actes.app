@@ -31,8 +31,8 @@ public record EactesProperties(
             /** https://api.e-actes.app; the token endpoint is issuer + /oauth/token (DPoP htu). */
             String issuer,
             String authorizationEndpoint,
-            String clientId,
-            String clientName,
+            /** The registered public clients: the desktop app (DPoP) and MCP assistants (bearer, mcp only). */
+            List<Client> clients,
             Duration accessTokenTtl,
             Duration codeTtl,
             Duration refreshIdleTtl,
@@ -40,16 +40,45 @@ public record EactesProperties(
             Duration keyRotation,
             List<Resource> resources) {
 
-        /** A service the desktop app can get tokens for: its audience URI, its scope, the roles allowed. */
-        public record Resource(String uri, String scope, List<String> roles) {
+        /**
+         * A service a client can get tokens for: its audience URI, its scope, the roles allowed, and other URIs that
+         * name it in a `resource` parameter (MCP clients send the endpoint, e.g. https://mcp.e-actes.app/mcp).
+         */
+        public record Resource(String uri, String scope, List<String> roles, List<String> aliases) {
+
+            public Resource {
+                aliases = aliases == null ? List.of() : List.copyOf(aliases);
+            }
+
+            boolean names(String candidate) {
+                return uri.equals(candidate) || aliases.contains(candidate);
+            }
+        }
+
+        /**
+         * A public client (no secret). `dpop`: tokens are DPoP-bound and every token request carries a proof
+         * (desktop app); false: bearer tokens (MCP assistants such as Claude Code, which cannot sign a proof per request). `localhost`:
+         * `http://localhost:<port>/callback` is accepted besides 127.0.0.1 / [::1]. `resources`: what it may ask for,
+         * the first one being the default when it names none.
+         */
+        public record Client(String id, String name, boolean dpop, boolean localhost, List<String> resources) {
+
+            public Client {
+                resources = List.copyOf(resources);
+            }
+        }
+
+        public Client client(String id) {
+            return id == null ? null : clients.stream().filter(c -> c.id().equals(id)).findFirst().orElse(null);
         }
 
         public String tokenEndpoint() {
             return issuer + "/oauth/token";
         }
 
+        /** The resource named by `uri` (its URI or an alias), or null. */
         public Resource resource(String uri) {
-            return resources.stream().filter(r -> r.uri().equals(uri)).findFirst().orElse(null);
+            return uri == null ? null : resources.stream().filter(r -> r.names(uri)).findFirst().orElse(null);
         }
     }
 

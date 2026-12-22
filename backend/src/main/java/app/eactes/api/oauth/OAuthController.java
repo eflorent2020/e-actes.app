@@ -57,21 +57,25 @@ class OAuthController {
     ResponseEntity<Map<String, Object>> token(HttpServletRequest request) {
         limiter.check("token:ip:" + request.getRemoteAddr(), 60, Duration.ofMinutes(1));
         Map<String, String> form = singleValuedBody(request);
-        String jkt = dpop.verify(singleHeader(request, "DPoP"), "POST", config.tokenEndpoint());
         String clientId = required(form, "client_id");
-        if (!config.clientId().equals(clientId)) {
+        EactesProperties.OAuth.Client client = config.client(clientId);
+        if (client == null) {
             throw new OAuthException("invalid_client", "Unknown client.");
         }
+        // DPoP client: a proof on every request (a missing one fails here). Bearer client: a proof binds only if sent.
+        String proof = singleHeader(request, "DPoP");
+        String jkt = client.dpop() || proof != null ? dpop.verify(proof, "POST", config.tokenEndpoint()) : null;
+        // `resource` (RFC 8707): the desktop app always names one; an MCP assistant may not (then the grant's first one)
+        String resource = optional(form, "resource");
         OAuthService.IssuedTokens tokens = switch (required(form, "grant_type")) {
             case "authorization_code" -> oauth.exchangeCode(required(form, "code"), required(form, "redirect_uri"),
-                    required(form, "code_verifier"), clientId, required(form, "resource"), jkt);
-            case "refresh_token" -> oauth.refresh(required(form, "refresh_token"), clientId,
-                    required(form, "resource"), jkt);
+                    required(form, "code_verifier"), clientId, resource, jkt);
+            case "refresh_token" -> oauth.refresh(required(form, "refresh_token"), clientId, resource, jkt);
             default -> throw new OAuthException("unsupported_grant_type", "Use authorization_code or refresh_token.");
         };
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("access_token", tokens.accessToken());
-        body.put("token_type", "DPoP");
+        body.put("token_type", tokens.tokenType());
         body.put("expires_in", tokens.expiresIn());
         body.put("refresh_token", tokens.refreshToken());
         body.put("scope", tokens.scope());
@@ -86,7 +90,7 @@ class OAuthController {
     ResponseEntity<Void> revoke(HttpServletRequest request) {
         limiter.check("revoke:ip:" + request.getRemoteAddr(), 30, Duration.ofMinutes(1));
         Map<String, String> form = singleValuedBody(request);
-        if (!config.clientId().equals(form.get("client_id"))) {
+        if (config.client(form.get("client_id")) == null) {
             throw new OAuthException("invalid_client", "Unknown client.");
         }
         oauth.revoke(form.get("token"));
@@ -111,6 +115,14 @@ class OAuthController {
     private static String singleHeader(HttpServletRequest request, String name) {
         List<String> values = Collections.list(request.getHeaders(name));
         return values.size() == 1 ? values.get(0) : null;
+    }
+
+    private static String optional(Map<String, String> form, String name) {
+        String value = form.get(name);
+        if (value != null && value.length() > 2048) {
+            throw OAuthException.invalidRequest("Parameter " + name + " is too long.");
+        }
+        return value == null || value.isEmpty() ? null : value;
     }
 
     private static String required(Map<String, String> form, String name) {

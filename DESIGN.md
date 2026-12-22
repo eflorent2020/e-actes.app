@@ -73,8 +73,24 @@ service URL without query/fragment, `ath`=base64url(sha256(access_token)), plus 
 - **`403`** (`error="insufficient_scope"`): the token is valid but the account has no `CUSTOMER`/`FREEBIE` role,
   or the device was authorized without the mcp resource (`scope` empty in the token response). Do not retry:
   tell the user (subscription, or authorize again with both `resource=` parameters).
-- **Other AI clients** (Claude Desktop, `.mcp.json`): static headers cannot carry a per-request proof. They reach
-  mcp only through the desktop app, which holds the key and signs for them (e.g. a local stdio/loopback bridge).
+- **Other AI clients** (Claude Desktop, `.mcp.json`): static headers cannot carry a per-request proof. MCP
+  assistants (Claude Code, hence Claudian in Obsidian, whatever model it runs) use the `eactes-assistant` client,
+  below; a client unable to use it would need a signing bridge.
+
+**MCP assistants (`eactes-assistant`, mcp only, bearer).** The client is the MCP software (Claude Code, which
+Claudian runs), not the model behind it. Claude Code speaks the MCP authorization (OAuth + PKCE) but cannot sign a
+DPoP proof per request (its `headersHelper` runs once per connection, a proof once per request). Any MCP client with
+a preset client id, PKCE S256 and a loopback callback can use the same client. So a second public client, `application.yml` `eactes.oauth.clients`, with its own rules:
+- resource `https://mcp.e-actes.app` only (also named `https://mcp.e-actes.app/mcp`), the default when the request
+  names none; never ocr, so a stolen token only reaches public legal data, for 5 minutes;
+- callback `http://localhost:<port>/callback` accepted (what Claude Code and most MCP clients send), besides 127.0.0.1;
+- no `dpop_jkt`, no `DPoP` header at the token endpoint: tokens without `cnf`, `token_type: "Bearer"`, `client_id:
+  "eactes-assistant"`; same PKCE, lifetimes, rotation with reuse detection, revocation, device list;
+- Flyway `V4__oauth_assistant.sql`: a key stays mandatory for `eactes-desktop` grants and codes.
+The plugin declares it in the vault's `.mcp.json`:
+`{"type":"http","url":"https://mcp.e-actes.app/mcp","oauth":{"clientId":"eactes-assistant","scopes":"mcp:tools",
+"authServerMetadataUrl":"https://api.e-actes.app/.well-known/oauth-authorization-server"}}`; `/mcp` in Claudian
+opens `/autoriser` in the browser. mcp accepts `Authorization: Bearer` only for such tokens (§2).
 
 **Sign out**: form `POST /oauth/revoke` `token=<refresh_token>&client_id=eactes-desktop`; delete the stored token and key.
 
@@ -84,12 +100,14 @@ For every request, in this order; any failure → `401` with
 `WWW-Authenticate: DPoP error="invalid_token", algs="ES256"` (no detail on which check failed):
 
 1. `Authorization: DPoP <jwt>` present (not `Bearer`: a DPoP-bound token must never be accepted as bearer).
+   mcp only: `Authorization: Bearer <jwt>` is accepted for a token with `client_id` = `eactes-assistant` and no `cnf`
+   (then no step 5); any other token presented as bearer → `401`.
 2. JWT header: `alg` exactly `ES256`, `typ` exactly `at+jwt`, `kid` present. Reject anything else before any
    key lookup (`none`, `HS256`, embedded `jwk`/`jku`/`x5u` are ignored, never followed).
 3. Key = JWKS entry with that `kid`. Cache the JWKS ≤ 10 min; on an unknown `kid`, refetch at most once per minute
    (keys rotate daily and change on every API restart). Verify the signature.
 4. Claims: `iss` = issuer; `aud` contains this service's resource URI; `exp` > now and `nbf` ≤ now (60 s skew max);
-   `client_id` = `eactes-desktop`.
+   `client_id` = `eactes-desktop` (mcp: or `eactes-assistant`, bearer).
 5. DPoP proof (header `DPoP`, exactly one): `typ`=`dpop+jwt`, `alg`=`ES256`, `jwk` a **public** P-256 key, signature
    valid with that `jwk`; `htm` = request method; `htu` = this request's external URL (scheme+host+path, as the
    client sees it behind Caddy); `iat` within ±60 s; `ath` = base64url(sha256(the access token)); `jti` never seen

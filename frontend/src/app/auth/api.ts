@@ -78,9 +78,11 @@ export interface AuthorizationRequest {
   code_challenge: string;
   code_challenge_method: string;
   state: string;
-  resource: string[];
+  /** Facultatif : un assistant MCP (Claude Code…) peut ne pas en envoyer (ressource par défaut du client). */
+  resource?: string[];
   scope?: string;
-  dpop_jkt: string;
+  /** Exigé de l'app de bureau (DPoP) ; absent pour un assistant MCP (jetons bearer, mcp seulement). */
+  dpop_jkt?: string;
 }
 
 /** Réponse de POST /api/oauth/authorize/check : ce que l'écran de consentement affiche. */
