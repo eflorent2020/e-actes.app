@@ -158,6 +158,19 @@ class BackupGuardsTests extends BackupWriterTest {
     }
 
     @Test
+    void anObjectNeverCommittedBecomesAnOrphanAfterADay() throws Exception {
+        UUID user = betaAccount(10_000_000);
+        Writer w = new Writer(user);
+        List<Entry> live = files(w, 1);
+        byte[] lost = w.upload(64); // its commit was refused, and the retry used another object
+        as(user, () -> jdbc.update("UPDATE backup_object SET created_at = now() - interval '2 days'"));
+        tx.execute(s -> maintenance.upkeep(user));
+        assertThat(objectStatus(user, lost)).isEqualTo("ORPHAN");
+        assertThat(objectStatus(user, live.get(0).objectId())).isEqualTo("AVAILABLE");
+        assertThat(as(user, () -> jdbc.queryForObject("SELECT count(*) FROM backup_gc WHERE user_id = ?", Integer.class, user))).isOne();
+    }
+
+    @Test
     void quarantineThresholds() {
         assertThat(Quarantine.applies(0, 500, 10)).isFalse();
         assertThat(Quarantine.applies(1, 200, 100_000)).isTrue();
