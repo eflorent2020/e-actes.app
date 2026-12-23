@@ -61,6 +61,13 @@ final class MailTemplates {
             case ACCOUNT_DELETED -> new Copy("Votre compte a été supprimé",
                     "Votre compte e-actes.app et ses données ont été supprimés.", "",
                     "Merci d'avoir utilisé e-actes.app.");
+            case DEVICE_REVOKED -> new Copy("Un appareil a été retiré de votre sauvegarde",
+                    "Un appareil vient d'être retiré de votre compte e-actes.app : il n'a plus accès à la sauvegarde "
+                            + "chiffrée, et les clés seront renouvelées par l'un de vos autres postes dès qu'il sera "
+                            + "allumé. Les fichiers déjà présents sur l'appareil retiré ne sont protégés que par le "
+                            + "chiffrement de son disque.",
+                    "Voir mes appareils",
+                    "Si vous n'êtes pas à l'origine de ce retrait, changez votre mot de passe tout de suite.");
         };
     }
 
@@ -90,6 +97,12 @@ final class MailTemplates {
             case ACCOUNT_DELETED -> new Copy("Your account was deleted",
                     "Your e-actes.app account and its data were deleted.", "",
                     "Thank you for using e-actes.app.");
+            case DEVICE_REVOKED -> new Copy("A device was removed from your backup",
+                    "A device was just removed from your e-actes.app account: it no longer has access to the "
+                            + "encrypted backup, and the keys will be renewed by one of your other computers as soon as "
+                            + "it is on. Files already on the removed device are only protected by its disk encryption.",
+                    "See my devices",
+                    "If you did not remove it, change your password right away.");
         };
     }
 }

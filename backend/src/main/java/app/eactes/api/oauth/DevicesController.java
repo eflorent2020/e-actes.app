@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import app.eactes.api.security.AuthUser;
@@ -38,8 +39,9 @@ class DevicesController {
     }
 
     @DeleteMapping("/{deviceId}")
-    ResponseEntity<Void> revoke(@AuthenticationPrincipal AuthUser user, @PathVariable UUID deviceId) {
-        oauth.revokeDevice(user.id(), deviceId);
+    ResponseEntity<Void> revoke(@AuthenticationPrincipal AuthUser user, @PathVariable UUID deviceId,
+            @RequestParam(defaultValue = "false") boolean wipe) {
+        oauth.revokeDevice(user.id(), deviceId, wipe);
         return ResponseEntity.noContent().build();
     }
 }

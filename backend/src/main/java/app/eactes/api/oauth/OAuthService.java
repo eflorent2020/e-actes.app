@@ -280,7 +280,13 @@ public class OAuthService {
 
     @Transactional
     public void revokeDevice(UUID userId, UUID grantId) {
-        if (!grants.revokeForUser(grantId, userId, "USER", clock.instant())) {
+        revokeDevice(userId, grantId, false);
+    }
+
+    /** @param wipe ask the device to erase its vault if it connects again (backup, best effort) */
+    @Transactional
+    public void revokeDevice(UUID userId, UUID grantId, boolean wipe) {
+        if (!grants.revokeForUser(grantId, userId, "USER", wipe, clock.instant())) {
             throw new ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND", "No such device on this account.");
         }
     }

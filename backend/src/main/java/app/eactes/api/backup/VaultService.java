@@ -1,5 +1,16 @@
 package app.eactes.api.backup;
 
+import app.eactes.api.backup.BackupDtos.RotatedDevice;
+import app.eactes.api.backup.BackupDtos.RotateRequest;
+import app.eactes.api.backup.BackupDtos.Reencryption;
+import app.eactes.api.backup.BackupDtos.BackupDevice;
+import java.util.stream.Collectors;
+import java.util.Set;
+import java.util.Base64;
+import java.time.Duration;
+import java.sql.Timestamp;
+import java.sql.SQLException;
+import java.sql.ResultSet;
 import static app.eactes.api.backup.BackupDtos.b64;
 import static app.eactes.api.backup.BackupDtos.bytes;
 import static app.eactes.api.backup.BackupDtos.uuidBytes;
@@ -47,6 +58,7 @@ public class VaultService {
     private static final int ENVELOPE_MAX = 256;
     private static final int HEADER_MAX = 64 * 1024;
     private static final SecureRandom RANDOM = new SecureRandom();
+    static final Duration REENCRYPT = Duration.ofDays(30);
 
     private record Row(UUID vaultId, byte[] labelCiphertext, long epoch, byte[] recoveryPub, long seq, long headN,
             byte[] headToken, boolean rotationRequired, int formatVersion, Instant restoredAt, String displayLabel,
@@ -86,7 +98,7 @@ public class VaultService {
                 properties.nextMinClientVersionAt(), properties.recommendedClientVersion());
         return new Vault(v.vaultId(), b64(v.labelCiphertext()), v.epoch(), b64(v.recoveryPub()), v.seq(), v.headN(),
                 b64(v.headToken()), v.rotationRequired(), v.formatVersion(), properties.allowedFormat(), v.restoredAt(),
-                v.displayLabel(), v.createdAt(), usage(who.userId()), client);
+                v.displayLabel(), v.createdAt(), usage(who.userId()), client, reencryption(who.userId(), v.epoch()));
     }
 
     @Transactional(readOnly = true)
@@ -218,6 +230,98 @@ public class VaultService {
         upsertDeviceKey(who.userId(), epoch, grantId, devicePub, envDev);
         touchDevice(who, clock.instant());
         return keyring(who, epoch);
+    }
+
+    // ---------------------------------------------------------------- PUT /keyring/{epoch} (rotation)
+
+    /**
+     * A new epoch (BACKUP-CRYPTO.md §8.3), by a device holding the current one: the header must name exactly the
+     * remaining devices (those of the current epoch whose grant is still live) with their certified keys. Writes
+     * resume at the new epoch; the objects of older epochs are re-encrypted by the devices within 30 days.
+     */
+    @Transactional
+    public Keyring rotate(BackupPrincipal who, long epoch, RotateRequest req) {
+        rls.bind(who.userId());
+        jdbc.sql("SELECT 1 FROM backup_vault WHERE user_id = :user FOR UPDATE").param("user", who.userId()).query(Integer.class).optional();
+        Row v = require(who);
+        if (epoch != v.epoch() + 1) {
+            throw new ApiException(HttpStatus.CONFLICT, "EPOCH_CHANGED", "The next epoch is " + (v.epoch() + 1) + ".");
+        }
+        if (envelope(who, v.epoch()) == null) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "NOT_A_KEY_HOLDER", "Only a device holding the current key can rotate it.");
+        }
+        List<DeviceKey> remaining = deviceKeys(who.userId(), v.epoch()).stream().filter(d -> liveDesktopGrant(who.userId(), d.grantId())).toList();
+        Set<UUID> wrapped = req.devices().stream().map(RotatedDevice::grantId).collect(Collectors.toSet());
+        Set<UUID> expected = remaining.stream().map(DeviceKey::grantId).collect(Collectors.toSet());
+        if (!wrapped.equals(expected) || wrapped.size() != req.devices().size()) {
+            throw ApiException.validation("devices", "DEVICES_MISMATCH", "Wrap the new key for exactly the remaining devices.");
+        }
+        byte[] header = bytes("header", req.header(), HEADER_MAX);
+        byte[] tag = tag("tag", req.tag());
+        byte[] envRec = bytes("envRec", req.envRec(), ENVELOPE_MAX);
+        byte[] prevKey = bytes("prevKey", req.prevKey(), ENVELOPE_MAX);
+        checkHeader(header, v.vaultId(), epoch, v.recoveryPub(), remaining);
+        Instant now = clock.instant();
+        jdbc.sql("INSERT INTO backup_keyring (user_id, epoch, header, tag, env_rec, prev_key, created_at) VALUES (:user, :e, :h, :t, :r, :p, :now)")
+                .param("user", who.userId()).param("e", epoch).param("h", header).param("t", tag).param("r", envRec)
+                .param("p", prevKey).param("now", ts(now)).update();
+        for (RotatedDevice d : req.devices()) {
+            String pub = remaining.stream().filter(x -> x.grantId().equals(d.grantId())).findFirst().orElseThrow().devicePub();
+            upsertDeviceKey(who.userId(), epoch, d.grantId(), Base64.getUrlDecoder().decode(pub), bytes("devices.envDev", d.envDev(), ENVELOPE_MAX));
+        }
+        jdbc.sql("UPDATE backup_vault SET epoch = :e, rotation_required = false, reencrypt_before = :before WHERE user_id = :user")
+                .param("e", epoch).param("before", ts(now.plus(REENCRYPT))).param("user", who.userId()).update();
+        jdbc.sql("INSERT INTO backup_event (user_id, kind, grant_id, detail, created_at) VALUES (:user, 'ROTATION', :grant, CAST(:d AS jsonb), :now)")
+                .param("user", who.userId()).param("grant", who.grantId()).param("d", "{\"epoch\":" + epoch + "}").param("now", ts(now)).update();
+        touchDevice(who, now);
+        return keyring(who, epoch);
+    }
+
+    private Reencryption reencryption(UUID userId, long epoch) {
+        long old = jdbc.sql("SELECT count(*) FROM backup_object WHERE user_id = :user AND epoch < :e AND status = 'AVAILABLE'")
+                .param("user", userId).param("e", epoch).query(Long.class).single();
+        Instant before = jdbc.sql("SELECT reencrypt_before FROM backup_vault WHERE user_id = :user").param("user", userId)
+                .query((rs, n) -> java.util.Optional.ofNullable(instant(rs, "reencrypt_before"))).single().orElse(null);
+        return new Reencryption(old, before);
+    }
+
+    // ---------------------------------------------------------------- GET /devices
+
+    /** The account's live desktop devices allowed to back up, and whether each holds the current key. */
+    @Transactional(readOnly = true)
+    public List<BackupDevice> devices(BackupPrincipal who) {
+        rls.bind(who.userId());
+        Row v = require(who);
+        return jdbc.sql("""
+                SELECT g.id, g.device_name, g.last_used_at, d.os, d.disk_encryption, d.client_version, d.last_push_at, d.last_pull_at,
+                    EXISTS (SELECT 1 FROM backup_device_key k WHERE k.user_id = :user AND k.epoch = :e AND k.grant_id = g.id) AS holds
+                FROM oauth_grant g LEFT JOIN backup_device d ON d.user_id = g.user_id AND d.grant_id = g.id
+                WHERE g.user_id = :user AND g.client_id = 'eactes-desktop' AND g.revoked_at IS NULL AND g.expires_at > :now
+                    AND :resource = ANY (g.resources)
+                ORDER BY g.last_used_at DESC NULLS LAST""")
+                .param("user", who.userId()).param("e", v.epoch()).param("now", ts(clock.instant()))
+                .param("resource", "https://api.e-actes.app/backup")
+                .query((rs, n) -> new BackupDevice(rs.getObject("id", UUID.class), rs.getString("device_name"),
+                        rs.getObject("id", UUID.class).equals(who.grantId()), rs.getBoolean("holds"), rs.getString("os"),
+                        rs.getString("disk_encryption"), rs.getString("client_version"), instant(rs, "last_push_at"),
+                        instant(rs, "last_pull_at"), instant(rs, "last_used_at")))
+                .list();
+    }
+
+    private static Instant instant(ResultSet rs, String column) throws SQLException {
+        Timestamp t = rs.getTimestamp(column);
+        return t == null ? null : t.toInstant();
+    }
+
+    /** The revoked device erased its vault, as asked at its revocation. */
+    @Transactional
+    public void wiped(BackupPrincipal who) {
+        rls.bind(who.userId());
+        if (jdbc.sql("UPDATE oauth_grant SET wipe_requested = false WHERE id = :grant AND user_id = :user AND wipe_requested")
+                .param("grant", who.grantId()).param("user", who.userId()).update() > 0) {
+            jdbc.sql("INSERT INTO backup_event (user_id, kind, grant_id, created_at) VALUES (:user, 'WIPE_DONE', :grant, :now)")
+                    .param("user", who.userId()).param("grant", who.grantId()).param("now", ts(clock.instant())).update();
+        }
     }
 
     // ---------------------------------------------------------------- PUT /devices/self/status

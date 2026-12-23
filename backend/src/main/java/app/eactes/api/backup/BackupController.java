@@ -1,5 +1,11 @@
 package app.eactes.api.backup;
 
+import app.eactes.api.oauth.OAuthService;
+import app.eactes.api.common.ApiException;
+import app.eactes.api.backup.BackupDtos.RotateRequest;
+import app.eactes.api.backup.BackupDtos.RevokeRequest;
+import app.eactes.api.backup.BackupDtos.BackupDevice;
+import java.util.List;
 import java.util.UUID;
 
 import org.springframework.http.HttpStatus;
@@ -56,14 +62,47 @@ class BackupController {
     private final PairingService pairings;
 
     private final ConfirmationService confirmations;
+    private final OAuthService oauth;
 
     BackupController(VaultService vaults, ObjectService objects, CommitService commits, PairingService pairings,
-            ConfirmationService confirmations) {
+            ConfirmationService confirmations, OAuthService oauth) {
+        this.oauth = oauth;
         this.confirmations = confirmations;
         this.vaults = vaults;
         this.objects = objects;
         this.commits = commits;
         this.pairings = pairings;
+    }
+
+    // ---------------------------------------------------------------- devices, revocation, rotation (§7.7)
+
+    @GetMapping("/devices")
+    List<BackupDevice> devices(HttpServletRequest request) {
+        return vaults.devices(BackupPrincipal.of(request));
+    }
+
+    /** Revoke another device of the account (lost, stolen): immediate; a rotation follows. */
+    @PostMapping("/devices/{grantId}:revoke")
+    ResponseEntity<Void> revoke(HttpServletRequest request, @PathVariable UUID grantId, @RequestBody(required = false) RevokeRequest body) {
+        BackupPrincipal who = BackupPrincipal.of(request);
+        if (grantId.equals(who.grantId())) {
+            throw new ApiException(HttpStatus.CONFLICT, "SELF_REVOKE", "A device cannot revoke itself: sign out instead.");
+        }
+        oauth.revokeDevice(who.userId(), grantId, body != null && body.wipe());
+        return ResponseEntity.noContent().build();
+    }
+
+    /** A new epoch after a revocation: the new key wrapped for the recovery key and the remaining devices. */
+    @PutMapping("/keyring/{epoch}")
+    Keyring rotate(HttpServletRequest request, @PathVariable long epoch, @Valid @RequestBody RotateRequest body) {
+        return vaults.rotate(BackupPrincipal.of(request), epoch, body);
+    }
+
+    /** A revoked device asked to wipe its vault reports it did (the only call a revoked device may make). */
+    @PostMapping("/devices/self:wiped")
+    ResponseEntity<Void> wiped(HttpServletRequest request) {
+        vaults.wiped(BackupPrincipal.of(request));
+        return ResponseEntity.noContent().build();
     }
 
     // ---------------------------------------------------------------- pairing (BACKUP-CRYPTO.md §8.2)

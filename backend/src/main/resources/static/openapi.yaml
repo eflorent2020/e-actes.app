@@ -485,10 +485,14 @@ paths:
       summary: Disconnect a desktop app
       description: |
         Revokes the grant and its refresh tokens at once. Access tokens already issued stay valid until they
-        expire (5 minutes at most).
+        expire (5 minutes at most), except for the backup, which checks the grant on every request. A backup
+        device holding the current key also puts the mirror in "rotation required" (writes refused until a
+        remaining device rotates the key) and sends a confirmation email. `wipe=true` also asks the device to erase
+        its vault if it connects again (best effort).
       security:
         - session: []
       parameters:
+        - { name: wipe, in: query, required: false, schema: { type: boolean, default: false } }
         - name: deviceId
           in: path
           required: true
@@ -1314,6 +1318,122 @@ paths:
         '426': { $ref: '#/components/responses/ClientTooOld' }
         '404': { $ref: '#/components/responses/BackupProblem' }
         '409': { $ref: '#/components/responses/BackupProblem' }
+
+  /backup/v1/devices:
+    get:
+      tags: [Backup]
+      operationId: listBackupDevices
+      summary: The account's backup devices
+      description: Live desktop devices allowed to back up, whether each holds the current key, its system, disk encryption and last activity.
+      security:
+        - backupDpop: []
+      parameters:
+        - $ref: '#/components/parameters/BackupDPoP'
+        - $ref: '#/components/parameters/EactesClient'
+      responses:
+        '200':
+          description: The devices.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/BackupDevice' }
+        '401': { $ref: '#/components/responses/BackupUnauthorized' }
+        '403': { $ref: '#/components/responses/BackupForbidden' }
+        '426': { $ref: '#/components/responses/ClientTooOld' }
+
+  /backup/v1/devices/{grantId}:revoke:
+    post:
+      tags: [Backup]
+      operationId: revokeBackupDevice
+      summary: Revoke another device (lost, stolen)
+      description: |
+        Immediate (BACKUP-SPEC.md §7.7): the device's next request is refused (`403 DEVICE_REVOKED`), its pairings
+        are cancelled; if it held the current key, the mirror needs a rotation and refuses writes until then, the
+        lawyer gets an email. `wipe` also asks the device to erase its vault if it connects again (best effort).
+        409 `SELF_REVOKE` for the calling device.
+      security:
+        - backupDpop: []
+      parameters:
+        - $ref: '#/components/parameters/BackupDPoP'
+        - $ref: '#/components/parameters/EactesClient'
+        - { name: grantId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                wipe: { type: boolean }
+      responses:
+        '204': { description: Revoked. }
+        '404': { $ref: '#/components/responses/BackupProblem' }
+        '409': { $ref: '#/components/responses/BackupProblem' }
+        '401': { $ref: '#/components/responses/BackupUnauthorized' }
+        '403': { $ref: '#/components/responses/BackupForbidden' }
+        '426': { $ref: '#/components/responses/ClientTooOld' }
+
+  /backup/v1/devices/self:wiped:
+    post:
+      tags: [Backup]
+      operationId: reportWipe
+      summary: A revoked device erased its vault, as asked
+      description: The only call a revoked device may make, and only while a wipe is requested (event `WIPE_DONE`).
+      security:
+        - backupDpop: []
+      parameters:
+        - $ref: '#/components/parameters/BackupDPoP'
+        - $ref: '#/components/parameters/EactesClient'
+      responses:
+        '204': { description: Recorded. }
+        '401': { $ref: '#/components/responses/BackupUnauthorized' }
+        '403': { $ref: '#/components/responses/BackupForbidden' }
+        '426': { $ref: '#/components/responses/ClientTooOld' }
+
+  /backup/v1/keyring/{epoch}:
+    put:
+      tags: [Backup]
+      operationId: rotateKeyring
+      summary: Rotate to a new epoch
+      description: |
+        By a device holding the current key, for `epoch = current + 1` only (409 `EPOCH_CHANGED`): header and tag of
+        the new epoch, the new key wrapped for the recovery key (`envRec`) and for exactly the remaining devices
+        (400 `DEVICES_MISMATCH`), the previous key wrapped under the new one (`prevKey`). Writes resume at the new
+        epoch; objects of older epochs are re-encrypted by the devices within 30 days (`reencryption` in GET /vault).
+      security:
+        - backupDpop: []
+      parameters:
+        - $ref: '#/components/parameters/BackupDPoP'
+        - $ref: '#/components/parameters/EactesClient'
+        - { name: epoch, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [header, tag, envRec, prevKey, devices]
+              properties:
+                header: { type: string, format: byte }
+                tag: { type: string, format: byte }
+                envRec: { type: string, format: byte }
+                prevKey: { type: string, format: byte }
+                devices:
+                  type: array
+                  items:
+                    type: object
+                    required: [grantId, envDev]
+                    properties:
+                      grantId: { type: string, format: uuid }
+                      envDev: { type: string, format: byte }
+      responses:
+        '200':
+          description: The new keyring.
+        '400': { $ref: '#/components/responses/BackupProblem' }
+        '409': { $ref: '#/components/responses/BackupProblem' }
+        '401': { $ref: '#/components/responses/BackupUnauthorized' }
+        '403': { $ref: '#/components/responses/BackupForbidden' }
+        '426': { $ref: '#/components/responses/ClientTooOld' }
 
   /backup/v1/devices/self/status:
     put:
@@ -2145,3 +2265,16 @@ components:
             decision: { type: string, enum: [PENDING, RESTORE] }
             files: { type: integer }
             since: { type: string, format: date-time }
+    BackupDevice:
+      type: object
+      properties:
+        grantId: { type: string, format: uuid }
+        name: { type: string }
+        self: { type: boolean }
+        holdsKey: { type: boolean }
+        os: { type: string, nullable: true }
+        diskEncryption: { type: string, nullable: true }
+        clientVersion: { type: string, nullable: true }
+        lastPushAt: { type: string, format: date-time, nullable: true }
+        lastPullAt: { type: string, format: date-time, nullable: true }
+        lastUsedAt: { type: string, format: date-time, nullable: true }
