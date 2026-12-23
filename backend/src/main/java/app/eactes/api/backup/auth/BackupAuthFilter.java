@@ -114,11 +114,12 @@ final class BackupAuthFilter extends OncePerRequestFilter {
     /**
      * The URLs a proof may name (htu) for this request: as this server received it, and as published — the issuer
      * (the API's public address) followed by the route's path, since the proxy serves https://api.e-actes.app/x as
-     * /api/x (the token endpoint is checked the same way: issuer + /oauth/token).
+     * /api/x (the token endpoint is checked the same way: issuer + /oauth/token). Both are the same URL when the issuer
+     * already carries the context path (local stacks, the plugin's end-to-end test): a set that tolerates the duplicate.
      */
     static java.util.Set<String> urls(HttpServletRequest request, String issuer) {
         String route = request.getRequestURI().substring(request.getContextPath().length());
-        return java.util.Set.of(externalUrl(request), issuer.replaceAll("/+$", "") + route);
+        return new java.util.LinkedHashSet<>(java.util.List.of(externalUrl(request), issuer.replaceAll("/+$", "") + route));
     }
 
     /** The URL the client called (scheme and host as seen behind the proxy), without query: the proof's htu. */
