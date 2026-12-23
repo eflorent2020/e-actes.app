@@ -46,7 +46,7 @@ public class SecurityConfig {
 
         http
                 .csrf(csrf -> csrf.csrfTokenRepository(csrfRepository).csrfTokenRequestHandler(csrfHandler)
-                        .ignoringRequestMatchers("/oauth/token", "/oauth/revoke", "/backup/v1/**"))
+                        .ignoringRequestMatchers("/oauth/token", "/oauth/revoke", "/backup/v1/**", "/desktop/v1/**"))
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .httpBasic(AbstractHttpConfigurer::disable)
                 .formLogin(AbstractHttpConfigurer::disable)
