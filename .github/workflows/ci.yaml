@@ -103,6 +103,9 @@ jobs:
       - name: actionlint (+ shellcheck of run blocks)
         run: docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:1.7.7 -color
 
+      - name: Database backup rotation over 400 days (deploy/test-db-backup.sh)
+        run: deploy/test-db-backup.sh
+
       - name: Versions consistent (scripts/version.py)
         working-directory: .
         run: scripts/version.py check

@@ -1,0 +1,75 @@
+name: Database restore check
+
+# Monthly restoration test of the database backup (plugin's BACKUP-SPEC.md §10.2, deploy/db-backup.sh): the latest
+# daily backup is downloaded with READ-ONLY credentials, decrypted, restored into a throwaway PostgreSQL and checked
+# (scripts/db-restore-check.sh). Needs the repository secrets DB_BACKUP_S3_ENDPOINT, DB_BACKUP_S3_BUCKET,
+# DB_BACKUP_S3_READ_ACCESS_KEY, DB_BACKUP_S3_READ_SECRET_KEY and DB_BACKUP_AGE_IDENTITY (the age private key); it
+# does nothing, successfully, until they exist. A failure here means: the backups cannot be trusted, act now.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "30 7 2 * *"  # the 2nd of each month, 07:30 UTC
+
+permissions:
+  contents: read
+
+concurrency:
+  group: restore-check
+  cancel-in-progress: false
+
+jobs:
+  restore:
+    name: Restore the latest backup and check it
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: restore-check
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-retries 20
+    env:
+      AWS_ACCESS_KEY_ID: ${{ secrets.DB_BACKUP_S3_READ_ACCESS_KEY }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.DB_BACKUP_S3_READ_SECRET_KEY }}
+      AWS_DEFAULT_REGION: auto
+      ENDPOINT: ${{ secrets.DB_BACKUP_S3_ENDPOINT }}
+      BUCKET: ${{ secrets.DB_BACKUP_S3_BUCKET }}
+      AGE_IDENTITY: ${{ secrets.DB_BACKUP_AGE_IDENTITY }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Configured?
+        id: configured
+        run: |
+          if [ -n "$ENDPOINT" ] && [ -n "$BUCKET" ] && [ -n "$AGE_IDENTITY" ] && [ -n "$AWS_ACCESS_KEY_ID" ]; then
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::restore check not configured yet (repository secrets DB_BACKUP_*): nothing checked"
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Download and decrypt the latest daily backup
+        if: steps.configured.outputs.ok == 'true'
+        run: |
+          sudo apt-get install -y -qq age postgresql-client >/dev/null
+          key=$(aws --endpoint-url "$ENDPOINT" s3api list-objects-v2 --bucket "$BUCKET" --prefix daily/ \
+            --query 'Contents[].Key' --output text | tr '\t' '\n' | sort | tail -n 1)
+          if [ -z "$key" ] || [ "$key" = None ]; then
+            echo "::error::no daily backup in the bucket"
+            exit 1
+          fi
+          echo "latest: $key"
+          aws --endpoint-url "$ENDPOINT" s3 cp "s3://$BUCKET/$key" db.dump.age --only-show-errors
+          umask 077
+          printf '%s\n' "$AGE_IDENTITY" > identity.txt
+          age -d -i identity.txt -o db.dump db.dump.age
+          rm -f identity.txt db.dump.age
+      - name: Restore into a throwaway database and check it
+        if: steps.configured.outputs.ok == 'true'
+        env:
+          PGHOST: localhost
+          PGUSER: postgres
+          PGPASSWORD: restore-check
+          PGDATABASE: postgres
+        run: scripts/db-restore-check.sh db.dump
