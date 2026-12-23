@@ -27,7 +27,7 @@ class DesktopAuthConfig {
             BackupProperties backup, Clock clock) {
         BackupTokenVerifier verifier = new BackupTokenVerifier(keys, properties, RESOURCE, SCOPE, clock);
         FilterRegistrationBean<BackupAuthFilter> registration = new FilterRegistrationBean<>(
-                new BackupAuthFilter(verifier, jdbc, backup, clock));
+                new BackupAuthFilter(verifier, properties.oauth().issuer(), jdbc, backup, clock));
         registration.addUrlPatterns("/desktop/v1/*");
         registration.setName("desktopAuthFilter");
         return registration;

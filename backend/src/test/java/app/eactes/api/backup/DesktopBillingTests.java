@@ -35,6 +35,25 @@ class DesktopBillingTests extends IntegrationTest {
     @Autowired
     GrantRepository grants;
 
+    @Autowired
+    app.eactes.api.config.EactesProperties properties;
+
+    @Test
+    void behindTheProxyTheProofNamesThePublicAddress() throws Exception {
+        // production: https://api.e-actes.app/desktop/v1/billing reaches the API as /api/desktop/v1/billing (Caddy);
+        // the device signs the public address, which is the issuer followed by the route
+        String email = uniqueEmail();
+        registeredUser(email, "USER");
+        UUID user = jdbc.queryForObject("SELECT id FROM app_user WHERE email = ?", UUID.class, email);
+        BackupDevice d = new BackupDevice(issuer, grants, user, "USER");
+        String publicUrl = properties.oauth().issuer().replaceAll("/+$", "") + "/desktop/v1/billing";
+        mvc.perform(d.signed(HttpMethod.PUT, "/api/desktop/v1/billing", d.token(ACCOUNT, "account:billing"), publicUrl).contextPath("/api")
+                .contentType(MediaType.APPLICATION_JSON).content(BODY)).andExpect(status().isOk());
+        // any other address is still refused
+        mvc.perform(d.signed(HttpMethod.PUT, "/api/desktop/v1/billing", d.token(ACCOUNT, "account:billing"), "https://elsewhere.example/desktop/v1/billing")
+                .contextPath("/api").contentType(MediaType.APPLICATION_JSON).content(BODY)).andExpect(status().isUnauthorized());
+    }
+
     @Test
     void theDesktopAppWritesTheBillingIdentityTheSiteShows() throws Exception {
         String email = uniqueEmail();
