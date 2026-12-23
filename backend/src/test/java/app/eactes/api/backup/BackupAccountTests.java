@@ -41,6 +41,7 @@ class BackupAccountTests extends BackupWriterTest {
                 .andExpect(jsonPath("$.vault.displayLabel").value("Cabinet")).andExpect(jsonPath("$.vault.files").value(2))
                 .andExpect(jsonPath("$.vault.storedBytes").value(164)).andExpect(jsonPath("$.vault.quotaBytes").value(10_000_000))
                 .andExpect(jsonPath("$.vault.lastCommitDevice").isNotEmpty())
+                .andExpect(jsonPath("$.vault.lastFileAt").isNotEmpty())
                 .andExpect(jsonPath("$.devices[0].state").value("never"));
         w.get("/backup/v1/changes?since=0").andExpect(status().isOk());
         String page = mvc.perform(get("/account/backup").cookie(site)).andExpect(jsonPath("$.devices[0].state").value("ok"))

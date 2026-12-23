@@ -4,6 +4,7 @@ import type {
   BackupDeviceView,
   BackupEventLine,
   BackupUsagePoint,
+  BackupVaultView,
   Device,
 } from './api';
 import { textStamp } from './validators';
@@ -160,4 +161,23 @@ export function monthVolumes(
       up: 0,
       down: 0,
     });
+}
+
+/**
+ * Fraîcheur de la sauvegarde : la dernière synchronisation (envoi ou réception d'un poste, dernier envoi accepté) si
+ * un poste a déjà synchronisé, sinon la date du dernier fichier ; null si rien.
+ */
+export function lastActivity(
+  vault: BackupVaultView,
+  devices: BackupDeviceView[],
+): { label: string; at: string } | null {
+  const syncs = [
+    vault.lastCommitAt,
+    ...devices.flatMap((d) => [d.lastPushAt, d.lastPullAt]),
+  ].filter((t): t is string => !!t);
+  if (syncs.length) {
+    const at = syncs.reduce((a, b) => (Date.parse(b) > Date.parse(a) ? b : a));
+    return { label: 'Dernière synchronisation', at };
+  }
+  return vault.lastFileAt ? { label: 'Dernier fichier', at: vault.lastFileAt } : null;
 }

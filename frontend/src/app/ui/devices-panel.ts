@@ -18,7 +18,7 @@ import { deviceLine, liveDevices } from '../auth/backup';
   template: `
     @if (devices(); as list) {
       @if (list.length) {
-        <article class="card" id="appareils">
+        <article class="card">
           <div class="card__icon"><ea-icon name="alert" [size]="22" /></div>
           <h3>Appareil perdu ou volé ?</h3>
           <p>
@@ -70,6 +70,11 @@ import { deviceLine, liveDevices } from '../auth/backup';
             }
           </ul>
         </article>
+      } @else {
+        <p class="field__hint">
+          Aucun appareil relié. Une app de bureau (Obsidian, avec le plugin e-actes.app) apparaît
+          ici une fois connectée au compte.
+        </p>
       }
     }
   `,

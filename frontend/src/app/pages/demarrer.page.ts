@@ -4,14 +4,19 @@ import type { RouteMeta } from '@analogjs/router';
 import { EaIcon } from '../ui/icon';
 import { PageHero, SectionHead } from '../ui/page-hero';
 import { LINKS } from '../content/site';
+import { RouterLink } from '@angular/router';
+import { ROUTES } from '../routes';
 
+/**
+ * Installation pas à pas : la référence (INSTALL.md du dépôt du plugin renvoie ici, sans contenu propre).
+ */
 export const routeMeta: RouteMeta = {
-  title: 'Installer e-actes.app dans Obsidian · e-actes.app',
+  title: 'Installer e-actes.app · e-actes.app',
   meta: [
     {
       name: 'description',
       content:
-        'Prérequis et installation de l’application e-actes.app : Obsidian pour ordinateur, Claudian, Templater, et en option un compte PISTE et un compte e-actes.app (OCR et MCP).',
+        'Installer e-actes.app en une vingtaine de minutes : Obsidian, le coffre de départ à télécharger (e-actes.app, Templater et Claudian déjà installés), où le ranger, la configuration du cabinet, et Claude Code pour l’assistant facultatif.',
     },
   ],
 };
@@ -19,13 +24,14 @@ export const routeMeta: RouteMeta = {
 @Component({
   selector: 'ea-demarrer',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [EaIcon, PageHero, SectionHead],
+  imports: [EaIcon, PageHero, SectionHead, RouterLink],
   template: `
     <ea-page-hero eyebrow="Démarrer">
-      <span heading>Installer e-actes.app, <em>en quatre étapes</em></span>
+      <span heading>Installer e-actes.app, <em>en une vingtaine de minutes</em></span>
       <span lede>
-        Tout est dans un seul fichier, moteur d’anonymisation compris. Rien d’autre à installer que
-        deux plugins Obsidian dont e-actes.app a besoin.
+        Un compte e-actes.app, puis Obsidian et le coffre du cabinet. Aucune connaissance technique
+        n’est nécessaire, sauf pour l’assistant IA facultatif (une commande à copier-coller).
+        Ordinateur Windows, macOS ou Linux.
       </span>
     </ea-page-hero>
 
@@ -36,87 +42,213 @@ export const routeMeta: RouteMeta = {
             <ol class="steps">
               <li>
                 <div>
-                  <h3>Obsidian pour ordinateur</h3>
+                  <h3>Créer votre compte e-actes.app</h3>
                   <p>
-                    Windows, macOS ou Linux. Créez un coffre pour le cabinet, ou ouvrez celui que
-                    vous avez déjà. L’application utilise des fonctions de l’application de bureau :
-                    elle ne fonctionne pas sur mobile.
-                  </p>
-                </div>
-              </li>
-              <li>
-                <div>
-                  <h3>Claudian et Templater</h3>
-                  <p>
-                    Depuis <span class="cmd">Réglages → Modules complémentaires</span>, installez et
-                    activez <a [href]="links.claudian" rel="noopener">Claudian</a> (l’assistant IA
-                    dans Obsidian, avec votre clé d’API) et Templater.
-                  </p>
-                </div>
-              </li>
-              <li>
-                <div>
-                  <h3>L’application e-actes.app</h3>
-                  <p>
-                    Téléchargez <span class="path">e-actes-X.Y.Z.zip</span> depuis la dernière
-                    version publiée, décompressez-le dans
-                    <span class="path">&lt;coffre&gt;/.obsidian/plugins/</span> (il contient un
-                    dossier <span class="path">e-actes/</span>), puis activez
-                    <span class="cmd">e-actes.app</span> dans les modules complémentaires.
+                    Il donne accès à la lecture des pièces scannées, aux outils juridiques de
+                    l’assistant et à la sauvegarde chiffrée, qui relie vos postes. Vos dossiers,
+                    eux, restent sur votre ordinateur.
                   </p>
                   <p style="margin-top: 1rem">
-                    <a class="btn btn--primary" [href]="links.release" rel="noopener">
-                      <ea-icon name="download" [size]="17" /> Télécharger la dernière version
+                    <a class="btn btn--primary" [routerLink]="ROUTES.inscription">
+                      <ea-icon name="arrow-right" [size]="17" /> Créer un compte
                     </a>
+                  </p>
+                  <p class="field__hint">
+                    Déjà un compte ? <a [routerLink]="ROUTES.connexion">Se connecter</a>.
                   </p>
                 </div>
               </li>
               <li>
                 <div>
-                  <h3>Premier lancement</h3>
+                  <h3>Installer Obsidian</h3>
                   <p>
-                    L’application crée les dossiers système, de
-                    <span class="path">00 A classer</span> à <span class="path">70 Archives</span>,
-                    les tableaux de bord et les fichiers de contexte de l’assistant. Ce qui existe
-                    déjà n’est pas modifié.
+                    Le logiciel dans lequel fonctionne e-actes.app, gratuit. Téléchargez-le sur
+                    <a [href]="links.obsidianDownload" rel="noopener">obsidian.md</a> et
+                    installez-le comme n’importe quel logiciel. Il ne fonctionne pas sur tablette ni
+                    téléphone.
                   </p>
+                </div>
+              </li>
+              <li>
+                <div>
+                  <h3>Télécharger le coffre de départ</h3>
+                  <p>
+                    Le « coffre » est le dossier du cabinet : vos dossiers, vos pièces, votre
+                    agenda. Celui-ci contient déjà e-actes.app et les deux modules dont il a besoin
+                    :
+                    <strong>Templater</strong> pour les modèles d’actes,
+                    <strong>Claudian</strong> pour l’assistant.
+                  </p>
+                  <p style="margin-top: 1rem">
+                    <a class="btn btn--primary" [href]="links.starterVault" rel="noopener">
+                      <ea-icon name="download" [size]="17" /> Télécharger e-actes-coffre.zip
+                    </a>
+                  </p>
+                  <p class="field__hint">
+                    Toutes les versions :
+                    <a [href]="links.release" rel="noopener">page des versions sur GitHub</a>.
+                  </p>
+                </div>
+              </li>
+              <li>
+                <div>
+                  <h3>Le ranger au bon endroit</h3>
+                  <p>
+                    <strong>Pas dans un dossier synchronisé</strong> par OneDrive, Dropbox, iCloud
+                    ou Google Drive : deux synchronisations sur le même dossier abîment les
+                    fichiers, et la sauvegarde chiffrée d’e-actes.app s’en charge déjà. Décompressez
+                    le fichier à l’un de ces emplacements, puis renommez le dossier à votre
+                    convenance (« Cabinet »).
+                  </p>
+                  <ul class="card__list" style="margin-top: 0.75rem">
+                    @for (place of places; track place.os) {
+                      <li>
+                        <ea-icon name="folder" [size]="16" />
+                        <span
+                          ><strong>{{ place.os }}</strong> :
+                          <span class="path">{{ place.path }}</span>{{ place.note }}</span
+                        >
+                      </li>
+                    }
+                  </ul>
+                  <div class="callout callout--warn" style="margin-top: 1rem">
+                    <ea-icon name="alert" [size]="18" />
+                    <div>
+                      Sous Windows, les dossiers <strong>Documents</strong> et
+                      <strong>Bureau</strong>
+                      sont souvent synchronisés par OneDrive sans qu’on le sache (petit nuage dans
+                      l’Explorateur de fichiers). Chiffrez aussi le disque (BitLocker, FileVault) :
+                      en cas de vol, c’est lui qui protège les données de vos clients.
+                    </div>
+                  </div>
+                </div>
+              </li>
+              <li>
+                <div>
+                  <h3>L’ouvrir dans Obsidian</h3>
+                  <p>
+                    <span class="cmd">Ouvrir un dossier comme coffre</span>, choisissez le dossier,
+                    puis <span class="cmd">Faire confiance à l’auteur et activer les plugins</span>.
+                    e-actes.app crée l’arborescence du cabinet (dossiers, agenda, modèles) et ouvre
+                    la configuration.
+                  </p>
+                </div>
+              </li>
+              <li>
+                <div>
+                  <h3>Configurer le cabinet</h3>
+                  <p>
+                    La fenêtre <span class="cmd">Configuration du cabinet</span> vous guide ; chaque
+                    étape peut être faite plus tard (Ctrl+P, ou Cmd+P sur Mac →
+                    <span class="cmd">Configuration initiale…</span>).
+                  </p>
+                  <ul class="card__list" style="margin-top: 0.75rem">
+                    @for (c of config; track c.title) {
+                      <li>
+                        <ea-icon name="check" [size]="16" />
+                        <span
+                          ><strong>{{ c.title }}</strong> : {{ c.text }}</span
+                        >
+                      </li>
+                    }
+                  </ul>
+                </div>
+              </li>
+              <li>
+                <div>
+                  <h3>L’assistant IA, facultatif : Claude Code</h3>
+                  <p>
+                    L’assistant Claudian, déjà dans le coffre, aide à rédiger et à rechercher
+                    (Légifrance, Judilibre). Il s’appuie sur <strong>Claude Code</strong>,
+                    d’Anthropic, à installer à part. <strong>Claude Desktop</strong> ne suffit pas
+                    et n’est pas nécessaire. Il faut un
+                    <a [href]="links.claudePricing" rel="noopener">abonnement Claude</a> (Pro, Max,
+                    Team ou Enterprise).
+                  </p>
+                  @for (c of claudeInstall; track c.os) {
+                    <figure class="code" style="margin-top: 1rem">
+                      <figcaption class="code__bar">
+                        {{ c.os }} <span class="code__lang">{{ c.shell }}</span>
+                      </figcaption>
+                      <pre><code>{{ c.command }}</code></pre>
+                    </figure>
+                  }
+                  <p style="margin-top: 1rem">
+                    Puis, dans la même fenêtre, tapez <span class="cmd">claude</span> et Entrée :
+                    votre navigateur s’ouvre pour vous connecter à votre compte Claude. Redémarrez
+                    ensuite Obsidian ; l’assistant s’ouvre par l’icône du robot.
+                    <a [href]="links.claudeCode" rel="noopener">Documentation de Claude Code</a>.
+                  </p>
+                  <div class="callout" style="margin-top: 1rem">
+                    <ea-icon name="lock" [size]="18" />
+                    <div>
+                      <strong>Secret professionnel</strong> : par défaut, l’assistant ne voit que le
+                      bac à sable (copies anonymisées des dossiers), la documentation et, si vous
+                      l’autorisez, les notes des dossiers. Jamais les dossiers clients eux-mêmes.
+                    </div>
+                  </div>
                 </div>
               </li>
             </ol>
-
-            <div class="callout" style="margin-top: 2rem">
-              <ea-icon name="info" [size]="18" />
-              <div>
-                La publication dans le catalogue des modules communautaires d’Obsidian est en cours.
-                D’ici là, l’installation se fait depuis la page des versions, comme ci-dessus.
-              </div>
-            </div>
           </div>
 
           <aside class="sticky-side stack">
             <article class="card card--accent">
-              <h3>En option</h3>
+              <h3>Ajouter un poste</h3>
+              <p>
+                Mêmes étapes 2 à 5, avec le même compte ; à la configuration, choisissez
+                <strong>Restaurer</strong>, puis <strong>Rejoindre la sauvegarde</strong> :
+              </p>
               <ul class="card__list">
-                @for (o of options; track o.title) {
+                <li>
+                  <ea-icon name="laptop" [size]="16" />
+                  <span
+                    ><strong>par appairage</strong> : sur un poste déjà relié, Réglages →
+                    e-actes.app → Sauvegarde chiffrée → Appairer un nouveau poste ;</span
+                  >
+                </li>
+                <li>
+                  <ea-icon name="key" [size]="16" />
+                  <span
+                    ><strong>par la phrase de récupération</strong> (12 mots) si aucun autre poste
+                    n’est disponible.</span
+                  >
+                </li>
+              </ul>
+              <p class="field__hint">
+                Dossiers, fiches, modèles et réglages du cabinet reviennent.
+              </p>
+            </article>
+            <article class="card">
+              <h3>Mises à jour</h3>
+              <p>
+                Templater et Claudian : Réglages → Plugins communautaires → Vérifier les mises à
+                jour. e-actes.app n’est pas encore dans le catalogue d’Obsidian : téléchargez
+                <span class="path">e-actes-X.Y.Z.zip</span> sur la
+                <a [href]="links.release" rel="noopener">dernière version</a>, fermez Obsidian, et
+                remplacez le dossier <span class="path">.obsidian/plugins/e-actes</span> du coffre.
+                Vos dossiers et réglages ne sont pas touchés.
+              </p>
+            </article>
+            <article class="card">
+              <h3>En cas de problème</h3>
+              <ul class="card__list">
+                @for (t of trouble; track t.title) {
                   <li>
-                    <ea-icon name="plus" [size]="16" />
+                    <ea-icon name="info" [size]="16" />
                     <span
-                      ><strong>{{ o.title }}</strong> : {{ o.text }}</span
+                      ><strong>{{ t.title }}</strong> : {{ t.text }}</span
                     >
                   </li>
                 }
               </ul>
-            </article>
-            <article class="card">
-              <h3>Besoin d’aide ?</h3>
               <p>
-                Le guide utilisateur détaillé est en français, dans le dépôt de l’application. Pour
-                une question :
+                Une question :
                 <a [href]="'mailto:' + links.mail.contact">{{ links.mail.contact }}</a>.
               </p>
               <div class="card__foot">
                 <a class="textlink" [href]="links.code" rel="noopener">
-                  Le dépôt GitHub <ea-icon name="external" [size]="14" />
+                  Le dépôt GitHub et le guide d’utilisation <ea-icon name="external" [size]="14" />
                 </a>
               </div>
             </article>
@@ -149,18 +281,60 @@ export const routeMeta: RouteMeta = {
 })
 export default class DemarrerPage {
   protected readonly links = LINKS;
+  protected readonly ROUTES = ROUTES;
 
-  protected readonly options = [
+  protected readonly places = [
+    { os: 'Windows', path: 'C:\\e-actes\\Cabinet', note: '' },
     {
-      title: 'Compte PISTE',
-      text: 'gratuit, sur piste.gouv.fr, pour la vérification des références et les fiches de jurisprudence de l’application.',
+      os: 'macOS',
+      path: '~/e-actes/Cabinet',
+      note: ' (pas dans « Documents » si iCloud Drive est activé)',
+    },
+    { os: 'Linux', path: '~/e-actes/Cabinet', note: '' },
+  ];
+
+  protected readonly config = [
+    {
+      title: 'Coffre neuf ou restauration',
+      text: 'd’une sauvegarde existante (nouveau poste, ordinateur remplacé).',
     },
     {
       title: 'Compte e-actes.app',
-      text: 'pour l’OCR des pièces scannées (ocr.e-actes.app) et le serveur MCP du droit (mcp.e-actes.app). Il sert uniquement à en réguler l’accès : vos dossiers restent sur votre poste.',
+      text: '« Se connecter » ouvre votre navigateur : connectez ce poste au compte créé à l’étape 1.',
     },
-    { title: 'Messagerie', text: 'votre serveur IMAP/SMTP, ou Outlook sous Windows.' },
-    { title: 'LibreOffice ou Word', text: 'pour exporter les actes en Word ou PDF.' },
+    { title: 'Avocat par défaut', text: 'votre fiche (prénom, nom).' },
+    {
+      title: 'Identité du cabinet',
+      text: 'votre SIREN ou SIRET, puis « Rechercher » : raison sociale, adresse et n° de TVA viennent de l’annuaire public des entreprises. Elle s’imprime sur les factures, l’en-tête des documents Word et la signature des courriels.',
+    },
+    {
+      title: 'Messagerie',
+      text: 'Outlook sur ce poste (Windows), ou votre messagerie habituelle (Gmail, Microsoft 365, OVH, Gandi, IONOS, Orange, Free…). Gmail demande un « mot de passe d’application ».',
+    },
+  ];
+
+  protected readonly claudeInstall = [
+    { os: 'Windows', shell: 'PowerShell', command: 'irm https://claude.ai/install.ps1 | iex' },
+    {
+      os: 'macOS / Linux',
+      shell: 'Terminal',
+      command: 'curl -fsSL https://claude.ai/install.sh | bash',
+    },
+  ];
+
+  protected readonly trouble = [
+    {
+      title: 'Les plugins ne démarrent pas',
+      text: 'Réglages → Plugins communautaires → désactivez le mode restreint, puis activez e-actes.app, Templater et Claudian.',
+    },
+    {
+      title: 'La sauvegarde refuse de s’activer',
+      text: 'le coffre est dans OneDrive, Dropbox ou iCloud : déplacez-le (étape 4), puis rouvrez-le.',
+    },
+    {
+      title: 'L’assistant ne répond pas',
+      text: 'Claude Code n’est pas installé ou pas connecté : tapez « claude » dans PowerShell ou le Terminal.',
+    },
   ];
 
   protected readonly firstHour = [

@@ -402,7 +402,7 @@ export default class HomePage {
     {
       icon: 'landmark',
       title: 'Légifrance, Judilibre',
-      text: 'Via votre compte PISTE : des références et des questions de droit, jamais le contenu du dossier.',
+      text: 'Recherches de l’assistant via mcp.e-actes.app : des références et des questions de droit, jamais le contenu du dossier.',
     },
     {
       icon: 'scan',
@@ -432,11 +432,11 @@ export default class HomePage {
     },
     {
       q: 'Quel assistant IA est utilisé ?',
-      a: 'Celui du plugin Claudian, l’assistant IA dans Obsidian, avec votre propre clé d’API sur le modèle de votre choix. e-actes.app lui prépare le contexte (règles du cabinet, organisation des dossiers, compétences) et limite ce qu’il peut lire et écrire.',
+      a: 'Celui du plugin Claudian, l’assistant IA dans Obsidian, qui s’appuie sur Claude Code avec votre abonnement Claude. e-actes.app lui prépare le contexte (règles du cabinet, organisation des dossiers, compétences) et limite ce qu’il peut lire et écrire.',
     },
     {
       q: 'Faut-il créer un compte e-actes ?',
-      a: 'Oui, pour deux services : la reconnaissance de texte (OCR) des pièces et le serveur MCP du droit. Il n’y a pas de serveur e-actes pour vos dossiers : le compte sert seulement à réguler l’accès à ces deux services. La gestion du cabinet, l’anonymisation et le courrier fonctionnent sur votre poste ; Légifrance et Judilibre passent par votre propre compte PISTE, gratuit.',
+      a: 'Oui, pour la reconnaissance de texte (OCR) des pièces, les outils juridiques de l’assistant (Légifrance et Judilibre, par le serveur MCP du droit) et la sauvegarde chiffrée. Le compte sert seulement à réguler l’accès à ces services : la sauvegarde est chiffrée sur votre poste, e-actes ne peut pas la lire. La gestion du cabinet, l’anonymisation et le courrier fonctionnent sur votre poste.',
     },
     {
       q: 'Sur quels systèmes fonctionne l’application ?',

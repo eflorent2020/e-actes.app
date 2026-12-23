@@ -1,5 +1,7 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
+import { filter, map, startWith } from 'rxjs';
 
 import { SiteFooter } from './ui/site-footer';
 import { SiteHeader } from './ui/site-header';
@@ -20,11 +22,28 @@ import { SiteHeader } from './ui/site-header';
   `,
   template: `
     <a class="skip-link" href="#contenu">Aller au contenu principal</a>
-    <ea-site-header />
+    @if (!appScreen()) {
+      <ea-site-header />
+    }
     <main id="contenu">
       <router-outlet />
     </main>
-    <ea-site-footer />
+    @if (!appScreen()) {
+      <ea-site-footer />
+    }
   `,
 })
-export class App {}
+export class App {
+  private readonly router = inject(Router);
+  private readonly url = toSignal(
+    this.router.events.pipe(
+      filter((e): e is NavigationEnd => e instanceof NavigationEnd),
+      map((e) => e.urlAfterRedirects),
+      startWith(this.router.url),
+    ),
+    { initialValue: this.router.url },
+  );
+
+  /** Écrans d'application (consentement de l'app de bureau) : sans l'en-tête ni le pied du site. */
+  protected readonly appScreen = computed(() => this.url().startsWith('/autoriser'));
+}
