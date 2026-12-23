@@ -9,11 +9,17 @@ final class BackupAccessDenied extends RuntimeException {
 
     private final int status;
     private final String code;
+    private final boolean wipe;
 
     private BackupAccessDenied(int status, String code, String reason) {
+        this(status, code, reason, false);
+    }
+
+    private BackupAccessDenied(int status, String code, String reason, boolean wipe) {
         super(reason);
         this.status = status;
         this.code = code;
+        this.wipe = wipe;
     }
 
     static BackupAccessDenied invalidToken(String reason) {
@@ -24,8 +30,13 @@ final class BackupAccessDenied extends RuntimeException {
         return new BackupAccessDenied(403, "FORBIDDEN", reason);
     }
 
-    static BackupAccessDenied deviceRevoked() {
-        return new BackupAccessDenied(403, "DEVICE_REVOKED", "this device was removed from the account");
+    /** @param wipe the lawyer asked this device to erase its vault (told to the device, best effort) */
+    static BackupAccessDenied deviceRevoked(boolean wipe) {
+        return new BackupAccessDenied(403, "DEVICE_REVOKED", "this device was removed from the account", wipe);
+    }
+
+    boolean wipe() {
+        return wipe;
     }
 
     static BackupAccessDenied clientTooOld(String reason) {

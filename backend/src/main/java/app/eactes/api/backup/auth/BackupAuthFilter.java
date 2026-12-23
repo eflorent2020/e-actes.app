@@ -51,8 +51,14 @@ final class BackupAuthFilter extends OncePerRequestFilter {
         try {
             BackupTokenVerifier.Verified who = verifier.verify(request.getHeader("Authorization"),
                     Collections.list(request.getHeaders("DPoP")), request.getMethod(), externalUrl(request));
+            boolean wipeReport = false;
             if (!liveDevice(who)) {
-                throw BackupAccessDenied.deviceRevoked();
+                boolean wipe = wipeRequested(who);
+                // the one call a revoked device may make: report the wipe it was asked for
+                wipeReport = wipe && "POST".equals(request.getMethod()) && request.getRequestURI().endsWith("/backup/v1/devices/self:wiped");
+                if (!wipeReport) {
+                    throw BackupAccessDenied.deviceRevoked(wipe);
+                }
             }
             ClientVersion client = ClientVersion.parse(request.getHeader(ClientVersion.HEADER));
             if (client == null || !client.atLeast(properties.minClientVersion())) {
@@ -74,6 +80,11 @@ final class BackupAuthFilter extends OncePerRequestFilter {
                 .query(Boolean.class).single();
     }
 
+    private boolean wipeRequested(BackupTokenVerifier.Verified who) {
+        return jdbc.sql("SELECT EXISTS (SELECT 1 FROM oauth_grant WHERE id = :grant AND user_id = :user AND wipe_requested)")
+                .param("grant", who.grantId()).param("user", who.userId()).query(Boolean.class).single();
+    }
+
     private void deny(HttpServletResponse response, BackupAccessDenied e) throws IOException {
         response.setStatus(e.status());
         response.setHeader("Cache-Control", "no-store");
@@ -84,7 +95,7 @@ final class BackupAuthFilter extends OncePerRequestFilter {
                     + BackupTokenVerifier.SCOPE + "\", algs=\"ES256\"");
         }
         response.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
-        String extra = e.status() == 426 ? ",\"minClientVersion\":\"" + properties.minClientVersion() + "\"" : "";
+        String extra = e.status() == 426 ? ",\"minClientVersion\":\"" + properties.minClientVersion() + "\"" : e.wipe() ? ",\"wipe\":true" : "";
         response.getWriter().write("{\"type\":\"about:blank\",\"status\":" + e.status() + ",\"code\":\"" + e.code()
                 + "\",\"detail\":\"" + detail(e) + "\"" + extra + "}");
     }

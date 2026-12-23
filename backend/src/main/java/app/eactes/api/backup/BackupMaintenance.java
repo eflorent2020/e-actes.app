@@ -126,6 +126,11 @@ public class BackupMaintenance {
         Instant now = clock.instant();
         int purged = jdbc.sql("DELETE FROM backup_file WHERE user_id = :user AND deleted AND updated_at < :cutoff")
                 .param("user", userId).param("cutoff", ts(now.minus(TOMBSTONES))).update();
+        // re-encryption after a rotation done: no object left under an older epoch
+        jdbc.sql("""
+                UPDATE backup_vault v SET reencrypt_before = NULL WHERE v.user_id = :user AND v.reencrypt_before IS NOT NULL
+                AND NOT EXISTS (SELECT 1 FROM backup_object o WHERE o.user_id = v.user_id AND o.epoch < v.epoch AND o.status = 'AVAILABLE')""")
+                .param("user", userId).update();
         if (!storage.available()) {
             return new int[] {purged, 0, 0};
         }

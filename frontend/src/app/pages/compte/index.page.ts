@@ -5,6 +5,7 @@ import type { RouteMeta } from '@analogjs/router';
 
 import { EaAlert } from '../../ui/alert';
 import { EaBackupPanel } from '../../ui/backup-panel';
+import { EaDevicesPanel } from '../../ui/devices-panel';
 import { EaField } from '../../ui/field';
 import { EaIcon } from '../../ui/icon';
 import { PageHero, SectionHead } from '../../ui/page-hero';
@@ -93,6 +94,7 @@ export const routeMeta: RouteMeta = {
             </ul>
           </article>
 
+          <ea-devices-panel />
           <ea-backup-panel />
 
           <ea-section-head headingId="billing-h" eyebrow="Facturation">

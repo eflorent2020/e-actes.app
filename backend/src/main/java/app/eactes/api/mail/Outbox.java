@@ -19,7 +19,7 @@ import com.nimbusds.jose.util.JSONObjectUtils;
 public class Outbox {
 
     public enum Template {
-        VERIFY_EMAIL, ALREADY_REGISTERED, RESET_PASSWORD, PASSWORD_CHANGED, CONFIRM_DELETION, ACCOUNT_DELETED
+        VERIFY_EMAIL, ALREADY_REGISTERED, RESET_PASSWORD, PASSWORD_CHANGED, CONFIRM_DELETION, ACCOUNT_DELETED, DEVICE_REVOKED
     }
 
     private final JdbcClient jdbc;

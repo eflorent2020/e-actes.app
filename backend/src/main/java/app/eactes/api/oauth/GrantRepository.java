@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
@@ -32,7 +33,17 @@ public class GrantRepository {
 
     private final JdbcClient jdbc;
 
-    public GrantRepository(JdbcClient jdbc) {
+    /**
+     * A grant was revoked, inside the revoking transaction: the backup reacts (rotation required, pairings
+     * cancelled, wipe flag, email) in the same transaction.
+     */
+    public record Revoked(UUID grantId, String reason, boolean wipe) {
+    }
+
+    private final ApplicationEventPublisher events;
+
+    public GrantRepository(JdbcClient jdbc, ApplicationEventPublisher events) {
+        this.events = events;
         this.jdbc = jdbc;
     }
 
@@ -101,15 +112,29 @@ public class GrantRepository {
 
     /** Revokes one grant (its refresh tokens die with it: they are only valid while the grant is live). */
     public boolean revoke(UUID id, String reason, Instant now) {
-        return jdbc.sql("UPDATE oauth_grant SET revoked_at = :now, revoked_reason = :reason WHERE id = :id AND revoked_at IS NULL")
+        boolean done = jdbc.sql("UPDATE oauth_grant SET revoked_at = :now, revoked_reason = :reason WHERE id = :id AND revoked_at IS NULL")
                 .param("id", id).param("reason", reason).param("now", ts(now)).update() > 0;
+        if (done) {
+            events.publishEvent(new Revoked(id, reason, false));
+        }
+        return done;
     }
 
     public boolean revokeForUser(UUID id, UUID userId, String reason, Instant now) {
-        return jdbc.sql("""
-                UPDATE oauth_grant SET revoked_at = coalesce(revoked_at, :now), revoked_reason = coalesce(revoked_reason, :reason)
+        return revokeForUser(id, userId, reason, false, now);
+    }
+
+    /** @param wipe also ask the device to erase its vault, should it connect again (backup) */
+    public boolean revokeForUser(UUID id, UUID userId, String reason, boolean wipe, Instant now) {
+        boolean done = jdbc.sql("""
+                UPDATE oauth_grant SET revoked_at = coalesce(revoked_at, :now), revoked_reason = coalesce(revoked_reason, :reason),
+                    wipe_requested = wipe_requested OR :wipe
                 WHERE id = :id AND user_id = :user""")
-                .param("id", id).param("user", userId).param("reason", reason).param("now", ts(now)).update() > 0;
+                .param("id", id).param("user", userId).param("reason", reason).param("wipe", wipe).param("now", ts(now)).update() > 0;
+        if (done) {
+            events.publishEvent(new Revoked(id, reason, wipe));
+        }
+        return done;
     }
 
     public void revokeAllForUser(UUID userId, String reason, Instant now) {

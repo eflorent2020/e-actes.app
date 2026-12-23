@@ -6,6 +6,7 @@ import { Observable, catchError, of, shareReplay, switchMap, tap, throwError } f
 import type {
   Account,
   AccountBackup,
+  Device,
   AuthorizationPreview,
   AuthorizationRequest,
   AuthorizeBody,
@@ -96,6 +97,25 @@ export class AuthService {
         const current = this.account();
         if (current) this.account.set({ ...current, billing });
       }),
+    );
+  }
+
+  /** Les apps de bureau reliées au compte. */
+  devices(): Observable<Device[]> {
+    return this.http.get<Device[]>('/api/account/devices');
+  }
+
+  /**
+   * Retire un appareil : effet immédiat ; `wipe` demande aussi l'effacement du coffre sur cet appareil s'il se
+   * reconnecte (au mieux).
+   */
+  revokeDevice(id: string, wipe: boolean): Observable<void> {
+    return this.csrf().pipe(
+      switchMap(() =>
+        this.http.delete<void>(`/api/account/devices/${encodeURIComponent(id)}`, {
+          params: { wipe },
+        }),
+      ),
     );
   }
 

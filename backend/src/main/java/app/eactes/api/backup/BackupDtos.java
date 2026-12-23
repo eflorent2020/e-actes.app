@@ -37,13 +37,33 @@ public final class BackupDtos {
     public record Usage(long quotaBytes, long storedBytes, long reservedBytes) {
     }
 
+    /** PUT /keyring/{e}: a new epoch, wrapped for the recovery key and for each remaining device. */
+    public record RotateRequest(@NotNull String header, @NotNull String tag, @NotNull String envRec, @NotNull String prevKey,
+            @NotNull List<RotatedDevice> devices) {
+    }
+
+    public record RotatedDevice(@NotNull UUID grantId, @NotNull String envDev) {
+    }
+
+    /** The account's backup devices (GET /devices), for the plugin's list and its revocation button. */
+    public record BackupDevice(UUID grantId, String name, boolean self, boolean holdsKey, String os, String diskEncryption,
+            String clientVersion, Instant lastPushAt, Instant lastPullAt, Instant lastUsedAt) {
+    }
+
+    public record RevokeRequest(boolean wipe) {
+    }
+
+    /** Progressive re-encryption after a rotation: objects still under an older epoch, and the deadline. */
+    public record Reencryption(long oldObjects, Instant before) {
+    }
+
     public record ClientVersions(String minClientVersion, String nextMinClientVersion, Instant nextMinClientVersionAt,
             String recommendedClientVersion) {
     }
 
     public record Vault(UUID vaultId, String labelCiphertext, long epoch, String recoveryPub, long seq, long headN,
             String headToken, boolean rotationRequired, int formatVersion, int allowedFormat, Instant restoredAt,
-            String displayLabel, Instant createdAt, Usage usage, ClientVersions client) {
+            String displayLabel, Instant createdAt, Usage usage, ClientVersions client, Reencryption reencryption) {
     }
 
     /** GET /head: the light poll every open device makes every 10 minutes (BACKUP-SPEC.md §7.5). */

@@ -46,13 +46,13 @@ abstract class BackupWriterTest extends BackupS3Test {
     final class Writer {
         final BackupDevice device;
         final UUID vaultId = UUID.randomUUID();
+        final byte[] recPub = BackupFixtures.randomPublicKey();
         long epoch = 0;
         long headN = 0;
         byte[] headToken = new byte[0];
 
         Writer(UUID user) throws Exception {
             device = new BackupDevice(issuer, grants, user, "USER", "BACKUP_BETA");
-            byte[] recPub = BackupFixtures.randomPublicKey();
             mvc.perform(device.call(HttpMethod.PUT, "/backup/v1/vault").contentType(MediaType.APPLICATION_JSON).content("""
                     {"vaultId":"%s","recoveryPub":"%s","keyring":{"header":"%s","tag":"%s","envRec":"%s"},
                      "device":{"devicePub":"%s","envDev":"%s"}}""".formatted(vaultId, BackupFixtures.b64(recPub),

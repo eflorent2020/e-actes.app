@@ -129,3 +129,14 @@ export interface AccountBackup {
     since: string | null;
   } | null;
 }
+
+/** Une app de bureau reliée au compte (GET /api/account/devices). */
+export interface Device {
+  id: string;
+  name: string;
+  resources: string[];
+  createdAt: string;
+  lastUsedAt: string | null;
+  expiresAt: string;
+  revokedAt: string | null;
+}

@@ -1,4 +1,4 @@
-import type { AccountBackup, BackupConfirmation } from './api';
+import type { AccountBackup, BackupConfirmation, Device } from './api';
 import { textStamp } from './validators';
 
 /**
@@ -42,4 +42,29 @@ export function quarantineText(q: NonNullable<AccountBackup['quarantine']>): {
     title: 'Suppression massive mise de côté',
     detail: `Un poste a supprimé ou remplacé ${files}${since}. Par précaution, rien n’a été effacé : confirmez si c’était voulu, sinon rétablissez l’état d’avant.`,
   };
+}
+
+/** Les appareils encore reliés, le plus récemment utilisé d'abord. */
+export function liveDevices(list: Device[]): Device[] {
+  return list
+    .filter((d) => !d.revokedAt)
+    .sort((a, b) => (b.lastUsedAt ?? b.createdAt).localeCompare(a.lastUsedAt ?? a.createdAt));
+}
+
+/** Une ligne de description : ce que l'appareil fait, et sa dernière activité. */
+export function deviceLine(d: Device): string {
+  const backup = d.resources.includes('https://api.e-actes.app/backup')
+    ? 'sauvegarde chiffrée'
+    : null;
+  const uses = [
+    backup,
+    d.resources.some((r) => r.includes('ocr')) ? 'OCR' : null,
+    d.resources.some((r) => r.includes('mcp')) ? 'assistant' : null,
+  ]
+    .filter(Boolean)
+    .join(', ');
+  const seen = d.lastUsedAt
+    ? `utilisé le ${textStamp(d.lastUsedAt)}`
+    : `relié le ${textStamp(d.createdAt)}`;
+  return uses ? `${uses} — ${seen}` : seen;
 }
