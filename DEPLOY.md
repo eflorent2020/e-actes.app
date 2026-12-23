@@ -91,6 +91,14 @@ roles) and the desktop app's authorization server. Contract: `https://api.e-acte
 3. Follow: `docker compose logs -f api | grep mail:`; queue state:
    `docker exec legi-db-1 psql -U legi legi -c "select template, status, attempts, last_error from eactes.email_outbox order by id desc limit 20"`.
 
+**Backup (closed beta).** The desktop app's encrypted backup is served by this API under `/backup/v1` (resource
+`https://api.e-actes.app/backup`, role `BACKUP_BETA`; the plugin's `BACKUP-SPEC.md`). An admin grants the role
+(`PUT /admin/users/{id}/roles`) and a volume (`PUT /admin/users/{id}/backup-quota`). Plugin versions in force:
+`EACTES_BACKUP_MIN_CLIENT_VERSION` (older plugins are refused, 426), and to announce a raise at least 14 days ahead,
+`EACTES_BACKUP_NEXT_MIN_CLIENT_VERSION` with `EACTES_BACKUP_NEXT_MIN_CLIENT_VERSION_AT` (ISO instant). The backup tables
+are protected by Row Level Security: a manual `psql` query as `eactes` sees no backup row unless it first runs
+`SELECT set_config('eactes.user_id', '<account uuid>', false)`.
+
 **First admin** (once, after that person registered and confirmed their address):
 ```bash
 docker exec legi-db-1 psql -U legi legi \
@@ -163,6 +171,89 @@ docker exec legi-db-1 pg_dump -U legi -d legi -n eactes -Fc > eactes-$(date +%F)
 
 Health: `https://api.e-actes.app/healthz/readiness` (api + Postgres; also `www.e-actes.app/api/healthz/readiness`),
 `/healthz/liveness` (process only; the container healthcheck uses `/api/healthz/liveness` inside the container).
+
+### Database backup
+
+The database holds every mirror's journal, metadata and keyring: without it, the backup bucket is only orphaned
+ciphertexts. It backs itself up every day at 3:00 (Paris) to a **dedicated** bucket (plugin's `BACKUP-SPEC.md` §10.2):
+`deploy/db-backup.sh`, installed by `deploy/install.sh` as `/usr/local/sbin/eactes-db-backup` with
+`eactes-db-backup.timer`. It dumps the `eactes` schema (`pg_dump -Fc`), checks the dump is readable, encrypts it with
+`age`, uploads it with an S3-verified SHA-256, reads the stored size back, keeps 7 daily, 4 weekly (Sundays) and 12
+monthly (1st) copies, and writes a heartbeat in `eactes.ops_job`. With `EACTES_DB_BACKUP_WATCH=true` in `.env`, the API
+emails the admins at 6:00 if the backup of the day is missing. The rotation is tested over 400 days in CI
+(`deploy/test-db-backup.sh`); the restoration once a month (`.github/workflows/restore-check.yaml`).
+
+Set up once:
+
+1. **Bucket** `eactes-db-backup-prod` (EU, versioning off), with a **lifecycle rule deleting objects older than 400
+   days** (safety net if the job stops rotating), and two keys limited to this bucket: one read/write/delete for the
+   host, one **read-only** for the monthly restore check. Neither the API nor the vault erasing task gets either.
+2. **age key pair**, made on a workstation, never on the host: `age-keygen -o eactes-db-backup.key`. The public key
+   (`age1…`) goes in the host's configuration; the private key is kept by the team in **two separate places**
+   (password manager and offline copy). Without it, no backup can be read.
+3. On the host: `apt install age`, then `/opt/eactes/db-backup.env` (`chmod 600`):
+
+   ```bash
+   EACTES_DB_BACKUP_S3_ENDPOINT=https://s3.<provider>.eu
+   EACTES_DB_BACKUP_S3_REGION=<region>
+   EACTES_DB_BACKUP_S3_BUCKET=eactes-db-backup-prod
+   EACTES_DB_BACKUP_S3_ACCESS_KEY=...
+   EACTES_DB_BACKUP_S3_SECRET_KEY=...
+   EACTES_DB_BACKUP_AGE_RECIPIENT=age1...
+   ```
+
+   then run `deploy/install.sh` again (it enables the timer once this file exists), `systemctl start
+   eactes-db-backup.service` and check `journalctl -u eactes-db-backup.service`.
+4. `EACTES_DB_BACKUP_WATCH=true` in `/opt/eactes/.env`, `docker compose up -d api`.
+5. GitHub repository secrets for the monthly check: `DB_BACKUP_S3_ENDPOINT`, `DB_BACKUP_S3_BUCKET`,
+   `DB_BACKUP_S3_READ_ACCESS_KEY`, `DB_BACKUP_S3_READ_SECRET_KEY`, `DB_BACKUP_AGE_IDENTITY` (the private key: a third
+   place; leave it out to keep the check manual). Then `gh workflow run restore-check.yaml`.
+
+### Restoring the database
+
+Maximum loss: 24 hours of service state; the files themselves are on the lawyers' computers and come back (below).
+
+1. **Stop the API** (`docker compose stop api`): nothing must write meanwhile.
+2. **Fetch and decrypt** the latest backup on a workstation holding the private key:
+   `aws s3 cp s3://eactes-db-backup-prod/daily/<date>.dump.age . && age -d -i eactes-db-backup.key -o db.dump <date>.dump.age`.
+3. **Check it** in a throwaway PostgreSQL first: `PGHOST=… scripts/db-restore-check.sh db.dump` (tables, commit
+   chains, heads). Never restore a backup that fails this check.
+4. **Keep the current state**: `docker exec legi-db-1 pg_dump -U legi -d legi -n eactes -Fc > before-restore.dump`.
+5. **Restore** into the shared instance (our schema only):
+   `docker exec -i legi-db-1 psql -U legi -d legi -c 'DROP SCHEMA eactes CASCADE'` then
+   `docker exec -i legi-db-1 pg_restore -U legi -d legi --no-owner --role=eactes < db.dump`.
+6. **Announce it to the devices**: `UPDATE eactes.backup_vault SET restored_at = now();` (as `legi`, which bypasses
+   Row Level Security). Each device sees the head go back, stops without applying anything, and offers « republier
+   l'état de ce poste » (recommended): the last 24 hours of changes go back to the mirrors.
+7. **Start the API**, run the E2E workflow, watch the logs. Objects uploaded after the backup are unknown to the
+   database: those claimed by a republishing device are adopted, the others erased by the daily reconciliation
+   after 7 days.
+8. A backup **older than 30 days** (weekly, monthly): objects it references may already be erased; run the daily
+   upkeep by hand first and expect devices to republish the files it reports missing.
+
+### Incident: S3 credentials leaked
+
+The API's key can read and write the backup bucket but not delete; the erasing key can delete; the database backup
+key reaches only its bucket. Contents are encrypted end to end: a leak exposes ciphertexts and sizes, not files.
+
+1. **Revoke the leaked key at the provider at once**, create a new one with the same rights.
+2. Put it in `/opt/eactes/.env` (`EACTES_BACKUP_S3_*`, `EACTES_BACKUP_S3_GC_*`) or `/opt/eactes/db-backup.env`,
+   `docker compose up -d api` (or run the backup job).
+3. Read the provider's access logs for the period: deletions or overwrites with the leaked key? A deleted object is
+   reported by the daily reconciliation (`expected object(s) missing` in the API log): the devices republish what
+   they hold (`BACKUP-SPEC.md` §10.2, step 8 above).
+4. Record the incident (date, key, exposure, actions). Personal data exposed in clear (database backup decrypted)
+   is a data breach: notify the CNIL within 72 hours (GDPR art. 33).
+
+### Request: erase an account
+
+The lawyer deletes the account from the site (email confirmation, link valid 30 minutes): the database rows go at once
+and the mirror's S3 prefix is queued for erasing (`backup_purge`, done within minutes). If they cannot (no access):
+verify the request comes from the account holder (reply from the account's address), then as admin
+`DELETE FROM eactes.app_user WHERE id = …` is **not** enough (the S3 prefix would stay): use the site's flow on their
+behalf, or insert the prefix in `eactes.backup_purge` in the same transaction. Database backups made before keep the
+account until they rotate out (at most 12 months for monthly copies); a restoration must re-erase it: keep the list of
+erased account ids for that purpose (`ACCOUNT_DELETED` emails, outbox).
 
 ## Removing it
 

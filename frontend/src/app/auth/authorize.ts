@@ -84,6 +84,11 @@ const RESOURCE_LABELS: Record<string, { title: string; detail: string }> = {
     detail:
       'Légifrance et Judilibre : des références et des questions de droit, jamais le contenu d’un dossier',
   },
+  'https://api.e-actes.app/backup': {
+    title: 'Sauvegarde chiffrée du coffre',
+    detail:
+      'vos fichiers sont chiffrés sur ce poste avant d’être envoyés : e-actes.app ne peut pas les lire',
+  },
 };
 
 export function resourceLabel(uri: string): { title: string; detail: string } {

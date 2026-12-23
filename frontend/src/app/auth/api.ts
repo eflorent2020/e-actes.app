@@ -90,7 +90,12 @@ export interface AuthorizationPreview {
   clientName: string;
   resources: string[];
   scopes: string[];
-  /** Cet appareil (même clé) est déjà autorisé : une nouvelle autorisation le remplace. */
+  /**
+   * Services demandés que l'offre du compte n'inclut pas encore : autorisés quand même (ils fonctionneront dès que
+   * l'offre les inclura, sans nouvelle autorisation), signalés à l'utilisateur.
+   */
+  unavailable?: string[];
+  /** Cet appareil (même clé) est déjà autorisé : cette autorisation complète et prolonge la sienne. */
   alreadyConnected: boolean;
 }
 
@@ -103,4 +108,82 @@ export interface AuthorizeBody extends AuthorizationRequest {
 export interface ResetPasswordRequest {
   token: string;
   newPassword: string;
+}
+
+/** Une opération destructrice demandée depuis un poste, en attente de confirmation sur le site. */
+export interface BackupConfirmation {
+  id: string;
+  kind: 'REPLACE' | 'DELETE';
+  status: 'PENDING' | 'CONFIRMED' | 'CANCELLED' | 'EXPIRED';
+  expiresAt: string;
+}
+
+export interface BackupVaultView {
+  displayLabel: string | null;
+  createdAt: string;
+  files: number;
+  storedBytes: number;
+  quotaBytes: number;
+  pendingBytes: number;
+  pendingUntil: string | null;
+  lastCommitAt: string | null;
+  lastCommitDevice: string | null;
+  epoch: number;
+  rotationRequired: boolean;
+  oldObjects: number;
+  reencryptBefore: string | null;
+  headPrint: string | null;
+}
+
+export interface BackupDeviceView {
+  grantId: string;
+  name: string;
+  os: 'windows' | 'macos' | 'linux' | null;
+  diskEncryption: 'ON' | 'OFF' | 'UNKNOWN' | null;
+  lastPushAt: string | null;
+  lastPullAt: string | null;
+  headPrint: string | null;
+  state: 'ok' | 'late' | 'resync' | 'never';
+}
+
+export interface BackupUsagePoint {
+  day: string;
+  storedBytes: number;
+  uploadedBytes: number;
+  downloadedBytes: number;
+}
+
+export interface BackupEventLine {
+  kind: string;
+  at: string;
+  device: string | null;
+  detail: string | null;
+}
+
+/** La sauvegarde sur la page du compte (GET /api/account/backup) : ce que le serveur en sait, ce qui attend l'avocat. */
+export interface AccountBackup {
+  mirror: boolean;
+  confirmations: BackupConfirmation[];
+  quarantine: {
+    n: number;
+    decision: 'PENDING' | 'RESTORE';
+    files: number;
+    since: string | null;
+  } | null;
+  vault: BackupVaultView | null;
+  devices: BackupDeviceView[];
+  usage: BackupUsagePoint[];
+  events: BackupEventLine[];
+  pairings: { deviceName: string; createdAt: string }[];
+}
+
+/** Une app de bureau reliée au compte (GET /api/account/devices). */
+export interface Device {
+  id: string;
+  name: string;
+  resources: string[];
+  createdAt: string;
+  lastUsedAt: string | null;
+  expiresAt: string;
+  revokedAt: string | null;
 }

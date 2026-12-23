@@ -29,6 +29,12 @@ spring:
 server:
   port: 8080
   shutdown: graceful
+  # JSON answers above 1 KiB gzipped (the backup's journal carries base64 ciphertexts: BACKUP-SPEC.md §5). No answer
+  # mixes a secret with data chosen by a third party, so no BREACH-type exposure.
+  compression:
+    enabled: true
+    mime-types: application/json,application/problem+json
+    min-response-size: 1KB
   servlet:
     # The site and the API share www.e-actes.app: the edge Caddy routes /api/* here (no CORS needed).
     context-path: /api
@@ -59,12 +65,12 @@ eactes:
     issuer: ${EACTES_OAUTH_ISSUER:http://localhost:8095/api}
     authorization-endpoint: ${EACTES_PUBLIC_URL:http://localhost:4200}/autoriser
     clients:
-      # The desktop app (Obsidian plugin): DPoP-bound tokens, 127.0.0.1 callback, ocr and mcp.
+      # The desktop app (Obsidian plugin): DPoP-bound tokens, 127.0.0.1 callback, ocr, mcp and the backup.
       - id: eactes-desktop
         name: e-actes Desktop
         dpop: true
         localhost: false
-        resources: [https://ocr.e-actes.app, https://mcp.e-actes.app]
+        resources: [https://ocr.e-actes.app, https://mcp.e-actes.app, https://api.e-actes.app/backup]
       # MCP assistants (Claude Code, run by Claudian in Obsidian, whatever the model) straight to mcp: they cannot
       # sign a DPoP proof per request, so bearer tokens, for mcp only (public legal data), with a
       # http://localhost:<port>/callback.
@@ -86,8 +92,38 @@ eactes:
         scope: mcp:tools
         roles: [CUSTOMER, FREEBIE]
         aliases: [https://mcp.e-actes.app/mcp]
+      # The backup (plugin's BACKUP-SPEC.md): served by this API under /backup/v1; the URI is the audience, not a
+      # separate host. Closed beta: BACKUP_BETA only.
+      - uri: https://api.e-actes.app/backup
+        scope: backup:rw
+        roles: [BACKUP_BETA]
   rate-limit:
     enabled: true
+  ops:
+    # At 6:00 (Paris) the admins are emailed if the database backup of the day is missing (deploy/db-backup.sh).
+    db-backup-watch: ${EACTES_DB_BACKUP_WATCH:false}
+  backup:
+    resource: https://api.e-actes.app/backup
+    # Plugins below this version are refused on every backup route (426 CLIENT_TOO_OLD); announce a raise ahead
+    # with next-min-client-version and its date (at least 14 days, BACKUP-SPEC.md §5.1).
+    min-client-version: ${EACTES_BACKUP_MIN_CLIENT_VERSION:0.0.0}
+    next-min-client-version: ${EACTES_BACKUP_NEXT_MIN_CLIENT_VERSION:}
+    next-min-client-version-at: ${EACTES_BACKUP_NEXT_MIN_CLIENT_VERSION_AT:}
+    recommended-client-version: ${EACTES_BACKUP_RECOMMENDED_CLIENT_VERSION:}
+    allowed-format: 1
+    # Encrypted objects (BACKUP-SPEC.md §2.1): any S3-compatible host; Garage locally (docker compose). Blank bucket =
+    # backup storage unavailable. The API's key may read and write; only the erasing task's key (gc-*) may delete.
+    s3:
+      endpoint: ${EACTES_BACKUP_S3_ENDPOINT:}
+      region: ${EACTES_BACKUP_S3_REGION:garage}
+      bucket: ${EACTES_BACKUP_S3_BUCKET:}
+      prefix: ${EACTES_BACKUP_S3_PREFIX:v1/}
+      path-style: ${EACTES_BACKUP_S3_PATH_STYLE:true}
+      access-key: ${EACTES_BACKUP_S3_ACCESS_KEY:}
+      secret-key: ${EACTES_BACKUP_S3_SECRET_KEY:}
+      gc-access-key: ${EACTES_BACKUP_S3_GC_ACCESS_KEY:}
+      gc-secret-key: ${EACTES_BACKUP_S3_GC_SECRET_KEY:}
+      presign-ttl: 10m
 
 # Swagger UI over the hand-written contract (static/openapi.yaml, served at /api/openapi.yaml).
 springdoc:

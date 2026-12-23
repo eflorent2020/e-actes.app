@@ -4,6 +4,8 @@ import { RouterLink } from '@angular/router';
 import type { RouteMeta } from '@analogjs/router';
 
 import { EaAlert } from '../../ui/alert';
+import { EaBackupPanel } from '../../ui/backup-panel';
+import { EaDevicesPanel } from '../../ui/devices-panel';
 import { EaField } from '../../ui/field';
 import { EaIcon } from '../../ui/icon';
 import { PageHero, SectionHead } from '../../ui/page-hero';
@@ -42,7 +44,16 @@ export const routeMeta: RouteMeta = {
 @Component({
   selector: 'ea-compte',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, ReactiveFormsModule, PageHero, SectionHead, EaField, EaAlert, EaIcon],
+  imports: [
+    RouterLink,
+    ReactiveFormsModule,
+    PageHero,
+    SectionHead,
+    EaField,
+    EaAlert,
+    EaIcon,
+    EaBackupPanel,
+  ],
   template: `
     <ea-page-hero eyebrow="Votre compte">
       <span heading>Identité <em>de facturation</em></span>
@@ -57,6 +68,11 @@ export const routeMeta: RouteMeta = {
         @if (!auth.checked()) {
           <p class="lede">Vérification de votre session…</p>
         } @else if (auth.account(); as account) {
+          <p>
+            <a class="btn btn--secondary btn--sm" href="/compte#appareils">
+              <ea-icon name="alert" [size]="14" /> Appareil perdu ou volé ?
+            </a>
+          </p>
           <article class="card">
             <div class="card__icon"><ea-icon name="scales" [size]="22" /></div>
             <h3>Le compte</h3>
@@ -82,6 +98,9 @@ export const routeMeta: RouteMeta = {
               </li>
             </ul>
           </article>
+
+          <ea-devices-panel />
+          <ea-backup-panel />
 
           <ea-section-head headingId="billing-h" eyebrow="Facturation">
             Informations <em>de facturation</em>

@@ -15,7 +15,7 @@ Reference client in Java: `backend/src/test/java/app/eactes/api/oauth/DesktopApp
 | JWKS | `https://api.e-actes.app/.well-known/jwks.json` | `…/api/.well-known/jwks.json` |
 | Consent page (site) | `https://www.e-actes.app/autoriser` | `http://localhost:8085/autoriser` |
 | `client_id` | `eactes-desktop` (public client: no secret) | same |
-| Resources → scope | `https://ocr.e-actes.app` → `ocr:convert`; `https://mcp.e-actes.app` → `mcp:tools` | same URIs |
+| Resources → scope | `https://ocr.e-actes.app` → `ocr:convert`; `https://mcp.e-actes.app` → `mcp:tools`; `https://api.e-actes.app/backup` → `backup:rw` (served by this API under `/backup/v1`, role `BACKUP_BETA` during the beta) | same URIs |
 | Roles allowed on both | `CUSTOMER` or `FREEBIE` | same |
 | Lifetimes | access token 5 min, code 60 s, refresh token 14 days idle, device 90 days | same |
 | MCP endpoint (= DPoP `htu`) | `https://mcp.e-actes.app/mcp` | `http://localhost:8090/mcp` (mcp.e-actes.app stack, `LEGI_AUTH_*` from its `.env.example`) |
@@ -36,6 +36,10 @@ Once per installation (or when a refresh fails with `invalid_grant`):
    proposes it as the device name (editable, ≤ 64); without it, « Obsidian — <system> ». The API never reads it.
 5. **Callback** `GET /callback?code=…&state=…&iss=…`: check `state` and `iss` equal yours, else drop it.
    `error=access_denied` means the user refused.
+   **Consenting again with the same DPoP key** (a new resource such as the backup, or the approval due every 90
+   days) **renews the device's grant**: same identifier (`sid` of the tokens, the device's identity in the backup's
+   keyring), resources added to those it had, a full lifetime again; its older refresh tokens are dropped. A new key,
+   or a revoked device, gets a new grant. Keep the key across re-approvals.
 6. **Exchange** (form-encoded `POST` to the token endpoint, header `DPoP: <proof>`):
    `grant_type=authorization_code&code=…&redirect_uri=<same>&code_verifier=…&client_id=eactes-desktop&resource=https://ocr.e-actes.app`
    → `{access_token, token_type:"DPoP", expires_in:300, refresh_token, scope}`.
@@ -152,3 +156,32 @@ Spring Security's resource server (6.5+) or a filter doing step 5 with Nimbus. *
 - **Changing the contract**: edit `openapi.yaml` and the controller together; `SpecContractTests` fails otherwise.
   New tables: a new Flyway `V<n>__…sql` in the `eactes` schema only (the database is shared with mcp).
 - **Tests**: only for code with cccc cognitive complexity > 5 or a regex (AGENT.md).
+
+## 4. The backup service (`/backup/v1`)
+
+The encrypted backup of the desktop app (spec: the plugin's `BACKUP-SPEC.md`, `BACKUP-CRYPTO.md`). The server is
+**zero-knowledge**: it stores ciphertexts, hashes and counts, never a file name, a path or a content, and cannot
+check what devices certify (keyring tags, commit tokens): it checks shape, binding and order, devices verify the rest.
+
+- **Access**: `backup/auth/` — DPoP token for `https://api.e-actes.app/backup` (role `BACKUP_BETA`), and **the grant
+  checked on every request** (a revoked device is refused at once, `403 DEVICE_REVOKED`, with `"wipe": true` when a
+  remote wipe was asked); `X-Eactes-Client` version header (`426 CLIENT_TOO_OLD`).
+- **Isolation**: every backup table is under **forced Row Level Security** bound per transaction to the caller's
+  account (`BackupRls.bind`, `set_config('eactes.user_id', …, true)`); integration tests run as the restricted
+  `eactes` role. Jobs across accounts bind one account per transaction; queues that must outlive an account
+  (`backup_purge`) or run across accounts (`backup_gc`) hold identifiers only, without RLS.
+- **Services**: `VaultService` (mirror, keyring, devices, rotation `PUT /keyring/{e+1}`, labels, device events),
+  `ObjectService` (presigned uploads bound to size and SHA-256, batch confirmation, adoption of `known` objects,
+  downloads, quota), `CommitService` (`/files:commit` on the chain's head with optimistic locks, `/changes` by whole
+  commits, quarantine of mass destructions), `PairingService`, `ConfirmationService` (what a device cannot do
+  alone: replace or delete the mirror, quarantine decisions — confirmed on the site), `BackupRevocation` (in the
+  revoking transaction: rotation required, pairings cancelled, email), `BackupAlerts` (emails: quota, late device,
+  quarantine, rollback, replacement, mass deletion), `BackupOverview` (the account page), `BackupMaintenance`
+  (erasing after 30 days, daily purge, reconciliation with the bucket, usage points, late devices), `OpsWatch`
+  (database backup heartbeat).
+- **Storage**: `backup/storage/S3ObjectStorage` (AWS SDK v2, any S3-compatible host, Garage locally); the API's key
+  cannot delete, the erasing key can (`EACTES_BACKUP_S3_GC_*`).
+- **Database backup**: by the host, not the API (`deploy/db-backup.sh`, DEPLOY.md « Database backup »).
+- **Tests**: `backend/src/test/java/app/eactes/api/backup/` against Postgres and Garage (Testcontainers); vectors
+  shared byte for byte with the plugin (`crypto/`); the plugin's `npm run e2e:backup` runs the real scenario against
+  the published `develop` image.

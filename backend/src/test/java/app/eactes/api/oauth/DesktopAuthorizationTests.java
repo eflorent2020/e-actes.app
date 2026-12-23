@@ -36,6 +36,7 @@ class DesktopAuthorizationTests extends IntegrationTest {
     static final String TOKEN_ENDPOINT = "https://api.test/oauth/token";
     static final String OCR = "https://ocr.e-actes.app";
     static final String MCP = "https://mcp.e-actes.app";
+    static final String BACKUP = "https://api.e-actes.app/backup";
 
     @Test
     void consentCodeTokenAndRefreshRotation() throws Exception {
@@ -106,6 +107,77 @@ class DesktopAuthorizationTests extends IntegrationTest {
     }
 
     @Test
+    void aDeviceRevokedWithAWipeLearnsItOnItsNextRefreshAndOnlyIt() throws Exception {
+        Cookie session = registeredUser(uniqueEmail(), "USER", "FREEBIE");
+        DesktopApp app = new DesktopApp();
+        Exchange first = exchange(app, approve(session, app, null, OCR), OCR);
+        String grantId = jdbc.queryForObject("SELECT id::text FROM oauth_grant WHERE dpop_jkt = ?", String.class, app.jkt());
+        mvc.perform(delete("/account/devices/" + grantId).param("wipe", "true").cookie(session).with(csrf()))
+                .andExpect(status().isNoContent());
+        // another key presenting the refresh token learns nothing (and revokes nothing more)
+        Exchange stranger = refresh(new DesktopApp(), first.refreshToken(), OCR, first.nonce());
+        assertThat(stranger.error()).isEqualTo("invalid_grant");
+        assertThat(stranger.wipe()).isFalse();
+        Exchange own = refresh(app, first.refreshToken(), OCR, stranger.nonce());
+        assertThat(own.error()).isEqualTo("invalid_grant");
+        assertThat(own.wipe()).isTrue();
+    }
+
+    @Test
+    void consentingAgainWithTheSameKeyRenewsTheGrantInsteadOfAddingADevice() throws Exception {
+        Cookie session = registeredUser(uniqueEmail(), "USER", "CUSTOMER", "BACKUP_BETA");
+        DesktopApp app = new DesktopApp();
+        Exchange first = exchange(app, approve(session, app, "Poste du cabinet", OCR), OCR);
+        String grantId = jdbc.queryForObject("SELECT id::text FROM oauth_grant WHERE dpop_jkt = ?", String.class, app.jkt());
+        // 89 days later, the same device approves again, this time with the backup too
+        jdbc.update("UPDATE oauth_grant SET expires_at = now() + interval '1 day' WHERE id = ?::uuid", grantId);
+
+        Exchange again = exchange(app, approve(session, app, "Poste du cabinet (renouvelé)", OCR, BACKUP), BACKUP);
+        assertThat(again.status()).isEqualTo(200);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM oauth_grant WHERE dpop_jkt = ?", Integer.class, app.jkt())).isOne();
+        assertThat(verifiedWithJwks(again.accessToken()).getJWTClaimsSet().getStringClaim("sid")).isEqualTo(grantId);
+        assertThat(jdbc.queryForObject("SELECT array_to_string(resources, ' ') FROM oauth_grant WHERE id = ?::uuid", String.class, grantId))
+                .isEqualTo(BACKUP + " " + OCR);
+        assertThat(jdbc.queryForObject("SELECT device_name FROM oauth_grant WHERE id = ?::uuid", String.class, grantId))
+                .isEqualTo("Poste du cabinet (renouvelé)");
+        assertThat(jdbc.queryForObject("SELECT expires_at > now() + interval '89 days' FROM oauth_grant WHERE id = ?::uuid",
+                Boolean.class, grantId)).isTrue();
+        // the older refresh chain is gone (not a reuse: the device is not revoked); the new one works for both
+        assertThat(refresh(app, first.refreshToken(), OCR, again.nonce()).error()).isEqualTo("invalid_grant");
+        assertThat(jdbc.queryForObject("SELECT revoked_at IS NULL FROM oauth_grant WHERE id = ?::uuid", Boolean.class, grantId)).isTrue();
+        Exchange ocr = refresh(app, again.refreshToken(), OCR, again.nonce());
+        assertThat(ocr.status()).isEqualTo(200);
+        assertThat(refresh(app, ocr.refreshToken(), BACKUP, ocr.nonce()).status()).isEqualTo(200);
+
+        // another key is another device; a revoked device that consents again gets a new grant
+        DesktopApp other = new DesktopApp();
+        exchange(other, approve(session, other, null, OCR), OCR);
+        assertThat(jdbc.queryForObject("SELECT count(DISTINCT id) FROM oauth_grant WHERE dpop_jkt IN (?, ?)", Integer.class,
+                app.jkt(), other.jkt())).isEqualTo(2);
+        jdbc.update("UPDATE oauth_grant SET revoked_at = now(), revoked_reason = 'USER' WHERE id = ?::uuid", grantId);
+        exchange(app, approve(session, app, null, OCR), OCR);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM oauth_grant WHERE dpop_jkt = ?", Integer.class, app.jkt())).isEqualTo(2);
+    }
+
+    @Test
+    void aServiceOutsideTheOfferIsApprovedThenUsableOnceTheRoleIsGrantedWithoutANewConsent() throws Exception {
+        String email = uniqueEmail();
+        Cookie session = registeredUser(email, "USER", "CUSTOMER");
+        DesktopApp app = new DesktopApp();
+        Exchange first = exchange(app, approve(session, app, null, OCR, BACKUP), OCR);
+        assertThat(first.status()).isEqualTo(200);
+        // not in the offer: no backup token
+        Exchange refused = refresh(app, first.refreshToken(), BACKUP, first.nonce());
+        assertThat(refused.error()).isEqualTo("invalid_target");
+        // the beta is opened to the account: the same device gets backup tokens, no new consent
+        jdbc.update("UPDATE app_user SET roles = '{USER,CUSTOMER,BACKUP_BETA}' WHERE email = ?", email);
+        Exchange ocr = refresh(app, first.refreshToken(), OCR, refused.nonce());
+        Exchange backup = refresh(app, ocr.refreshToken(), BACKUP, ocr.nonce());
+        assertThat(backup.status()).isEqualTo(200);
+        assertThat(verifiedWithJwks(backup.accessToken()).getJWTClaimsSet().getAudience()).containsExactly(BACKUP);
+    }
+
+    @Test
     void aRefreshTokenIsUselessWithoutTheDeviceKey() throws Exception {
         Cookie session = registeredUser(uniqueEmail(), "USER", "CUSTOMER");
         DesktopApp app = new DesktopApp();
@@ -167,6 +239,17 @@ class DesktopAuthorizationTests extends IntegrationTest {
         mvc.perform(postJson("/oauth/authorize/check", request(app, OCR)))
                 .andExpect(status().isUnauthorized());
 
+        // the backup is a closed beta: asked alone by a customer without BACKUP_BETA, nothing is included: refused;
+        // asked with OCR, it is approved but flagged, and no token is issued for it (below)
+        mvc.perform(postJson("/oauth/authorize/check", request(app, BACKUP)).cookie(customer))
+                .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("RESOURCE_NOT_ALLOWED"));
+        mvc.perform(postJson("/oauth/authorize/check", request(app, OCR, BACKUP)).cookie(customer))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.unavailable[0]").value(BACKUP))
+                .andExpect(jsonPath("$.unavailable.length()").value(1));
+        Cookie beta = registeredUser(uniqueEmail(), "USER", "CUSTOMER", "BACKUP_BETA");
+        mvc.perform(postJson("/oauth/authorize/check", request(app, OCR, BACKUP)).cookie(beta))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.scopes[1]").value("backup:rw"));
+
         // denial goes back to the app as access_denied
         String denied = mvc.perform(postJson("/oauth/authorize", decision(app, false, null, OCR)).cookie(customer))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
@@ -211,7 +294,7 @@ class DesktopAuthorizationTests extends IntegrationTest {
 
     // ------------------------------------------------------------------ helpers
 
-    record Exchange(int status, String accessToken, String refreshToken, String error, String nonce) {
+    record Exchange(int status, String accessToken, String refreshToken, String error, String nonce, boolean wipe) {
     }
 
     private SignedJWT verifiedWithJwks(String accessToken) throws Exception {
@@ -248,7 +331,7 @@ class DesktopAuthorizationTests extends IntegrationTest {
         Map<String, Object> body = JSONObjectUtils.parse(result.getResponse().getContentAsString());
         return new Exchange(result.getResponse().getStatus(), (String) body.get("access_token"),
                 (String) body.get("refresh_token"), (String) body.get("error"),
-                result.getResponse().getHeader("DPoP-Nonce"));
+                result.getResponse().getHeader("DPoP-Nonce"), Boolean.TRUE.equals(body.get("eactes_wipe")));
     }
 
     private static org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder token(String proof,

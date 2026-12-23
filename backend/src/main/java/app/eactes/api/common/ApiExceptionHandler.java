@@ -55,10 +55,13 @@ public class ApiExceptionHandler {
     }
 
     @ExceptionHandler(OAuthException.class)
-    ResponseEntity<Map<String, String>> oauth(OAuthException e) {
-        Map<String, String> body = new LinkedHashMap<>();
+    ResponseEntity<Map<String, Object>> oauth(OAuthException e) {
+        Map<String, Object> body = new LinkedHashMap<>();
         body.put("error", e.error());
         body.put("error_description", e.getMessage());
+        if (e.wipe()) {
+            body.put("eactes_wipe", true);
+        }
         return ResponseEntity.badRequest()
                 .header(HttpHeaders.CACHE_CONTROL, "no-store")
                 .header(HttpHeaders.PRAGMA, "no-cache")

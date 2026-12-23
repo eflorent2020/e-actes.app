@@ -14,6 +14,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.util.UriComponentsBuilder;
 
+import app.eactes.api.backup.BackupPurge;
 import app.eactes.api.account.AccountDtos.Account;
 import app.eactes.api.account.AccountDtos.Billing;
 import app.eactes.api.account.AccountDtos.BillingRequest;
@@ -38,7 +39,7 @@ public class AccountService {
 
     static final Duration VERIFY_TTL = Duration.ofHours(48);
     static final Duration RESET_TTL = Duration.ofHours(1);
-    static final Duration DELETE_TTL = Duration.ofHours(1);
+    static final Duration DELETE_TTL = Duration.ofMinutes(30);
     static final int MAX_LOGIN_FAILURES = 5;
     static final Duration LOCK_DURATION = Duration.ofMinutes(15);
 
@@ -55,11 +56,12 @@ public class AccountService {
     private final RateLimiter limiter;
     private final BillingRepository billing;
     private final EactesProperties properties;
+    private final BackupPurge backupPurge;
     private final Clock clock;
 
     public AccountService(UserRepository users, UserTokenRepository tokens, SessionRepository sessions,
             GrantRepository grants, PasswordService passwords, Outbox outbox, RateLimiter limiter,
-            BillingRepository billing, EactesProperties properties, Clock clock) {
+            BillingRepository billing, BackupPurge backupPurge, EactesProperties properties, Clock clock) {
         this.users = users;
         this.tokens = tokens;
         this.sessions = sessions;
@@ -68,6 +70,7 @@ public class AccountService {
         this.outbox = outbox;
         this.limiter = limiter;
         this.billing = billing;
+        this.backupPurge = backupPurge;
         this.properties = properties;
         this.clock = clock;
     }
@@ -223,13 +226,17 @@ public class AccountService {
                 Map.of("link", link("/compte/supprimer", token)), now);
     }
 
-    /** Deletes for good; sessions, tokens and desktop apps go with the row (ON DELETE CASCADE). */
+    /**
+     * Deletes for good; sessions, tokens, desktop apps and the backup's rows go with the row (ON DELETE CASCADE),
+     * and the backup's S3 prefix is queued for immediate erasure.
+     */
     @Transactional
     public void confirmDeletion(String token) {
         Instant now = clock.instant();
         UUID userId = tokens.consume(token, Purpose.DELETE_ACCOUNT, now).orElseThrow(ApiException::invalidToken);
         User user = users.lockById(userId).orElseThrow(ApiException::invalidToken);
         outbox.enqueue(userId, user.email(), Template.ACCOUNT_DELETED, user.locale(), Map.of(), now);
+        backupPurge.beforeAccountDeletion(userId);
         users.delete(userId);
     }
 

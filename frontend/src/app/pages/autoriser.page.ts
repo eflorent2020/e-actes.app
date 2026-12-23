@@ -88,12 +88,15 @@ export const routeMeta: RouteMeta = {
                 @if (label(uri).detail) {
                   — {{ label(uri).detail }}
                 }
+                @if (p.unavailable?.includes(uri)) {
+                  <em class="unavailable">(pas encore incluse dans votre offre : elle fonctionnera dès qu’elle le sera, sans nouvelle autorisation)</em>
+                }
               </li>
             }
           </ul>
           @if (p.alreadyConnected) {
             <ea-alert kind="info"
-              >Ce poste est déjà autorisé : cette autorisation le remplacera.</ea-alert
+              >Ce poste est déjà autorisé : cette autorisation complète et prolonge la sienne.</ea-alert
             >
           }
           <ea-field
