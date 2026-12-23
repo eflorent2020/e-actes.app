@@ -5,6 +5,7 @@ import {
   deviceLine,
   deviceState,
   eventText,
+  lastActivity,
   liveDevices,
   monthVolumes,
   percent,
@@ -103,5 +104,38 @@ describe('vue de la sauvegarde', () => {
     expect(usagePath(pts, 100, 10)).toBe('M0.0,10.0 L50.0,5.0 L100.0,0.0');
     expect(usagePath(pts.slice(0, 1), 100, 10)).toBe('');
     expect(monthVolumes(pts, '2026-12-23')).toEqual({ up: 30, down: 7 });
+  });
+});
+
+describe('fraîcheur de la sauvegarde', () => {
+  const vault = { lastCommitAt: null, lastFileAt: null } as unknown as Parameters<
+    typeof lastActivity
+  >[0];
+  const device = (lastPushAt: string | null, lastPullAt: string | null) =>
+    ({ lastPushAt, lastPullAt }) as unknown as Parameters<typeof lastActivity>[1][number];
+
+  it('dernière synchronisation : la plus récente des postes et du dernier envoi', () => {
+    const v = {
+      ...vault,
+      lastCommitAt: '2026-12-20T10:00:00Z',
+      lastFileAt: '2026-12-20T09:00:00Z',
+    };
+    expect(
+      lastActivity(v, [device('2026-12-21T08:00:00Z', '2026-12-22T18:30:00Z'), device(null, null)]),
+    ).toEqual({ label: 'Dernière synchronisation', at: '2026-12-22T18:30:00Z' });
+    expect(lastActivity(v, [])).toEqual({
+      label: 'Dernière synchronisation',
+      at: '2026-12-20T10:00:00Z',
+    });
+  });
+
+  it('sans synchronisation : la date du dernier fichier, sinon rien', () => {
+    expect(
+      lastActivity({ ...vault, lastFileAt: '2026-12-01T12:00:00Z' }, [device(null, null)]),
+    ).toEqual({
+      label: 'Dernier fichier',
+      at: '2026-12-01T12:00:00Z',
+    });
+    expect(lastActivity(vault, [])).toBeNull();
   });
 });

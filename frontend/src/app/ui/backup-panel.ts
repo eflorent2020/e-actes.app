@@ -9,6 +9,7 @@ import {
   bytes,
   deviceState,
   eventText,
+  lastActivity,
   monthVolumes,
   percent,
   quarantineText,
@@ -92,6 +93,21 @@ import { textStamp } from '../auth/validators';
           }
 
           @if (s.vault; as v) {
+            <p class="backup-summary">
+              @if (activity(v, s.devices); as a) {
+                <span
+                  ><ea-icon name="clock" [size]="16" /> {{ a.label }} :
+                  <strong>{{ stamp(a.at) }}</strong></span
+                >
+              }
+              <span
+                ><ea-icon name="cloud" [size]="16" /> Espace utilisé :
+                <strong>{{ size(v.storedBytes) }}</strong> sur {{ size(v.quotaBytes) }} ({{
+                  pct(v.storedBytes, v.quotaBytes)
+                }}
+                %)</span
+              >
+            </p>
             <ul class="card__list">
               <li>
                 <ea-icon name="folder" [size]="16" />
@@ -101,21 +117,17 @@ import { textStamp } from '../auth/validators';
                   {{ stamp(v.createdAt) }}
                 </span>
               </li>
-              <li>
-                <ea-icon name="cloud" [size]="16" />
-                <span>
-                  {{ size(v.storedBytes) }} utilisés sur {{ size(v.quotaBytes) }} ({{
-                    pct(v.storedBytes, v.quotaBytes)
-                  }}
-                  %)
-                  @if (v.pendingBytes > 0) {
-                    ; {{ size(v.pendingBytes) }} en attente de libération
+              @if (v.pendingBytes > 0) {
+                <li>
+                  <ea-icon name="cloud" [size]="16" />
+                  <span>
+                    {{ size(v.pendingBytes) }} en attente de libération
                     @if (v.pendingUntil) {
                       (au plus tard le {{ stamp(v.pendingUntil) }})
                     }
-                  }
-                </span>
-              </li>
+                  </span>
+                </li>
+              }
               @if (v.lastCommitAt) {
                 <li>
                   <ea-icon name="clock" [size]="16" />
@@ -256,6 +268,7 @@ export class EaBackupPanel implements OnInit {
   protected readonly size = bytes;
   protected readonly pct = percent;
   protected readonly stamp = textStamp;
+  protected readonly activity = lastActivity;
 
   ngOnInit(): void {
     this.load();
