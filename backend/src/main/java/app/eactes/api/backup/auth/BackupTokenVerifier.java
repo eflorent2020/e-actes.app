@@ -88,14 +88,15 @@ public class BackupTokenVerifier {
         return scope;
     }
 
-    public Verified verify(String authorization, List<String> proofHeaders, String method, String url) {
+    /** @param urls the URLs this request may be named by (htu): as received, and as published behind the proxy */
+    public Verified verify(String authorization, List<String> proofHeaders, String method, java.util.Collection<String> urls) {
         String token = dpopToken(authorization);
         SignedJWT jwt = parse(token, "access token");
         checkHeader(jwt);
         checkSignature(jwt, keys.publicJwks().getKeyByKeyId(jwt.getHeader().getKeyID()));
         JWTClaimsSet claims = claims(jwt);
         checkClaims(claims);
-        checkProof(proofHeaders, method, url, sha256(token), boundKey(claims));
+        checkProof(proofHeaders, method, urls, sha256(token), boundKey(claims));
         checkScopeAndRoles(claims);
         return new Verified(UUID.fromString(text(claims, "sub")), UUID.fromString(text(claims, "sid")));
     }
@@ -154,7 +155,7 @@ public class BackupTokenVerifier {
         return jkt;
     }
 
-    private void checkProof(List<String> headers, String method, String url, String ath, String jkt) {
+    private void checkProof(List<String> headers, String method, java.util.Collection<String> urls, String ath, String jkt) {
         if (headers == null || headers.size() != 1) {
             throw BackupAccessDenied.invalidToken("exactly one DPoP header required");
         }
@@ -168,7 +169,7 @@ public class BackupTokenVerifier {
         Instant now = clock.instant();
         Date iat = c.getIssueTime();
         String jti = c.getJWTID();
-        boolean ok = method.equals(text(c, "htm")) && url.equals(text(c, "htu")) && ath.equals(text(c, "ath"))
+        boolean ok = method.equals(text(c, "htm")) && urls.contains(text(c, "htu")) && ath.equals(text(c, "ath"))
                 && iat != null && Duration.between(iat.toInstant(), now).abs().compareTo(PROOF_AGE) <= 0
                 && jti != null && !jti.isBlank() && jti.length() <= 256
                 && jkt.equals(thumbprint(key));
