@@ -46,10 +46,10 @@ export const routeMeta: RouteMeta = {
         </p>
         <p>
           Les seuls échanges réseau sont ceux que vous déclenchez, vers le service qui les traite :
-          Légifrance et Judilibre par votre compte PISTE, votre messagerie, Service-Public.fr, et le
-          service d’OCR ocr.e-actes.app pour les documents que vous choisissez de numériser, et le
-          serveur MCP mcp.e-actes.app pour les recherches juridiques de l’assistant. Le détail est
-          sur la page
+          votre messagerie, Service-Public.fr, l’annuaire des entreprises (le SIREN saisi à la
+          configuration du cabinet), le service d’OCR ocr.e-actes.app pour les documents que vous
+          choisissez de numériser, et le serveur MCP mcp.e-actes.app pour les recherches juridiques
+          de l’assistant (Légifrance, Judilibre). Le détail est sur la page
           <a [routerLink]="ROUTES.securite" fragment="sorties">Sécurité</a>.
         </p>
       </section>

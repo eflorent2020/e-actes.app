@@ -96,9 +96,9 @@ export const routeMeta: RouteMeta = {
               Il ne lit que ce que vous avez <em>anonymisé</em>.
             </h2>
             <p class="lede">
-              L’assistant passe par le plugin Claudian, avec votre clé d’API. Ce qu’il lit part chez
-              son fournisseur : c’est pourquoi e-actes.app ne lui ouvre, par défaut, que le bac à
-              sable anonymisé et la documentation du cabinet.
+              L’assistant passe par le plugin Claudian et Claude Code, avec votre abonnement Claude.
+              Ce qu’il lit part chez son fournisseur : c’est pourquoi e-actes.app ne lui ouvre, par
+              défaut, que le bac à sable anonymisé et la documentation du cabinet.
             </p>
             <ul class="feature__points">
               <li>
@@ -213,15 +213,9 @@ export default class SecuritePage {
     'L’anonymisation : moteur embarqué, aucun appel réseau.',
     'La conversion des courriels déposés en pièces (.eml, .msg).',
     'Le calcul des délais, les rappels et l’agenda agenda.ics.',
-    'Le cache des réponses Légifrance et Judilibre (SQLite local).',
   ];
 
   protected readonly egress = [
-    {
-      service: 'Légifrance, Judilibre',
-      when: 'vérification, recherche',
-      what: 'Pour la vérification des références et les fiches de jurisprudence de l’application : des références d’articles et de décisions. Jamais le texte de l’acte ni le contenu du dossier. Par votre propre compte PISTE.',
-    },
     {
       service: 'ocr.e-actes.app',
       when: 'numérisation d’une pièce',
@@ -246,6 +240,11 @@ export default class SecuritePage {
       service: 'Service-Public.fr',
       when: 'annuaire des juridictions',
       what: 'Un nom de juridiction ou un numéro de département.',
+    },
+    {
+      service: 'Annuaire des entreprises (api.gouv.fr)',
+      when: 'configuration du cabinet',
+      what: 'Le SIREN ou le SIRET que vous saisissez, pour reprendre la raison sociale et l’adresse du cabinet. Données publiques.',
     },
     {
       service: 'Fournisseur de l’assistant',
