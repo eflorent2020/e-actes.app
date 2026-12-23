@@ -1468,3 +1468,12 @@ table.compare tr:hover th {
 .legal .kv dd strong {
   color: var(--ink);
 }
+
+/* Courbe de l'espace utilisé (sauvegarde, page du compte). */
+.backup-usage {
+  display: block;
+  width: 100%;
+  height: 60px;
+  color: var(--accent, currentColor);
+  margin: 0.75rem 0 0.25rem;
+}

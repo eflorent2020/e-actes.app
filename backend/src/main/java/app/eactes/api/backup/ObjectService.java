@@ -51,7 +51,10 @@ public class ObjectService {
     private final S3ObjectStorage storage;
     private final Clock clock;
 
-    public ObjectService(JdbcClient jdbc, BackupRls rls, S3ObjectStorage storage, Clock clock) {
+    private final BackupAlerts alerts;
+
+    public ObjectService(JdbcClient jdbc, BackupRls rls, S3ObjectStorage storage, Clock clock, BackupAlerts alerts) {
+        this.alerts = alerts;
         this.jdbc = jdbc;
         this.rls = rls;
         this.storage = storage;
@@ -85,6 +88,7 @@ public class ObjectService {
             adopted += o.adopted();
         }
         if (usage.storedBytes() + usage.reservedBytes() + reserved + adopted > quota) {
+            alerts.quota(who.userId(), BackupAlerts.level(usage.storedBytes(), quota, true), false);
             throw new ApiException(HttpStatus.CONFLICT, "QUOTA_EXCEEDED",
                     "The backup space of the account is full: nothing more can be sent.");
         }
@@ -189,11 +193,31 @@ public class ObjectService {
         }
         long quota = jdbc.sql("SELECT backup_quota_bytes FROM app_user WHERE id = :user").param("user", who.userId())
                 .query(Long.class).single();
-        return usage(who, quota);
+        Usage u = usage(who, quota);
+        if ("PENDING".equals(e.status())) {
+            uploaded(who, e.size());
+            alerts.quota(who.userId(), BackupAlerts.level(u.storedBytes(), quota, false), false);
+        }
+        return u;
+    }
+
+    /** Volumes of the day (account page): uploaded on confirmation, downloaded when URLs are handed out. */
+    private void uploaded(BackupPrincipal who, long bytes) {
+        daily(who, bytes, 0);
+    }
+
+    private void daily(BackupPrincipal who, long up, long down) {
+        jdbc.sql("""
+                INSERT INTO backup_usage_daily (user_id, day, stored_bytes, uploaded_bytes, downloaded_bytes)
+                VALUES (:user, :day, (SELECT stored_bytes FROM backup_usage WHERE user_id = :user), :up, :down)
+                ON CONFLICT (user_id, day) DO UPDATE SET uploaded_bytes = backup_usage_daily.uploaded_bytes + :up,
+                    downloaded_bytes = backup_usage_daily.downloaded_bytes + :down, stored_bytes = EXCLUDED.stored_bytes""")
+                .param("user", who.userId()).param("day", java.time.LocalDate.ofInstant(clock.instant(), java.time.ZoneId.of("Europe/Paris")))
+                .param("up", up).param("down", down).update();
     }
 
     /** Presigned GETs for objects of the account still in S3 (AVAILABLE, ORPHAN, QUARANTINED). */
-    @Transactional(readOnly = true)
+    @Transactional
     public DownloadResponse download(BackupPrincipal who, DownloadRequest req) {
         rls.bind(who.userId());
         String prefix = jdbc.sql("SELECT storage_prefix FROM backup_vault WHERE user_id = :user")
@@ -212,6 +236,7 @@ public class ObjectService {
                             "An object is not available."));
             out.add(new DownloadUrl(value, storage.presignGet(prefix, id).toString(), row[0], row[1]));
         }
+        daily(who, 0, out.stream().mapToLong(DownloadUrl::encryptedSize).sum());
         return new DownloadResponse(out);
     }
 

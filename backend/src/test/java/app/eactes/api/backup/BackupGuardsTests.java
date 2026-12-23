@@ -66,6 +66,7 @@ class BackupGuardsTests extends BackupWriterTest {
         List<Entry> wipe = live.subList(1, 4).stream().map(e -> new Entry(e.fileId(), 1, BackupFixtures.random(180), null)).toList();
         w.commit(wipe).andExpect(status().isOk());
         assertThat(objectStatus(user, live.get(1).objectId())).isEqualTo("QUARANTINED");
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM email_outbox WHERE user_id = ? AND template = 'BACKUP_QUARANTINE'", Integer.class, user)).isOne();
         String page = account();
         assertThat(JSONObjectUtils.parse(page).get("quarantine")).isNotNull();
         long n = ((Number) ((java.util.Map<?, ?>) JSONObjectUtils.parse(page).get("quarantine")).get("n")).longValue();

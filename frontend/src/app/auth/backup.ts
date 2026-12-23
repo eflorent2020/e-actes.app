@@ -1,4 +1,11 @@
-import type { AccountBackup, BackupConfirmation, Device } from './api';
+import type {
+  AccountBackup,
+  BackupConfirmation,
+  BackupDeviceView,
+  BackupEventLine,
+  BackupUsagePoint,
+  Device,
+} from './api';
 import { textStamp } from './validators';
 
 /**
@@ -67,4 +74,90 @@ export function deviceLine(d: Device): string {
     ? `utilisé le ${textStamp(d.lastUsedAt)}`
     : `relié le ${textStamp(d.createdAt)}`;
   return uses ? `${uses} — ${seen}` : seen;
+}
+
+/** Taille lisible, en unités binaires comme le quota (Gio, Mio, Kio). */
+export function bytes(n: number): string {
+  const units = ['o', 'Kio', 'Mio', 'Gio', 'Tio'];
+  let v = n;
+  let i = 0;
+  while (v >= 1024 && i < units.length - 1) {
+    v /= 1024;
+    i++;
+  }
+  return `${i === 0 ? v : v.toFixed(v < 10 ? 1 : 0).replace('.', ',')} ${units[i]}`;
+}
+
+/** Part du quota utilisée, en pour cent entier (0 sans quota). */
+export const percent = (used: number, quota: number): number =>
+  quota > 0 ? Math.min(100, Math.floor((used * 100) / quota)) : 0;
+
+/** État d'un appareil, en clair. */
+export function deviceState(d: BackupDeviceView): { text: string; alert: boolean } {
+  const disk =
+    d.diskEncryption === 'OFF'
+      ? ' — disque NON chiffré'
+      : d.diskEncryption === 'UNKNOWN'
+        ? ' — chiffrement du disque inconnu'
+        : '';
+  const sync =
+    d.state === 'never'
+      ? 'pas encore synchronisé'
+      : d.state === 'resync'
+        ? 'à resynchroniser (plus de 180 jours sans réception)'
+        : d.state === 'late'
+          ? 'en retard (plus de 30 jours sans réception)'
+          : `reçu le ${textStamp(d.lastPullAt as string)}`;
+  return { text: sync + disk, alert: d.state !== 'ok' || d.diskEncryption === 'OFF' };
+}
+
+const EVENTS: Record<string, string> = {
+  VAULT_CREATED: 'Sauvegarde créée',
+  VAULT_REPLACED: 'Sauvegarde remplacée',
+  VAULT_DELETED: 'Sauvegarde supprimée',
+  MASS_DELETE: 'Suppression massive confirmée',
+  QUARANTINE: 'Suppression massive mise de côté',
+  DEVICE_REVOKED: 'Appareil retiré',
+  ROTATION: 'Clés renouvelées',
+  WIPE_DONE: 'Coffre effacé sur l’appareil retiré',
+  ROLLBACK_DETECTED: 'Retour en arrière de la sauvegarde détecté',
+  QUOTA_REACHED: 'Volume plein',
+};
+
+/** Une ligne du journal : quoi, quand, quel appareil, combien de fichiers. */
+export function eventText(e: BackupEventLine): string {
+  const files = e.detail ? /"files":\s*(\d+)/.exec(e.detail)?.[1] : undefined;
+  const parts = [
+    EVENTS[e.kind] ?? e.kind,
+    files ? `${files} fichier${files === '1' ? '' : 's'}` : null,
+    e.device,
+  ];
+  return `${textStamp(e.at)} — ${parts.filter(Boolean).join(', ')}`;
+}
+
+/** Tracé de la courbe de l'espace utilisé (SVG, `width` × `height`) ; vide sans au moins deux points. */
+export function usagePath(points: BackupUsagePoint[], width: number, height: number): string {
+  if (points.length < 2) return '';
+  const max = Math.max(...points.map((p) => p.storedBytes), 1);
+  const step = width / (points.length - 1);
+  return points
+    .map(
+      (p, i) =>
+        `${i ? 'L' : 'M'}${(i * step).toFixed(1)},${(height - (p.storedBytes / max) * height).toFixed(1)}`,
+    )
+    .join(' ');
+}
+
+/** Volumes envoyés et téléchargés du mois en cours. */
+export function monthVolumes(
+  points: BackupUsagePoint[],
+  today: string,
+): { up: number; down: number } {
+  const month = today.slice(0, 7);
+  return points
+    .filter((p) => p.day.startsWith(month))
+    .reduce((acc, p) => ({ up: acc.up + p.uploadedBytes, down: acc.down + p.downloadedBytes }), {
+      up: 0,
+      down: 0,
+    });
 }

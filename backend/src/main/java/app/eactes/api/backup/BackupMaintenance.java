@@ -5,6 +5,7 @@ import static app.eactes.api.common.Sql.ts;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.HashSet;
 import java.util.HexFormat;
 import java.util.List;
@@ -47,7 +48,12 @@ public class BackupMaintenance {
     private final TransactionTemplate tx;
     private final Clock clock;
 
-    public BackupMaintenance(JdbcClient jdbc, BackupRls rls, S3ObjectStorage storage, TransactionTemplate tx, Clock clock) {
+    static final java.time.ZoneId PARIS = java.time.ZoneId.of("Europe/Paris");
+
+    private final BackupAlerts alerts;
+
+    public BackupMaintenance(JdbcClient jdbc, BackupRls rls, S3ObjectStorage storage, TransactionTemplate tx, Clock clock, BackupAlerts alerts) {
+        this.alerts = alerts;
         this.jdbc = jdbc;
         this.rls = rls;
         this.storage = storage;
@@ -127,6 +133,17 @@ public class BackupMaintenance {
         Instant now = clock.instant();
         int purged = jdbc.sql("DELETE FROM backup_file WHERE user_id = :user AND deleted AND updated_at < :cutoff")
                 .param("user", userId).param("cutoff", ts(now.minus(TOMBSTONES))).update();
+        // the account page: a point per day of the space used, devices without reception for 30 days, quota level
+        jdbc.sql("""
+                INSERT INTO backup_usage_daily (user_id, day, stored_bytes)
+                SELECT user_id, :day, stored_bytes FROM backup_usage WHERE user_id = :user
+                ON CONFLICT (user_id, day) DO UPDATE SET stored_bytes = EXCLUDED.stored_bytes""")
+                .param("user", userId).param("day", LocalDate.ofInstant(now, PARIS)).update();
+        alerts.lateDevices(userId, now);
+        long quota = jdbc.sql("SELECT backup_quota_bytes FROM app_user WHERE id = :user").param("user", userId).query(Long.class).single();
+        long stored = jdbc.sql("SELECT coalesce(max(stored_bytes), 0) FROM backup_usage WHERE user_id = :user").param("user", userId)
+                .query(Long.class).single();
+        alerts.quota(userId, BackupAlerts.level(stored, quota, false), true);
         // an object uploaded and confirmed but never committed (the commit was refused, HEAD_MOVED, and retried with
         // a new object; or the device stopped): no file uses it, now or as a previous state, after a day
         jdbc.sql("""

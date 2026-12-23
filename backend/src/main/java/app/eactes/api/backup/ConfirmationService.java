@@ -1,5 +1,6 @@
 package app.eactes.api.backup;
 
+import app.eactes.api.mail.Outbox;
 import static app.eactes.api.backup.BackupDtos.b64;
 import static app.eactes.api.common.Sql.ts;
 
@@ -44,9 +45,13 @@ public class ConfirmationService {
     private final JsonMapper json;
     private final ApplicationEventPublisher events;
     private final Clock clock;
+    private final BackupAlerts alerts;
+    private final BackupOverview overview;
 
     public ConfirmationService(JdbcClient jdbc, BackupRls rls, VaultService vaults, BackupMaintenance maintenance, JsonMapper json,
-            ApplicationEventPublisher events, Clock clock) {
+            ApplicationEventPublisher events, Clock clock, BackupAlerts alerts, BackupOverview overview) {
+        this.alerts = alerts;
+        this.overview = overview;
         this.jdbc = jdbc;
         this.rls = rls;
         this.vaults = vaults;
@@ -115,7 +120,11 @@ public class ConfirmationService {
                 .query((rs, n) -> new Quarantined(rs.getLong(1), rs.getString(2), rs.getInt(3),
                         rs.getTimestamp(4) == null ? null : rs.getTimestamp(4).toInstant()))
                 .optional().orElse(null);
-        return new AccountBackup(mirror, pending, q);
+        if (!mirror) {
+            return new AccountBackup(false, pending, q, null, List.of(), List.of(), overview.events(userId), List.of());
+        }
+        return new AccountBackup(true, pending, q, overview.vault(userId), overview.devices(userId), overview.usage(userId),
+                overview.events(userId), overview.pairings(userId));
     }
 
     /** The lawyer confirms: the replacement or the deletion is executed now. */
@@ -137,6 +146,7 @@ public class ConfirmationService {
             ClientVersion client = new ClientVersion(version, 1, 1);
             vaults.create(new BackupPrincipal(userId, (UUID) c[1], client), read((String) c[2]));
             event(userId, "VAULT_REPLACED", (UUID) c[1], now);
+            alerts.send(userId, Outbox.Template.BACKUP_VAULT_REPLACED, now);
         } else {
             event(userId, "VAULT_DELETED", (UUID) c[1], now);
         }

@@ -1,5 +1,7 @@
 package app.eactes.api.backup;
 
+import app.eactes.api.backup.BackupDtos.DeviceEvent;
+import app.eactes.api.mail.Outbox.Template;
 import app.eactes.api.backup.BackupDtos.RotatedDevice;
 import app.eactes.api.backup.BackupDtos.RotateRequest;
 import app.eactes.api.backup.BackupDtos.Reencryption;
@@ -70,7 +72,10 @@ public class VaultService {
     private final BackupProperties properties;
     private final Clock clock;
 
-    public VaultService(JdbcClient jdbc, BackupRls rls, BackupProperties properties, Clock clock) {
+    private final BackupAlerts alerts;
+
+    public VaultService(JdbcClient jdbc, BackupRls rls, BackupProperties properties, Clock clock, BackupAlerts alerts) {
+        this.alerts = alerts;
         this.jdbc = jdbc;
         this.rls = rls;
         this.properties = properties;
@@ -322,6 +327,32 @@ public class VaultService {
             jdbc.sql("INSERT INTO backup_event (user_id, kind, grant_id, created_at) VALUES (:user, 'WIPE_DONE', :grant, :now)")
                     .param("user", who.userId()).param("grant", who.grantId()).param("now", ts(clock.instant())).update();
         }
+    }
+
+    // ---------------------------------------------------------------- POST /events, PUT /vault/label
+
+    /** What a device saw and the lawyer must know (BACKUP-SPEC.md §6.1): a rollback, a mass deletion it confirmed. */
+    @Transactional
+    public void reported(BackupPrincipal who, DeviceEvent e) {
+        rls.bind(who.userId());
+        require(who);
+        Instant now = clock.instant();
+        String detail = e.files() == null ? null : "{\"files\":" + e.files() + "}";
+        jdbc.sql("INSERT INTO backup_event (user_id, kind, grant_id, detail, created_at) VALUES (:user, :kind, :grant, CAST(:d AS jsonb), :now)")
+                .param("user", who.userId()).param("kind", e.kind()).param("grant", who.grantId()).param("d", detail).param("now", ts(now)).update();
+        alerts.send(who.userId(), "ROLLBACK_DETECTED".equals(e.kind()) ? Template.BACKUP_ROLLBACK : Template.BACKUP_MASS_DELETE, now);
+    }
+
+    /** The display label, in clear (the vault's name is encrypted): shown on the site; null removes it. */
+    @Transactional
+    public void label(BackupPrincipal who, String label) {
+        rls.bind(who.userId());
+        require(who);
+        String clean = label == null ? null : label.strip();
+        if (clean != null && (clean.isEmpty() || clean.length() > 64 || clean.chars().anyMatch(Character::isISOControl))) {
+            throw ApiException.validation("displayLabel", "INVALID", "1 to 64 printable characters.");
+        }
+        jdbc.sql("UPDATE backup_vault SET display_label = :l WHERE user_id = :user").param("l", clean).param("user", who.userId()).update();
     }
 
     // ---------------------------------------------------------------- PUT /devices/self/status

@@ -1322,6 +1322,62 @@ paths:
         '404': { $ref: '#/components/responses/BackupProblem' }
         '409': { $ref: '#/components/responses/BackupProblem' }
 
+  /backup/v1/events:
+    post:
+      tags: [Backup]
+      operationId: reportBackupEvent
+      summary: Report what this device saw
+      description: |
+        `ROLLBACK_DETECTED` (the mirror went back, BACKUP-SPEC.md §7.6) or `MASS_DELETE` (a mass deletion confirmed
+        here, with its file count): recorded in the account's events and emailed to the lawyer. Never a file name.
+      security:
+        - backupDpop: []
+      parameters:
+        - $ref: '#/components/parameters/BackupDPoP'
+        - $ref: '#/components/parameters/EactesClient'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [kind]
+              properties:
+                kind: { type: string, enum: [ROLLBACK_DETECTED, MASS_DELETE] }
+                files: { type: integer, minimum: 0 }
+      responses:
+        '204': { description: Recorded. }
+        '400': { $ref: '#/components/responses/BackupProblem' }
+        '401': { $ref: '#/components/responses/BackupUnauthorized' }
+        '403': { $ref: '#/components/responses/BackupForbidden' }
+        '426': { $ref: '#/components/responses/ClientTooOld' }
+
+  /backup/v1/vault/label:
+    put:
+      tags: [Backup]
+      operationId: putVaultLabel
+      summary: Set the display label shown on the site
+      description: In clear, visible to e-actes.app (the vault's name stays encrypted); 1 to 64 printable characters, null removes it.
+      security:
+        - backupDpop: []
+      parameters:
+        - $ref: '#/components/parameters/BackupDPoP'
+        - $ref: '#/components/parameters/EactesClient'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                displayLabel: { type: string, nullable: true, maxLength: 64 }
+      responses:
+        '204': { description: Saved. }
+        '400': { $ref: '#/components/responses/BackupProblem' }
+        '401': { $ref: '#/components/responses/BackupUnauthorized' }
+        '403': { $ref: '#/components/responses/BackupForbidden' }
+        '426': { $ref: '#/components/responses/ClientTooOld' }
+
   /backup/v1/devices:
     get:
       tags: [Backup]
@@ -2255,7 +2311,19 @@ components:
     AccountBackup:
       type: object
       required: [mirror, confirmations]
+      description: |
+        What the server knows of the backup (never a file name, a path or a content): the mirror (display label,
+        files, space used, quota, space waiting to be freed and until when, last commit and its device, epoch,
+        rotation and re-encryption, head fingerprint), each syncing device (system, disk encryption, last push and
+        pull, fingerprint of the head it verified, state `ok`, `late` after 30 days, `resync` after 180, `never`),
+        the space used per day over 90 days with volumes uploaded and downloaded, the last 50 events, the pairings
+        in progress.
       properties:
+        vault: { type: object, nullable: true }
+        devices: { type: array, items: { type: object } }
+        usage: { type: array, items: { type: object } }
+        events: { type: array, items: { type: object } }
+        pairings: { type: array, items: { type: object } }
         mirror: { type: boolean }
         confirmations:
           type: array

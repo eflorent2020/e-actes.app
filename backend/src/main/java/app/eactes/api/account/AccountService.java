@@ -39,7 +39,7 @@ public class AccountService {
 
     static final Duration VERIFY_TTL = Duration.ofHours(48);
     static final Duration RESET_TTL = Duration.ofHours(1);
-    static final Duration DELETE_TTL = Duration.ofHours(1);
+    static final Duration DELETE_TTL = Duration.ofMinutes(30);
     static final int MAX_LOGIN_FAILURES = 5;
     static final Duration LOCK_DURATION = Duration.ofMinutes(15);
 
