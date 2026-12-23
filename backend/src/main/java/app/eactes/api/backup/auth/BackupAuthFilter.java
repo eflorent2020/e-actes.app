@@ -92,7 +92,7 @@ final class BackupAuthFilter extends OncePerRequestFilter {
             response.setHeader("WWW-Authenticate", "DPoP error=\"invalid_token\", algs=\"ES256\"");
         } else if ("FORBIDDEN".equals(e.code())) {
             response.setHeader("WWW-Authenticate", "DPoP error=\"insufficient_scope\", scope=\""
-                    + BackupTokenVerifier.SCOPE + "\", algs=\"ES256\"");
+                    + verifier.scope() + "\", algs=\"ES256\"");
         }
         response.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
         String extra = e.status() == 426 ? ",\"minClientVersion\":\"" + properties.minClientVersion() + "\"" : e.wipe() ? ",\"wipe\":true" : "";

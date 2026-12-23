@@ -97,6 +97,10 @@ eactes:
       - uri: https://api.e-actes.app/backup
         scope: backup:rw
         roles: [BACKUP_BETA]
+      # The account, written by the desktop app (its billing identity, from the plugin's settings): every account.
+      - uri: https://api.e-actes.app/account
+        scope: account:billing
+        roles: [USER]
   rate-limit:
     enabled: true
   ops:

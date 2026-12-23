@@ -79,6 +79,10 @@ services:
       EACTES_BACKUP_S3_SECRET_KEY: ${EACTES_BACKUP_S3_SECRET_KEY:-}
       EACTES_BACKUP_S3_GC_ACCESS_KEY: ${EACTES_BACKUP_S3_GC_ACCESS_KEY:-GK000000000000000000000de2}
       EACTES_BACKUP_S3_GC_SECRET_KEY: ${EACTES_BACKUP_S3_GC_SECRET_KEY:-}
+      EACTES_BACKUP_S3_PATH_STYLE: ${EACTES_BACKUP_S3_PATH_STYLE:-true}
+      EACTES_BACKUP_S3_PREFIX: ${EACTES_BACKUP_S3_PREFIX:-v1/}
+      # Production: true, so the admins are emailed at 6:00 when the database backup of the day is missing.
+      EACTES_DB_BACKUP_WATCH: ${EACTES_DB_BACKUP_WATCH:-false}
     depends_on:
       # Only when the localdb profile runs it; in production the database is mcp's.
       db: { condition: service_healthy, required: false }

@@ -204,7 +204,9 @@ Set up once:
 
    then run `deploy/install.sh` again (it enables the timer once this file exists), `systemctl start
    eactes-db-backup.service` and check `journalctl -u eactes-db-backup.service`.
-4. `EACTES_DB_BACKUP_WATCH=true` in `/opt/eactes/.env`, `docker compose up -d api`.
+4. `EACTES_DB_BACKUP_WATCH=true` in `/opt/eactes/.env`, `docker compose up -d api`. Autodeploy updates the images,
+   **not** the compose files: after a release that changes `docker-compose*.yml` (new variables), run
+   `deploy/install.sh` again, or the API never receives them.
 5. GitHub repository secrets for the monthly check: `DB_BACKUP_S3_ENDPOINT`, `DB_BACKUP_S3_BUCKET`,
    `DB_BACKUP_S3_READ_ACCESS_KEY`, `DB_BACKUP_S3_READ_SECRET_KEY`, `DB_BACKUP_AGE_IDENTITY` (the private key: a third
    place; leave it out to keep the check manual). Then `gh workflow run restore-check.yaml`.
