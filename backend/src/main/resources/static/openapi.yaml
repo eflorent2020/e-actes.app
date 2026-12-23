@@ -607,6 +607,9 @@ paths:
         for a refresh token, the key the grant is bound to. The server requires its own nonce in the proof: the
         first request gets `400 use_dpop_nonce` with a `DPoP-Nonce` header, and the app retries with it.
 
+        A device revoked with a remote wipe (backup) gets, on its refresh and once its DPoP key is checked,
+        `invalid_grant` with the extra member `"eactes_wipe": true`: it then erases its vault (best effort).
+
         - `authorization_code`: checks the code (single use; a second use revokes what the first one issued),
           `redirect_uri` and `code_verifier` (S256). Returns an access token for `resource` and a refresh token.
         - `refresh_token`: returns a new access token for `resource` (one of the resources the user approved) and

@@ -8,14 +8,28 @@ package app.eactes.api.oauth;
 public class OAuthException extends RuntimeException {
 
     private final String error;
+    private final boolean wipe;
 
     public OAuthException(String error, String description) {
+        this(error, description, false);
+    }
+
+    private OAuthException(String error, String description, boolean wipe) {
         super(description);
         this.error = error;
+        this.wipe = wipe;
     }
 
     public static OAuthException invalidGrant() {
         return new OAuthException("invalid_grant", "The grant is invalid, expired or revoked.");
+    }
+
+    /**
+     * A revoked device asked to erase its vault (backup, plugin's BACKUP-SPEC.md §7.7): told on its refresh, after
+     * its DPoP key was checked, since its access token expires within minutes. Extra member `eactes_wipe`.
+     */
+    public static OAuthException invalidGrantWipe() {
+        return new OAuthException("invalid_grant", "The grant was revoked.", true);
     }
 
     public static OAuthException invalidRequest(String description) {
@@ -32,5 +46,9 @@ public class OAuthException extends RuntimeException {
 
     public String error() {
         return error;
+    }
+
+    public boolean wipe() {
+        return wipe;
     }
 }
