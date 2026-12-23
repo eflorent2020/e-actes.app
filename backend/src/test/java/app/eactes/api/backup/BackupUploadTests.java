@@ -204,7 +204,7 @@ class BackupUploadTests extends BackupWriterTest {
             jdbc.update("UPDATE backup_usage SET stored_bytes = 0");
         });
         // the device republishes with the same identifier: adopted, nothing to send, counted once
-        w.post("/backup/v1/objects:prepare", announce(id, blob)).andExpect(status().isOk())
+        w.post("/backup/v1/objects:prepare", announceKnown(id, blob)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.uploads[0].alreadyUploaded").value(true))
                 .andExpect(jsonPath("$.uploads[0].url").doesNotExist())
                 .andExpect(jsonPath("$.usage.storedBytes").value(2500)).andExpect(jsonPath("$.usage.reservedBytes").value(0));
@@ -217,12 +217,52 @@ class BackupUploadTests extends BackupWriterTest {
             jdbc.update("DELETE FROM backup_file");
             jdbc.update("DELETE FROM backup_object WHERE object_id = ?", id);
         });
-        w.post("/backup/v1/objects:prepare", announce(id, BackupFixtures.random(2500))).andExpect(status().isConflict())
+        w.post("/backup/v1/objects:prepare", announceKnown(id, BackupFixtures.random(2500))).andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("OBJECT_ID_TAKEN"));
-        w.post("/backup/v1/objects:prepare", announce(id, BackupFixtures.random(2400))).andExpect(status().isConflict());
+        w.post("/backup/v1/objects:prepare", announceKnown(id, BackupFixtures.random(2400))).andExpect(status().isConflict());
         // a fresh upload says it needs sending
         w.post("/backup/v1/objects:prepare", announce(BackupFixtures.random(16), BackupFixtures.random(100)))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.uploads[0].alreadyUploaded").value(false));
+    }
+
+    @Test
+    void manyUploadsAreConfirmedAtOnce() throws Exception {
+        UUID user = betaAccount(10L << 20);
+        Writer w = new Writer(user);
+        List<byte[]> ids = new ArrayList<>();
+        List<byte[]> blobs = new ArrayList<>();
+        StringBuilder announced = new StringBuilder();
+        for (int i = 0; i < 3; i++) {
+            ids.add(BackupFixtures.random(16));
+            blobs.add(BackupFixtures.random(100 + i));
+            String one = announce(ids.get(i), blobs.get(i));
+            announced.append(announced.isEmpty() ? "" : ",").append(one, one.indexOf('[') + 1, one.lastIndexOf(']'));
+        }
+        String prepared = w.post("/backup/v1/objects:prepare", "{\"objects\":[" + announced + "]}").andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        List<Map<String, Object>> urls = uploads(prepared);
+        String all = ids.stream().map(BackupFixtures::b64).map(x -> "\"" + x + "\"").collect(java.util.stream.Collectors.joining(","));
+        // not uploaded yet: refused, nothing confirmed
+        assertThat(put(urls.get(0), blobs.get(0))).isEqualTo(200);
+        w.post("/backup/v1/objects:complete", "{\"objectIds\":[" + all + "]}").andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("OBJECT_NOT_UPLOADED"));
+        assertThat(objectStatus(user, ids.get(0))).isEqualTo("PENDING");
+        for (int i = 1; i < 3; i++) {
+            assertThat(put(urls.get(i), blobs.get(i))).isEqualTo(200);
+        }
+        w.post("/backup/v1/objects:complete", "{\"objectIds\":[" + all + "]}").andExpect(status().isOk())
+                .andExpect(jsonPath("$.storedBytes").value(303)).andExpect(jsonPath("$.reservedBytes").value(0));
+        for (byte[] id : ids) {
+            assertThat(objectStatus(user, id)).isEqualTo("AVAILABLE");
+        }
+        // idempotent; an unknown object is refused
+        w.post("/backup/v1/objects:complete", "{\"objectIds\":[" + all + "]}").andExpect(status().isOk())
+                .andExpect(jsonPath("$.storedBytes").value(303));
+        w.post("/backup/v1/objects:complete", "{\"objectIds\":[\"" + BackupFixtures.b64(BackupFixtures.random(16)) + "\"]}")
+                .andExpect(status().isNotFound());
+        // a fresh identifier is not looked for in S3: an upload URL, even if the device does not say "known"
+        w.post("/backup/v1/objects:prepare", announce(BackupFixtures.random(16), BackupFixtures.random(10)))
+                .andExpect(jsonPath("$.uploads[0].alreadyUploaded").value(false));
     }
 
     @Test

@@ -1091,6 +1091,7 @@ paths:
                       encryptedSize: { type: integer, format: int64 }
                       sha256: { $ref: '#/components/schemas/Bytes' }
                       epoch: { type: integer, format: int64, description: 'Key epoch of an object to adopt; default current.' }
+                      known: { type: boolean, description: 'The device may have sent this object before (republishing after a database restore): S3 is checked and the object adopted. Fresh random identifiers are never looked for.' }
       responses:
         '200':
           description: Upload URLs (or adopted objects) and the account's usage.
@@ -1116,6 +1117,39 @@ paths:
         '426': { $ref: '#/components/responses/ClientTooOld' }
         '404': { $ref: '#/components/responses/BackupProblem' }
         '409': { $ref: '#/components/responses/BackupProblem' }
+
+  /backup/v1/objects:complete:
+    post:
+      tags: [Backup]
+      operationId: completeObjects
+      summary: Confirm many uploads at once
+      description: Up to 500 objects, one transaction, the S3 checks in parallel; same rules as the single confirmation, all or nothing.
+      security:
+        - backupDpop: []
+      parameters:
+        - $ref: '#/components/parameters/BackupDPoP'
+        - $ref: '#/components/parameters/EactesClient'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [objectIds]
+              properties:
+                objectIds:
+                  type: array
+                  minItems: 1
+                  maxItems: 500
+                  items: { $ref: '#/components/schemas/Bytes' }
+      responses:
+        '200': { description: The account's usage. }
+        '400': { $ref: '#/components/responses/BackupProblem' }
+        '401': { $ref: '#/components/responses/BackupUnauthorized' }
+        '403': { $ref: '#/components/responses/BackupForbidden' }
+        '404': { $ref: '#/components/responses/BackupProblem' }
+        '409': { $ref: '#/components/responses/BackupProblem' }
+        '426': { $ref: '#/components/responses/ClientTooOld' }
 
   /backup/v1/objects/{objectId}:complete:
     post:
