@@ -529,6 +529,8 @@ paths:
       operationId: token
       summary: Exchange a code, or a refresh token, for an access token
       description: |
+        A code approved by a device that already has a grant with the same DPoP key (not revoked) renews that grant
+        (same `sid`, resources added, full lifetime again, older refresh tokens dropped) instead of creating another.
         RFC 6749 token endpoint, `application/x-www-form-urlencoded`. Every request carries a `DPoP` proof
         (RFC 9449) signed by the app's key: for a code, its thumbprint must equal the `dpop_jkt` the user approved;
         for a refresh token, the key the grant is bound to. The server requires its own nonce in the proof: the

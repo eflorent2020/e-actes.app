@@ -36,6 +36,10 @@ Once per installation (or when a refresh fails with `invalid_grant`):
    proposes it as the device name (editable, ≤ 64); without it, « Obsidian — <system> ». The API never reads it.
 5. **Callback** `GET /callback?code=…&state=…&iss=…`: check `state` and `iss` equal yours, else drop it.
    `error=access_denied` means the user refused.
+   **Consenting again with the same DPoP key** (a new resource such as the backup, or the approval due every 90
+   days) **renews the device's grant**: same identifier (`sid` of the tokens, the device's identity in the backup's
+   keyring), resources added to those it had, a full lifetime again; its older refresh tokens are dropped. A new key,
+   or a revoked device, gets a new grant. Keep the key across re-approvals.
 6. **Exchange** (form-encoded `POST` to the token endpoint, header `DPoP: <proof>`):
    `grant_type=authorization_code&code=…&redirect_uri=<same>&code_verifier=…&client_id=eactes-desktop&resource=https://ocr.e-actes.app`
    → `{access_token, token_type:"DPoP", expires_in:300, refresh_token, scope}`.

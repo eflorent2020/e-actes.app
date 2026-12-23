@@ -33,6 +33,11 @@ public class RefreshTokenRepository {
         return token;
     }
 
+    /** Every refresh token of a grant goes (renewed grant: the device continues with the new chain only). */
+    public void deleteForGrant(UUID grantId) {
+        jdbc.sql("DELETE FROM oauth_refresh_token WHERE grant_id = :grant").param("grant", grantId).update();
+    }
+
     public Optional<RefreshToken> lock(String token) {
         if (!Tokens.wellFormed(token)) {
             return Optional.empty();

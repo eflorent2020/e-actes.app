@@ -107,6 +107,42 @@ class DesktopAuthorizationTests extends IntegrationTest {
     }
 
     @Test
+    void consentingAgainWithTheSameKeyRenewsTheGrantInsteadOfAddingADevice() throws Exception {
+        Cookie session = registeredUser(uniqueEmail(), "USER", "CUSTOMER", "BACKUP_BETA");
+        DesktopApp app = new DesktopApp();
+        Exchange first = exchange(app, approve(session, app, "Poste du cabinet", OCR), OCR);
+        String grantId = jdbc.queryForObject("SELECT id::text FROM oauth_grant WHERE dpop_jkt = ?", String.class, app.jkt());
+        // 89 days later, the same device approves again, this time with the backup too
+        jdbc.update("UPDATE oauth_grant SET expires_at = now() + interval '1 day' WHERE id = ?::uuid", grantId);
+
+        Exchange again = exchange(app, approve(session, app, "Poste du cabinet (renouvelé)", OCR, BACKUP), BACKUP);
+        assertThat(again.status()).isEqualTo(200);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM oauth_grant WHERE dpop_jkt = ?", Integer.class, app.jkt())).isOne();
+        assertThat(verifiedWithJwks(again.accessToken()).getJWTClaimsSet().getStringClaim("sid")).isEqualTo(grantId);
+        assertThat(jdbc.queryForObject("SELECT array_to_string(resources, ' ') FROM oauth_grant WHERE id = ?::uuid", String.class, grantId))
+                .isEqualTo(BACKUP + " " + OCR);
+        assertThat(jdbc.queryForObject("SELECT device_name FROM oauth_grant WHERE id = ?::uuid", String.class, grantId))
+                .isEqualTo("Poste du cabinet (renouvelé)");
+        assertThat(jdbc.queryForObject("SELECT expires_at > now() + interval '89 days' FROM oauth_grant WHERE id = ?::uuid",
+                Boolean.class, grantId)).isTrue();
+        // the older refresh chain is gone (not a reuse: the device is not revoked); the new one works for both
+        assertThat(refresh(app, first.refreshToken(), OCR, again.nonce()).error()).isEqualTo("invalid_grant");
+        assertThat(jdbc.queryForObject("SELECT revoked_at IS NULL FROM oauth_grant WHERE id = ?::uuid", Boolean.class, grantId)).isTrue();
+        Exchange ocr = refresh(app, again.refreshToken(), OCR, again.nonce());
+        assertThat(ocr.status()).isEqualTo(200);
+        assertThat(refresh(app, ocr.refreshToken(), BACKUP, ocr.nonce()).status()).isEqualTo(200);
+
+        // another key is another device; a revoked device that consents again gets a new grant
+        DesktopApp other = new DesktopApp();
+        exchange(other, approve(session, other, null, OCR), OCR);
+        assertThat(jdbc.queryForObject("SELECT count(DISTINCT id) FROM oauth_grant WHERE dpop_jkt IN (?, ?)", Integer.class,
+                app.jkt(), other.jkt())).isEqualTo(2);
+        jdbc.update("UPDATE oauth_grant SET revoked_at = now(), revoked_reason = 'USER' WHERE id = ?::uuid", grantId);
+        exchange(app, approve(session, app, null, OCR), OCR);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM oauth_grant WHERE dpop_jkt = ?", Integer.class, app.jkt())).isEqualTo(2);
+    }
+
+    @Test
     void aRefreshTokenIsUselessWithoutTheDeviceKey() throws Exception {
         Cookie session = registeredUser(uniqueEmail(), "USER", "CUSTOMER");
         DesktopApp app = new DesktopApp();

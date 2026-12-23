@@ -200,11 +200,26 @@ public class OAuthService {
             throw user == null ? OAuthException.invalidGrant() : invalidTarget();
         }
         Instant grantExpiry = now.plus(config.grantMaxTtl());
-        UUID grantId = grants.create(user.id(), row.clientId(), row.deviceName(), jkt, row.resources(), row.scopes(),
-                grantExpiry, now);
+        UUID grantId = grantFor(user, row, jkt, grantExpiry, now);
         codes.consume(row.hash(), grantId, now);
         String refresh = refreshTokens.issue(grantId, earliest(now.plus(config.refreshIdleTtl()), grantExpiry), now);
         return tokens(user, target, row.scopes(), grantId, client, jkt, refresh);
+    }
+
+    /**
+     * The grant of an approved code. A device that consents again with the same DPoP key (new resource, or the 90-day
+     * approval) keeps its grant: same identifier, resources added, full lifetime again, older refresh tokens gone. Its
+     * identity is what the backup's keyring certifies (BACKUP-CRYPTO.md §8.1): a new grant would mean pairing again.
+     * Clients without a key (assistants) get a new grant each time.
+     */
+    private UUID grantFor(User user, Code row, String jkt, Instant expiry, Instant now) {
+        Grant existing = jkt == null ? null : grants.lockRenewable(user.id(), row.clientId(), jkt).orElse(null);
+        if (existing == null) {
+            return grants.create(user.id(), row.clientId(), row.deviceName(), jkt, row.resources(), row.scopes(), expiry, now);
+        }
+        grants.renew(existing.id(), row.deviceName(), row.resources(), row.scopes(), expiry, now);
+        refreshTokens.deleteForGrant(existing.id());
+        return existing.id();
     }
 
     @Transactional(noRollbackFor = OAuthException.class)
