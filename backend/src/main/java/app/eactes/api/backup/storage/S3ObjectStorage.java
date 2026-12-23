@@ -176,6 +176,37 @@ public class S3ObjectStorage {
         return deleted;
     }
 
+    /** Erases one object (erasing task's credentials). Idempotent. */
+    public void deleteObject(String storagePrefix, byte[] objectId) {
+        gc().deleteObject(software.amazon.awssdk.services.s3.model.DeleteObjectRequest.builder().bucket(config.bucket())
+                .key(key(storagePrefix, objectId)).build());
+    }
+
+    /** A key under a mirror's prefix: the object id it names (null if not an object key) and when it was written. */
+    public record Listed(byte[] objectId, Instant lastModified, long size) {
+    }
+
+    /** Every object under a mirror's prefix (reconciliation with the database). */
+    public List<Listed> list(String storagePrefix) {
+        String folder = folder(storagePrefix) + "o/";
+        List<Listed> out = new ArrayList<>();
+        for (var page : gc().listObjectsV2Paginator(ListObjectsV2Request.builder().bucket(config.bucket()).prefix(folder).build())) {
+            page.contents().forEach(o -> {
+                String hex = o.key().substring(folder.length());
+                byte[] id = hex.matches("^[0-9a-f]{32}$") ? HexFormat.of().parseHex(hex) : null;
+                out.add(new Listed(id, o.lastModified(), o.size()));
+            });
+        }
+        return out;
+    }
+
+    private S3Client gc() {
+        if (gc == null) {
+            throw new IllegalStateException("backup erasing credentials not configured (EACTES_BACKUP_S3_GC_*)");
+        }
+        return gc;
+    }
+
     @PreDestroy
     void close() {
         if (api != null) {

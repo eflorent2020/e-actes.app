@@ -109,3 +109,23 @@ export interface ResetPasswordRequest {
   token: string;
   newPassword: string;
 }
+
+/** Une opération destructrice demandée depuis un poste, en attente de confirmation sur le site. */
+export interface BackupConfirmation {
+  id: string;
+  kind: 'REPLACE' | 'DELETE';
+  status: 'PENDING' | 'CONFIRMED' | 'CANCELLED' | 'EXPIRED';
+  expiresAt: string;
+}
+
+/** La sauvegarde sur la page du compte (GET /api/account/backup) : ce qui attend l'avocat. */
+export interface AccountBackup {
+  mirror: boolean;
+  confirmations: BackupConfirmation[];
+  quarantine: {
+    n: number;
+    decision: 'PENDING' | 'RESTORE';
+    files: number;
+    since: string | null;
+  } | null;
+}

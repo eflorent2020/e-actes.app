@@ -113,6 +113,7 @@ public class VaultService {
             throw new ApiException(HttpStatus.CONFLICT, "VAULT_EXISTS",
                     "This account already has a mirror: join it, or replace it from the site.");
         }
+        checkNew(who, req);
         byte[] recoveryPub = publicKey("recoveryPub", req.recoveryPub());
         byte[] header = bytes("keyring.header", req.keyring().header(), HEADER_MAX);
         byte[] tag = tag("keyring.tag", req.keyring().tag());
@@ -138,6 +139,18 @@ public class VaultService {
         jdbc.sql("INSERT INTO backup_event (user_id, kind, grant_id, created_at) VALUES (:user, 'VAULT_CREATED', :grant, :now)")
                 .param("user", who.userId()).param("grant", who.grantId()).param("now", ts(now)).update();
         return vault(who);
+    }
+
+    /** Checks a new mirror (keys, keyring header bound to its ids and the creating device) without creating it. */
+    public void checkNew(BackupPrincipal who, CreateVaultRequest req) {
+        byte[] recoveryPub = publicKey("recoveryPub", req.recoveryPub());
+        bytes("keyring.header", req.keyring().header(), HEADER_MAX);
+        tag("keyring.tag", req.keyring().tag());
+        bytes("keyring.envRec", req.keyring().envRec(), ENVELOPE_MAX);
+        byte[] devicePub = publicKey("device.devicePub", req.device().devicePub());
+        bytes("device.envDev", req.device().envDev(), ENVELOPE_MAX);
+        checkHeader(bytes("keyring.header", req.keyring().header(), HEADER_MAX), req.vaultId(), 0, recoveryPub,
+                List.of(new DeviceKey(who.grantId(), b64(devicePub))));
     }
 
     // ---------------------------------------------------------------- GET /keyring
