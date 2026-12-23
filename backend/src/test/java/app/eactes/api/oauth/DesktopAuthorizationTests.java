@@ -107,6 +107,23 @@ class DesktopAuthorizationTests extends IntegrationTest {
     }
 
     @Test
+    void aDeviceRevokedWithAWipeLearnsItOnItsNextRefreshAndOnlyIt() throws Exception {
+        Cookie session = registeredUser(uniqueEmail(), "USER", "FREEBIE");
+        DesktopApp app = new DesktopApp();
+        Exchange first = exchange(app, approve(session, app, null, OCR), OCR);
+        String grantId = jdbc.queryForObject("SELECT id::text FROM oauth_grant WHERE dpop_jkt = ?", String.class, app.jkt());
+        mvc.perform(delete("/account/devices/" + grantId).param("wipe", "true").cookie(session).with(csrf()))
+                .andExpect(status().isNoContent());
+        // another key presenting the refresh token learns nothing (and revokes nothing more)
+        Exchange stranger = refresh(new DesktopApp(), first.refreshToken(), OCR, first.nonce());
+        assertThat(stranger.error()).isEqualTo("invalid_grant");
+        assertThat(stranger.wipe()).isFalse();
+        Exchange own = refresh(app, first.refreshToken(), OCR, stranger.nonce());
+        assertThat(own.error()).isEqualTo("invalid_grant");
+        assertThat(own.wipe()).isTrue();
+    }
+
+    @Test
     void consentingAgainWithTheSameKeyRenewsTheGrantInsteadOfAddingADevice() throws Exception {
         Cookie session = registeredUser(uniqueEmail(), "USER", "CUSTOMER", "BACKUP_BETA");
         DesktopApp app = new DesktopApp();
@@ -277,7 +294,7 @@ class DesktopAuthorizationTests extends IntegrationTest {
 
     // ------------------------------------------------------------------ helpers
 
-    record Exchange(int status, String accessToken, String refreshToken, String error, String nonce) {
+    record Exchange(int status, String accessToken, String refreshToken, String error, String nonce, boolean wipe) {
     }
 
     private SignedJWT verifiedWithJwks(String accessToken) throws Exception {
@@ -314,7 +331,7 @@ class DesktopAuthorizationTests extends IntegrationTest {
         Map<String, Object> body = JSONObjectUtils.parse(result.getResponse().getContentAsString());
         return new Exchange(result.getResponse().getStatus(), (String) body.get("access_token"),
                 (String) body.get("refresh_token"), (String) body.get("error"),
-                result.getResponse().getHeader("DPoP-Nonce"));
+                result.getResponse().getHeader("DPoP-Nonce"), Boolean.TRUE.equals(body.get("eactes_wipe")));
     }
 
     private static org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder token(String proof,

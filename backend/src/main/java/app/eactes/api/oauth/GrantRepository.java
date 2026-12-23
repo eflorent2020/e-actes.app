@@ -137,6 +137,11 @@ public class GrantRepository {
         return done;
     }
 
+    /** Was this revoked device asked to erase its vault (backup)? */
+    public boolean wipeRequested(UUID id) {
+        return jdbc.sql("SELECT wipe_requested FROM oauth_grant WHERE id = :id").param("id", id).query(Boolean.class).optional().orElse(false);
+    }
+
     public void revokeAllForUser(UUID userId, String reason, Instant now) {
         jdbc.sql("UPDATE oauth_grant SET revoked_at = :now, revoked_reason = :reason WHERE user_id = :user AND revoked_at IS NULL")
                 .param("user", userId).param("reason", reason).param("now", ts(now)).update();

@@ -246,6 +246,9 @@ public class OAuthService {
             grants.revoke(grant.id(), "KEY_MISMATCH", now); // the token left the device without its key
             throw OAuthException.invalidGrant();
         }
+        if (grant.revokedAt() != null && grants.wipeRequested(grant.id())) {
+            throw OAuthException.invalidGrantWipe(); // the device's own key: it may learn it must erase its vault
+        }
         if (!grant.liveAt(now) || !rt.expiresAt().isAfter(now) || !grant.clientId().equals(clientId)) {
             throw OAuthException.invalidGrant();
         }
