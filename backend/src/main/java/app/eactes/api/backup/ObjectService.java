@@ -12,6 +12,7 @@ import java.util.Base64;
 import java.util.HashSet;
 import java.util.HexFormat;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
 import java.util.Optional;
 import java.util.Set;
 
@@ -52,6 +53,10 @@ public class ObjectService {
     private final Clock clock;
 
     private final BackupAlerts alerts;
+
+    /** S3 checks of a batch confirmation, in parallel (I/O bound). */
+    private static final java.util.concurrent.ExecutorService HEADS = java.util.concurrent.Executors.newFixedThreadPool(8,
+            Thread.ofVirtual().name("backup-head-", 0).factory());
 
     public ObjectService(JdbcClient jdbc, BackupRls rls, S3ObjectStorage storage, Clock clock, BackupAlerts alerts) {
         this.alerts = alerts;
@@ -107,9 +112,9 @@ public class ObjectService {
      * One announced object:
      * <ul>
      * <li>new identifier, nothing in S3: PENDING, quota reserved, presigned upload;</li>
-     * <li>new to the database but already in S3 with exactly this size and SHA-256 (a device republishing after a
-     * database restore, or after a crash between upload and confirmation): <b>adopted</b>, AVAILABLE at once, no upload
-     * (BACKUP-SPEC.md §5, §10.2);</li>
+     * <li>new to the database, announced as <code>known</code>, and already in S3 with exactly this size and SHA-256
+     * (a device republishing after a database restore): <b>adopted</b>, AVAILABLE at once, no upload (BACKUP-SPEC.md
+     * §5, §10.2);</li>
      * <li>same announcement still PENDING (upload resumed): a new URL, nothing reserved twice;</li>
      * <li>anything else reuses an identifier: refused.</li>
      * </ul>
@@ -131,7 +136,9 @@ public class ObjectService {
             }
             return new Outcome(presigned(m, a, id, sha), 0, 0);
         }
-        Optional<S3ObjectStorage.Head> inS3 = storage.head(m.storagePrefix(), id);
+        // adoption only for an object the device says it may have sent before (republishing after a database
+        // restore): a fresh random identifier cannot be in S3, and checking would cost one S3 request per object
+        Optional<S3ObjectStorage.Head> inS3 = Boolean.TRUE.equals(a.known()) ? storage.head(m.storagePrefix(), id) : Optional.empty();
         if (inS3.isPresent()) {
             S3ObjectStorage.Head h = inS3.get();
             if (h.size() != a.encryptedSize() || h.sha256Base64() == null
@@ -196,6 +203,62 @@ public class ObjectService {
         Usage u = usage(who, quota);
         if ("PENDING".equals(e.status())) {
             uploaded(who, e.size());
+            alerts.quota(who.userId(), BackupAlerts.level(u.storedBytes(), quota, false), false);
+        }
+        return u;
+    }
+
+    /**
+     * Confirms many uploads at once (up to 500): one lock, the S3 checks in parallel. Same rules as {@link #complete}
+     * for each object; all or nothing.
+     */
+    @Transactional
+    public Usage completeAll(BackupPrincipal who, List<String> objectIds) {
+        rls.bind(who.userId());
+        Mirror m = Mirror.lock(jdbc, who);
+        requireStorage();
+        lockUsage(who);
+        record Pending(byte[] id, Existing e) {
+        }
+        List<Pending> pending = new ArrayList<>();
+        Set<String> seen = new HashSet<>();
+        for (String value : objectIds) {
+            byte[] id = objectId("objectIds", value);
+            if (!seen.add(HexFormat.of().formatHex(id))) {
+                throw ApiException.validation("objectIds", "DUPLICATE", "An object is confirmed twice.");
+            }
+            Existing e = existing(who, id);
+            if (e == null) {
+                throw new ApiException(HttpStatus.NOT_FOUND, "UNKNOWN_OBJECT", "An object was not announced.");
+            }
+            if ("PENDING".equals(e.status())) {
+                pending.add(new Pending(id, e));
+            }
+        }
+        List<CompletableFuture<Optional<S3ObjectStorage.Head>>> heads = pending.stream()
+                .map(p -> CompletableFuture.supplyAsync(() -> storage.head(m.storagePrefix(), p.id()), HEADS)).toList();
+        long bytes = 0;
+        for (int i = 0; i < pending.size(); i++) {
+            Pending p = pending.get(i);
+            S3ObjectStorage.Head head = heads.get(i).join().orElseThrow(() -> new ApiException(HttpStatus.CONFLICT,
+                    "OBJECT_NOT_UPLOADED", "S3 does not hold an object (yet)."));
+            String expected = Base64.getEncoder().encodeToString(p.e().sha256());
+            if (head.size() != p.e().size() || (head.sha256Base64() != null && !head.sha256Base64().equals(expected))) {
+                throw new ApiException(HttpStatus.CONFLICT, "OBJECT_MISMATCH", "S3 holds another size or content.");
+            }
+            jdbc.sql("UPDATE backup_object SET status = 'AVAILABLE' WHERE user_id = :user AND object_id = :id")
+                    .param("user", who.userId()).param("id", p.id()).update();
+            bytes += p.e().size();
+        }
+        jdbc.sql("""
+                UPDATE backup_usage SET reserved_bytes = GREATEST(reserved_bytes - :n, 0),
+                    stored_bytes = stored_bytes + :n, updated_at = :now WHERE user_id = :user""")
+                .param("n", bytes).param("now", ts(clock.instant())).param("user", who.userId()).update();
+        long quota = jdbc.sql("SELECT backup_quota_bytes FROM app_user WHERE id = :user").param("user", who.userId())
+                .query(Long.class).single();
+        Usage u = usage(who, quota);
+        if (bytes > 0) {
+            uploaded(who, bytes);
             alerts.quota(who.userId(), BackupAlerts.level(u.storedBytes(), quota, false), false);
         }
         return u;

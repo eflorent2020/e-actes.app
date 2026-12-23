@@ -119,6 +119,11 @@ abstract class BackupWriterTest extends BackupS3Test {
                 BackupFixtures.b64(body), String.join(",", items));
     }
 
+    /** An announcement of an object the device may have sent before (republishing): S3 checked for adoption. */
+    static String announceKnown(byte[] id, byte[] blob) {
+        return announce(id, blob).replace("\"}]}", "\",\"known\":true}]}");
+    }
+
     static String announce(byte[] id, byte[] blob) {
         return """
                 {"objects":[{"objectId":"%s","encryptedSize":%d,"sha256":"%s"}]}""".formatted(BackupFixtures.b64(id), blob.length,

@@ -89,7 +89,11 @@ public final class BackupDtos {
     // ---------- uploads (POST /objects:prepare, /objects/{id}:complete, /objects:download)
 
     /** epoch: the key epoch that encrypted it; omitted = current (needed only to adopt an older object). */
-    public record ObjectAnnounce(@NotNull String objectId, long encryptedSize, @NotNull String sha256, Long epoch) {
+    /** @param known the device may have sent this object before (republishing): S3 is checked for adoption */
+    public record ObjectAnnounce(@NotNull String objectId, long encryptedSize, @NotNull String sha256, Long epoch, Boolean known) {
+    }
+
+    public record CompleteRequest(@NotNull @jakarta.validation.constraints.Size(min = 1, max = 500) List<String> objectIds) {
     }
 
     public record PrepareRequest(@NotNull @jakarta.validation.constraints.Size(min = 1, max = 500) List<@Valid ObjectAnnounce> objects) {

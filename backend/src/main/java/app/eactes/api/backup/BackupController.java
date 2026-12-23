@@ -231,6 +231,12 @@ class BackupController {
         return objects.complete(BackupPrincipal.of(request), objectId);
     }
 
+    /** Confirms many uploads at once (up to 500). */
+    @PostMapping("/objects:complete")
+    Usage completeAll(HttpServletRequest request, @Valid @RequestBody BackupDtos.CompleteRequest body) {
+        return objects.completeAll(BackupPrincipal.of(request), body.objectIds());
+    }
+
     @PostMapping("/objects:download")
     DownloadResponse download(HttpServletRequest request, @Valid @RequestBody DownloadRequest body) {
         return objects.download(BackupPrincipal.of(request), body);
