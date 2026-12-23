@@ -65,12 +65,13 @@ eactes:
     issuer: ${EACTES_OAUTH_ISSUER:http://localhost:8095/api}
     authorization-endpoint: ${EACTES_PUBLIC_URL:http://localhost:4200}/autoriser
     clients:
-      # The desktop app (Obsidian plugin): DPoP-bound tokens, 127.0.0.1 callback, ocr, mcp and the backup.
+      # The desktop app (Obsidian plugin): DPoP-bound tokens, 127.0.0.1 callback, ocr, mcp, the backup and the
+      # account (billing identity written from the plugin's settings).
       - id: eactes-desktop
         name: e-actes Desktop
         dpop: true
         localhost: false
-        resources: [https://ocr.e-actes.app, https://mcp.e-actes.app, https://api.e-actes.app/backup]
+        resources: [https://ocr.e-actes.app, https://mcp.e-actes.app, https://api.e-actes.app/backup, https://api.e-actes.app/account]
       # MCP assistants (Claude Code, run by Claudian in Obsidian, whatever the model) straight to mcp: they cannot
       # sign a DPoP proof per request, so bearer tokens, for mcp only (public legal data), with a
       # http://localhost:<port>/callback.
