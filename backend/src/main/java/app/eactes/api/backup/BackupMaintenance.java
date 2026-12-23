@@ -27,7 +27,8 @@ import app.eactes.api.backup.storage.S3ObjectStorage;
  * <ul>
  * <li><b>erasing</b> (every 10 minutes): objects no file uses, past their 30-day grace period, are erased from S3
  * with the erasing credentials, marked DELETED, and leave the quota;</li>
- * <li><b>daily</b>: deletion marks older than 180 days purged; reconciliation with the bucket: objects S3 holds but
+ * <li><b>daily</b>: deletion marks older than 180 days purged; objects confirmed but never committed, after a day,
+ * become orphans; reconciliation with the bucket: objects S3 holds but
  * the database does not know, older than 7 days (an upload never confirmed, or a database restore nobody claimed),
  * erased; objects the database expects but S3 lacks, reported; stored bytes recomputed.</li>
  * </ul>
@@ -126,6 +127,17 @@ public class BackupMaintenance {
         Instant now = clock.instant();
         int purged = jdbc.sql("DELETE FROM backup_file WHERE user_id = :user AND deleted AND updated_at < :cutoff")
                 .param("user", userId).param("cutoff", ts(now.minus(TOMBSTONES))).update();
+        // an object uploaded and confirmed but never committed (the commit was refused, HEAD_MOVED, and retried with
+        // a new object; or the device stopped): no file uses it, now or as a previous state, after a day
+        jdbc.sql("""
+                UPDATE backup_object o SET status = 'ORPHAN', orphan_since = :now
+                WHERE o.user_id = :user AND o.status = 'AVAILABLE' AND o.created_at < :cutoff
+                AND NOT EXISTS (SELECT 1 FROM backup_file f WHERE f.user_id = o.user_id
+                    AND (f.object_id = o.object_id OR f.prev_object_id = o.object_id))
+                RETURNING o.object_id""")
+                .param("now", ts(now)).param("user", userId).param("cutoff", ts(now.minus(Duration.ofDays(1))))
+                .query((rs, n) -> rs.getBytes(1)).list()
+                .forEach(id -> queueErasure(jdbc, userId, id, now.plus(Duration.ofDays(1))));
         // re-encryption after a rotation done: no object left under an older epoch
         jdbc.sql("""
                 UPDATE backup_vault v SET reencrypt_before = NULL WHERE v.user_id = :user AND v.reencrypt_before IS NOT NULL
