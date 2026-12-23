@@ -13,9 +13,6 @@ import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import type { RouteMeta } from '@analogjs/router';
 
-import { EaAlert } from '../ui/alert';
-import { AuthShell } from '../ui/auth-shell';
-import { EaField } from '../ui/field';
 import { EaIcon } from '../ui/icon';
 import type { AuthorizationPreview } from '../auth/api';
 import { AuthService } from '../auth/auth.service';
@@ -35,7 +32,8 @@ export const routeMeta: RouteMeta = {
 };
 
 /**
- * Consentement de l'app de bureau (DESIGN.md §1, étape 4). L'app ouvre cette page dans le navigateur
+ * Consentement de l'app de bureau (DESIGN.md §1, étape 4). Présentation d'application, pas de site : panneau
+ * sobre, sans en-tête ni pied du site (app.ts), permissions en une ligne chacune (le détail au survol). L'app ouvre cette page dans le navigateur
  * du système avec la demande OAuth en paramètres. Sans session : connexion d'abord (?retour= ramène
  * ici). Avec session : POST /api/oauth/authorize/check (la demande est-elle valide, que demande-t-elle ?),
  * puis, au clic seulement, POST /api/oauth/authorize et location.href = redirectTo (127.0.0.1, l'app).
@@ -43,98 +41,100 @@ export const routeMeta: RouteMeta = {
 @Component({
   selector: 'ea-autoriser',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, RouterLink, AuthShell, EaAlert, EaField, EaIcon],
+  imports: [ReactiveFormsModule, RouterLink, EaIcon],
   template: `
-    <ea-auth-shell eyebrow="Votre compte">
-      <span heading>
-        @if (sent()) {
-          Retour à l’application
-        } @else {
-          Autoriser l’application
-        }
-      </span>
-      <span lede>
-        @if (sent()) {
-          Votre navigateur rend la main à l’application. Vous pouvez fermer cet onglet.
-        } @else if (preview(); as p) {
-          {{ p.clientName }} demande à utiliser votre compte {{ email() }} sur ce poste.
-        } @else {
-          Une application de bureau demande l’accès à votre compte.
-        }
-      </span>
-
-      @if (!request()) {
-        <div class="sent">
-          <span class="sent__icon sent__icon--warn"><ea-icon name="alert" [size]="26" /></span>
-          <p>
-            Ce lien d’autorisation est incomplet. Relancez la connexion depuis l’application
-            (réglages → Compte e-actes.app → Se connecter).
-          </p>
-        </div>
-      } @else if (error(); as message) {
-        <ea-alert kind="error">{{ message }}</ea-alert>
-      } @else if (sent()) {
-        <div class="sent">
-          <span class="sent__icon sent__icon--ok"><ea-icon name="seal" [size]="26" /></span>
-          <p>Revenez dans l’application : la connexion s’y termine.</p>
-        </div>
-      } @else if (preview(); as p) {
-        <div class="form">
-          <p>L’application pourra utiliser, en votre nom :</p>
-          <ul>
-            @for (uri of p.resources; track uri) {
-              <li>
-                <strong>{{ label(uri).title }}</strong>
-                @if (label(uri).detail) {
-                  — {{ label(uri).detail }}
-                }
-                @if (p.unavailable?.includes(uri)) {
-                  <em class="unavailable">(pas encore incluse dans votre offre : elle fonctionnera dès qu’elle le sera, sans nouvelle autorisation)</em>
-                }
-              </li>
-            }
-          </ul>
-          @if (p.alreadyConnected) {
-            <ea-alert kind="info"
-              >Ce poste est déjà autorisé : cette autorisation complète et prolonge la sienne.</ea-alert
-            >
+    <section class="consent">
+      <div class="consent__panel">
+        <header class="consent__bar">
+          <a class="consent__brand" [routerLink]="ROUTES.accueil">
+            <img src="/brand/logo.svg" alt="" width="20" height="20" /> e-actes.app
+          </a>
+          @if (email()) {
+            <span class="consent__account">{{ email() }}</span>
           }
-          <ea-field
-            label="Nom de l’appareil"
-            id="deviceName"
-            [control]="deviceName"
-            autocomplete="off"
-            placeholder="Cabinet Dupont — PC-ACCUEIL"
-          />
-          <p class="xs mute-3">
-            Le nom sous lequel ce poste apparaîtra dans la liste de vos appareils. Aucun mot de
-            passe n’est transmis à l’application ; vous pourrez retirer cet appareil à tout moment.
-          </p>
-          <button
-            type="button"
-            class="btn btn--primary btn--block btn--lg"
-            (click)="decide(true)"
-            [class.is-loading]="busy()"
-            [disabled]="busy()"
-          >
-            Autoriser
-            <ea-icon name="check" [size]="16" />
-          </button>
-          <button
-            type="button"
-            class="btn btn--secondary btn--block"
-            (click)="decide(false)"
-            [disabled]="busy()"
-          >
-            Refuser
-          </button>
-        </div>
-      } @else {
-        <p class="xs mute-3">Vérification de la demande…</p>
-      }
+        </header>
 
-      <span foot>Ce n’est pas vous ? <a [routerLink]="ROUTES.accueil">Quitter cette page</a></span>
-    </ea-auth-shell>
+        @if (!request()) {
+          <div class="consent__body">
+            <h1 class="consent__title">Lien incomplet</h1>
+            <p class="consent__text">
+              Relancez la connexion depuis l’application : Réglages → Compte e-actes.app → Se
+              connecter.
+            </p>
+          </div>
+        } @else if (sent()) {
+          <div class="consent__body">
+            <h1 class="consent__title">
+              <ea-icon name="check" [size]="18" /> Autorisation transmise
+            </h1>
+            <p class="consent__text">Revenez dans l’application. Vous pouvez fermer cet onglet.</p>
+          </div>
+        } @else if (error(); as message) {
+          <div class="consent__body">
+            <h1 class="consent__title">Autorisation impossible</h1>
+            <p class="consent__text consent__text--error">{{ message }}</p>
+          </div>
+        } @else if (preview(); as p) {
+          <div class="consent__body">
+            <h1 class="consent__title">Autoriser {{ p.clientName }}</h1>
+            <p class="consent__text">
+              Accès à votre compte depuis ce poste
+              @if (p.alreadyConnected) {
+                — déjà autorisé, l’accès est prolongé
+              }
+            </p>
+
+            <ul class="consent__scopes">
+              @for (uri of p.resources; track uri) {
+                <li [title]="label(uri).detail">
+                  <ea-icon [name]="icon(uri)" [size]="16" />
+                  <span class="consent__scope">{{ label(uri).title }}</span>
+                  @if (p.unavailable?.includes(uri)) {
+                    <span
+                      class="consent__tag"
+                      title="Fonctionnera dès qu’il sera inclus, sans nouvelle autorisation"
+                      >hors offre</span
+                    >
+                  }
+                </li>
+              }
+            </ul>
+
+            <label class="consent__device">
+              <span>Nom de l’appareil</span>
+              <input class="input" [formControl]="deviceName" autocomplete="off" maxlength="64" />
+            </label>
+          </div>
+
+          <footer class="consent__actions">
+            <span class="consent__note"
+              >Aucun mot de passe transmis · révocable depuis votre compte</span
+            >
+            <button
+              type="button"
+              class="btn btn--secondary"
+              (click)="decide(false)"
+              [disabled]="busy()"
+            >
+              Refuser
+            </button>
+            <button
+              type="button"
+              class="btn btn--primary"
+              (click)="decide(true)"
+              [class.is-loading]="busy()"
+              [disabled]="busy()"
+            >
+              Autoriser
+            </button>
+          </footer>
+        } @else {
+          <div class="consent__body">
+            <p class="consent__text">Vérification de la demande…</p>
+          </div>
+        }
+      </div>
+    </section>
   `,
 })
 export default class AutoriserPage {
@@ -188,6 +188,15 @@ export default class AutoriserPage {
 
   protected label(uri: string): { title: string; detail: string } {
     return resourceLabel(uri);
+  }
+
+  /** Icône d'un service demandé. */
+  protected icon(uri: string): string {
+    if (uri.includes('ocr')) return 'scan';
+    if (uri.includes('mcp')) return 'landmark';
+    if (uri.endsWith('/backup')) return 'cloud';
+    if (uri.endsWith('/account')) return 'file';
+    return 'check';
   }
 
   /** Au clic seulement : la décision, puis le navigateur part vers l'app (127.0.0.1). */

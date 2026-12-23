@@ -17,7 +17,6 @@ export const LINKS = {
   /** Coffre de départ (e-actes.app, Templater et Claudian déjà installés), construit à chaque release. */
   starterVault:
     'https://github.com/eflorent2020/e-actes-obsidian-plugin/releases/latest/download/e-actes-coffre.zip',
-  install: 'https://github.com/eflorent2020/e-actes-obsidian-plugin/blob/main/INSTALL.md',
   obsidianDownload: 'https://obsidian.md/download',
   claudeCode: 'https://code.claude.com/docs/en/setup',
   claudePricing: 'https://claude.com/pricing',

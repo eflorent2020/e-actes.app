@@ -4,10 +4,11 @@ import type { RouteMeta } from '@analogjs/router';
 import { EaIcon } from '../ui/icon';
 import { PageHero, SectionHead } from '../ui/page-hero';
 import { LINKS } from '../content/site';
+import { RouterLink } from '@angular/router';
+import { ROUTES } from '../routes';
 
 /**
- * Installation pas à pas. Même contenu que INSTALL.md du dépôt du plugin (qui renvoie ici) : toute modification de
- * l'une se reporte dans l'autre.
+ * Installation pas à pas : la référence (INSTALL.md du dépôt du plugin renvoie ici, sans contenu propre).
  */
 export const routeMeta: RouteMeta = {
   title: 'Installer e-actes.app · e-actes.app',
@@ -23,13 +24,14 @@ export const routeMeta: RouteMeta = {
 @Component({
   selector: 'ea-demarrer',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [EaIcon, PageHero, SectionHead],
+  imports: [EaIcon, PageHero, SectionHead, RouterLink],
   template: `
     <ea-page-hero eyebrow="Démarrer">
       <span heading>Installer e-actes.app, <em>en une vingtaine de minutes</em></span>
       <span lede>
-        Aucune connaissance technique n’est nécessaire, sauf pour l’assistant IA facultatif (une
-        commande à copier-coller). Ordinateur Windows, macOS ou Linux.
+        Un compte e-actes.app, puis Obsidian et le coffre du cabinet. Aucune connaissance technique
+        n’est nécessaire, sauf pour l’assistant IA facultatif (une commande à copier-coller).
+        Ordinateur Windows, macOS ou Linux.
       </span>
     </ea-page-hero>
 
@@ -38,6 +40,24 @@ export const routeMeta: RouteMeta = {
         <div class="grid grid--sidebar grid--sidebar--reverse">
           <div>
             <ol class="steps">
+              <li>
+                <div>
+                  <h3>Créer votre compte e-actes.app</h3>
+                  <p>
+                    Il donne accès à la lecture des pièces scannées, aux outils juridiques de
+                    l’assistant et à la sauvegarde chiffrée, qui relie vos postes. Vos dossiers,
+                    eux, restent sur votre ordinateur.
+                  </p>
+                  <p style="margin-top: 1rem">
+                    <a class="btn btn--primary" [routerLink]="ROUTES.inscription">
+                      <ea-icon name="arrow-right" [size]="17" /> Créer un compte
+                    </a>
+                  </p>
+                  <p class="field__hint">
+                    Déjà un compte ? <a [routerLink]="ROUTES.connexion">Se connecter</a>.
+                  </p>
+                </div>
+              </li>
               <li>
                 <div>
                   <h3>Installer Obsidian</h3>
@@ -176,8 +196,8 @@ export const routeMeta: RouteMeta = {
             <article class="card card--accent">
               <h3>Ajouter un poste</h3>
               <p>
-                Mêmes étapes 1 à 4 ; à la configuration, choisissez <strong>Restaurer</strong>,
-                puis, une fois connecté au compte, <strong>Rejoindre la sauvegarde</strong> :
+                Mêmes étapes 2 à 5, avec le même compte ; à la configuration, choisissez
+                <strong>Restaurer</strong>, puis <strong>Rejoindre la sauvegarde</strong> :
               </p>
               <ul class="card__list">
                 <li>
@@ -261,6 +281,7 @@ export const routeMeta: RouteMeta = {
 })
 export default class DemarrerPage {
   protected readonly links = LINKS;
+  protected readonly ROUTES = ROUTES;
 
   protected readonly places = [
     { os: 'Windows', path: 'C:\\e-actes\\Cabinet', note: '' },
@@ -279,7 +300,7 @@ export default class DemarrerPage {
     },
     {
       title: 'Compte e-actes.app',
-      text: '« Se connecter » ouvre votre navigateur. Il apporte la lecture des pièces scannées, les outils juridiques de l’assistant et la sauvegarde chiffrée.',
+      text: '« Se connecter » ouvre votre navigateur : connectez ce poste au compte créé à l’étape 1.',
     },
     { title: 'Avocat par défaut', text: 'votre fiche (prénom, nom).' },
     {
@@ -308,7 +329,7 @@ export default class DemarrerPage {
     },
     {
       title: 'La sauvegarde refuse de s’activer',
-      text: 'le coffre est dans OneDrive, Dropbox ou iCloud : déplacez-le (étape 3), puis rouvrez-le.',
+      text: 'le coffre est dans OneDrive, Dropbox ou iCloud : déplacez-le (étape 4), puis rouvrez-le.',
     },
     {
       title: 'L’assistant ne répond pas',
