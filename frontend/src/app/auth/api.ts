@@ -133,6 +133,8 @@ export interface BackupVaultView {
   oldObjects: number;
   reencryptBefore: string | null;
   headPrint: string | null;
+  /** Dernière mise à jour d'un fichier de la sauvegarde (null si vide). */
+  lastFileAt: string | null;
 }
 
 export interface BackupDeviceView {

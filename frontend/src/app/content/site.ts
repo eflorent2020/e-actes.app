@@ -14,11 +14,16 @@ export const SITE = {
 
 export const LINKS = {
   release: 'https://github.com/eflorent2020/e-actes-obsidian-plugin/releases/latest',
+  /** Coffre de départ (e-actes.app, Templater et Claudian déjà installés), construit à chaque release. */
+  starterVault:
+    'https://github.com/eflorent2020/e-actes-obsidian-plugin/releases/latest/download/e-actes-coffre.zip',
+  obsidianDownload: 'https://obsidian.md/download',
+  claudeCode: 'https://code.claude.com/docs/en/setup',
+  claudePricing: 'https://claude.com/pricing',
   code: 'https://github.com/eflorent2020/e-actes-obsidian-plugin',
   obsidian: 'https://obsidian.md',
   claudian: 'https://github.com/YishenTu/claudian',
   stella: 'https://github.com/stella/anonymize',
-  piste: 'https://piste.gouv.fr',
   mcp: 'https://mcp.e-actes.app',
   mail: {
     contact: 'contact@e-actes.app',

@@ -20,7 +20,7 @@ import org.springframework.stereotype.Component;
 /**
  * The backup as the account page shows it (plugin's BACKUP-SPEC.md §6.1), from what the server knows: sizes, counts,
  * devices and their activity, the head each device verified (short fingerprint, comparable with the plugin's), the
- * space used day by day, the sensitive events. Never a file name, a path or a content. Account already bound.
+ * space used day by day, the date of the most recent file (`lastFileAt`), the sensitive events. Never a file name, a path or a content. Account already bound.
  */
 @Component
 public class BackupOverview {
@@ -29,7 +29,7 @@ public class BackupOverview {
 
     public record VaultView(String displayLabel, Instant createdAt, long files, long storedBytes, long quotaBytes, long pendingBytes,
             Instant pendingUntil, Instant lastCommitAt, String lastCommitDevice, long epoch, boolean rotationRequired,
-            long oldObjects, Instant reencryptBefore, String headPrint) {
+            long oldObjects, Instant reencryptBefore, String headPrint, Instant lastFileAt) {
     }
 
     public record DeviceView(UUID grantId, String name, String os, String diskEncryption, Instant lastPushAt, Instant lastPullAt,
@@ -83,6 +83,7 @@ public class BackupOverview {
                         AND o.status IN ('ORPHAN', 'QUARANTINED')) AS pending,
                     (SELECT max(orphan_since) FROM backup_object o WHERE o.user_id = v.user_id AND o.status = 'ORPHAN') AS last_orphan,
                     (SELECT count(*) FROM backup_object o WHERE o.user_id = v.user_id AND o.epoch < v.epoch AND o.status = 'AVAILABLE') AS old,
+                    (SELECT max(f.updated_at) FROM backup_file f WHERE f.user_id = v.user_id AND NOT f.deleted) AS last_file,
                     c.created_at AS commit_at, g.device_name AS commit_device
                 FROM backup_vault v
                 LEFT JOIN backup_commit c ON c.user_id = v.user_id AND c.n = v.head_n
@@ -93,7 +94,7 @@ public class BackupOverview {
                         rs.getLong("stored"), rs.getLong("quota"), rs.getLong("pending"),
                         instant(rs, "last_orphan") == null ? null : instant(rs, "last_orphan").plus(CommitService.GRACE),
                         instant(rs, "commit_at"), rs.getString("commit_device"), rs.getLong("epoch"), rs.getBoolean("rotation_required"),
-                        rs.getLong("old"), instant(rs, "reencrypt_before"), print(rs.getBytes("head_token"))))
+                        rs.getLong("old"), instant(rs, "reencrypt_before"), print(rs.getBytes("head_token")), instant(rs, "last_file")))
                 .optional().orElse(null);
     }
 
