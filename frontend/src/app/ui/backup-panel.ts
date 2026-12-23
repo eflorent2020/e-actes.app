@@ -20,8 +20,8 @@ import { textStamp } from '../auth/validators';
 /**
  * La sauvegarde chiffrée sur la page du compte (BACKUP-SPEC.md §6.1), à partir de ce que le serveur en sait : jamais
  * un nom de fichier, un chemin ni un contenu. Les décisions qu'un poste ne peut pas prendre seul (§7.6) : remplacer
- * ou supprimer le miroir, confirmer ou rétablir une suppression massive mise en quarantaine. Rien ne s'affiche si le
- * compte n'a ni sauvegarde ni rien en attente.
+ * ou supprimer le miroir, confirmer ou rétablir une suppression massive mise en quarantaine. Ne s'affiche, si le
+ * compte n'a ni sauvegarde ni rien en attente, qu'une phrase disant où l'activer.
  */
 @Component({
   selector: 'ea-backup-panel',
@@ -231,7 +231,11 @@ import { textStamp } from '../auth/validators';
             aucun poste relié, la sauvegarde est irrécupérable.
           </p>
         </article>
+      } @else {
+        <p class="field__hint">{{ none }}</p>
       }
+    } @else if (loaded()) {
+      <p class="field__hint">{{ none }}</p>
     }
   `,
 })
@@ -240,6 +244,9 @@ export class EaBackupPanel implements OnInit {
   protected readonly state = signal<AccountBackup | null>(null);
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
+  protected readonly loaded = signal(false);
+  protected readonly none =
+    'Aucune sauvegarde chiffrée sur ce compte. Elle s’active dans Obsidian : réglages d’e-actes.app, « Sauvegarde chiffrée ».';
   protected readonly path = signal('');
   protected readonly month = signal({ up: 0, down: 0 });
   protected readonly text = requestText;
@@ -278,11 +285,15 @@ export class EaBackupPanel implements OnInit {
     this.auth.backup().subscribe({
       next: (s) => {
         this.busy.set(false);
+        this.loaded.set(true);
         this.state.set(s);
         this.path.set(usagePath(s.usage ?? [], 300, 60));
         this.month.set(monthVolumes(s.usage ?? [], new Date().toISOString().slice(0, 10)));
       },
-      error: () => this.busy.set(false), // pas de sauvegarde visible : le bloc reste caché
+      error: () => {
+        this.busy.set(false);
+        this.loaded.set(true); // pas de sauvegarde visible
+      },
     });
   }
 }

@@ -655,3 +655,70 @@
     max-width: 110px;
   }
 }
+
+/* Page du compte : une interface de réglage (titre sobre, onglets), pas une page de présentation. */
+.account-page__title {
+  font-size: var(--fs-700);
+  margin: 0 0 0.35rem;
+}
+
+.account-page__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1.1rem;
+  margin: 0 0 1.5rem;
+  color: var(--ink-3);
+  font-size: var(--fs-200);
+}
+
+.account-page__meta > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.tabs {
+  display: flex;
+  gap: 0.25rem;
+  border-block-end: 1px solid var(--line-strong);
+  margin-block-end: 1.5rem;
+  overflow-x: auto;
+}
+
+.tabs__tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.65rem 0.95rem;
+  border: 0;
+  border-block-end: 2px solid transparent;
+  margin-block-end: -1px;
+  background: none;
+  color: var(--ink-2);
+  font: inherit;
+  font-size: var(--fs-300);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    color 0.15s var(--ease),
+    border-color 0.15s var(--ease);
+}
+
+.tabs__tab:hover {
+  color: var(--ink);
+}
+
+.tabs__tab[aria-selected='true'] {
+  color: var(--ink);
+  border-block-end-color: var(--brand-bright);
+}
+
+.tabs__tab:focus-visible {
+  outline: 2px solid var(--brand-bright);
+  outline-offset: -2px;
+  border-radius: var(--r-sm) var(--r-sm) 0 0;
+}
+
+.tabs__panel > .field__hint:first-child {
+  margin-block-start: 0;
+}
