@@ -29,6 +29,12 @@ spring:
 server:
   port: 8080
   shutdown: graceful
+  # JSON answers above 1 KiB gzipped (the backup's journal carries base64 ciphertexts: BACKUP-SPEC.md §5). No answer
+  # mixes a secret with data chosen by a third party, so no BREACH-type exposure.
+  compression:
+    enabled: true
+    mime-types: application/json,application/problem+json
+    min-response-size: 1KB
   servlet:
     # The site and the API share www.e-actes.app: the edge Caddy routes /api/* here (no CORS needed).
     context-path: /api

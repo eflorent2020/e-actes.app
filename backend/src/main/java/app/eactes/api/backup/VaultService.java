@@ -223,6 +223,14 @@ public class VaultService {
                 .param("os", status.os()).param("v", who.client().version()).param("now", ts(clock.instant())).update();
     }
 
+    /** Does the calling device hold the current epoch's key (an envelope in the keyring)? */
+    boolean holdsCurrentKey(BackupPrincipal who) {
+        return jdbc.sql("""
+                SELECT EXISTS (SELECT 1 FROM backup_device_key k JOIN backup_vault v ON v.user_id = k.user_id AND v.epoch = k.epoch
+                WHERE k.user_id = :user AND k.grant_id = :grant)""")
+                .param("user", who.userId()).param("grant", who.grantId()).query(Boolean.class).single();
+    }
+
     // ---------------------------------------------------------------- helpers
 
     private Row find(UUID userId) {
