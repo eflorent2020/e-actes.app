@@ -1155,6 +1155,201 @@ paths:
         '426': { $ref: '#/components/responses/ClientTooOld' }
         '404': { $ref: '#/components/responses/BackupProblem' }
 
+  /backup/v1/pairing:
+    post:
+      tags: [Backup]
+      operationId: requestPairing
+      summary: 'A new device asks to join'
+      description: 'The new device sends a random request id and its public key; 10 minutes. A previous request of the same device is replaced. 404 `NO_VAULT`.'
+      security:
+        - backupDpop: []
+      parameters:
+        - $ref: '#/components/parameters/BackupDPoP'
+        - $ref: '#/components/parameters/EactesClient'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [requestId, devicePub], properties: { requestId: { type: string, format: uuid }, devicePub: { $ref: '#/components/schemas/Bytes' } } }
+      responses:
+        '200':
+          description: The pairing request.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Pairing' }
+        '401': { $ref: '#/components/responses/BackupUnauthorized' }
+        '403': { $ref: '#/components/responses/BackupForbidden' }
+        '404': { $ref: '#/components/responses/BackupProblem' }
+        '409': { $ref: '#/components/responses/BackupProblem' }
+        '426': { $ref: '#/components/responses/ClientTooOld' }
+    get:
+      tags: [Backup]
+      operationId: openPairings
+      summary: 'Pending requests (authorized devices)'
+      description: 'Requests not settled nor expired, for a device that holds the current epoch''s key (403 `NOT_A_KEY_HOLDER` otherwise).'
+      security:
+        - backupDpop: []
+      parameters:
+        - $ref: '#/components/parameters/BackupDPoP'
+        - $ref: '#/components/parameters/EactesClient'
+      responses:
+        '200':
+          description: Open requests.
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Pairing' } }
+        '401': { $ref: '#/components/responses/BackupUnauthorized' }
+        '403': { $ref: '#/components/responses/BackupForbidden' }
+        '404': { $ref: '#/components/responses/BackupProblem' }
+        '409': { $ref: '#/components/responses/BackupProblem' }
+        '426': { $ref: '#/components/responses/ClientTooOld' }
+
+  /backup/v1/pairing/{requestId}:
+    get:
+      tags: [Backup]
+      operationId: getPairing
+      summary: 'Follow a pairing request'
+      description: 'The new device follows its own request; an authorized device may read any (with the tag once sent).'
+      security:
+        - backupDpop: []
+      parameters:
+        - $ref: '#/components/parameters/BackupDPoP'
+        - $ref: '#/components/parameters/EactesClient'
+        - name: requestId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: The pairing request.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Pairing' }
+        '401': { $ref: '#/components/responses/BackupUnauthorized' }
+        '403': { $ref: '#/components/responses/BackupForbidden' }
+        '404': { $ref: '#/components/responses/BackupProblem' }
+        '409': { $ref: '#/components/responses/BackupProblem' }
+        '426': { $ref: '#/components/responses/ClientTooOld' }
+
+  /backup/v1/pairing/{requestId}:accept:
+    post:
+      tags: [Backup]
+      operationId: acceptPairing
+      summary: 'Accept a request (authorized device)'
+      description: 'PENDING → ACCEPTED; the authorized device then shows the one-time code, which never reaches the server.'
+      security:
+        - backupDpop: []
+      parameters:
+        - $ref: '#/components/parameters/BackupDPoP'
+        - $ref: '#/components/parameters/EactesClient'
+        - name: requestId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: The pairing request.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Pairing' }
+        '401': { $ref: '#/components/responses/BackupUnauthorized' }
+        '403': { $ref: '#/components/responses/BackupForbidden' }
+        '404': { $ref: '#/components/responses/BackupProblem' }
+        '409': { $ref: '#/components/responses/BackupProblem' }
+        '426': { $ref: '#/components/responses/ClientTooOld' }
+
+  /backup/v1/pairing/{requestId}:refuse:
+    post:
+      tags: [Backup]
+      operationId: refusePairing
+      summary: 'Refuse a request (authorized device)'
+      description: 'Also when the tag does not match the code shown.'
+      security:
+        - backupDpop: []
+      parameters:
+        - $ref: '#/components/parameters/BackupDPoP'
+        - $ref: '#/components/parameters/EactesClient'
+        - name: requestId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: The pairing request.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Pairing' }
+        '401': { $ref: '#/components/responses/BackupUnauthorized' }
+        '403': { $ref: '#/components/responses/BackupForbidden' }
+        '404': { $ref: '#/components/responses/BackupProblem' }
+        '409': { $ref: '#/components/responses/BackupProblem' }
+        '426': { $ref: '#/components/responses/ClientTooOld' }
+
+  /backup/v1/pairing/{requestId}/tag:
+    put:
+      tags: [Backup]
+      operationId: sendPairingTag
+      summary: 'Send the tag computed with the typed code (new device)'
+      description: 'ACCEPTED → CODE_SENT.'
+      security:
+        - backupDpop: []
+      parameters:
+        - $ref: '#/components/parameters/BackupDPoP'
+        - $ref: '#/components/parameters/EactesClient'
+        - name: requestId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [tag], properties: { tag: { $ref: '#/components/schemas/Bytes' } } }
+      responses:
+        '200':
+          description: The pairing request.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Pairing' }
+        '401': { $ref: '#/components/responses/BackupUnauthorized' }
+        '403': { $ref: '#/components/responses/BackupForbidden' }
+        '404': { $ref: '#/components/responses/BackupProblem' }
+        '409': { $ref: '#/components/responses/BackupProblem' }
+        '426': { $ref: '#/components/responses/ClientTooOld' }
+
+  /backup/v1/pairing/{requestId}:approve:
+    post:
+      tags: [Backup]
+      operationId: approvePairing
+      summary: 'Certify the new device (authorized device, after checking the tag)'
+      description: 'CODE_SENT → APPROVED: the new device''s key goes into the keyring (header and tag recomputed by the authorized device, 400 `KEYRING_MISMATCH` if the header does not list exactly the epoch''s keys with this one) with its envelope.'
+      security:
+        - backupDpop: []
+      parameters:
+        - $ref: '#/components/parameters/BackupDPoP'
+        - $ref: '#/components/parameters/EactesClient'
+        - name: requestId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [header, tag, envDev], properties: { header: { $ref: '#/components/schemas/Bytes' }, tag: { $ref: '#/components/schemas/Bytes' }, envDev: { $ref: '#/components/schemas/Bytes' } } }
+      responses:
+        '200':
+          description: The updated keyring.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BackupKeyring' }
+        '400': { $ref: '#/components/responses/BackupProblem' }
+        '401': { $ref: '#/components/responses/BackupUnauthorized' }
+        '403': { $ref: '#/components/responses/BackupForbidden' }
+        '404': { $ref: '#/components/responses/BackupProblem' }
+        '409': { $ref: '#/components/responses/BackupProblem' }
+        '426': { $ref: '#/components/responses/ClientTooOld' }
+
 components:
   parameters:
     VaultId:
@@ -1294,6 +1489,16 @@ components:
       type: string
       description: Binary value, base64url without padding.
       pattern: '^[A-Za-z0-9_-]+$'
+    Pairing:
+      type: object
+      properties:
+        requestId: { type: string, format: uuid }
+        grantId: { type: string, format: uuid }
+        deviceName: { type: string }
+        devicePub: { $ref: '#/components/schemas/Bytes' }
+        tag: { $ref: '#/components/schemas/Bytes' }
+        status: { type: string, enum: [PENDING, ACCEPTED, CODE_SENT, APPROVED, REFUSED, EXPIRED] }
+        expiresAt: { type: string, format: date-time }
     BackupUsage:
       type: object
       properties:

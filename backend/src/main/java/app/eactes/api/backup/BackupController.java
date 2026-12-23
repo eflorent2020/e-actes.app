@@ -49,11 +49,52 @@ class BackupController {
     private final VaultService vaults;
     private final ObjectService objects;
     private final CommitService commits;
+    private final PairingService pairings;
 
-    BackupController(VaultService vaults, ObjectService objects, CommitService commits) {
+    BackupController(VaultService vaults, ObjectService objects, CommitService commits, PairingService pairings) {
         this.vaults = vaults;
         this.objects = objects;
         this.commits = commits;
+        this.pairings = pairings;
+    }
+
+    // ---------------------------------------------------------------- pairing (BACKUP-CRYPTO.md §8.2)
+
+    @PostMapping("/pairing")
+    PairingService.Pairing pairingRequest(HttpServletRequest request, @RequestBody PairingService.PairingRequest body) {
+        return pairings.request(BackupPrincipal.of(request), body);
+    }
+
+    @GetMapping("/pairing")
+    java.util.List<PairingService.Pairing> pairingOpen(HttpServletRequest request) {
+        return pairings.open(BackupPrincipal.of(request));
+    }
+
+    @GetMapping("/pairing/{requestId}")
+    PairingService.Pairing pairingGet(HttpServletRequest request, @PathVariable UUID requestId) {
+        return pairings.get(BackupPrincipal.of(request), requestId);
+    }
+
+    @PostMapping("/pairing/{requestId}:accept")
+    PairingService.Pairing pairingAccept(HttpServletRequest request, @PathVariable UUID requestId) {
+        return pairings.accept(BackupPrincipal.of(request), requestId);
+    }
+
+    @PostMapping("/pairing/{requestId}:refuse")
+    PairingService.Pairing pairingRefuse(HttpServletRequest request, @PathVariable UUID requestId) {
+        return pairings.refuse(BackupPrincipal.of(request), requestId);
+    }
+
+    @PutMapping("/pairing/{requestId}/tag")
+    PairingService.Pairing pairingTag(HttpServletRequest request, @PathVariable UUID requestId,
+            @RequestBody PairingService.TagRequest body) {
+        return pairings.tag(BackupPrincipal.of(request), requestId, body);
+    }
+
+    @PostMapping("/pairing/{requestId}:approve")
+    Keyring pairingApprove(HttpServletRequest request, @PathVariable UUID requestId,
+            @RequestBody PairingService.ApproveRequest body) {
+        return pairings.approve(BackupPrincipal.of(request), requestId, body);
     }
 
     @GetMapping("/head")
