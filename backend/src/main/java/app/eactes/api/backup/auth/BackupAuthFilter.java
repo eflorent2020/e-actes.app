@@ -34,12 +34,14 @@ final class BackupAuthFilter extends OncePerRequestFilter {
     private static final Logger log = LoggerFactory.getLogger(BackupAuthFilter.class);
 
     private final BackupTokenVerifier verifier;
+    private final String issuer;
     private final JdbcClient jdbc;
     private final BackupProperties properties;
     private final Clock clock;
 
-    BackupAuthFilter(BackupTokenVerifier verifier, JdbcClient jdbc, BackupProperties properties, Clock clock) {
+    BackupAuthFilter(BackupTokenVerifier verifier, String issuer, JdbcClient jdbc, BackupProperties properties, Clock clock) {
         this.verifier = verifier;
+        this.issuer = issuer;
         this.jdbc = jdbc;
         this.properties = properties;
         this.clock = clock;
@@ -50,7 +52,7 @@ final class BackupAuthFilter extends OncePerRequestFilter {
             throws ServletException, IOException {
         try {
             BackupTokenVerifier.Verified who = verifier.verify(request.getHeader("Authorization"),
-                    Collections.list(request.getHeaders("DPoP")), request.getMethod(), externalUrl(request));
+                    Collections.list(request.getHeaders("DPoP")), request.getMethod(), urls(request, issuer));
             boolean wipeReport = false;
             if (!liveDevice(who)) {
                 boolean wipe = wipeRequested(who);
@@ -107,6 +109,16 @@ final class BackupAuthFilter extends OncePerRequestFilter {
             case "FORBIDDEN" -> "Your account does not give access to the backup.";
             default -> "Invalid or missing access token or DPoP proof.";
         };
+    }
+
+    /**
+     * The URLs a proof may name (htu) for this request: as this server received it, and as published — the issuer
+     * (the API's public address) followed by the route's path, since the proxy serves https://api.e-actes.app/x as
+     * /api/x (the token endpoint is checked the same way: issuer + /oauth/token).
+     */
+    static java.util.Set<String> urls(HttpServletRequest request, String issuer) {
+        String route = request.getRequestURI().substring(request.getContextPath().length());
+        return java.util.Set.of(externalUrl(request), issuer.replaceAll("/+$", "") + route);
     }
 
     /** The URL the client called (scheme and host as seen behind the proxy), without query: the proof's htu. */
