@@ -264,6 +264,36 @@ paths:
         '400': { $ref: '#/components/responses/ValidationError' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
 
+  /desktop/v1/billing:
+    put:
+      tags: [Desktop app]
+      operationId: saveBillingFromDesktop
+      summary: Create or replace the billing profile, from the desktop app
+      description: |
+        Same body, rules and normalization as `PUT /account/billing`, written by the plugin from its settings and
+        the default lawyer's note. DPoP access token for `https://api.e-actes.app/account` (scope `account:billing`,
+        every account), device checked on every request (`403 DEVICE_REVOKED`), plugin version header.
+      security:
+        - backupDpop: []
+      parameters:
+        - $ref: '#/components/parameters/BackupDPoP'
+        - $ref: '#/components/parameters/EactesClient'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/BillingRequest' }
+      responses:
+        '200':
+          description: The stored profile, normalized.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BillingProfile' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/BackupUnauthorized' }
+        '403': { $ref: '#/components/responses/BackupForbidden' }
+        '426': { $ref: '#/components/responses/ClientTooOld' }
+
   /account/password:
     put:
       tags: [Password]

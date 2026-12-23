@@ -59,17 +59,33 @@ public class BackupTokenVerifier {
     private final SigningKeys keys;
     private final String issuer;
     private final String resource;
+    private final String scope;
     private final List<String> roles;
     private final Clock clock;
     private final Map<String, Instant> seen = new ConcurrentHashMap<>();
 
+    @org.springframework.beans.factory.annotation.Autowired
     public BackupTokenVerifier(SigningKeys keys, EactesProperties properties, BackupProperties backup, Clock clock) {
+        this(keys, properties, backup.resource(), SCOPE, clock);
+    }
+
+    /**
+     * A verifier for another resource of the desktop app served by this API (the account, DESIGN.md §4): same checks,
+     * that resource's audience, scope and roles.
+     */
+    public BackupTokenVerifier(SigningKeys keys, EactesProperties properties, String resource, String scope, Clock clock) {
         this.keys = keys;
         this.issuer = properties.oauth().issuer();
-        this.resource = backup.resource();
-        EactesProperties.OAuth.Resource configured = properties.oauth().resource(backup.resource());
+        this.resource = resource;
+        this.scope = scope;
+        EactesProperties.OAuth.Resource configured = properties.oauth().resource(resource);
         this.roles = configured == null ? List.of() : configured.roles();
         this.clock = clock;
+    }
+
+    /** The scope this verifier requires (in the WWW-Authenticate challenge of a 403). */
+    String scope() {
+        return scope;
     }
 
     public Verified verify(String authorization, List<String> proofHeaders, String method, String url) {
@@ -172,8 +188,8 @@ public class BackupTokenVerifier {
         } catch (ParseException e) {
             granted = null;
         }
-        if (!List.of(scope.split(" ")).contains(SCOPE) || granted == null || granted.stream().noneMatch(roles::contains)) {
-            throw BackupAccessDenied.insufficientScope("scope " + SCOPE + " or an allowed role missing");
+        if (!List.of(scope.split(" ")).contains(this.scope) || granted == null || granted.stream().noneMatch(roles::contains)) {
+            throw BackupAccessDenied.insufficientScope("scope " + this.scope + " or an allowed role missing");
         }
     }
 

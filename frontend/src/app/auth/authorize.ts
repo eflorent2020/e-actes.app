@@ -89,6 +89,11 @@ const RESOURCE_LABELS: Record<string, { title: string; detail: string }> = {
     detail:
       'vos fichiers sont chiffrés sur ce poste avant d’être envoyés : e-actes.app ne peut pas les lire',
   },
+  'https://api.e-actes.app/account': {
+    title: 'Identité de facturation du compte',
+    detail:
+      'le poste met à jour votre identité de facturation (raison sociale, adresse, SIREN, SIRET, TVA) depuis ses réglages',
+  },
 };
 
 export function resourceLabel(uri: string): { title: string; detail: string } {

@@ -42,12 +42,20 @@ final class BackupDevice {
     }
 
     String token(String audience) throws Exception {
-        return issuer.issue(userId, roles, audience, "backup:rw", grantId, "eactes-desktop",
-                dpop.computeThumbprint().toString());
+        return token(audience, "backup:rw");
+    }
+
+    String token(String audience, String scope) throws Exception {
+        return issuer.issue(userId, roles, audience, scope, grantId, "eactes-desktop", dpop.computeThumbprint().toString());
     }
 
     MockHttpServletRequestBuilder call(HttpMethod method, String path) throws Exception {
         return signed(method, path, token(BackupFixtures.BACKUP), "http://localhost" + path.replaceAll("\\?.*", ""));
+    }
+
+    /** A request to another resource of the API (the account, /desktop/v1). */
+    MockHttpServletRequestBuilder call(HttpMethod method, String path, String audience, String scope) throws Exception {
+        return signed(method, path, token(audience, scope), "http://localhost" + path.replaceAll("\\?.*", ""));
     }
 
     MockHttpServletRequestBuilder signed(HttpMethod method, String path, String token, String htu) throws Exception {
