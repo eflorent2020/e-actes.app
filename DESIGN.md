@@ -156,3 +156,32 @@ Spring Security's resource server (6.5+) or a filter doing step 5 with Nimbus. *
 - **Changing the contract**: edit `openapi.yaml` and the controller together; `SpecContractTests` fails otherwise.
   New tables: a new Flyway `V<n>__…sql` in the `eactes` schema only (the database is shared with mcp).
 - **Tests**: only for code with cccc cognitive complexity > 5 or a regex (AGENT.md).
+
+## 4. The backup service (`/backup/v1`)
+
+The encrypted backup of the desktop app (spec: the plugin's `BACKUP-SPEC.md`, `BACKUP-CRYPTO.md`). The server is
+**zero-knowledge**: it stores ciphertexts, hashes and counts, never a file name, a path or a content, and cannot
+check what devices certify (keyring tags, commit tokens): it checks shape, binding and order, devices verify the rest.
+
+- **Access**: `backup/auth/` — DPoP token for `https://api.e-actes.app/backup` (role `BACKUP_BETA`), and **the grant
+  checked on every request** (a revoked device is refused at once, `403 DEVICE_REVOKED`, with `"wipe": true` when a
+  remote wipe was asked); `X-Eactes-Client` version header (`426 CLIENT_TOO_OLD`).
+- **Isolation**: every backup table is under **forced Row Level Security** bound per transaction to the caller's
+  account (`BackupRls.bind`, `set_config('eactes.user_id', …, true)`); integration tests run as the restricted
+  `eactes` role. Jobs across accounts bind one account per transaction; queues that must outlive an account
+  (`backup_purge`) or run across accounts (`backup_gc`) hold identifiers only, without RLS.
+- **Services**: `VaultService` (mirror, keyring, devices, rotation `PUT /keyring/{e+1}`, labels, device events),
+  `ObjectService` (presigned uploads bound to size and SHA-256, batch confirmation, adoption of `known` objects,
+  downloads, quota), `CommitService` (`/files:commit` on the chain's head with optimistic locks, `/changes` by whole
+  commits, quarantine of mass destructions), `PairingService`, `ConfirmationService` (what a device cannot do
+  alone: replace or delete the mirror, quarantine decisions — confirmed on the site), `BackupRevocation` (in the
+  revoking transaction: rotation required, pairings cancelled, email), `BackupAlerts` (emails: quota, late device,
+  quarantine, rollback, replacement, mass deletion), `BackupOverview` (the account page), `BackupMaintenance`
+  (erasing after 30 days, daily purge, reconciliation with the bucket, usage points, late devices), `OpsWatch`
+  (database backup heartbeat).
+- **Storage**: `backup/storage/S3ObjectStorage` (AWS SDK v2, any S3-compatible host, Garage locally); the API's key
+  cannot delete, the erasing key can (`EACTES_BACKUP_S3_GC_*`).
+- **Database backup**: by the host, not the API (`deploy/db-backup.sh`, DEPLOY.md « Database backup »).
+- **Tests**: `backend/src/test/java/app/eactes/api/backup/` against Postgres and Garage (Testcontainers); vectors
+  shared byte for byte with the plugin (`crypto/`); the plugin's `npm run e2e:backup` runs the real scenario against
+  the published `develop` image.
