@@ -118,7 +118,49 @@ export interface BackupConfirmation {
   expiresAt: string;
 }
 
-/** La sauvegarde sur la page du compte (GET /api/account/backup) : ce qui attend l'avocat. */
+export interface BackupVaultView {
+  displayLabel: string | null;
+  createdAt: string;
+  files: number;
+  storedBytes: number;
+  quotaBytes: number;
+  pendingBytes: number;
+  pendingUntil: string | null;
+  lastCommitAt: string | null;
+  lastCommitDevice: string | null;
+  epoch: number;
+  rotationRequired: boolean;
+  oldObjects: number;
+  reencryptBefore: string | null;
+  headPrint: string | null;
+}
+
+export interface BackupDeviceView {
+  grantId: string;
+  name: string;
+  os: 'windows' | 'macos' | 'linux' | null;
+  diskEncryption: 'ON' | 'OFF' | 'UNKNOWN' | null;
+  lastPushAt: string | null;
+  lastPullAt: string | null;
+  headPrint: string | null;
+  state: 'ok' | 'late' | 'resync' | 'never';
+}
+
+export interface BackupUsagePoint {
+  day: string;
+  storedBytes: number;
+  uploadedBytes: number;
+  downloadedBytes: number;
+}
+
+export interface BackupEventLine {
+  kind: string;
+  at: string;
+  device: string | null;
+  detail: string | null;
+}
+
+/** La sauvegarde sur la page du compte (GET /api/account/backup) : ce que le serveur en sait, ce qui attend l'avocat. */
 export interface AccountBackup {
   mirror: boolean;
   confirmations: BackupConfirmation[];
@@ -128,6 +170,11 @@ export interface AccountBackup {
     files: number;
     since: string | null;
   } | null;
+  vault: BackupVaultView | null;
+  devices: BackupDeviceView[];
+  usage: BackupUsagePoint[];
+  events: BackupEventLine[];
+  pairings: { deviceName: string; createdAt: string }[];
 }
 
 /** Une app de bureau reliée au compte (GET /api/account/devices). */

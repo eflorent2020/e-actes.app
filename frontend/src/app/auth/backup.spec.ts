@@ -1,6 +1,17 @@
 import { describe, expect, it } from 'vitest';
 
-import { deviceLine, liveDevices, quarantineText, requestText } from './backup';
+import {
+  bytes,
+  deviceLine,
+  deviceState,
+  eventText,
+  liveDevices,
+  monthVolumes,
+  percent,
+  quarantineText,
+  requestText,
+  usagePath,
+} from './backup';
 
 describe('textes du bloc Sauvegarde', () => {
   it('dit ce que fera chaque demande', () => {
@@ -42,5 +53,55 @@ describe('appareils', () => {
 
   it('dit ce que fait l’appareil', () => {
     expect(deviceLine(d('a', null))).toMatch(/^sauvegarde chiffrée, OCR — relié le /);
+  });
+});
+
+describe('vue de la sauvegarde', () => {
+  it('tailles et part du quota', () => {
+    expect(bytes(512)).toBe('512 o');
+    expect(bytes(1536)).toBe('1,5 Kio');
+    expect(bytes(20 * 1024 ** 3)).toBe('20 Gio');
+    expect(percent(80, 100)).toBe(80);
+    expect(percent(150, 100)).toBe(100);
+    expect(percent(5, 0)).toBe(0);
+  });
+
+  it('état d’un appareil : retard, resynchronisation, disque non chiffré', () => {
+    const d = {
+      grantId: 'g',
+      name: 'P',
+      os: null,
+      diskEncryption: 'ON',
+      lastPushAt: null,
+      lastPullAt: '2026-12-01T10:00:00Z',
+      headPrint: null,
+      state: 'ok',
+    } as const;
+    expect(deviceState(d)).toEqual({ text: expect.stringMatching(/^reçu le /), alert: false });
+    expect(deviceState({ ...d, state: 'late' }).alert).toBe(true);
+    expect(deviceState({ ...d, state: 'resync' }).text).toContain('180 jours');
+    expect(deviceState({ ...d, diskEncryption: 'OFF' })).toEqual({
+      text: expect.stringContaining('NON chiffré'),
+      alert: true,
+    });
+  });
+
+  it('journal, courbe et volumes du mois', () => {
+    expect(
+      eventText({
+        kind: 'MASS_DELETE',
+        at: '2026-12-01T10:00:00Z',
+        device: 'Portable',
+        detail: '{"files": 120}',
+      }),
+    ).toMatch(/Suppression massive confirmée, 120 fichiers, Portable$/);
+    const pts = [
+      { day: '2026-11-30', storedBytes: 0, uploadedBytes: 5, downloadedBytes: 0 },
+      { day: '2026-12-01', storedBytes: 50, uploadedBytes: 10, downloadedBytes: 3 },
+      { day: '2026-12-02', storedBytes: 100, uploadedBytes: 20, downloadedBytes: 4 },
+    ];
+    expect(usagePath(pts, 100, 10)).toBe('M0.0,10.0 L50.0,5.0 L100.0,0.0');
+    expect(usagePath(pts.slice(0, 1), 100, 10)).toBe('');
+    expect(monthVolumes(pts, '2026-12-23')).toEqual({ up: 30, down: 7 });
   });
 });

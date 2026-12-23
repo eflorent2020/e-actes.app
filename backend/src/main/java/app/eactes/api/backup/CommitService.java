@@ -1,5 +1,6 @@
 package app.eactes.api.backup;
 
+import app.eactes.api.mail.Outbox;
 import static app.eactes.api.backup.BackupDtos.b64;
 import static app.eactes.api.backup.BackupDtos.bytes;
 import static app.eactes.api.backup.BackupDtos.uuidBytes;
@@ -53,7 +54,10 @@ public class CommitService {
     private final BackupRls rls;
     private final Clock clock;
 
-    public CommitService(JdbcClient jdbc, BackupRls rls, Clock clock) {
+    private final BackupAlerts alerts;
+
+    public CommitService(JdbcClient jdbc, BackupRls rls, Clock clock, BackupAlerts alerts) {
+        this.alerts = alerts;
         this.jdbc = jdbc;
         this.rls = rls;
         this.clock = clock;
@@ -120,7 +124,8 @@ public class CommitService {
         int destroyed = destroyedBy(req.entries(), current);
         boolean massive = Quarantine.applies(destroyed, recentlyDestroyed(who, now), liveFiles(who));
         // while a quarantine waits for the lawyer, what any commit replaces is kept too
-        boolean quarantine = massive || quarantinePending(who);
+        boolean pending = quarantinePending(who);
+        boolean quarantine = massive || pending;
         long seq = m.seq();
         List<Written> written = new ArrayList<>();
         for (int i = 0; i < req.entries().size(); i++) {
@@ -139,6 +144,9 @@ public class CommitService {
                 .param("destroyed", destroyed).param("quarantined", quarantine).update();
         if (massive) {
             startQuarantine(who, req.n(), destroyed, now);
+            if (!pending) {
+                alerts.send(who.userId(), Outbox.Template.BACKUP_QUARANTINE, now);
+            }
         }
         jdbc.sql("UPDATE backup_vault SET head_n = :n, head_token = :token, seq = :seq WHERE user_id = :user")
                 .param("n", req.n()).param("token", token).param("seq", seq).param("user", who.userId()).update();

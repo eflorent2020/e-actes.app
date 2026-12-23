@@ -1,5 +1,7 @@
 package app.eactes.api.backup;
 
+import app.eactes.api.backup.BackupDtos.LabelRequest;
+import app.eactes.api.backup.BackupDtos.DeviceEvent;
 import app.eactes.api.oauth.OAuthService;
 import app.eactes.api.common.ApiException;
 import app.eactes.api.backup.BackupDtos.RotateRequest;
@@ -72,6 +74,18 @@ class BackupController {
         this.objects = objects;
         this.commits = commits;
         this.pairings = pairings;
+    }
+
+    @PostMapping("/events")
+    ResponseEntity<Void> event(HttpServletRequest request, @Valid @RequestBody DeviceEvent body) {
+        vaults.reported(BackupPrincipal.of(request), body);
+        return ResponseEntity.noContent().build();
+    }
+
+    @PutMapping("/vault/label")
+    ResponseEntity<Void> label(HttpServletRequest request, @RequestBody LabelRequest body) {
+        vaults.label(BackupPrincipal.of(request), body.displayLabel());
+        return ResponseEntity.noContent().build();
     }
 
     // ---------------------------------------------------------------- devices, revocation, rotation (§7.7)

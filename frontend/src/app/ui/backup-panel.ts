@@ -5,12 +5,23 @@ import { EaIcon } from './icon';
 import { AuthService } from '../auth/auth.service';
 import type { AccountBackup } from '../auth/api';
 import { authErrorMessage } from '../auth/auth-errors';
-import { quarantineText, requestText } from '../auth/backup';
+import {
+  bytes,
+  deviceState,
+  eventText,
+  monthVolumes,
+  percent,
+  quarantineText,
+  requestText,
+  usagePath,
+} from '../auth/backup';
+import { textStamp } from '../auth/validators';
 
 /**
- * La sauvegarde chiffrée sur la page du compte : les décisions qu'un poste ne peut pas prendre seul (BACKUP-SPEC.md
- * §7.6) — remplacer ou supprimer le miroir, confirmer ou rétablir une suppression massive mise en quarantaine. Rien
- * ne s'affiche si le compte n'a pas de sauvegarde ni rien en attente.
+ * La sauvegarde chiffrée sur la page du compte (BACKUP-SPEC.md §6.1), à partir de ce que le serveur en sait : jamais
+ * un nom de fichier, un chemin ni un contenu. Les décisions qu'un poste ne peut pas prendre seul (§7.6) : remplacer
+ * ou supprimer le miroir, confirmer ou rétablir une suppression massive mise en quarantaine. Rien ne s'affiche si le
+ * compte n'a ni sauvegarde ni rien en attente.
  */
 @Component({
   selector: 'ea-backup-panel',
@@ -79,12 +90,146 @@ import { quarantineText, requestText } from '../auth/backup';
               }
             </ea-alert>
           }
-          @if (!s.confirmations.length && !s.quarantine) {
-            <p>
-              Rien n’attend votre décision. Les fichiers se consultent et les postes s’appairent
-              depuis Obsidian, qui seul détient la clé.
-            </p>
+
+          @if (s.vault; as v) {
+            <ul class="card__list">
+              <li>
+                <ea-icon name="folder" [size]="16" />
+                <span>
+                  <strong>{{ v.displayLabel || 'Coffre sauvegardé' }}</strong> —
+                  {{ v.files }} fichier{{ v.files > 1 ? 's' : '' }}, créé le
+                  {{ stamp(v.createdAt) }}
+                </span>
+              </li>
+              <li>
+                <ea-icon name="cloud" [size]="16" />
+                <span>
+                  {{ size(v.storedBytes) }} utilisés sur {{ size(v.quotaBytes) }} ({{
+                    pct(v.storedBytes, v.quotaBytes)
+                  }}
+                  %)
+                  @if (v.pendingBytes > 0) {
+                    ; {{ size(v.pendingBytes) }} en attente de libération
+                    @if (v.pendingUntil) {
+                      (au plus tard le {{ stamp(v.pendingUntil) }})
+                    }
+                  }
+                </span>
+              </li>
+              @if (v.lastCommitAt) {
+                <li>
+                  <ea-icon name="clock" [size]="16" />
+                  <span
+                    >Dernier envoi le {{ stamp(v.lastCommitAt)
+                    }}{{ v.lastCommitDevice ? ', par « ' + v.lastCommitDevice + ' »' : '' }}</span
+                  >
+                </li>
+              }
+              @if (v.headPrint) {
+                <li>
+                  <ea-icon name="hash" [size]="16" />
+                  <span
+                    >Empreinte de la sauvegarde : <code>{{ v.headPrint }}</code> (la même s’affiche
+                    dans Obsidian, réglages d’e-actes)</span
+                  >
+                </li>
+              }
+              @if (v.rotationRequired) {
+                <li>
+                  <ea-icon name="key" [size]="16" />
+                  <span
+                    >Clés à renouveler après le retrait d’un appareil : fait automatiquement par le
+                    prochain poste allumé.</span
+                  >
+                </li>
+              } @else if (v.oldObjects > 0) {
+                <li>
+                  <ea-icon name="key" [size]="16" />
+                  <span>
+                    Rechiffrement après renouvellement des clés : {{ v.oldObjects }} fichier{{
+                      v.oldObjects > 1 ? 's' : ''
+                    }}
+                    restant{{ v.oldObjects > 1 ? 's' : '' }}
+                    @if (v.reencryptBefore) {
+                      , terminé au plus tard le {{ stamp(v.reencryptBefore) }}
+                    }
+                  </span>
+                </li>
+              }
+            </ul>
+
+            @if (path(); as d) {
+              <svg
+                class="backup-usage"
+                viewBox="0 0 300 60"
+                preserveAspectRatio="none"
+                role="img"
+                aria-label="Espace utilisé, un point par jour"
+              >
+                <path
+                  [attr.d]="d"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  vector-effect="non-scaling-stroke"
+                />
+              </svg>
+              <p class="field__hint">
+                Espace utilisé sur 90 jours. Ce mois-ci : {{ size(month().up) }} envoyés,
+                {{ size(month().down) }} téléchargés.
+              </p>
+            }
+
+            @if (s.devices.length) {
+              <h4>Postes qui synchronisent</h4>
+              <ul class="card__list">
+                @for (d of s.devices; track d.grantId) {
+                  <li>
+                    <ea-icon [name]="device(d).alert ? 'alert' : 'laptop'" [size]="16" />
+                    <span>
+                      <strong>{{ d.name }}</strong> — {{ device(d).text }}
+                      @if (d.headPrint) {
+                        ; empreinte vérifiée <code>{{ d.headPrint }}</code>
+                      }
+                    </span>
+                  </li>
+                }
+              </ul>
+            }
+
+            @if (s.pairings.length) {
+              <h4>Demandes d’appairage en cours</h4>
+              <ul class="card__list">
+                @for (p of s.pairings; track p.createdAt) {
+                  <li>
+                    <ea-icon name="clock" [size]="16" />
+                    <span
+                      >{{ p.deviceName }}, le {{ stamp(p.createdAt) }} — le code ne s’affiche que
+                      sur un poste déjà relié.</span
+                    >
+                  </li>
+                }
+              </ul>
+            }
           }
+
+          @if (s.events.length) {
+            <h4>Journal</h4>
+            <ul class="card__list">
+              @for (e of s.events.slice(0, 20); track $index) {
+                <li>
+                  <ea-icon name="info" [size]="16" /><span>{{ event(e) }}</span>
+                </li>
+              }
+            </ul>
+          }
+
+          <p class="field__hint">
+            Les fichiers se consultent et les postes s’appairent dans Obsidian seulement : lui seul
+            détient la clé, e-actes.app ne peut pas lire votre coffre. Gardez votre phrase de
+            récupération notée et rangée : e-actes.app ne peut pas la retrouver, et sans elle ni
+            aucun poste relié, la sauvegarde est irrécupérable.
+          </p>
         </article>
       }
     }
@@ -95,8 +240,15 @@ export class EaBackupPanel implements OnInit {
   protected readonly state = signal<AccountBackup | null>(null);
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
+  protected readonly path = signal('');
+  protected readonly month = signal({ up: 0, down: 0 });
   protected readonly text = requestText;
   protected readonly quarantine = quarantineText;
+  protected readonly device = deviceState;
+  protected readonly event = eventText;
+  protected readonly size = bytes;
+  protected readonly pct = percent;
+  protected readonly stamp = textStamp;
 
   ngOnInit(): void {
     this.load();
@@ -127,6 +279,8 @@ export class EaBackupPanel implements OnInit {
       next: (s) => {
         this.busy.set(false);
         this.state.set(s);
+        this.path.set(usagePath(s.usage ?? [], 300, 60));
+        this.month.set(monthVolumes(s.usage ?? [], new Date().toISOString().slice(0, 10)));
       },
       error: () => this.busy.set(false), // pas de sauvegarde visible : le bloc reste caché
     });

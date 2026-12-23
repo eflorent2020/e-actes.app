@@ -53,6 +53,14 @@ public final class BackupDtos {
     public record RevokeRequest(boolean wipe) {
     }
 
+    /** POST /events: something a device saw (no file name, a count at most). */
+    public record DeviceEvent(@NotNull @jakarta.validation.constraints.Pattern(regexp = "ROLLBACK_DETECTED|MASS_DELETE") String kind,
+            @jakarta.validation.constraints.PositiveOrZero Integer files) {
+    }
+
+    public record LabelRequest(String displayLabel) {
+    }
+
     /** Progressive re-encryption after a rotation: objects still under an older epoch, and the deadline. */
     public record Reencryption(long oldObjects, Instant before) {
     }
@@ -161,7 +169,9 @@ public final class BackupDtos {
     }
 
     /** The account page (session): what waits for the lawyer. */
-    public record AccountBackup(boolean mirror, List<Confirmation> confirmations, Quarantined quarantine) {
+    public record AccountBackup(boolean mirror, List<Confirmation> confirmations, Quarantined quarantine,
+            BackupOverview.VaultView vault, List<BackupOverview.DeviceView> devices, List<BackupOverview.UsagePoint> usage,
+            List<BackupOverview.EventLine> events, List<BackupOverview.PairingLine> pairings) {
     }
 
     public record Quarantined(long n, String decision, int files, Instant since) {

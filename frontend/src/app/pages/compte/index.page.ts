@@ -68,6 +68,11 @@ export const routeMeta: RouteMeta = {
         @if (!auth.checked()) {
           <p class="lede">Vérification de votre session…</p>
         } @else if (auth.account(); as account) {
+          <p>
+            <a class="btn btn--secondary btn--sm" href="/compte#appareils">
+              <ea-icon name="alert" [size]="14" /> Appareil perdu ou volé ?
+            </a>
+          </p>
           <article class="card">
             <div class="card__icon"><ea-icon name="scales" [size]="22" /></div>
             <h3>Le compte</h3>
