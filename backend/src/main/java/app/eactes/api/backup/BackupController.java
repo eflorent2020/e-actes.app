@@ -8,6 +8,7 @@ import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -18,6 +19,9 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import app.eactes.api.backup.BackupDtos.Changes;
+import app.eactes.api.backup.BackupDtos.Confirmation;
+import app.eactes.api.backup.BackupDtos.QuarantineDone;
+import app.eactes.api.backup.BackupDtos.QuarantineState;
 import app.eactes.api.backup.BackupDtos.CommitRequest;
 import app.eactes.api.backup.BackupDtos.CommitResponse;
 import app.eactes.api.backup.BackupDtos.CreateVaultRequest;
@@ -51,7 +55,11 @@ class BackupController {
     private final CommitService commits;
     private final PairingService pairings;
 
-    BackupController(VaultService vaults, ObjectService objects, CommitService commits, PairingService pairings) {
+    private final ConfirmationService confirmations;
+
+    BackupController(VaultService vaults, ObjectService objects, CommitService commits, PairingService pairings,
+            ConfirmationService confirmations) {
+        this.confirmations = confirmations;
         this.vaults = vaults;
         this.objects = objects;
         this.commits = commits;
@@ -110,6 +118,37 @@ class BackupController {
     @PutMapping("/vault")
     Vault create(HttpServletRequest request, @Valid @RequestBody CreateVaultRequest body) {
         return vaults.create(BackupPrincipal.of(request), body);
+    }
+
+    /** Replace the mirror: executed once confirmed on the site (202 with the request to follow). */
+    @PostMapping("/vault:replace")
+    ResponseEntity<Confirmation> replace(HttpServletRequest request, @Valid @RequestBody CreateVaultRequest body) {
+        return ResponseEntity.status(HttpStatus.ACCEPTED).body(confirmations.askReplace(BackupPrincipal.of(request), body));
+    }
+
+    /** Delete the mirror: executed once confirmed on the site. */
+    @DeleteMapping("/vault")
+    ResponseEntity<Confirmation> delete(HttpServletRequest request) {
+        return ResponseEntity.status(HttpStatus.ACCEPTED).body(confirmations.askDelete(BackupPrincipal.of(request)));
+    }
+
+    @GetMapping("/confirmations/{id}")
+    Confirmation confirmation(HttpServletRequest request, @PathVariable UUID id) {
+        return confirmations.status(BackupPrincipal.of(request), id);
+    }
+
+    /** The quarantined mass destruction, if any (204 otherwise), with the previous state of each entry. */
+    @GetMapping("/quarantine")
+    ResponseEntity<QuarantineState> quarantine(HttpServletRequest request) {
+        QuarantineState q = confirmations.quarantine(BackupPrincipal.of(request));
+        return q == null ? ResponseEntity.noContent().build() : ResponseEntity.ok(q);
+    }
+
+    /** The device re-committed the previous state asked from the site. */
+    @PostMapping("/quarantine:restored")
+    ResponseEntity<Void> restored(HttpServletRequest request, @Valid @RequestBody QuarantineDone body) {
+        confirmations.restored(BackupPrincipal.of(request), body.n());
+        return ResponseEntity.noContent().build();
     }
 
     @GetMapping("/keyring")

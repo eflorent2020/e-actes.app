@@ -336,6 +336,64 @@ paths:
             Set-Cookie: { $ref: '#/components/headers/ClearSessionCookie' }
         '400': { $ref: '#/components/responses/InvalidToken' }
 
+  /account/backup:
+    get:
+      tags: [Account]
+      operationId: getAccountBackup
+      summary: What the backup waits for from the lawyer
+      description: Whether a mirror exists, the replacements or deletions asked from a device, the quarantine.
+      responses:
+        '200':
+          description: The backup on the account page.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AccountBackup' }
+
+  /account/backup/confirmations/{id}:
+    post:
+      tags: [Account]
+      operationId: confirmBackupRequest
+      summary: Confirm a replacement or deletion of the mirror asked from a device
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '204': { description: Executed. }
+        '404': { description: No such request waiting (cancelled, expired or already done). }
+
+  /account/backup/confirmations/{id}:cancel:
+    post:
+      tags: [Account]
+      operationId: cancelBackupRequest
+      summary: Refuse a replacement or deletion of the mirror
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '204': { description: Cancelled. }
+
+  /account/backup/quarantine/{n}:confirm:
+    post:
+      tags: [Account]
+      operationId: confirmQuarantine
+      summary: Confirm a quarantined mass destruction
+      description: The replaced contents become orphans, erased after 30 days.
+      parameters:
+        - { name: n, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        '204': { description: Confirmed. }
+        '404': { description: No such quarantine. }
+
+  /account/backup/quarantine/{n}:restore:
+    post:
+      tags: [Account]
+      operationId: restoreQuarantine
+      summary: Ask for the state before a quarantined mass destruction
+      description: The next device online re-commits the previous state (it alone holds the keys).
+      parameters:
+        - { name: n, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        '204': { description: Asked. }
+        '404': { description: No such quarantine. }
+
   /admin/users:
     get:
       tags: [Admin]
@@ -764,6 +822,137 @@ paths:
         '401': { $ref: '#/components/responses/BackupUnauthorized' }
         '403': { $ref: '#/components/responses/BackupForbidden' }
         '409': { $ref: '#/components/responses/BackupProblem' }
+        '426': { $ref: '#/components/responses/ClientTooOld' }
+    delete:
+      tags: [Backup]
+      operationId: deleteVault
+      summary: Ask to delete the account's mirror
+      description: |
+        Executed only once confirmed on the site (BACKUP-SPEC.md §7.6): 202 with the request to follow
+        (`GET /backup/v1/confirmations/{id}`). A new request cancels the previous one. Once confirmed, the
+        mirror's rows go and its S3 prefix is erased.
+      security:
+        - backupDpop: []
+      parameters:
+        - $ref: '#/components/parameters/BackupDPoP'
+        - $ref: '#/components/parameters/EactesClient'
+      responses:
+        '202':
+          description: Waiting for the confirmation on the site.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BackupConfirmation' }
+        '401': { $ref: '#/components/responses/BackupUnauthorized' }
+        '403': { $ref: '#/components/responses/BackupForbidden' }
+        '404': { $ref: '#/components/responses/BackupProblem' }
+        '426': { $ref: '#/components/responses/ClientTooOld' }
+
+  /backup/v1/vault:replace:
+    post:
+      tags: [Backup]
+      operationId: replaceVault
+      summary: Ask to replace the account's mirror
+      description: |
+        The new mirror (same body as `PUT /backup/v1/vault`) is checked now and created once confirmed on the
+        site; the old one is then removed and its S3 prefix erased. 202 with the request to follow.
+      security:
+        - backupDpop: []
+      parameters:
+        - $ref: '#/components/parameters/BackupDPoP'
+        - $ref: '#/components/parameters/EactesClient'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateVaultRequest' }
+      responses:
+        '202':
+          description: Waiting for the confirmation on the site.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BackupConfirmation' }
+        '400': { $ref: '#/components/responses/BackupProblem' }
+        '401': { $ref: '#/components/responses/BackupUnauthorized' }
+        '403': { $ref: '#/components/responses/BackupForbidden' }
+        '404': { $ref: '#/components/responses/BackupProblem' }
+        '426': { $ref: '#/components/responses/ClientTooOld' }
+
+  /backup/v1/confirmations/{id}:
+    get:
+      tags: [Backup]
+      operationId: getConfirmation
+      summary: Follow a replacement or deletion waiting for the site
+      security:
+        - backupDpop: []
+      parameters:
+        - $ref: '#/components/parameters/BackupDPoP'
+        - $ref: '#/components/parameters/EactesClient'
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: The request and its status.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BackupConfirmation' }
+        '401': { $ref: '#/components/responses/BackupUnauthorized' }
+        '403': { $ref: '#/components/responses/BackupForbidden' }
+        '404': { $ref: '#/components/responses/BackupProblem' }
+        '426': { $ref: '#/components/responses/ClientTooOld' }
+
+  /backup/v1/quarantine:
+    get:
+      tags: [Backup]
+      operationId: getQuarantine
+      summary: The quarantined mass destruction, if any
+      description: |
+        A commit deleting or replacing more than 10 % of the vault, or more than 200 entries within an hour, is
+        accepted but quarantined (BACKUP-SPEC.md §7.6): the replaced contents are kept. Lists the entries touched
+        since, with their previous metadata (sealed with the AAD of their previous revision, commit and epoch)
+        and object. `decision` is `RESTORE` once the lawyer asked for the previous state on the site: a device
+        then re-commits it and calls `quarantine:restored`. 204 when there is none.
+      security:
+        - backupDpop: []
+      parameters:
+        - $ref: '#/components/parameters/BackupDPoP'
+        - $ref: '#/components/parameters/EactesClient'
+      responses:
+        '200':
+          description: The quarantine.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BackupQuarantine' }
+        '204': { description: No quarantine. }
+        '401': { $ref: '#/components/responses/BackupUnauthorized' }
+        '403': { $ref: '#/components/responses/BackupForbidden' }
+        '404': { $ref: '#/components/responses/BackupProblem' }
+        '426': { $ref: '#/components/responses/ClientTooOld' }
+
+  /backup/v1/quarantine:restored:
+    post:
+      tags: [Backup]
+      operationId: quarantineRestored
+      summary: The previous state was re-committed
+      description: Ends the quarantine; what is still quarantined becomes an orphan (erased after 30 days). 409 `RESTORE_NOT_ASKED` unless asked on the site.
+      security:
+        - backupDpop: []
+      parameters:
+        - $ref: '#/components/parameters/BackupDPoP'
+        - $ref: '#/components/parameters/EactesClient'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [n]
+              properties:
+                n: { type: integer, format: int64 }
+      responses:
+        '204': { description: Quarantine ended. }
+        '409': { $ref: '#/components/responses/BackupProblem' }
+        '401': { $ref: '#/components/responses/BackupUnauthorized' }
+        '403': { $ref: '#/components/responses/BackupForbidden' }
+        '404': { $ref: '#/components/responses/BackupProblem' }
         '426': { $ref: '#/components/responses/ClientTooOld' }
 
   /backup/v1/keyring:
@@ -1913,3 +2102,46 @@ components:
               field: { type: string }
               code: { type: string }
               message: { type: string }
+    BackupConfirmation:
+      type: object
+      required: [id, kind, status, expiresAt]
+      properties:
+        id: { type: string, format: uuid }
+        kind: { type: string, enum: [REPLACE, DELETE] }
+        status: { type: string, enum: [PENDING, CONFIRMED, CANCELLED, EXPIRED] }
+        expiresAt: { type: string, format: date-time }
+    BackupQuarantine:
+      type: object
+      required: [n, decision, entries]
+      properties:
+        n: { type: integer, format: int64, description: "First quarantined commit." }
+        decision: { type: string, enum: [PENDING, RESTORE] }
+        entries:
+          type: array
+          items:
+            type: object
+            properties:
+              fileId: { type: string, format: uuid }
+              revision: { type: integer, format: int64 }
+              prevRevision: { type: integer, format: int64 }
+              prevCommitN: { type: integer, format: int64 }
+              prevEpoch: { type: integer, format: int64 }
+              prevMeta: { type: string, format: byte }
+              prevObjectId: { type: string, format: byte, nullable: true }
+              prevDeleted: { type: boolean }
+    AccountBackup:
+      type: object
+      required: [mirror, confirmations]
+      properties:
+        mirror: { type: boolean }
+        confirmations:
+          type: array
+          items: { $ref: '#/components/schemas/BackupConfirmation' }
+        quarantine:
+          type: object
+          nullable: true
+          properties:
+            n: { type: integer, format: int64 }
+            decision: { type: string, enum: [PENDING, RESTORE] }
+            files: { type: integer }
+            since: { type: string, format: date-time }

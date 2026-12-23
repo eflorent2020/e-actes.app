@@ -4,6 +4,7 @@ import { RouterLink } from '@angular/router';
 import type { RouteMeta } from '@analogjs/router';
 
 import { EaAlert } from '../../ui/alert';
+import { EaBackupPanel } from '../../ui/backup-panel';
 import { EaField } from '../../ui/field';
 import { EaIcon } from '../../ui/icon';
 import { PageHero, SectionHead } from '../../ui/page-hero';
@@ -42,7 +43,16 @@ export const routeMeta: RouteMeta = {
 @Component({
   selector: 'ea-compte',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, ReactiveFormsModule, PageHero, SectionHead, EaField, EaAlert, EaIcon],
+  imports: [
+    RouterLink,
+    ReactiveFormsModule,
+    PageHero,
+    SectionHead,
+    EaField,
+    EaAlert,
+    EaIcon,
+    EaBackupPanel,
+  ],
   template: `
     <ea-page-hero eyebrow="Votre compte">
       <span heading>Identité <em>de facturation</em></span>
@@ -82,6 +92,8 @@ export const routeMeta: RouteMeta = {
               </li>
             </ul>
           </article>
+
+          <ea-backup-panel />
 
           <ea-section-head headingId="billing-h" eyebrow="Facturation">
             Informations <em>de facturation</em>

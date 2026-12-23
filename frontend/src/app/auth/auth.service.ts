@@ -5,6 +5,7 @@ import { Observable, catchError, of, shareReplay, switchMap, tap, throwError } f
 
 import type {
   Account,
+  AccountBackup,
   AuthorizationPreview,
   AuthorizationRequest,
   AuthorizeBody,
@@ -96,6 +97,22 @@ export class AuthService {
         if (current) this.account.set({ ...current, billing });
       }),
     );
+  }
+
+  /** La sauvegarde chiffrée : demandes à confirmer, quarantaine. */
+  backup(): Observable<AccountBackup> {
+    return this.http.get<AccountBackup>('/api/account/backup');
+  }
+
+  /** Confirmer (`confirm`) ou refuser (`cancel`) un remplacement ou une suppression du miroir demandé depuis un poste. */
+  decideBackupRequest(id: string, decision: 'confirm' | 'cancel'): Observable<void> {
+    const path = decision === 'confirm' ? id : `${id}:cancel`;
+    return this.post<void>(`/api/account/backup/confirmations/${encodeURIComponent(path)}`, {});
+  }
+
+  /** Quarantaine : confirmer la destruction, ou demander l'état d'avant (rétabli par le prochain poste en ligne). */
+  decideQuarantine(n: number, decision: 'confirm' | 'restore'): Observable<void> {
+    return this.post<void>(`/api/account/backup/quarantine/${n}:${decision}`, {});
   }
 
   /** Écran de consentement de l'app de bureau : la demande est-elle valide, que demande-t-elle ? */

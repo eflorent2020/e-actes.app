@@ -124,6 +124,29 @@ public final class BackupDtos {
 
     // ---------- bytes on the wire
 
+    /** A destructive operation asked by a device, waiting for the lawyer's confirmation on the site. */
+    public record Confirmation(UUID id, String kind, String status, Instant expiresAt) {
+    }
+
+    /** A quarantined mass destruction: what a device needs to restore the previous state of each entry. */
+    public record QuarantineState(long n, String decision, List<QuarantinedEntry> entries) {
+    }
+
+    /** prevMeta is the previous metadata, sealed with the AAD of (fileId, prevRevision, prevCommitN, prevEpoch). */
+    public record QuarantinedEntry(UUID fileId, long revision, Long prevRevision, Long prevCommitN, Long prevEpoch,
+            String prevMeta, String prevObjectId, Boolean prevDeleted) {
+    }
+
+    public record QuarantineDone(@NotNull Long n) {
+    }
+
+    /** The account page (session): what waits for the lawyer. */
+    public record AccountBackup(boolean mirror, List<Confirmation> confirmations, Quarantined quarantine) {
+    }
+
+    public record Quarantined(long n, String decision, int files, Instant since) {
+    }
+
     public static String b64(byte[] bytes) {
         return bytes == null ? null : Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
     }

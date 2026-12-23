@@ -46,7 +46,7 @@ public class CommitService {
     static final Duration GRACE = Duration.ofDays(30);
     private static final int MAX_META = 16 * 1024;
 
-    private record Current(long revision, byte[] meta, byte[] objectId, boolean deleted) {
+    private record Current(long revision, byte[] meta, byte[] objectId, boolean deleted, long commitN) {
     }
 
     private final JdbcClient jdbc;
@@ -117,21 +117,29 @@ public class CommitService {
         }
 
         Instant now = clock.instant();
+        int destroyed = destroyedBy(req.entries(), current);
+        boolean massive = Quarantine.applies(destroyed, recentlyDestroyed(who, now), liveFiles(who));
+        // while a quarantine waits for the lawyer, what any commit replaces is kept too
+        boolean quarantine = massive || quarantinePending(who);
         long seq = m.seq();
         List<Written> written = new ArrayList<>();
         for (int i = 0; i < req.entries().size(); i++) {
             CommitEntry e = req.entries().get(i);
             seq++;
-            write(who, e, current.get(i), metas.get(i), objects.get(i), req.n(), seq, now);
+            write(who, e, current.get(i), metas.get(i), objects.get(i), req.n(), seq, now, quarantine, m.epoch());
             written.add(new Written(e.fileId(), e.baseRevision() + 1, seq));
         }
         jdbc.sql("""
-                INSERT INTO backup_commit (user_id, n, epoch, prev_token, token, body, grant_id, last_seq, entry_count, created_at)
-                VALUES (:user, :n, :e, :prev, :token, :body, :grant, :last, :count, :now)""")
+                INSERT INTO backup_commit (user_id, n, epoch, prev_token, token, body, grant_id, last_seq, entry_count, created_at,
+                    destroyed, quarantined)
+                VALUES (:user, :n, :e, :prev, :token, :body, :grant, :last, :count, :now, :destroyed, :quarantined)""")
                 .param("user", who.userId()).param("n", req.n()).param("e", m.epoch())
                 .param("prev", prevToken.length == 0 ? null : prevToken).param("token", token).param("body", body)
                 .param("grant", who.grantId()).param("last", seq).param("count", req.entries().size()).param("now", ts(now))
-                .update();
+                .param("destroyed", destroyed).param("quarantined", quarantine).update();
+        if (massive) {
+            startQuarantine(who, req.n(), destroyed, now);
+        }
         jdbc.sql("UPDATE backup_vault SET head_n = :n, head_token = :token, seq = :seq WHERE user_id = :user")
                 .param("n", req.n()).param("token", token).param("seq", seq).param("user", who.userId()).update();
         jdbc.sql("""
@@ -165,43 +173,109 @@ public class CommitService {
     }
 
     private Current lockFile(BackupPrincipal who, UUID fileId) {
-        return jdbc.sql("SELECT revision, meta_ciphertext, object_id, deleted FROM backup_file WHERE user_id = :user AND file_id = :f FOR UPDATE")
+        return jdbc.sql("SELECT revision, meta_ciphertext, object_id, deleted, commit_n FROM backup_file WHERE user_id = :user AND file_id = :f FOR UPDATE")
                 .param("user", who.userId()).param("f", fileId)
                 .query((rs, n) -> new Current(rs.getLong("revision"), rs.getBytes("meta_ciphertext"), rs.getBytes("object_id"),
-                        rs.getBoolean("deleted")))
+                        rs.getBoolean("deleted"), rs.getLong("commit_n")))
                 .optional().orElse(null);
     }
 
     private boolean available(BackupPrincipal who, byte[] objectId) {
-        return jdbc.sql("SELECT EXISTS (SELECT 1 FROM backup_object WHERE user_id = :user AND object_id = :id AND status = 'AVAILABLE')")
+        // an orphan or quarantined object (still in S3) can be used again: restoring after a quarantine, undoing a deletion
+        boolean usable = jdbc.sql("""
+                SELECT EXISTS (SELECT 1 FROM backup_object WHERE user_id = :user AND object_id = :id
+                    AND status IN ('AVAILABLE', 'ORPHAN', 'QUARANTINED'))""")
                 .param("user", who.userId()).param("id", objectId).query(Boolean.class).single();
+        if (usable) {
+            jdbc.sql("""
+                    UPDATE backup_object SET status = 'AVAILABLE', orphan_since = NULL
+                    WHERE user_id = :user AND object_id = :id AND status IN ('ORPHAN', 'QUARANTINED')""")
+                    .param("user", who.userId()).param("id", objectId).update();
+            jdbc.sql("DELETE FROM backup_gc WHERE user_id = :user AND object_id = :id").param("user", who.userId()).param("id", objectId).update();
+        }
+        return usable;
     }
 
-    private void write(BackupPrincipal who, CommitEntry e, Current old, byte[] meta, byte[] objectId, long n, long seq, Instant now) {
+    private void write(BackupPrincipal who, CommitEntry e, Current old, byte[] meta, byte[] objectId, long n, long seq, Instant now,
+            boolean quarantine, long epoch) {
         jdbc.sql("""
                 INSERT INTO backup_file (user_id, file_id, revision, seq, meta_ciphertext, object_id, deleted, commit_n,
-                    prev_meta_ciphertext, prev_object_id, prev_until, updated_by, updated_at)
-                VALUES (:user, :f, :rev, :seq, :meta, :obj, :deleted, :n, :pmeta, :pobj, :puntil, :grant, :now)
+                    prev_meta_ciphertext, prev_object_id, prev_until, prev_revision, prev_commit_n, prev_epoch, prev_deleted,
+                    updated_by, updated_at)
+                VALUES (:user, :f, :rev, :seq, :meta, :obj, :deleted, :n, :pmeta, :pobj, :puntil, :prev, :pn, :pe, :pdel, :grant, :now)
                 ON CONFLICT (user_id, file_id) DO UPDATE SET revision = :rev, seq = :seq, meta_ciphertext = :meta,
                     object_id = :obj, deleted = :deleted, commit_n = :n, prev_meta_ciphertext = :pmeta,
-                    prev_object_id = :pobj, prev_until = :puntil, updated_by = :grant, updated_at = :now""")
+                    prev_object_id = :pobj, prev_until = :puntil, prev_revision = :prev, prev_commit_n = :pn,
+                    prev_epoch = :pe, prev_deleted = :pdel, updated_by = :grant, updated_at = :now""")
                 .params(Map.of("user", who.userId(), "f", e.fileId(), "rev", e.baseRevision() + 1, "seq", seq, "meta", meta,
                         "deleted", e.deleted(), "n", n, "grant", who.grantId(), "now", ts(now)))
                 .param("obj", objectId).param("pmeta", old == null ? null : old.meta())
                 .param("pobj", old == null ? null : old.objectId()).param("puntil", old == null ? null : ts(now.plus(GRACE)))
+                .param("prev", old == null ? null : old.revision()).param("pn", old == null ? null : old.commitN())
+                .param("pe", old == null ? null : epochOf(who, old.commitN(), epoch)).param("pdel", old == null ? null : old.deleted())
                 .update();
         if (old != null && old.objectId() != null && !Arrays.equals(old.objectId(), objectId)) {
-            orphanIfUnused(who, old.objectId(), now);
+            orphanIfUnused(who, old.objectId(), now, quarantine);
         }
     }
 
     /** An object no file uses any more is kept for the grace period, then erased (and leaves the quota then). */
-    private void orphanIfUnused(BackupPrincipal who, byte[] objectId, Instant now) {
-        jdbc.sql("""
-                UPDATE backup_object SET status = 'ORPHAN', orphan_since = :now
+    private void orphanIfUnused(BackupPrincipal who, byte[] objectId, Instant now, boolean quarantine) {
+        int orphaned = jdbc.sql("""
+                UPDATE backup_object SET status = :status, orphan_since = :now
                 WHERE user_id = :user AND object_id = :id AND status = 'AVAILABLE'
                 AND NOT EXISTS (SELECT 1 FROM backup_file WHERE user_id = :user AND object_id = :id)""")
-                .param("now", ts(now)).param("user", who.userId()).param("id", objectId).update();
+                .param("status", quarantine ? "QUARANTINED" : "ORPHAN").param("now", ts(now)).param("user", who.userId())
+                .param("id", objectId).update();
+        if (orphaned > 0 && !quarantine) {
+            BackupMaintenance.queueErasure(jdbc, who.userId(), objectId, now.plus(GRACE));
+        }
+    }
+
+    // ---------------------------------------------------------------- quarantine (BACKUP-SPEC.md §7.6)
+
+    /** Entries of this batch that delete a file or replace its content. */
+    private static int destroyedBy(List<CommitEntry> entries, List<Current> current) {
+        int n = 0;
+        for (int i = 0; i < entries.size(); i++) {
+            Current c = current.get(i);
+            CommitEntry e = entries.get(i);
+            boolean replaced = c != null && !c.deleted() && (e.deleted() || !e.objectId().equals(BackupDtos.b64(c.objectId())));
+            n += replaced ? 1 : 0;
+        }
+        return n;
+    }
+
+    private int recentlyDestroyed(BackupPrincipal who, Instant now) {
+        return jdbc.sql("SELECT COALESCE(SUM(destroyed), 0) FROM backup_commit WHERE user_id = :user AND created_at > :since")
+                .param("user", who.userId()).param("since", ts(now.minus(Duration.ofHours(1)))).query(Integer.class).single();
+    }
+
+    private int liveFiles(BackupPrincipal who) {
+        return jdbc.sql("SELECT count(*) FROM backup_file WHERE user_id = :user AND NOT deleted").param("user", who.userId())
+                .query(Integer.class).single();
+    }
+
+    private boolean quarantinePending(BackupPrincipal who) {
+        return jdbc.sql("SELECT quarantine_n IS NOT NULL FROM backup_vault WHERE user_id = :user").param("user", who.userId())
+                .query(Boolean.class).single();
+    }
+
+    private long epochOf(BackupPrincipal who, long commitN, long fallback) {
+        return jdbc.sql("SELECT epoch FROM backup_commit WHERE user_id = :user AND n = :n").param("user", who.userId())
+                .param("n", commitN).query(Long.class).optional().orElse(fallback);
+    }
+
+    /** A mass destruction: accepted, its replaced contents kept (QUARANTINED), the lawyer alerted. */
+    private void startQuarantine(BackupPrincipal who, long n, int destroyed, Instant now) {
+        jdbc.sql("""
+                UPDATE backup_vault SET quarantine_n = COALESCE(quarantine_n, :n), quarantine_decision = COALESCE(quarantine_decision, 'PENDING')
+                WHERE user_id = :user""").param("n", n).param("user", who.userId()).update();
+        jdbc.sql("""
+                INSERT INTO backup_event (user_id, kind, grant_id, detail, created_at)
+                VALUES (:user, 'QUARANTINE', :grant, CAST(:detail AS jsonb), :now)""")
+                .param("user", who.userId()).param("grant", who.grantId()).param("detail", "{\"commit\":" + n + ",\"files\":" + destroyed + "}")
+                .param("now", ts(now)).update();
     }
 
     // ---------------------------------------------------------------- GET /changes
