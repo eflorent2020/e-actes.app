@@ -37,6 +37,7 @@ class DesktopAuthorizationTests extends IntegrationTest {
     static final String OCR = "https://ocr.e-actes.app";
     static final String MCP = "https://mcp.e-actes.app";
     static final String BACKUP = "https://api.e-actes.app/backup";
+    static final String ACCOUNT = "https://api.e-actes.app/account";
 
     @Test
     void consentCodeTokenAndRefreshRotation() throws Exception {
@@ -121,6 +122,18 @@ class DesktopAuthorizationTests extends IntegrationTest {
         Exchange own = refresh(app, first.refreshToken(), OCR, stranger.nonce());
         assertThat(own.error()).isEqualTo("invalid_grant");
         assertThat(own.wipe()).isTrue();
+    }
+
+    @Test
+    void theDesktopAppMayAskForEveryResourceItUsesTheAccountIncluded() throws Exception {
+        // what the plugin asks at sign-in (src/auth/config.ts, SIGN_IN_RESOURCES): refused as a whole if one is not
+        // allowed for the client (1.7.0 forgot the account in the client's resources)
+        Cookie session = registeredUser(uniqueEmail(), "USER", "FREEBIE");
+        DesktopApp app = new DesktopApp();
+        Exchange exchanged = exchange(app, approve(session, app, null, OCR, MCP, BACKUP, ACCOUNT), ACCOUNT);
+        assertThat(exchanged.status()).isEqualTo(200);
+        assertThat(verifiedWithJwks(exchanged.accessToken()).getJWTClaimsSet().getAudience()).containsExactly(ACCOUNT);
+        assertThat(verifiedWithJwks(exchanged.accessToken()).getJWTClaimsSet().getStringClaim("scope")).isEqualTo("account:billing");
     }
 
     @Test
