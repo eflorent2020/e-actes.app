@@ -38,7 +38,13 @@ import app.eactes.api.oauth.RefreshTokenRepository.RefreshToken;
 @Service
 public class OAuthService {
 
-    public record Preview(String clientName, List<String> resources, List<String> scopes, boolean alreadyConnected) {
+    /**
+     * What the consent page shows. `unavailable`: requested resources the account's offer does not include yet: they
+     * are approved with the others (the grant lists them) but no token is issued for them until the account has an
+     * allowed role, then without a new consent.
+     */
+    public record Preview(String clientName, List<String> resources, List<String> scopes, List<String> unavailable,
+            boolean alreadyConnected) {
     }
 
     /** `tokenType`: DPoP for a DPoP-bound token, Bearer otherwise. */
@@ -77,7 +83,9 @@ public class OAuthService {
         AuthorizationRequest request = canonical(client, raw);
         List<String> scopes = validate(user, client, request);
         boolean connected = request.dpop_jkt() != null && grants.liveWithKey(userId, request.dpop_jkt(), clock.instant());
-        return new Preview(client.name(), request.resource(), scopes, connected);
+        List<String> unavailable = request.resource().stream().distinct().map(config::resource)
+                .filter(r -> !allows(r, user.roles())).map(Resource::uri).toList();
+        return new Preview(client.name(), request.resource(), scopes, unavailable, connected);
     }
 
     /** @return the loopback URL the page sends the browser to (code, or error=access_denied) */
@@ -144,16 +152,19 @@ public class OAuthService {
             throw invalidAuthorization("Invalid redirect port.");
         }
         Set<String> allowedScopes = new LinkedHashSet<>();
+        boolean anyAllowed = false;
         for (String uri : new LinkedHashSet<>(request.resource())) {
             Resource resource = config.resource(uri);
             if (resource == null || !client.resources().contains(resource.uri())) {
                 throw invalidAuthorization("Unknown resource " + uri + ".");
             }
-            if (!allows(resource, user.roles())) {
-                throw new ApiException(HttpStatus.FORBIDDEN, "RESOURCE_NOT_ALLOWED",
-                        "Your account does not give access to " + uri + ".");
-            }
+            // a resource the offer does not include yet is approved anyway: roles are checked when a token is issued
+            anyAllowed |= allows(resource, user.roles());
             allowedScopes.add(resource.scope());
+        }
+        if (!anyAllowed) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "RESOURCE_NOT_ALLOWED",
+                    "Your account does not give access to any of the requested services.");
         }
         if (request.scope() == null) {
             return List.copyOf(allowedScopes);

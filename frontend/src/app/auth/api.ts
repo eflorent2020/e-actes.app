@@ -90,7 +90,12 @@ export interface AuthorizationPreview {
   clientName: string;
   resources: string[];
   scopes: string[];
-  /** Cet appareil (même clé) est déjà autorisé : une nouvelle autorisation le remplace. */
+  /**
+   * Services demandés que l'offre du compte n'inclut pas encore : autorisés quand même (ils fonctionneront dès que
+   * l'offre les inclura, sans nouvelle autorisation), signalés à l'utilisateur.
+   */
+  unavailable?: string[];
+  /** Cet appareil (même clé) est déjà autorisé : cette autorisation complète et prolonge la sienne. */
   alreadyConnected: boolean;
 }
 

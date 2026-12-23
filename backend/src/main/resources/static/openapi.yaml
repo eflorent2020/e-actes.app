@@ -449,7 +449,10 @@ paths:
         Called by the page `https://www.e-actes.app/autoriser` with the query parameters the desktop app put in
         the URL. Validates them all (client, loopback redirect URI, PKCE, DPoP key thumbprint, resources) and
         returns what the consent screen shows. Never redirects: an invalid request is shown as an error on the
-        page, so a forged link cannot bounce the user anywhere.
+        page, so a forged link cannot bounce the user anywhere. A requested service the account's offer does not
+        include yet is approved with the others and listed in `unavailable` (no token is issued for it until the
+        account has an allowed role; then without a new consent); 403 `RESOURCE_NOT_ALLOWED` only when none of the
+        requested services is included.
       security:
         - session: []
       requestBody:
@@ -470,6 +473,12 @@ paths:
               schema: { $ref: '#/components/schemas/Problem' }
               example: { type: about:blank, title: Bad Request, status: 400, code: INVALID_AUTHORIZATION_REQUEST }
         '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403':
+          description: None of the requested services is included in the account's offer.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+              example: { type: about:blank, title: Forbidden, status: 403, code: RESOURCE_NOT_ALLOWED }
 
   /oauth/authorize:
     post:
@@ -1567,9 +1576,13 @@ components:
         scopes:
           type: array
           items: { type: string }
+        unavailable:
+          type: array
+          items: { $ref: '#/components/schemas/Resource' }
+          description: Requested services the account's offer does not include yet (approved, no token until then).
         alreadyConnected:
           type: boolean
-          description: This account already has a device with the same DPoP key (re-authorization).
+          description: This account already has a device with the same DPoP key (re-authorization renews its grant).
     CodeTokenRequest:
       type: object
       required: [grant_type, code, redirect_uri, code_verifier, client_id]

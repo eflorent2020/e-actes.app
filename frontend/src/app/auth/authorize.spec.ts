@@ -61,6 +61,7 @@ describe('authorizationRequestOf', () => {
 describe('resourceLabel', () => {
   it('nomme les services connus, rend l’URI sinon', () => {
     expect(resourceLabel('https://ocr.e-actes.app').title).toContain('OCR');
+    expect(resourceLabel('https://api.e-actes.app/backup').title).toContain('Sauvegarde');
     expect(resourceLabel('https://inconnu.example')).toEqual({
       title: 'https://inconnu.example',
       detail: '',

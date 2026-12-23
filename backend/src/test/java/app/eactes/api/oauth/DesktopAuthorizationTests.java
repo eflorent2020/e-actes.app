@@ -143,6 +143,24 @@ class DesktopAuthorizationTests extends IntegrationTest {
     }
 
     @Test
+    void aServiceOutsideTheOfferIsApprovedThenUsableOnceTheRoleIsGrantedWithoutANewConsent() throws Exception {
+        String email = uniqueEmail();
+        Cookie session = registeredUser(email, "USER", "CUSTOMER");
+        DesktopApp app = new DesktopApp();
+        Exchange first = exchange(app, approve(session, app, null, OCR, BACKUP), OCR);
+        assertThat(first.status()).isEqualTo(200);
+        // not in the offer: no backup token
+        Exchange refused = refresh(app, first.refreshToken(), BACKUP, first.nonce());
+        assertThat(refused.error()).isEqualTo("invalid_target");
+        // the beta is opened to the account: the same device gets backup tokens, no new consent
+        jdbc.update("UPDATE app_user SET roles = '{USER,CUSTOMER,BACKUP_BETA}' WHERE email = ?", email);
+        Exchange ocr = refresh(app, first.refreshToken(), OCR, refused.nonce());
+        Exchange backup = refresh(app, ocr.refreshToken(), BACKUP, ocr.nonce());
+        assertThat(backup.status()).isEqualTo(200);
+        assertThat(verifiedWithJwks(backup.accessToken()).getJWTClaimsSet().getAudience()).containsExactly(BACKUP);
+    }
+
+    @Test
     void aRefreshTokenIsUselessWithoutTheDeviceKey() throws Exception {
         Cookie session = registeredUser(uniqueEmail(), "USER", "CUSTOMER");
         DesktopApp app = new DesktopApp();
@@ -204,9 +222,13 @@ class DesktopAuthorizationTests extends IntegrationTest {
         mvc.perform(postJson("/oauth/authorize/check", request(app, OCR)))
                 .andExpect(status().isUnauthorized());
 
-        // the backup is a closed beta: a customer without BACKUP_BETA cannot approve it, a beta account can
+        // the backup is a closed beta: asked alone by a customer without BACKUP_BETA, nothing is included: refused;
+        // asked with OCR, it is approved but flagged, and no token is issued for it (below)
         mvc.perform(postJson("/oauth/authorize/check", request(app, BACKUP)).cookie(customer))
                 .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("RESOURCE_NOT_ALLOWED"));
+        mvc.perform(postJson("/oauth/authorize/check", request(app, OCR, BACKUP)).cookie(customer))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.unavailable[0]").value(BACKUP))
+                .andExpect(jsonPath("$.unavailable.length()").value(1));
         Cookie beta = registeredUser(uniqueEmail(), "USER", "CUSTOMER", "BACKUP_BETA");
         mvc.perform(postJson("/oauth/authorize/check", request(app, OCR, BACKUP)).cookie(beta))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.scopes[1]").value("backup:rw"));
