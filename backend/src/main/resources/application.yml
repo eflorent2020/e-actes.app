@@ -99,6 +99,9 @@ eactes:
         roles: [BACKUP_BETA]
   rate-limit:
     enabled: true
+  ops:
+    # At 6:00 (Paris) the admins are emailed if the database backup of the day is missing (deploy/db-backup.sh).
+    db-backup-watch: ${EACTES_DB_BACKUP_WATCH:false}
   backup:
     resource: https://api.e-actes.app/backup
     # Plugins below this version are refused on every backup route (426 CLIENT_TOO_OLD); announce a raise ahead
