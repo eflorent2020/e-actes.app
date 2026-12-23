@@ -49,6 +49,33 @@ public class GrantRepository {
                 .query(UUID.class).single();
     }
 
+    /**
+     * The grant a new consent renews instead of creating another one: same account, same client, same DPoP key, not
+     * revoked (expired is fine: it is deleted 30 days after expiry). The most recent one if older versions left
+     * several. Locked.
+     */
+    public Optional<Grant> lockRenewable(UUID userId, String clientId, String jkt) {
+        return jdbc.sql("SELECT " + COLUMNS + " FROM oauth_grant WHERE user_id = :user AND client_id = :client "
+                + "AND dpop_jkt = :jkt AND revoked_at IS NULL ORDER BY created_at DESC LIMIT 1 FOR UPDATE")
+                .param("user", userId).param("client", clientId).param("jkt", jkt).query(GrantRepository::map).optional();
+    }
+
+    /**
+     * Renews a grant on a new consent: same identifier (the device keeps its identity, e.g. its place in the backup's
+     * keyring), resources and scopes added to what it had, new name and a full lifetime again.
+     */
+    public void renew(UUID id, String deviceName, List<String> resources, List<String> scopes, Instant expiresAt, Instant now) {
+        jdbc.sql("""
+                UPDATE oauth_grant SET device_name = :name,
+                    resources = ARRAY(SELECT DISTINCT unnest(resources || CAST(:resources AS text[])) ORDER BY 1),
+                    scopes = ARRAY(SELECT DISTINCT unnest(scopes || CAST(:scopes AS text[])) ORDER BY 1),
+                    expires_at = :expires, last_used_at = :now
+                WHERE id = :id""")
+                .param("id", id).param("name", deviceName).param("resources", resources.toArray(String[]::new))
+                .param("scopes", scopes.toArray(String[]::new)).param("expires", ts(expiresAt)).param("now", ts(now))
+                .update();
+    }
+
     public Optional<Grant> lock(UUID id) {
         return jdbc.sql("SELECT " + COLUMNS + " FROM oauth_grant WHERE id = :id FOR UPDATE")
                 .param("id", id).query(GrantRepository::map).optional();
