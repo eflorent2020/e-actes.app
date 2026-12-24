@@ -42,7 +42,11 @@ export const ROUTES = {
 } as const;
 
 /** Les ressources (`src/content/ressources/<slug>.md`) : une fiche pré-rendue par entrée. */
-export const RESSOURCES = ['qu-est-ce-qu-obsidian', 'qu-est-ce-qu-un-serveur-mcp'] as const;
+export const RESSOURCES = [
+  'qu-est-ce-qu-obsidian',
+  'qu-est-ce-qu-un-serveur-mcp',
+  'sauvegarde-chiffree-secret-professionnel',
+] as const;
 
 export const PRERENDER_ROUTES: string[] = [
   ...Object.values(ROUTES),
