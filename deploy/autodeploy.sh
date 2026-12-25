@@ -5,7 +5,7 @@
 #   systemctl start alex-autodeploy.service        # deploy now
 #   journalctl -u alex-autodeploy.service -f       # follow a run
 #   DRY_RUN=1 /usr/local/sbin/alex-autodeploy      # pull and report, change nothing running
-#   echo 'ENABLED=0' >> /opt/alex/app/autodeploy.env   # kill switch, no unit change needed
+#   echo 'ENABLED=0' >> /opt/alex/alex_app/autodeploy.env   # kill switch, no unit change needed
 #
 # It moves IMAGES ONLY. The compose files, .env, the edge Caddy site, and anything that is not an image
 # still go through deploy/install.sh. A stack follows the tag its .env points at: :main moves when a release
@@ -13,7 +13,7 @@
 set -Euo pipefail
 
 STACK=alex
-DIR=${AUTODEPLOY_DIR:-/opt/alex/app}
+DIR=${AUTODEPLOY_DIR:-/opt/alex/alex_app}
 SERVICES=${AUTODEPLOY_SERVICES:-api web}      # only what CI publishes; never the database
 HEALTH=${AUTODEPLOY_HEALTH:-docker compose exec -T api curl -fsS http://127.0.0.1:8080/api/healthz/readiness}
 WAIT=${AUTODEPLOY_WAIT:-300}                  # seconds a recreated service has to become healthy
