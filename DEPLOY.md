@@ -79,14 +79,14 @@ roles) and the desktop app's authorization server. Contract: `https://api.alex-a
 
 **Emails (Resend).** Until a key is configured, `ALEX_MAIL_MODE=disabled`: emails wait in `eactes.email_outbox`
 (never in the logs) and leave once mail is enabled. To enable:
-1. In Resend, add the domain `e-actes.app` and copy the DNS records it gives (DKIM `resend._domainkey`, SPF/MX on
+1. In Resend, add the domain `alex-app.fr` and copy the DNS records it gives (DKIM `resend._domainkey`, SPF/MX on
    the `send` subdomain) into Gandi; wait until Resend shows the domain verified.
-2. Create an API key with "Sending access" restricted to `e-actes.app`, then deploy with it once (it is kept in
+2. Create an API key with "Sending access" restricted to `alex-app.fr`, then deploy with it once (it is kept in
    `/opt/alex/app/.env`, chmod 600, and never committed):
    ```bash
    ssh root@poney.pianoml.org 'RESEND_API_KEY=re_… bash -s' < deploy/install.sh
    ```
-   This sets `ALEX_MAIL_MODE=resend`. Sender: `e-actes.app <no-reply@e-actes.app>` (`ALEX_MAIL_FROM`).
+   This sets `ALEX_MAIL_MODE=resend`. Sender: `alex-app.fr <no-reply@alex-app.fr>` (`ALEX_MAIL_FROM`).
 3. Follow: `docker compose logs -f api | grep mail:`; queue state:
    `docker exec alex_mcp-db-1 psql -U legi legi -c "select template, status, attempts, last_error from eactes.email_outbox order by id desc limit 20"`.
 

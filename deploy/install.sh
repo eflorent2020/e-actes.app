@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Install or update www.e-actes.app ON THE HOST, behind its shared edge Caddy (DEPLOY.md). As root, e.g.:
+# Install or update www.alex-app.fr ON THE HOST, behind its shared edge Caddy (DEPLOY.md). As root, e.g.:
 #   ssh root@poney.pianoml.org 'bash -s' < deploy/install.sh                          # follow :main
 #   ssh root@poney.pianoml.org 'ALEX_IMAGE_TAG=1.0.0 bash -s' < deploy/install.sh   # pin a release
 # Idempotent. Steps (each one checks before it changes anything):
@@ -20,7 +20,7 @@ REPO=${ALEX_REPO:-eflorent2020/e-actes.app}
 REF=${ALEX_REF:-main}                           # git ref for the compose files + Caddy site
 IMAGE_TAG=${ALEX_IMAGE_TAG:-main}               # :main = latest release merged to main; pin X.Y.Z
 DIR=${ALEX_DIR:-/opt/alex/app}
-DOMAIN=${ALEX_DOMAIN:-www.e-actes.app}           # the site (+ /api, same origin)
+DOMAIN=${ALEX_DOMAIN:-www.alex-app.fr}           # the site (+ /api, same origin)
 API_DOMAIN=${ALEX_API_DOMAIN:-api.alex-app.fr}   # the public API host (/x -> /api/x)
 CADDY_DIR=${CADDY_DIR:-/opt/pianoml/edge/caddy}
 CADDY_CONTAINER=${CADDY_CONTAINER:-pianoml-edge-caddy-1}

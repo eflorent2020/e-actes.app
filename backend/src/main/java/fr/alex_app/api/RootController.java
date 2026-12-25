@@ -9,7 +9,7 @@ import org.springframework.web.bind.annotation.RestController;
 /**
  * GET /api/ : a small banner (service name + version), used by the smoke test and the e2e workflow.
  * Every endpoint lives under /api (server.servlet.context-path). The edge Caddy routes
- * api.alex-app.fr/x to /api/x, and www.e-actes.app/api/* here as is (deploy/caddy/www.caddy).
+ * api.alex-app.fr/x to /api/x, and www.alex-app.fr/api/* here as is (deploy/caddy/www.caddy).
  */
 @RestController
 class RootController {

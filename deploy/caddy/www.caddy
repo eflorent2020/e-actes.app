@@ -4,10 +4,10 @@
 # reads it. Upstreams are the container aliases on the edge network (docker-compose.prod.yml).
 #
 # Spring Boot serves everything under /api (server.servlet.context-path). Two ways in:
-#   www.e-actes.app/api/*  -> as is      (the site calls its API same-origin: no CORS)
+#   www.alex-app.fr/api/*  -> as is      (the site calls its API same-origin: no CORS)
 #   api.alex-app.fr/*      -> /api/*     (the public API host: https://api.alex-app.fr/healthz)
 
-www.e-actes.app {
+www.alex-app.fr {
 	encode zstd gzip
 
 	handle /api/* {

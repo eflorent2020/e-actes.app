@@ -2,12 +2,12 @@ openapi: 3.1.0
 info:
   title: e-actes.app API — accounts and desktop app tokens
   version: 0.2.0-draft
-  summary: Account lifecycle for www.e-actes.app users, and access tokens for the desktop app.
+  summary: Account lifecycle for www.alex-app.fr users, and access tokens for the desktop app.
   description: |
     Account creation with email confirmation, login, lost password, and account deletion confirmed by email.
 
     **Sessions.** Login sets an opaque session in the `__Host-eactes_session` cookie (HttpOnly, Secure,
-    SameSite=Lax, 30 days, sliding). The site calls the API same-origin (`https://www.e-actes.app/api`), so no
+    SameSite=Lax, 30 days, sliding). The site calls the API same-origin (`https://www.alex-app.fr/api`), so no
     token ever reaches JavaScript.
 
     **CSRF.** Every state-changing request carrying the session cookie must echo the `XSRF-TOKEN` cookie in the
@@ -25,7 +25,7 @@ info:
 
     **Desktop app (e-actes Desktop, Electron).** The API is the OAuth 2.0 authorization server of the e-actes
     services. The desktop app never sees the user's password: it opens the system browser on
-    `https://www.e-actes.app/autoriser` (authorization code + PKCE, RFC 8252 loopback redirect), where the
+    `https://www.alex-app.fr/autoriser` (authorization code + PKCE, RFC 8252 loopback redirect), where the
     logged-in user approves it. It then receives:
     - **access tokens**: JWT (RFC 9068, `typ: at+jwt`), signed ES256, valid 5 minutes, for exactly one service
       (`aud` = `https://ocr.alex-app.fr` or `https://mcp.alex-app.fr`, chosen per request with `resource`,
@@ -37,11 +37,11 @@ info:
     Services verify access tokens offline with the public keys at `/.well-known/jwks.json`.
   contact:
     name: e-actes.app
-    url: https://www.e-actes.app
+    url: https://www.alex-app.fr
 servers:
   - url: https://api.alex-app.fr
     description: Public API host (the edge prefixes /api)
-  - url: https://www.e-actes.app/api
+  - url: https://www.alex-app.fr/api
     description: Same-origin, used by the site (session cookie)
   - url: http://localhost:8095/api
     description: Local docker compose
@@ -538,7 +538,7 @@ paths:
       operationId: checkAuthorization
       summary: Validate an authorization request before showing the consent screen
       description: |
-        Called by the page `https://www.e-actes.app/autoriser` with the query parameters the desktop app put in
+        Called by the page `https://www.alex-app.fr/autoriser` with the query parameters the desktop app put in
         the URL. Validates them all (client, loopback redirect URI, PKCE, DPoP key thumbprint, resources) and
         returns what the consent screen shows. Never redirects: an invalid request is shown as an error on the
         page, so a forged link cannot bounce the user anywhere. A requested service the account's offer does not
@@ -2161,7 +2161,7 @@ components:
     AuthorizationRequest:
       type: object
       description: |
-        The query parameters of `https://www.e-actes.app/autoriser`, as put there by the client: the desktop app
+        The query parameters of `https://www.alex-app.fr/autoriser`, as put there by the client: the desktop app
         (`eactes-desktop`: DPoP, `dpop_jkt` required, 127.0.0.1) or an MCP assistant such as Claude Code (`eactes-assistant`: bearer tokens for mcp
         only, no `dpop_jkt`, `http://localhost:<port>/callback` accepted).
       required: [response_type, client_id, redirect_uri, code_challenge, code_challenge_method, state]
@@ -2277,7 +2277,7 @@ components:
       description: RFC 8414 subset.
       properties:
         issuer: { type: string, const: https://api.alex-app.fr }
-        authorization_endpoint: { type: string, const: https://www.e-actes.app/autoriser }
+        authorization_endpoint: { type: string, const: https://www.alex-app.fr/autoriser }
         token_endpoint: { type: string, const: https://api.alex-app.fr/oauth/token }
         revocation_endpoint: { type: string, const: https://api.alex-app.fr/oauth/revoke }
         jwks_uri: { type: string, const: https://api.alex-app.fr/.well-known/jwks.json }

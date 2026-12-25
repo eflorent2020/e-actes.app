@@ -1,6 +1,6 @@
-# www.e-actes.app
+# www.alex-app.fr
 
-Monorepo of the www.e-actes.app site and its API.
+Monorepo of the www.alex-app.fr site and its API.
 
 | Directory | What |
 |---|---|
@@ -14,7 +14,7 @@ Monorepo of the www.e-actes.app site and its API.
 Internet ─443─► edge Caddy (shared, /opt/pianoml/edge; TLS + Let's Encrypt)
                   │ sites/www.caddy
                   ├─ api.alex-app.fr/*  → eactes-api:8080/api/*  (public API host)
-                  └─ www.e-actes.app
+                  └─ www.alex-app.fr
                        ├─ /api/*  → eactes-api:8080  (Spring Boot)
                        │              └─ legi-db-1:5432, database legi, schema eactes
                        │                 (mcp.e-actes.app's Postgres, shared; network legi_default)
@@ -77,7 +77,7 @@ Git flow: `develop` integrates, `main` is production, releases are tags. See [CO
 | push to `develop` | `build.yaml` | `ghcr.io/eflorent2020/eactes-{api,web}:develop`, `:sha-<12>` |
 | push to `main` | `build.yaml` | `:main`, `:sha-<12>` |
 | tag `vX.Y.Z` | `build.yaml` | `:X.Y.Z`, `:X.Y`, `:latest` |
-| after deploy, daily | `e2e.yaml` | public checks on https://www.e-actes.app and https://api.alex-app.fr |
+| after deploy, daily | `e2e.yaml` | public checks on https://www.alex-app.fr and https://api.alex-app.fr |
 | weekly | `cleanup-ghcr.yaml`, Dependabot (→ `develop`) | registry kept to 20 versions; dependency PRs |
 
 ## Deploy

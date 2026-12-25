@@ -7,7 +7,7 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 /**
- * The query parameters the desktop app puts on https://www.e-actes.app/autoriser, relayed as JSON by that page
+ * The query parameters the desktop app puts on https://www.alex-app.fr/autoriser, relayed as JSON by that page
  * (openapi.yaml AuthorizationRequest). Field names are the OAuth parameter names.
  */
 public record AuthorizationRequest(

@@ -1,4 +1,4 @@
-# www.e-actes.app: backend (Spring Boot, /api) + frontend (Analog, static, served by Caddy).
+# www.alex-app.fr: backend (Spring Boot, /api) + frontend (Analog, static, served by Caddy).
 #
 # This base file is the local stack: services publish on 127.0.0.1 only, and the `localdb` profile
 # (COMPOSE_PROFILES=localdb in .env.example) starts a small Postgres of our own.

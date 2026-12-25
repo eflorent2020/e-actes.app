@@ -10,7 +10,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 @ConfigurationProperties("eactes")
 public record EactesProperties(
         String version,
-        /** The site, for links in emails: https://www.e-actes.app */
+        /** The site, for links in emails: https://www.alex-app.fr */
         URI publicUrl,
         Session session,
         Mail mail,

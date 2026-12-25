@@ -14,11 +14,11 @@ services:
     environment:
       ALEX_DB_URL: jdbc:postgresql://${ALEX_DB_HOST:-legi-db-1}:5432/${ALEX_DB_NAME:-legi}?currentSchema=eactes
       ALEX_DB_PASSWORD: ${ALEX_DB_PASSWORD:?set ALEX_DB_PASSWORD in .env (deploy/install.sh generates it)}
-      ALEX_PUBLIC_URL: https://www.e-actes.app
+      ALEX_PUBLIC_URL: https://www.alex-app.fr
       ALEX_OAUTH_ISSUER: https://api.alex-app.fr
       # resend once RESEND_API_KEY is in .env (install.sh); disabled = emails wait in the outbox, never in the logs.
       ALEX_MAIL_MODE: ${ALEX_MAIL_MODE:-disabled}
-      ALEX_MAIL_FROM: ${ALEX_MAIL_FROM:-e-actes.app <no-reply@e-actes.app>}
+      ALEX_MAIL_FROM: ${ALEX_MAIL_FROM:-alex-app.fr <no-reply@alex-app.fr>}
     mem_limit: ${API_MEM_LIMIT:-512m}
     cpus: ${API_CPUS:-1}
     networks:

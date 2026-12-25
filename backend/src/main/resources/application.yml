@@ -36,7 +36,7 @@ server:
     mime-types: application/json,application/problem+json
     min-response-size: 1KB
   servlet:
-    # The site and the API share www.e-actes.app: the edge Caddy routes /api/* here (no CORS needed).
+    # The site and the API share www.alex-app.fr: the edge Caddy routes /api/* here (no CORS needed).
     context-path: /api
   # The edge Caddy terminates TLS and sets X-Forwarded-*.
   forward-headers-strategy: framework
@@ -57,7 +57,7 @@ eactes:
     # resend (production) | log (local development only: prints emails, links included) | disabled.
     # Default disabled: a misconfigured server queues emails instead of printing live links to its logs.
     mode: ${ALEX_MAIL_MODE:disabled}
-    from: ${ALEX_MAIL_FROM:e-actes.app <no-reply@e-actes.app>}
+    from: ${ALEX_MAIL_FROM:alex-app.fr <no-reply@alex-app.fr>}
     resend-api-key: ${RESEND_API_KEY:}
     resend-url: https://api.resend.com
   oauth:
