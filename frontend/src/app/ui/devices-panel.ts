@@ -72,7 +72,7 @@ import { deviceLine, liveDevices } from '../auth/backup';
         </article>
       } @else {
         <p class="field__hint">
-          Aucun appareil relié. Une app de bureau (Obsidian, avec le plugin e-actes.app) apparaît
+          Aucun appareil relié. Une app de bureau (Obsidian, avec le plugin alex-app.fr) apparaît
           ici une fois connectée au compte.
         </p>
       }

@@ -21,11 +21,11 @@ import { authorizationRequestOf, defaultDeviceName, resourceLabel } from '../aut
 import { ROUTES } from '../routes';
 
 export const routeMeta: RouteMeta = {
-  title: 'Autoriser l’application · e-actes.app',
+  title: 'Autoriser l’application · alex-app.fr',
   meta: [
     {
       name: 'description',
-      content: 'Autoriser l’application de bureau à utiliser votre compte e-actes.app.',
+      content: 'Autoriser l’application de bureau à utiliser votre compte alex-app.fr.',
     },
     { name: 'robots', content: 'noindex, nofollow' },
   ],
@@ -47,7 +47,7 @@ export const routeMeta: RouteMeta = {
       <div class="consent__panel">
         <header class="consent__bar">
           <a class="consent__brand" [routerLink]="ROUTES.accueil">
-            <img src="/brand/logo.svg" alt="" width="20" height="20" /> e-actes.app
+            <img src="/brand/logo.svg" alt="" width="20" height="20" /> alex-app.fr
           </a>
           @if (email()) {
             <span class="consent__account">{{ email() }}</span>
@@ -58,7 +58,7 @@ export const routeMeta: RouteMeta = {
           <div class="consent__body">
             <h1 class="consent__title">Lien incomplet</h1>
             <p class="consent__text">
-              Relancez la connexion depuis l’application : Réglages → Compte e-actes.app → Se
+              Relancez la connexion depuis l’application : Réglages → Compte alex-app.fr → Se
               connecter.
             </p>
           </div>

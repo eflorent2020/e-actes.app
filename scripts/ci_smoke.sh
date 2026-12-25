@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Smoke test of the two built images together (CI, before any push; also runnable locally):
-#   scripts/ci_smoke.sh eactes-api:ci eactes-web:ci
+#   scripts/ci_smoke.sh alex-api:ci alex-web:ci
 # Reproduces the production database layout on a throwaway network: a Postgres with mcp's database `legi`
 # (its own flyway_schema_history in public), the `eactes` role + schema created as deploy/install.sh does.
 #   1. api: healthcheck healthy, /api/healthz/readiness UP, /api/ banner, Flyway ran in `eactes` only (V2),
@@ -48,8 +48,8 @@ SQL
 
 echo "== 1. api ($API_IMAGE)"
 docker run -d --name "$P-api" --network "$P" --network-alias api -p "127.0.0.1:$API_PORT:8080" \
-    -e EACTES_DB_URL="jdbc:postgresql://db:5432/legi?currentSchema=eactes" -e EACTES_DB_USER=eactes \
-    -e EACTES_DB_PASSWORD="$PASS" -e EACTES_VERSION=smoke "$API_IMAGE" >/dev/null
+    -e ALEX_DB_URL="jdbc:postgresql://db:5432/legi?currentSchema=eactes" -e ALEX_DB_USER=eactes \
+    -e ALEX_DB_PASSWORD="$PASS" -e ALEX_VERSION=smoke "$API_IMAGE" >/dev/null
 ready=""
 for _ in $(seq 60); do
     ready=$(curl -fsS "http://127.0.0.1:$API_PORT/api/healthz/readiness" 2>/dev/null || true)
@@ -57,7 +57,7 @@ for _ in $(seq 60); do
     sleep 2
 done
 [ "$ready" = '{"status":"UP"}' ] || fail "readiness: '$ready'"
-grep -q '"service":"eactes-api"' <<< "$(curl -fsS "http://127.0.0.1:$API_PORT/api/")" || fail "banner"
+grep -q '"service":"alex-api"' <<< "$(curl -fsS "http://127.0.0.1:$API_PORT/api/")" || fail "banner"
 [ "$(psql_admin -tAc 'select max(version::int) from eactes.flyway_schema_history where success')" -ge 2 ] \
     || fail "migration V2 (accounts) not applied"
 jwks=$(curl -fsS "http://127.0.0.1:$API_PORT/api/.well-known/jwks.json") || fail "jwks"
@@ -93,7 +93,7 @@ code=$(curl -s -o "$ROOT/.smoke-404.html" -w '%{http_code}' "http://127.0.0.1:$W
 [ "$code" = 404 ] || fail "/some/deep/link: $code (expected 404)"
 grep -q '<h1' "$ROOT/.smoke-404.html" || fail "404 page not rendered"
 rm -f "$ROOT/.smoke-404.html"
-grep -q '"service":"eactes-api"' <<< "$(curl -fsS "http://127.0.0.1:$WEB_PORT/api/")" || fail "/api/ through web"
+grep -q '"service":"alex-api"' <<< "$(curl -fsS "http://127.0.0.1:$WEB_PORT/api/")" || fail "/api/ through web"
 echo "web: pre-rendered pages, 404, /api forwarded"
 
 echo "SMOKE OK: $API_IMAGE $WEB_IMAGE"

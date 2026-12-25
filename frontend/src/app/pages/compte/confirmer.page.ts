@@ -11,7 +11,7 @@ import { isToken, safeReturnUrl } from '../../auth/validators';
 import { ROUTES } from '../../routes';
 
 export const routeMeta: RouteMeta = {
-  title: 'Confirmer votre adresse · e-actes.app',
+  title: 'Confirmer votre adresse · alex-app.fr',
   meta: [
     { name: 'description', content: 'Confirmez votre adresse email pour activer votre compte.' },
     { name: 'robots', content: 'noindex, follow' },
@@ -60,7 +60,7 @@ export const routeMeta: RouteMeta = {
           <span class="sent__icon sent__icon--ok"><ea-icon name="seal" [size]="26" /></span>
           <p>
             Vous êtes connecté. Autorisez l’app de bureau quand elle vous le demandera, et retrouvez
-            vos services e-actes.
+            vos services Alex.
           </p>
           <a class="btn btn--primary btn--block" [routerLink]="continueUrl()">
             Continuer

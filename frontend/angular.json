@@ -7,7 +7,7 @@
   },
   "newProjectRoot": "projects",
   "projects": {
-    "eactes-web": {
+    "alex-web": {
       "projectType": "application",
       "root": ".",
       "sourceRoot": "src",
@@ -36,16 +36,16 @@
           "builder": "@analogjs/platform:vite-dev-server",
           "defaultConfiguration": "development",
           "options": {
-            "buildTarget": "eactes-web:build",
+            "buildTarget": "alex-web:build",
             "port": 4200
           },
           "configurations": {
             "development": {
-              "buildTarget": "eactes-web:build:development",
+              "buildTarget": "alex-web:build:development",
               "hmr": true
             },
             "production": {
-              "buildTarget": "eactes-web:build:production"
+              "buildTarget": "alex-web:build:production"
             }
           }
         },

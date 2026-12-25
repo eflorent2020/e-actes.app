@@ -36,7 +36,7 @@ describe('appareils', () => {
   const d = (id: string, used: string | null, revoked: string | null = null) => ({
     id,
     name: id,
-    resources: ['https://api.e-actes.app/backup', 'https://ocr.e-actes.app'],
+    resources: ['https://api.alex-app.fr/backup', 'https://ocr.alex-app.fr'],
     createdAt: '2026-01-01T10:00:00Z',
     lastUsedAt: used,
     expiresAt: '2027-01-01T10:00:00Z',

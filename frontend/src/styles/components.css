@@ -1,5 +1,5 @@
 /* =============================================================================
-   e-actes.app — composants : boutons, cartes, en-tête, pied, maquette,
+   alex-app.fr — composants : boutons, cartes, en-tête, pied, maquette,
    tarifs, FAQ. Nuit violacée, accents améthyste, halos discrets (obsidian.md).
    ============================================================================= */
 
@@ -585,14 +585,6 @@
   font-weight: 700;
   letter-spacing: -0.02em;
   color: var(--ink);
-}
-
-.logo__sub {
-  font-size: 0.62rem;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--ink-3);
-  font-weight: 600;
 }
 
 /* --- pied de page ----------------------------------------------------------- */

@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-# eactes-api: Spring Boot (Java 25). Build: docker build -t eactes-api backend/
+# alex-api: Spring Boot (Java 25). Build: docker build -t alex-api backend/
 FROM maven:3.9.16-eclipse-temurin-25-noble AS build
 WORKDIR /src
 COPY .mvn .mvn
@@ -7,7 +7,7 @@ COPY mvnw pom.xml ./
 RUN --mount=type=cache,target=/root/.m2 ./mvnw -B -q dependency:go-offline
 COPY src src
 RUN --mount=type=cache,target=/root/.m2 ./mvnw -B -q package -DskipTests \
- && java -Djarmode=tools -jar target/eactes-api-*.jar extract --layers --launcher --destination /app
+ && java -Djarmode=tools -jar target/alex-api-*.jar extract --layers --launcher --destination /app
 
 FROM eclipse-temurin:25.0.5.1_2-jre-noble
 # curl: container healthcheck (the Temurin JRE image ships neither curl nor wget).

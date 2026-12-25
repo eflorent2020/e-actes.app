@@ -47,7 +47,7 @@ qui partagent une conviction : **une note n’est pas un pense-bête, c’est un
 grandit avec le temps et que l’on interroge pour penser plus loin.
 
 Cette communauté écrit et partage ses méthodes, ses modèles, et surtout ses modules : des milliers
-d’extensions qui adaptent Obsidian à un métier. e-actes.app en est une, écrite pour les cabinets d’avocats.
+d’extensions qui adaptent Obsidian à un métier. alex-app.fr en est une, écrite pour les cabinets d’avocats.
 
 ## Le Zettelkasten : la méthode derrière les liens
 
@@ -76,7 +76,7 @@ rédiger des fiches d’arrêt.
 
 Le dossier d’un cabinet a la même forme :
 
-| Zettelkasten             | Dossier d’avocat dans e-actes.app                                          |
+| Zettelkasten             | Dossier d’avocat dans alex-app.fr                                          |
 | ------------------------ | -------------------------------------------------------------------------- |
 | une idée par fiche       | une pièce, un acte, un délai, une audience, une personne par note          |
 | un identifiant stable    | le numéro de dossier, le numéro RG, le numéro de pièce jamais réattribué   |
@@ -85,7 +85,7 @@ Le dossier d’un cabinet a la même forme :
 
 Les logiciels de gestion de cabinet rangent ces éléments dans des tables, derrière des écrans de saisie.
 Obsidian les garde sous la forme que le juriste manipule déjà : des documents qui se citent les uns les
-autres. e-actes.app ajoute les règles du métier : le schéma des propriétés, le calcul des délais, la
+autres. alex-app.fr ajoute les règles du métier : le schéma des propriétés, le calcul des délais, la
 numérotation des bordereaux, les contrôles.
 
 ## Concrètement : comment Obsidian range un cabinet
@@ -97,7 +97,7 @@ ordinaire : vous pouvez l’ouvrir dans l’explorateur de fichiers de Windows o
 un disque de sauvegarde, le déplacer.
 
 Pour un cabinet, le coffre contient tout : dossiers clients, procédures, actes, pièces, courriels, délais.
-e-actes.app y crée une arborescence fixe, par exemple :
+alex-app.fr y crée une arborescence fixe, par exemple :
 
 | Dossier du coffre  | Contenu                                                    |
 | ------------------ | ---------------------------------------------------------- |
@@ -131,26 +131,26 @@ nombre, date, liste, lien). Pour un délai, par exemple :
 | `echeance`    | `2026-12-21`                    |
 | `base_legale` | CPC art. 641, 642               |
 
-Ces propriétés sont écrites dans le fichier lui-même, en tête du texte. e-actes.app les contrôle : une date
+Ces propriétés sont écrites dans le fichier lui-même, en tête du texte. alex-app.fr les contrôle : une date
 mal saisie ou un lien cassé est signalé dans un bandeau, avec une correction en un clic.
 
 ### Des tableaux de bord : les Bases
 
 Les **Bases** sont une fonction intégrée d’Obsidian : des vues en tableau qui rassemblent les notes selon
-leurs propriétés, comme un tableur qui se remplirait tout seul. e-actes.app livre ses tableaux de bord sous
+leurs propriétés, comme un tableur qui se remplirait tout seul. alex-app.fr livre ses tableaux de bord sous
 cette forme : agenda, délais en retard, audiences de la semaine, factures impayées. Une Base ne copie rien :
 elle lit les notes.
 
 ### Des modules
 
 Obsidian s’enrichit de **modules complémentaires** (_plugins_). Certains sont intégrés à l’application ;
-d’autres, dits **communautaires**, sont écrits par des développeurs indépendants. e-actes.app est un module
+d’autres, dits **communautaires**, sont écrits par des développeurs indépendants. alex-app.fr est un module
 communautaire ; il s’appuie sur **Claudian**, qui intègre un assistant IA dans Obsidian avec votre propre
 clé d’API, et sur **Templater**, pour les modèles.
 
 > Un module communautaire s’exécute sur votre ordinateur avec les mêmes droits qu’Obsidian : il peut lire
 > les fichiers du coffre et se connecter à Internet. N’installez que des modules dont vous connaissez
-> l’auteur. Le code d’e-actes.app est public, sous licence libre GPL-3.0 : il peut être audité.
+> l’auteur. Le code d’alex-app.fr est public, sous licence libre GPL-3.0 : il peut être audité.
 
 ## Le meilleur format pour l’IA : l’ingénierie de contexte
 
@@ -167,11 +167,11 @@ ceux qu’il faut.
   procédure, puis vers les pièces citées. Le réseau de notes lui sert de plan.
 - **Des faits sans ambiguïté.** Une propriété `echeance: 2026-12-21` ne s’interprète pas : c’est une date.
   Les propriétés donnent à l’IA des faits, là où un texte libre lui laisserait deviner.
-- **Des règles écrites.** Les fichiers `AGENTS.md` et `CLAUDE.md`, que tient e-actes.app à la racine du
+- **Des règles écrites.** Les fichiers `AGENTS.md` et `CLAUDE.md`, que tient alex-app.fr à la racine du
   coffre, disent à l’assistant comment le cabinet travaille : ne jamais modifier un acte déposé, ne jamais
   renuméroter une pièce, ne jamais inventer une jurisprudence.
 - **Un périmètre que vous tracez.** Puisque tout est fichier, choisir ce que l’IA peut lire revient à
-  choisir des dossiers. e-actes.app la cantonne au bac à sable, où les noms de vos clients ont été remplacés
+  choisir des dossiers. alex-app.fr la cantonne au bac à sable, où les noms de vos clients ont été remplacés
   par des jetons.
 
 C’est la vraie raison de notre choix : un dossier rangé à la manière du Zettelkasten est à la fois **le
@@ -185,14 +185,14 @@ permet de soutenir l’éditeur. Deux services en ligne sont payants et **facult
 entre appareils (Obsidian Sync, chiffrée de bout en bout) et la publication de notes sur le Web. Les
 conditions évoluent : vérifiez-les sur [obsidian.md](https://obsidian.md).
 
-e-actes.app ne demande ni l’un ni l’autre. La synchronisation du coffre entre plusieurs postes est un choix
+alex-app.fr ne demande ni l’un ni l’autre. La synchronisation du coffre entre plusieurs postes est un choix
 du cabinet : Obsidian Sync, un serveur de fichiers, un disque réseau. Ce choix relève du secret
 professionnel : un coffre contient des données de clients.
 
 ## Sur quels appareils
 
 Obsidian existe pour Windows, macOS et Linux, et en application mobile pour iPhone et Android.
-**e-actes.app ne fonctionne que sur ordinateur** : il utilise des fonctions de l’application de bureau
+**alex-app.fr ne fonctionne que sur ordinateur** : il utilise des fonctions de l’application de bureau
 (accès aux fichiers du bureau, à Outlook, à Word).
 
 ## Le vocabulaire en un coup d’œil
@@ -206,7 +206,7 @@ Obsidian existe pour Windows, macOS et Linux, et en application mobile pour iPho
 | Rétrolien              | une note qui pointe vers celle que vous lisez              |
 | Propriétés             | les champs en tête de note (date, client, RG…)             |
 | Base                   | une vue en tableau des notes, selon leurs propriétés       |
-| Module                 | une extension d’Obsidian, comme e-actes.app                |
+| Module                 | une extension d’Obsidian, comme alex-app.fr                |
 | Zettelkasten           | la méthode de fiches reliées de Niklas Luhmann             |
 | Ingénierie de contexte | choisir ce qu’une IA lit avant de répondre                 |
 
@@ -214,5 +214,5 @@ Obsidian existe pour Windows, macOS et Linux, et en application mobile pour iPho
 
 1. Téléchargez Obsidian sur [obsidian.md](https://obsidian.md) et installez-le.
 2. Créez un coffre pour le cabinet, dans un dossier que vous sauvegardez.
-3. Installez e-actes.app : la marche à suivre est sur la page [Démarrer](/demarrer). Au premier lancement, l’application crée les dossiers du cabinet et les tableaux de bord, sans toucher à ce qui existe déjà.
+3. Installez alex-app.fr : la marche à suivre est sur la page [Démarrer](/demarrer). Au premier lancement, l’application crée les dossiers du cabinet et les tableaux de bord, sans toucher à ce qui existe déjà.
 4. Pour aller plus loin avec l’assistant : [le workflow assistant IA](/assistant-ia).

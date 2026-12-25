@@ -18,7 +18,7 @@ import type {
 } from './api';
 
 /**
- * La session du site, côté client. Le cookie `__Host-eactes_session` est HttpOnly : seul le
+ * La session du site, côté client. Le cookie `__Host-alex_session` est HttpOnly : seul le
  * serveur le lit. Ici on ne garde que ce que l'API renvoie (GET /api/account) pour l'en-tête.
  *
  * CSRF : Angular HttpClient recopie nativement le cookie `XSRF-TOKEN` dans `X-XSRF-TOKEN`

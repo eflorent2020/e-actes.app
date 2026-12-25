@@ -142,7 +142,7 @@ import { textStamp } from '../auth/validators';
                   <ea-icon name="hash" [size]="16" />
                   <span
                     >Empreinte de la sauvegarde : <code>{{ v.headPrint }}</code> (la même s’affiche
-                    dans Obsidian, réglages d’e-actes)</span
+                    dans Obsidian, réglages d’Alex)</span
                   >
                 </li>
               }
@@ -238,8 +238,8 @@ import { textStamp } from '../auth/validators';
 
           <p class="field__hint">
             Les fichiers se consultent et les postes s’appairent dans Obsidian seulement : lui seul
-            détient la clé, e-actes.app ne peut pas lire votre coffre. Gardez votre phrase de
-            récupération notée et rangée : e-actes.app ne peut pas la retrouver, et sans elle ni
+            détient la clé, alex-app.fr ne peut pas lire votre coffre. Gardez votre phrase de
+            récupération notée et rangée : alex-app.fr ne peut pas la retrouver, et sans elle ni
             aucun poste relié, la sauvegarde est irrécupérable.
           </p>
         </article>
@@ -258,7 +258,7 @@ export class EaBackupPanel implements OnInit {
   protected readonly error = signal<string | null>(null);
   protected readonly loaded = signal(false);
   protected readonly none =
-    'Aucune sauvegarde chiffrée sur ce compte. Elle s’active dans Obsidian : réglages d’e-actes.app, « Sauvegarde chiffrée ».';
+    'Aucune sauvegarde chiffrée sur ce compte. Elle s’active dans Obsidian : réglages d’alex-app.fr, « Sauvegarde chiffrée ».';
   protected readonly path = signal('');
   protected readonly month = signal({ up: 0, down: 0 });
   protected readonly text = requestText;

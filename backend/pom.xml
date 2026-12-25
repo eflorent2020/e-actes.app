@@ -8,11 +8,11 @@
 		<version>4.2.1</version>
 		<relativePath/> <!-- lookup parent from repository -->
 	</parent>
-	<groupId>app.eactes</groupId>
-	<artifactId>eactes-api</artifactId>
-	<version>1.8.1</version>
-	<name>eactes-api</name>
-	<description>API of www.e-actes.app</description>
+	<groupId>fr.alex_app</groupId>
+	<artifactId>alex-api</artifactId>
+	<version>1.9.0</version>
+	<name>alex-api</name>
+	<description>API of www.alex-app.fr</description>
 
 	<properties>
 		<java.version>25</java.version>
@@ -78,7 +78,7 @@
 			<artifactId>url-connection-client</artifactId>
 			<version>${awssdk.version}</version>
 		</dependency>
-		<!-- Swagger UI over the hand-written contract (src/main/resources/openapi/eactes-api.yaml) -->
+		<!-- Swagger UI over the hand-written contract (src/main/resources/static/openapi.yaml) -->
 		<dependency>
 			<groupId>org.springdoc</groupId>
 			<artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>

@@ -16,11 +16,11 @@
 #      the safety net);
 #   6. heartbeat in eactes.ops_job: the API alerts the admins if there is no backup of the day at 6:00.
 #
-# Configuration: /opt/eactes/db-backup.env (chmod 600), see DEPLOY.md « Database backup ».
+# Configuration: /opt/alex/app/db-backup.env (chmod 600), see DEPLOY.md « Database backup ».
 set -euo pipefail
 
-ENV_FILE=${EACTES_DB_BACKUP_ENV:-/opt/eactes/db-backup.env}
-AWS_IMAGE=${EACTES_AWS_IMAGE:-amazon/aws-cli:2.27.50}
+ENV_FILE=${ALEX_DB_BACKUP_ENV:-/opt/alex/app/db-backup.env}
+AWS_IMAGE=${ALEX_AWS_IMAGE:-amazon/aws-cli:2.27.50}
 KEEP_DAILY=7
 KEEP_WEEKLY=4
 KEEP_MONTHLY=12
@@ -45,9 +45,9 @@ targets() {
 }
 
 s3() {
-  docker run --rm -i --network host -e AWS_ACCESS_KEY_ID="$EACTES_DB_BACKUP_S3_ACCESS_KEY" -e AWS_SECRET_ACCESS_KEY="$EACTES_DB_BACKUP_S3_SECRET_KEY" \
-    -e AWS_DEFAULT_REGION="${EACTES_DB_BACKUP_S3_REGION:-garage}" -v "$WORK:/work" -w /work "$AWS_IMAGE" \
-    --endpoint-url "$EACTES_DB_BACKUP_S3_ENDPOINT" "$@"
+  docker run --rm -i --network host -e AWS_ACCESS_KEY_ID="$ALEX_DB_BACKUP_S3_ACCESS_KEY" -e AWS_SECRET_ACCESS_KEY="$ALEX_DB_BACKUP_S3_SECRET_KEY" \
+    -e AWS_DEFAULT_REGION="${ALEX_DB_BACKUP_S3_REGION:-garage}" -v "$WORK:/work" -w /work "$AWS_IMAGE" \
+    --endpoint-url "$ALEX_DB_BACKUP_S3_ENDPOINT" "$@"
 }
 
 heartbeat() {
@@ -60,25 +60,25 @@ main() {
   [ -r "$ENV_FILE" ] || die "missing $ENV_FILE"
   # shellcheck disable=SC1090
   . "$ENV_FILE"
-  : "${EACTES_DB_BACKUP_S3_ENDPOINT:?}" "${EACTES_DB_BACKUP_S3_BUCKET:?}" "${EACTES_DB_BACKUP_S3_ACCESS_KEY:?}"
-  : "${EACTES_DB_BACKUP_S3_SECRET_KEY:?}" "${EACTES_DB_BACKUP_AGE_RECIPIENT:?}"
-  DB_CONTAINER=${EACTES_DB_HOST:-legi-db-1}
-  DB_NAME=${EACTES_DB_NAME:-legi}
+  : "${ALEX_DB_BACKUP_S3_ENDPOINT:?}" "${ALEX_DB_BACKUP_S3_BUCKET:?}" "${ALEX_DB_BACKUP_S3_ACCESS_KEY:?}"
+  : "${ALEX_DB_BACKUP_S3_SECRET_KEY:?}" "${ALEX_DB_BACKUP_AGE_RECIPIENT:?}"
+  DB_CONTAINER=${ALEX_DB_CONTAINER:-alex_mcp-db-1}   # docker exec needs the container name, not the network alias
+  DB_NAME=${ALEX_DB_NAME:-legi}
   DB_ADMIN=${LEGI_DB_ADMIN:-legi}
   command -v age >/dev/null || die "age is not installed (apt install age)"
-  exec 9>"${EACTES_DB_BACKUP_LOCK:-/run/lock/eactes-db-backup.lock}"
+  exec 9>"${ALEX_DB_BACKUP_LOCK:-/run/lock/eactes-db-backup.lock}"
   flock -n 9 || die "another backup is running"
 
   WORK=$(mktemp -d /var/tmp/eactes-db-backup.XXXXXX)
   trap 'rm -rf "$WORK"' EXIT
   local day bucket first key size sha stored
   day=$(TZ=Europe/Paris date +%F)
-  bucket=$EACTES_DB_BACKUP_S3_BUCKET
+  bucket=$ALEX_DB_BACKUP_S3_BUCKET
 
   log "dump of schema eactes"
   docker exec "$DB_CONTAINER" pg_dump -U "$DB_ADMIN" -d "$DB_NAME" -n eactes -Fc >"$WORK/db.dump"
   docker exec -i "$DB_CONTAINER" pg_restore --list <"$WORK/db.dump" >/dev/null || die "the dump is not readable"
-  age -r "$EACTES_DB_BACKUP_AGE_RECIPIENT" -o "$WORK/db.dump.age" "$WORK/db.dump"
+  age -r "$ALEX_DB_BACKUP_AGE_RECIPIENT" -o "$WORK/db.dump.age" "$WORK/db.dump"
   rm -f "$WORK/db.dump"
   size=$(stat -c %s "$WORK/db.dump.age")
   sha=$(openssl dgst -sha256 -binary "$WORK/db.dump.age" | base64)

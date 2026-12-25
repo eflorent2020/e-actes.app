@@ -12,7 +12,7 @@ import { RouterLink } from '@angular/router';
   template: `
     <section class="auth">
       <div class="auth__inner">
-        <a class="auth__brand" routerLink="/" aria-label="e-actes.app, accueil">
+        <a class="auth__brand" routerLink="/" aria-label="alex-app.fr, accueil">
           <img src="/brand/logo.svg" alt="" width="46" height="46" />
         </a>
         <div class="auth-card">

@@ -46,8 +46,8 @@ import { ROUTES } from '../routes';
 
         <div class="site-footer__bottom">
           <p>
-            © {{ year }} e-actes · {{ site.domain }}. Obsidian est une marque de Dynalist Inc., sans
-            lien avec e-actes.
+            © {{ year }} Alex · {{ site.domain }}. Obsidian est une marque de Dynalist Inc., sans
+            lien avec Alex.
           </p>
           <ul class="cluster" style="list-style: none; padding: 0; margin: 0">
             <li><a [routerLink]="ROUTES.mentionsLegales">Mentions légales</a></li>

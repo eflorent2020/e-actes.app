@@ -4,7 +4,7 @@
 # - NO published port anywhere. Published ports are DNATed before the host firewall, so they would expose
 #   plain HTTP to the internet. The only way in is the host's edge Caddy, over HTTPS.
 # - api and web join the shared edge network under the aliases deploy/caddy/www.caddy proxies to.
-# - api also joins mcp.e-actes.app's private network (legi_default) to reach its Postgres (container
+# - api also joins mcp.alex-app.fr's private network (legi_default) to reach its Postgres (container
 #   legi-db-1), where it owns the `eactes` schema only. That network is never the edge network.
 # - Resource caps: low traffic, and the host (12 cores / 31 GB) also runs PianoML, the OCR API and mcp.
 
@@ -12,25 +12,25 @@ services:
   api:
     ports: !reset []
     environment:
-      EACTES_DB_URL: jdbc:postgresql://${EACTES_DB_HOST:-legi-db-1}:5432/${EACTES_DB_NAME:-legi}?currentSchema=eactes
-      EACTES_DB_PASSWORD: ${EACTES_DB_PASSWORD:?set EACTES_DB_PASSWORD in .env (deploy/install.sh generates it)}
-      EACTES_PUBLIC_URL: https://www.e-actes.app
-      EACTES_OAUTH_ISSUER: https://api.e-actes.app
+      ALEX_DB_URL: jdbc:postgresql://${ALEX_DB_HOST:-legi-db-1}:5432/${ALEX_DB_NAME:-legi}?currentSchema=eactes
+      ALEX_DB_PASSWORD: ${ALEX_DB_PASSWORD:?set ALEX_DB_PASSWORD in .env (deploy/install.sh generates it)}
+      ALEX_PUBLIC_URL: https://www.alex-app.fr
+      ALEX_OAUTH_ISSUER: https://api.alex-app.fr
       # resend once RESEND_API_KEY is in .env (install.sh); disabled = emails wait in the outbox, never in the logs.
-      EACTES_MAIL_MODE: ${EACTES_MAIL_MODE:-disabled}
-      EACTES_MAIL_FROM: ${EACTES_MAIL_FROM:-e-actes.app <no-reply@e-actes.app>}
+      ALEX_MAIL_MODE: ${ALEX_MAIL_MODE:-disabled}
+      ALEX_MAIL_FROM: ${ALEX_MAIL_FROM:-alex-app.fr <no-reply@alex-app.fr>}
     mem_limit: ${API_MEM_LIMIT:-512m}
     cpus: ${API_CPUS:-1}
     networks:
       default:
       edge:
-        aliases: ["eactes-api"]
+        aliases: ["alex-api"]
       mcp-db:
 
   web:
     ports: !reset []
     environment:
-      # Design phase: the site stays locked behind the same basic_auth as mcp.e-actes.app (the bcrypt line in
+      # Design phase: the site stays locked behind the same basic_auth as mcp.alex-app.fr (the bcrypt line in
       # frontend/auth.caddy is byte-identical, credentials test / test). Set SITE_AUTH=/dev/null in .env to
       # open it for the launch. /healthz and /api/* stay reachable, so install.sh and the e2e run still pass.
       SITE_AUTH: ${SITE_AUTH:-/etc/caddy/auth.caddy}
@@ -39,7 +39,7 @@ services:
     networks:
       default:
       edge:
-        aliases: ["eactes-web"]
+        aliases: ["alex-web"]
 
 networks:
   edge:
@@ -47,4 +47,4 @@ networks:
     name: ${EDGE_NETWORK:?set EDGE_NETWORK in .env (the edge Caddy's shared Docker network)}
   mcp-db:
     external: true
-    name: ${EACTES_DB_NETWORK:-legi_default}
+    name: ${ALEX_DB_NETWORK:-legi_default}

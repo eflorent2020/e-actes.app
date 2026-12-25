@@ -14,11 +14,11 @@ import { emailValidator, passwordPolicyValidator } from '../../auth/validators';
 import { ROUTES } from '../../routes';
 
 export const routeMeta: RouteMeta = {
-  title: 'Créer un compte · e-actes.app',
+  title: 'Créer un compte · alex-app.fr',
   meta: [
     {
       name: 'description',
-      content: 'Créez votre compte e-actes.app : confirmation par email, mot de passe libre.',
+      content: 'Créez votre compte alex-app.fr : confirmation par email, mot de passe libre.',
     },
     { name: 'robots', content: 'noindex, follow' },
   ],
@@ -45,7 +45,7 @@ export const routeMeta: RouteMeta = {
         @if (sent()) {
           Un lien de confirmation vient d’être envoyé à <strong>{{ sentEmail() }}</strong>.
         } @else {
-          Un seul compte pour l’app de bureau et les services e-actes.
+          Un seul compte pour l’app de bureau et les services Alex.
         }
       </span>
 

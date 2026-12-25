@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
-# eactes-web: the AnalogJS site, pre-rendered to static HTML, served by Caddy.
-# Build: docker build -t eactes-web frontend/
+# alex-web: the AnalogJS site, pre-rendered to static HTML, served by Caddy.
+# Build: docker build -t alex-web frontend/
 # Output: dist/analog/public (one pre-rendered page per folder, /404/index.html, sitemap.xml).
 FROM node:24.24.0-alpine AS build
 WORKDIR /src

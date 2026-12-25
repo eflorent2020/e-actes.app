@@ -1,4 +1,4 @@
-# frontend: eactes-web
+# frontend: alex-web
 
 Angular 22 + AnalogJS 3. File routes in `src/app/pages/` (`index.page.ts` → `/`, `[...page-not-found].page.ts`
 → 404). Every route is pre-rendered at build time (`npm run build` → `dist/analog/public`) and served as static
@@ -24,5 +24,5 @@ The API is same-origin: call `/api/...` with `HttpClient`.
 - `src/app/ui/`: header, footer, page hero, icons (`ea-icon`), the vault and anonymisation mock-ups.
 - `src/content/ressources/*.md`: the Ressources guides (frontmatter `title`, `description`, `slug`, `categorie`,
   `date`, `lecture`, `ordre`). Add each slug to `RESSOURCES` in `src/app/routes.ts`, otherwise it is not pre-rendered.
-- `src/styles/`: `base`, `layout`, `components` come from mcp.e-actes.app (same brand); `brand.css` holds what
+- `src/styles/`: `base`, `layout`, `components` come from mcp.alex-app.fr (same brand); `brand.css` holds what
   this site adds (serif accent, mock-ups, workflow, network boundary).

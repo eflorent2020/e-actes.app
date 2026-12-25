@@ -11,12 +11,12 @@ import { byReadingOrder, formatDate, type RessourceAttrs } from '../../content/r
 import { ROUTES } from '../../routes';
 
 export const routeMeta: RouteMeta = {
-  title: 'Ressource · e-actes.app',
+  title: 'Ressource · alex-app.fr',
   meta: [
     {
       name: 'description',
       content:
-        'Guide e-actes.app pour les avocats : Obsidian, le cabinet dans un coffre, l’assistant IA.',
+        'Guide alex-app.fr pour les avocats : Obsidian, le cabinet dans un coffre, l’assistant IA.',
     },
     { property: 'og:type', content: 'article' },
   ],
@@ -105,7 +105,7 @@ export default class RessourcePage {
   ).pipe(
     tap((file) => {
       if (!file.attributes.title) return;
-      this.title.setTitle(`${file.attributes.title} · e-actes.app`);
+      this.title.setTitle(`${file.attributes.title} · alex-app.fr`);
       if (file.attributes.description) {
         this.meta.updateTag({ name: 'description', content: file.attributes.description });
       }

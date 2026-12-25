@@ -127,7 +127,7 @@ p {{ font-size: 36px; line-height: 1.3; color: #b6b1c8; margin: 0; max-width: 60
 <img src="{logo}" alt="">
 <div>
   <div class="kicker">Plugin Obsidian · avocats</div>
-  <h1>e-actes<span>.app</span></h1>
+  <h1>alex-app<span>.fr</span></h1>
   <p>L’IA au cabinet,<br>sans lever le secret.</p>
 </div>
 <div class="rule"></div>

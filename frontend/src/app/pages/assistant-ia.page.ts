@@ -9,12 +9,12 @@ import { LINKS } from '../content/site';
 import { ROUTES } from '../routes';
 
 export const routeMeta: RouteMeta = {
-  title: 'Workflow assistant IA : contexte, anonymisation, garde-fous · e-actes.app',
+  title: 'Workflow assistant IA : contexte, anonymisation, garde-fous · alex-app.fr',
   meta: [
     {
       name: 'description',
       content:
-        'Comment e-actes.app prépare le contexte de l’assistant IA (AGENTS.md, compétences, serveur MCP mcp.e-actes.app), anonymise le dossier en local et le cantonne au bac à sable.',
+        'Comment alex-app.fr prépare le contexte de l’assistant IA (AGENTS.md, compétences, serveur MCP mcp.alex-app.fr), anonymise le dossier en local et le cantonne au bac à sable.',
     },
   ],
 };
@@ -27,7 +27,7 @@ export const routeMeta: RouteMeta = {
     <ea-page-hero eyebrow="Le workflow assistant IA">
       <span heading>Un assistant qui connaît le cabinet, <em>pas vos clients</em></span>
       <span lede>
-        La qualité d’un assistant IA dépend des informations qu’il a. e-actes.app anonymise le
+        La qualité d’un assistant IA dépend des informations qu’il a. alex-app.fr anonymise le
         dossier que vous êtes en train de travailler et le présente dans son ensemble à l’assistant
         dans un format optimisé et intelligible à lui. L’application borne ce qu’il peut lire et
         écrire tout en maximisant son contexte.
@@ -237,7 +237,7 @@ export const routeMeta: RouteMeta = {
         <p class="perimeter">
           <ea-icon name="info" [size]="16" />
           L’assistant interroge le droit par le serveur MCP
-          <span class="path">mcp.e-actes.app/mcp</span>, avec votre compte e-actes.app. Seules des
+          <span class="path">mcp.alex-app.fr/mcp</span>, avec votre compte alex-app.fr. Seules des
           références et des questions de droit y partent ; le serveur ne les stocke pas.
           <a [routerLink]="ROUTES.ressources + '/qu-est-ce-qu-un-serveur-mcp'"
             >Qu’est-ce qu’un serveur MCP ?</a
@@ -303,7 +303,7 @@ Bac à sable/         copies anonymisées
   protected readonly can = [
     'Lire et écrire dans le bac à sable anonymisé.',
     'Lire la documentation du cabinet : notes de jurisprudence, modèles d’actes.',
-    'Interroger Légifrance et Judilibre par le serveur MCP mcp.e-actes.app.',
+    'Interroger Légifrance et Judilibre par le serveur MCP mcp.alex-app.fr.',
     'Déposer son analyse sous forme de note dans le dossier Notes/ de la copie.',
   ];
 

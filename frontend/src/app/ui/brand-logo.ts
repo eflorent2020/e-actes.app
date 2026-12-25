@@ -7,13 +7,12 @@ import { RouterLink } from '@angular/router';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [RouterLink],
   template: `
-    <a class="logo" routerLink="/" aria-label="e-actes.app, accueil">
+    <a class="logo" routerLink="/" aria-label="alex-app.fr, accueil">
       <span class="logo__mark">
         <img src="/brand/logo.svg" alt="" width="34" height="34" />
       </span>
       <span class="logo__text">
-        <span class="logo__name">e-actes</span>
-        <span class="logo__sub">pour Obsidian</span>
+        <span class="logo__name">Alex</span>
       </span>
     </a>
   `,

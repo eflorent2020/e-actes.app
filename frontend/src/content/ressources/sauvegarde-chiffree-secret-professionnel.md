@@ -1,7 +1,7 @@
 ---
 title: 'Sauvegarder un cabinet sans livrer le secret professionnel'
 slug: sauvegarde-chiffree-secret-professionnel
-description: 'Comment fonctionne la sauvegarde chiffrée d’e-actes.app : les contraintes juridiques, les risques de sécurité que nous avons pris au sérieux, et les choix techniques qui y répondent, sans jargon.'
+description: 'Comment fonctionne la sauvegarde chiffrée d’alex-app.fr : les contraintes juridiques, les risques de sécurité que nous avons pris au sérieux, et les choix techniques qui y répondent, sans jargon.'
 categorie: Sécurité
 date: 2026-12-24
 lecture: 16 min
@@ -17,7 +17,7 @@ Il faut donc sauvegarder le coffre et le partager entre plusieurs postes. La dif
 **couverts par le secret professionnel**, et contiennent des données personnelles de clients. Les envoyer chez un
 prestataire, même nous, c’est risquer de les exposer.
 
-Cet article explique comment nous avons construit la sauvegarde chiffrée d’e-actes.app : les règles de droit qui
+Cet article explique comment nous avons construit la sauvegarde chiffrée d’alex-app.fr : les règles de droit qui
 s’imposaient, les risques que nous avons identifiés, et ce que nous avons fait pour chacun. Il dit aussi ce que la
 sauvegarde ne fait pas.
 
@@ -74,7 +74,7 @@ deviné par essais si la base du service fuit.
 
 ## Le principe : le serveur ne sait rien
 
-Tout est chiffré **sur votre poste**, avant de partir. Le service e-actes.app et l’hébergeur du stockage ne
+Tout est chiffré **sur votre poste**, avant de partir. Le service alex-app.fr et l’hébergeur du stockage ne
 reçoivent que des données illisibles. C’est ce qu’on appelle le **chiffrement de bout en bout**, ou
 « zero-knowledge ».
 
@@ -109,7 +109,7 @@ lister l’espace ne révèle ni comptes, ni noms.
 Le coffre s’ouvre par trois moyens, et aucun n’est un mot de passe.
 
 **La clé de chaque poste.** À l’activation, chaque ordinateur crée sa propre clé, conservée par Obsidian de
-manière **non exportable** : aucun programme, pas même e-actes.app, ne peut la lire pour la copier ailleurs. Le
+manière **non exportable** : aucun programme, pas même alex-app.fr, ne peut la lire pour la copier ailleurs. Le
 service garde, pour chaque poste, la clé du coffre enfermée dans une enveloppe que seul ce poste sait ouvrir. Rien à
 saisir au démarrage ; la clé du coffre n’est jamais écrite sur le disque, seulement gardée en mémoire.
 
@@ -207,7 +207,7 @@ autres postes risquent de suivre. Plusieurs barrières s’y opposent.
 
 ### Un assistant IA trop curieux
 
-L’assistant IA d’e-actes.app se connecte avec le même compte que le plugin. Il n’a **jamais** accès à la
+L’assistant IA d’alex-app.fr se connecte avec le même compte que le plugin. Il n’a **jamais** accès à la
 sauvegarde : l’autorisation correspondante n’est accordée qu’au plugin installé sur vos postes. Un assistant ne peut
 ni lire ni effacer la sauvegarde.
 
@@ -272,7 +272,7 @@ premier, pour que le coffre soit consultable très vite.
 
 Tout ce qui précède est une promesse : « nous ne pouvons pas lire vos dossiers ». Un avocat n’a aucune raison de
 croire un prestataire sur parole quand le secret professionnel est en jeu. La seule réponse sérieuse est de
-permettre de **vérifier**. C’est pourquoi le code d’e-actes.app est public, sous licence libre GPL-3.0.
+permettre de **vérifier**. C’est pourquoi le code d’alex-app.fr est public, sous licence libre GPL-3.0.
 
 **Le chiffrement se fait dans un code que chacun peut lire.** Vos fichiers sont chiffrés par le plugin installé
 sur votre poste, avant de partir. Ce plugin est
@@ -360,6 +360,6 @@ Une fonction de sécurité doit dire ses limites.
 
 ## Pour commencer
 
-La sauvegarde s’active dans les réglages d’e-actes.app, section « Sauvegarde chiffrée », avec votre compte. La
+La sauvegarde s’active dans les réglages d’alex-app.fr, section « Sauvegarde chiffrée », avec votre compte. La
 marche à suivre, y compris pour ajouter un poste ou reconstituer un ordinateur neuf, est sur la page
 [Démarrer](/demarrer).

@@ -11,12 +11,12 @@ import { ROUTES } from '../routes';
  * Installation pas à pas : la référence (INSTALL.md du dépôt du plugin renvoie ici, sans contenu propre).
  */
 export const routeMeta: RouteMeta = {
-  title: 'Installer e-actes.app · e-actes.app',
+  title: 'Installer alex-app.fr · alex-app.fr',
   meta: [
     {
       name: 'description',
       content:
-        'Installer e-actes.app en une vingtaine de minutes : Obsidian, le coffre de départ à télécharger (e-actes.app, Templater et Claudian déjà installés), où le ranger, la configuration du cabinet, et Claude Code pour l’assistant facultatif.',
+        'Installer alex-app.fr en une vingtaine de minutes : Obsidian, le coffre de départ à télécharger (alex-app.fr, Templater et Claudian déjà installés), où le ranger, la configuration du cabinet, et Claude Code pour l’assistant facultatif.',
     },
   ],
 };
@@ -27,9 +27,9 @@ export const routeMeta: RouteMeta = {
   imports: [EaIcon, PageHero, SectionHead, RouterLink],
   template: `
     <ea-page-hero eyebrow="Démarrer">
-      <span heading>Installer e-actes.app, <em>en une vingtaine de minutes</em></span>
+      <span heading>Installer alex-app.fr, <em>en une vingtaine de minutes</em></span>
       <span lede>
-        Un compte e-actes.app, puis Obsidian et le coffre du cabinet. Aucune connaissance technique
+        Un compte alex-app.fr, puis Obsidian et le coffre du cabinet. Aucune connaissance technique
         n’est nécessaire, sauf pour l’assistant IA facultatif (une commande à copier-coller).
         Ordinateur Windows, macOS ou Linux.
       </span>
@@ -42,7 +42,7 @@ export const routeMeta: RouteMeta = {
             <ol class="steps">
               <li>
                 <div>
-                  <h3>Créer votre compte e-actes.app</h3>
+                  <h3>Créer votre compte alex-app.fr</h3>
                   <p>
                     Il donne accès à la lecture des pièces scannées, aux outils juridiques de
                     l’assistant et à la sauvegarde chiffrée, qui relie vos postes. Vos dossiers,
@@ -62,7 +62,7 @@ export const routeMeta: RouteMeta = {
                 <div>
                   <h3>Installer Obsidian</h3>
                   <p>
-                    Le logiciel dans lequel fonctionne e-actes.app, gratuit. Téléchargez-le sur
+                    Le logiciel dans lequel fonctionne alex-app.fr, gratuit. Téléchargez-le sur
                     <a [href]="links.obsidianDownload" rel="noopener">obsidian.md</a> et
                     installez-le comme n’importe quel logiciel. Il ne fonctionne pas sur tablette ni
                     téléphone.
@@ -74,7 +74,7 @@ export const routeMeta: RouteMeta = {
                   <h3>Télécharger le coffre de départ</h3>
                   <p>
                     Le « coffre » est le dossier du cabinet : vos dossiers, vos pièces, votre
-                    agenda. Celui-ci contient déjà e-actes.app et les deux modules dont il a besoin
+                    agenda. Celui-ci contient déjà alex-app.fr et les deux modules dont il a besoin
                     :
                     <strong>Templater</strong> pour les modèles d’actes,
                     <strong>Claudian</strong> pour l’assistant.
@@ -96,7 +96,7 @@ export const routeMeta: RouteMeta = {
                   <p>
                     <strong>Pas dans un dossier synchronisé</strong> par OneDrive, Dropbox, iCloud
                     ou Google Drive : deux synchronisations sur le même dossier abîment les
-                    fichiers, et la sauvegarde chiffrée d’e-actes.app s’en charge déjà. Décompressez
+                    fichiers, et la sauvegarde chiffrée d’alex-app.fr s’en charge déjà. Décompressez
                     le fichier à l’un de ces emplacements, puis renommez le dossier à votre
                     convenance (« Cabinet »).
                   </p>
@@ -129,7 +129,7 @@ export const routeMeta: RouteMeta = {
                   <p>
                     <span class="cmd">Ouvrir un dossier comme coffre</span>, choisissez le dossier,
                     puis <span class="cmd">Faire confiance à l’auteur et activer les plugins</span>.
-                    e-actes.app crée l’arborescence du cabinet (dossiers, agenda, modèles) et ouvre
+                    alex-app.fr crée l’arborescence du cabinet (dossiers, agenda, modèles) et ouvre
                     la configuration.
                   </p>
                 </div>
@@ -204,7 +204,7 @@ export const routeMeta: RouteMeta = {
                   <ea-icon name="laptop" [size]="16" />
                   <span
                     ><strong>par appairage</strong> : sur un poste déjà relié, Réglages →
-                    e-actes.app → Sauvegarde chiffrée → Appairer un nouveau poste ;</span
+                    alex-app.fr → Sauvegarde chiffrée → Appairer un nouveau poste ;</span
                   >
                 </li>
                 <li>
@@ -223,7 +223,7 @@ export const routeMeta: RouteMeta = {
               <h3>Mises à jour</h3>
               <p>
                 Templater et Claudian : Réglages → Plugins communautaires → Vérifier les mises à
-                jour. e-actes.app n’est pas encore dans le catalogue d’Obsidian : téléchargez
+                jour. alex-app.fr n’est pas encore dans le catalogue d’Obsidian : téléchargez
                 <span class="path">e-actes-X.Y.Z.zip</span> sur la
                 <a [href]="links.release" rel="noopener">dernière version</a>, fermez Obsidian, et
                 remplacez le dossier <span class="path">.obsidian/plugins/e-actes</span> du coffre.
@@ -299,7 +299,7 @@ export default class DemarrerPage {
       text: 'd’une sauvegarde existante (nouveau poste, ordinateur remplacé).',
     },
     {
-      title: 'Compte e-actes.app',
+      title: 'Compte alex-app.fr',
       text: '« Se connecter » ouvre votre navigateur : connectez ce poste au compte créé à l’étape 1.',
     },
     { title: 'Avocat par défaut', text: 'votre fiche (prénom, nom).' },
@@ -325,7 +325,7 @@ export default class DemarrerPage {
   protected readonly trouble = [
     {
       title: 'Les plugins ne démarrent pas',
-      text: 'Réglages → Plugins communautaires → désactivez le mode restreint, puis activez e-actes.app, Templater et Claudian.',
+      text: 'Réglages → Plugins communautaires → désactivez le mode restreint, puis activez alex-app.fr, Templater et Claudian.',
     },
     {
       title: 'La sauvegarde refuse de s’activer',
@@ -347,7 +347,7 @@ export default class DemarrerPage {
     {
       who: 'Pièces',
       title: 'Déposer des pièces',
-      text: 'Glissez des scans dans « A classer e-actes » sur le bureau, rangez-les dans le dossier.',
+      text: 'Glissez des scans dans « A classer Alex » sur le bureau, rangez-les dans le dossier.',
       ai: false,
     },
     {

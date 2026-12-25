@@ -10,12 +10,12 @@ import { byReadingOrder, formatDate, type RessourceAttrs } from '../../content/r
 import { ROUTES } from '../../routes';
 
 export const routeMeta: RouteMeta = {
-  title: 'Ressources : comprendre Obsidian et e-actes.app · e-actes.app',
+  title: 'Ressources : comprendre Obsidian et alex-app.fr · alex-app.fr',
   meta: [
     {
       name: 'description',
       content:
-        'Guides pour les avocats qui découvrent Obsidian et e-actes.app : ce qu’est Obsidian, comment le cabinet s’y organise, comment travailler avec l’assistant IA.',
+        'Guides pour les avocats qui découvrent Obsidian et alex-app.fr : ce qu’est Obsidian, comment le cabinet s’y organise, comment travailler avec l’assistant IA.',
     },
   ],
 };
