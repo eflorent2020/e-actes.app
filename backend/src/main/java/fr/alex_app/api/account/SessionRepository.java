@@ -15,7 +15,7 @@ import org.springframework.stereotype.Repository;
 
 import fr.alex_app.api.common.Tokens;
 
-/** eactes.user_session: website sessions (the HttpOnly cookie). Only the hash of the cookie value is stored. */
+/** alex.user_session: website sessions (the HttpOnly cookie). Only the hash of the cookie value is stored. */
 @Repository
 public class SessionRepository {
 

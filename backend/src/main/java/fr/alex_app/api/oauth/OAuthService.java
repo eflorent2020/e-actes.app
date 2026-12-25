@@ -29,8 +29,8 @@ import fr.alex_app.api.oauth.GrantRepository.Grant;
 import fr.alex_app.api.oauth.RefreshTokenRepository.RefreshToken;
 
 /**
- * The authorization server for the e-actes clients: authorization code + PKCE S256, refresh token rotation with reuse
- * detection. The desktop app (`eactes-desktop`) gets DPoP-bound tokens; MCP assistants (`eactes-assistant`: Claude Code / Claudian…, mcp only) get
+ * The authorization server for the alex-app.fr clients: authorization code + PKCE S256, refresh token rotation with reuse
+ * detection. The desktop app (`alex-desktop`) gets DPoP-bound tokens; MCP assistants (`alex-assistant`: Claude Code / Claudian…, mcp only) get
  * bearer tokens, since it cannot sign a proof per request (AlexProperties.OAuth.Client). Every failure of the token endpoint is `invalid_grant` unless the client needs to
  * act differently (`use_dpop_nonce`, `invalid_target`), and a code or refresh token involved in a failed exchange is
  * burnt. The token methods don't roll back on OAuthException: burning a code and revoking a grant must persist.

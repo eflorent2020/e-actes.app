@@ -1,7 +1,7 @@
 # Every value that differs between environments comes from the environment (docker-compose.yml / .env).
 # Database: in production the API shares mcp.alex-app.fr's Postgres instance (database `legi`) and owns only
-# the `eactes` schema, through its own `eactes` role (DEPLOY.md). Locally, the `localdb` profile of
-# docker-compose.yml starts a small Postgres of its own; the layout (schema `eactes`) is the same.
+# the `alex` schema, through its own `alex` role (DEPLOY.md). Locally, the `localdb` profile of
+# docker-compose.yml starts a small Postgres of its own; the layout (schema `alex`) is the same.
 # Sized for a low-traffic service on a shared host: small connection pool, virtual threads, few Tomcat threads.
 spring:
   application:
@@ -10,21 +10,21 @@ spring:
     virtual:
       enabled: true
   datasource:
-    url: ${ALEX_DB_URL:jdbc:postgresql://localhost:5433/eactes?currentSchema=eactes}
-    username: ${ALEX_DB_USER:eactes}
-    password: ${ALEX_DB_PASSWORD:eactes}
+    url: ${ALEX_DB_URL:jdbc:postgresql://localhost:5433/alex?currentSchema=alex}
+    username: ${ALEX_DB_USER:alex}
+    password: ${ALEX_DB_PASSWORD:alex}
     hikari:
-      # The shared instance serves mcp.e-actes.app too (max_connections=50): stay small.
+      # The shared instance serves mcp.alex-app.fr too (max_connections=50): stay small.
       maximum-pool-size: ${ALEX_DB_POOL_SIZE:5}
       minimum-idle: 1
       idle-timeout: 300000   # ms
   flyway:
     # Migrations: src/main/resources/db/migration (V<n>__<what>.sql). They only move forward.
-    # Everything, including flyway_schema_history, lives in the `eactes` schema: the shared database
+    # Everything, including flyway_schema_history, lives in the `alex` schema: the shared database
     # already has mcp's own flyway_schema_history in `public`, which must never be touched.
     locations: classpath:db/migration
-    schemas: ${ALEX_DB_SCHEMA:eactes}
-    default-schema: ${ALEX_DB_SCHEMA:eactes}
+    schemas: ${ALEX_DB_SCHEMA:alex}
+    default-schema: ${ALEX_DB_SCHEMA:alex}
 
 server:
   port: 8080
@@ -67,15 +67,15 @@ eactes:
     clients:
       # The desktop app (Obsidian plugin): DPoP-bound tokens, 127.0.0.1 callback, ocr, mcp, the backup and the
       # account (billing identity written from the plugin's settings).
-      - id: eactes-desktop
-        name: e-actes Desktop
+      - id: alex-desktop
+        name: Alex Desktop
         dpop: true
         localhost: false
         resources: [https://ocr.alex-app.fr, https://mcp.alex-app.fr, https://api.alex-app.fr/backup, https://api.alex-app.fr/account]
       # MCP assistants (Claude Code, run by Claudian in Obsidian, whatever the model) straight to mcp: they cannot
       # sign a DPoP proof per request, so bearer tokens, for mcp only (public legal data), with a
       # http://localhost:<port>/callback.
-      - id: eactes-assistant
+      - id: alex-assistant
         name: Assistant IA (Claudian, Claude Code…)
         dpop: false
         localhost: true

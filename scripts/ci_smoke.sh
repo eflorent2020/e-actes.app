@@ -2,8 +2,8 @@
 # Smoke test of the two built images together (CI, before any push; also runnable locally):
 #   scripts/ci_smoke.sh alex-api:ci alex-web:ci
 # Reproduces the production database layout on a throwaway network: a Postgres with mcp's database `legi`
-# (its own flyway_schema_history in public), the `eactes` role + schema created as deploy/install.sh does.
-#   1. api: healthcheck healthy, /api/healthz/readiness UP, /api/ banner, Flyway ran in `eactes` only (V2),
+# (its own flyway_schema_history in public), the `alex` role + schema created as deploy/install.sh does.
+#   1. api: healthcheck healthy, /api/healthz/readiness UP, /api/ banner, Flyway ran in `alex` only (V1),
 #      JWKS public keys only, OAuth metadata, CSRF cookie, 401 without session, 403 without CSRF, Swagger UI
 #   2. web: pre-rendered pages served, real 404 on an unknown path, /api/* forwarded to the api
 set -euo pipefail
@@ -14,7 +14,7 @@ ROOT=$(cd "$(dirname "$0")/.." && pwd)
 PG_IMAGE=$(awk '/image: postgres:/ {print $2; exit}' "$ROOT/docker-compose.yml")
 API_PORT=${SMOKE_API_PORT:-18095}
 WEB_PORT=${SMOKE_WEB_PORT:-18085}
-P=eactes-smoke-$$
+P=alex-smoke-$$
 PASS=$(openssl rand -hex 16)
 
 cleanup() {
@@ -40,15 +40,15 @@ echo "== 0. production layout (mcp's objects + install.sh's role/schema)"
 psql_admin <<SQL
 CREATE TABLE public.flyway_schema_history (installed_rank int PRIMARY KEY, version varchar(50));
 INSERT INTO public.flyway_schema_history VALUES (1, '1');
-SELECT 'CREATE ROLE eactes LOGIN' WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'eactes')\gexec
-ALTER ROLE eactes WITH LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE CONNECTION LIMIT 10 PASSWORD '$PASS';
-CREATE SCHEMA IF NOT EXISTS eactes AUTHORIZATION eactes;
-ALTER ROLE eactes IN DATABASE legi SET search_path = eactes;
+SELECT 'CREATE ROLE alex LOGIN' WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'alex')\gexec
+ALTER ROLE alex WITH LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE CONNECTION LIMIT 10 PASSWORD '$PASS';
+CREATE SCHEMA IF NOT EXISTS alex AUTHORIZATION alex;
+ALTER ROLE alex IN DATABASE legi SET search_path = alex;
 SQL
 
 echo "== 1. api ($API_IMAGE)"
 docker run -d --name "$P-api" --network "$P" --network-alias api -p "127.0.0.1:$API_PORT:8080" \
-    -e ALEX_DB_URL="jdbc:postgresql://db:5432/legi?currentSchema=eactes" -e ALEX_DB_USER=eactes \
+    -e ALEX_DB_URL="jdbc:postgresql://db:5432/legi?currentSchema=alex" -e ALEX_DB_USER=alex \
     -e ALEX_DB_PASSWORD="$PASS" -e ALEX_VERSION=smoke "$API_IMAGE" >/dev/null
 ready=""
 for _ in $(seq 60); do
@@ -58,7 +58,7 @@ for _ in $(seq 60); do
 done
 [ "$ready" = '{"status":"UP"}' ] || fail "readiness: '$ready'"
 grep -q '"service":"alex-api"' <<< "$(curl -fsS "http://127.0.0.1:$API_PORT/api/")" || fail "banner"
-[ "$(psql_admin -tAc 'select max(version::int) from eactes.flyway_schema_history where success')" -ge 2 ] \
+[ "$(psql_admin -tAc 'select max(version::int) from alex.flyway_schema_history where success')" -ge 1 ] \
     || fail "migration V2 (accounts) not applied"
 jwks=$(curl -fsS "http://127.0.0.1:$API_PORT/api/.well-known/jwks.json") || fail "jwks"
 echo "$jwks" | grep -q '"kty":"EC"' || fail "jwks has no EC key: $jwks"
@@ -73,8 +73,8 @@ code=$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: applicat
 [ "$code" = 403 ] || fail "POST /api/auth/login without CSRF: $code (expected 403)"
 grep -q '^openapi: 3.1' <<< "$(curl -fsS "http://127.0.0.1:$API_PORT/api/openapi.yaml")" || fail "openapi.yaml"
 curl -fsSL -o /dev/null "http://127.0.0.1:$API_PORT/api/swagger-ui.html" || fail "swagger ui"
-[ "$(psql_admin -tAc 'select count(*) from eactes.flyway_schema_history where success')" -ge 1 ] \
-    || fail "flyway did not run in schema eactes"
+[ "$(psql_admin -tAc 'select count(*) from alex.flyway_schema_history where success')" -ge 1 ] \
+    || fail "flyway did not run in schema alex"
 [ "$(psql_admin -tAc 'select count(*) from public.flyway_schema_history')" = 1 ] \
     || fail "mcp's public.flyway_schema_history was touched"
 for _ in $(seq 30); do
@@ -82,7 +82,7 @@ for _ in $(seq 30); do
     sleep 2
 done
 [ "$(docker inspect -f '{{.State.Health.Status}}' "$P-api")" = healthy ] || fail "api container healthcheck"
-echo "api: ready, healthy, Flyway V2 in schema eactes, public untouched, JWKS/metadata/CSRF/401/swagger ok"
+echo "api: ready, healthy, Flyway V1 in schema alex, public untouched, JWKS/metadata/CSRF/401/swagger ok"
 
 echo "== 2. web ($WEB_IMAGE)"
 docker run -d --name "$P-web" --network "$P" -p "127.0.0.1:$WEB_PORT:8080" -e API_UPSTREAM=api:8080 \

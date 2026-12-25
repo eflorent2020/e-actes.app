@@ -104,8 +104,8 @@ final class MailTemplates {
                     "Voir ma sauvegarde",
                     "Les contenus restent récupérables 30 jours. Si ce n'était pas voulu, ouvrez votre compte.");
             case OPS_DB_BACKUP_MISSING -> new Copy("Exploitation : sauvegarde de la base manquante",
-                    "Aucune sauvegarde de la base n'a été faite aujourd'hui (tâche eactes-db-backup, 3 h).", "",
-                    "Voir journalctl -u eactes-db-backup.service sur l'hôte, puis DEPLOY.md, « Database backup ».");
+                    "Aucune sauvegarde de la base n'a été faite aujourd'hui (tâche alex-db-backup, 3 h).", "",
+                    "Voir journalctl -u alex-db-backup.service sur l'hôte, puis DEPLOY.md, « Database backup ».");
         };
     }
 
@@ -176,8 +176,8 @@ final class MailTemplates {
                     "See my backup",
                     "Contents stay recoverable for 30 days. If it was not intended, open your account.");
             case OPS_DB_BACKUP_MISSING -> new Copy("Operations: database backup missing",
-                    "No database backup was made today (eactes-db-backup job, 3:00).", "",
-                    "See journalctl -u eactes-db-backup.service on the host, then DEPLOY.md, \"Database backup\".");
+                    "No database backup was made today (alex-db-backup job, 3:00).", "",
+                    "See journalctl -u alex-db-backup.service on the host, then DEPLOY.md, \"Database backup\".");
         };
     }
 }

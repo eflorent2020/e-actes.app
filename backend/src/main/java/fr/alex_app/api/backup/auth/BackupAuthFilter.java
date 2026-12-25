@@ -77,7 +77,7 @@ final class BackupAuthFilter extends OncePerRequestFilter {
     private boolean liveDevice(BackupTokenVerifier.Verified who) {
         return jdbc.sql("""
                 SELECT EXISTS (SELECT 1 FROM oauth_grant WHERE id = :grant AND user_id = :user
-                    AND client_id = 'eactes-desktop' AND revoked_at IS NULL AND expires_at > :now)""")
+                    AND client_id = 'alex-desktop' AND revoked_at IS NULL AND expires_at > :now)""")
                 .param("grant", who.grantId()).param("user", who.userId()).param("now", Sql.ts(clock.instant()))
                 .query(Boolean.class).single();
     }

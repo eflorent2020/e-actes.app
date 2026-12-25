@@ -60,7 +60,7 @@ public class ApiExceptionHandler {
         body.put("error", e.error());
         body.put("error_description", e.getMessage());
         if (e.wipe()) {
-            body.put("eactes_wipe", true);
+            body.put("alex_wipe", true);
         }
         return ResponseEntity.badRequest()
                 .header(HttpHeaders.CACHE_CONTROL, "no-store")

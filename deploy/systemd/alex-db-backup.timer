@@ -1,7 +1,7 @@
-# e-actes.app: database backup every day at 3:00, Paris time (deploy/systemd/eactes-db-backup.service). Enabled by
+# alex-app.fr: database backup every day at 3:00, Paris time (deploy/systemd/alex-db-backup.service). Enabled by
 # deploy/install.sh once /opt/alex/app/db-backup.env exists. Persistent: a run missed while the host was off is made up.
 [Unit]
-Description=e-actes.app: database backup every day at 3:00 (Paris)
+Description=alex-app.fr: database backup every day at 3:00 (Paris)
 
 [Timer]
 OnCalendar=*-*-* 03:00:00 Europe/Paris

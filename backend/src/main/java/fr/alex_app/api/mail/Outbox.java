@@ -12,7 +12,7 @@ import org.springframework.stereotype.Component;
 import com.nimbusds.jose.util.JSONObjectUtils;
 
 /**
- * Queues an email in eactes.email_outbox, inside the caller's transaction: a rolled-back change sends nothing, and
+ * Queues an email in alex.email_outbox, inside the caller's transaction: a rolled-back change sends nothing, and
  * a mail provider outage loses nothing (OutboxWorker retries).
  */
 @Component

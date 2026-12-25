@@ -1,6 +1,6 @@
 openapi: 3.1.0
 info:
-  title: e-actes.app API — accounts and desktop app tokens
+  title: alex-app.fr API — accounts and desktop app tokens
   version: 0.2.0-draft
   summary: Account lifecycle for www.alex-app.fr users, and access tokens for the desktop app.
   description: |
@@ -23,7 +23,7 @@ info:
     **Errors** are RFC 9457 problem details (`application/problem+json`) with a stable `code`, except on the
     OAuth endpoints (`/oauth/token`, `/oauth/revoke`), which answer RFC 6749 errors (`{"error": "invalid_grant"}`).
 
-    **Desktop app (e-actes Desktop, Electron).** The API is the OAuth 2.0 authorization server of the e-actes
+    **Desktop app (Alex Desktop, Electron).** The API is the OAuth 2.0 authorization server of the alex-app.fr
     services. The desktop app never sees the user's password: it opens the system browser on
     `https://www.alex-app.fr/autoriser` (authorization code + PKCE, RFC 8252 loopback redirect), where the
     logged-in user approves it. It then receives:
@@ -36,7 +36,7 @@ info:
 
     Services verify access tokens offline with the public keys at `/.well-known/jwks.json`.
   contact:
-    name: e-actes.app
+    name: alex-app.fr
     url: https://www.alex-app.fr
 servers:
   - url: https://api.alex-app.fr
@@ -60,7 +60,7 @@ tags:
   - name: Desktop app
     description: |
       OAuth 2.0 for the desktop app: consent on the site, then tokens. Only one client exists,
-      `eactes-desktop` (public client: no secret, PKCE S256 and DPoP mandatory).
+      `alex-desktop` (public client: no secret, PKCE S256 and DPoP mandatory).
   - name: Discovery
     description: Public metadata and signing keys, read by the desktop app and by the services (ocr, mcp).
 
@@ -638,7 +638,7 @@ paths:
         first request gets `400 use_dpop_nonce` with a `DPoP-Nonce` header, and the app retries with it.
 
         A device revoked with a remote wipe (backup) gets, on its refresh and once its DPoP key is checked,
-        `invalid_grant` with the extra member `"eactes_wipe": true`: it then erases its vault (best effort).
+        `invalid_grant` with the extra member `"alex_wipe": true`: it then erases its vault (best effort).
 
         - `authorization_code`: checks the code (single use; a second use revokes what the first one issued),
           `redirect_uri` and `code_verifier` (S256). Returns an access token for `resource` and a refresh token.
@@ -699,7 +699,7 @@ paths:
               properties:
                 token: { type: string }
                 token_type_hint: { type: string, enum: [refresh_token] }
-                client_id: { type: string, const: eactes-desktop }
+                client_id: { type: string, const: alex-desktop }
       responses:
         '200': { description: 'Revoked, or nothing to revoke.' }
 
@@ -1421,7 +1421,7 @@ paths:
       tags: [Backup]
       operationId: putVaultLabel
       summary: Set the display label shown on the site
-      description: In clear, visible to e-actes.app (the vault's name stays encrypted); 1 to 64 printable characters, null removes it.
+      description: In clear, visible to alex-app.fr (the vault's name stays encrypted); 1 to 64 printable characters, null removes it.
       security:
         - backupDpop: []
       parameters:
@@ -1827,7 +1827,7 @@ components:
       type: http
       scheme: DPoP
       description: |
-        Access token for the resource `https://api.alex-app.fr/backup` (scope `backup:rw`, client `eactes-desktop`,
+        Access token for the resource `https://api.alex-app.fr/backup` (scope `backup:rw`, client `alex-desktop`,
         role BACKUP_BETA during the beta), DPoP-bound. The device (OAuth grant) must still be live: checked on every
         request, so a revocation applies at once (403 `DEVICE_REVOKED`).
     session:
@@ -2105,7 +2105,7 @@ components:
     BillingProfile:
       type: object
       description: >-
-        eactes.billing_profile as stored: digits only, upper-case VAT. The Luhn keys and the SIREN prefix of the
+        alex.billing_profile as stored: digits only, upper-case VAT. The Luhn keys and the SIREN prefix of the
         SIRET were checked on the way in, so an invoice can print these without re-checking them.
       required: [company, address, siren]
       properties:
@@ -2162,17 +2162,17 @@ components:
       type: object
       description: |
         The query parameters of `https://www.alex-app.fr/autoriser`, as put there by the client: the desktop app
-        (`eactes-desktop`: DPoP, `dpop_jkt` required, 127.0.0.1) or an MCP assistant such as Claude Code (`eactes-assistant`: bearer tokens for mcp
+        (`alex-desktop`: DPoP, `dpop_jkt` required, 127.0.0.1) or an MCP assistant such as Claude Code (`alex-assistant`: bearer tokens for mcp
         only, no `dpop_jkt`, `http://localhost:<port>/callback` accepted).
       required: [response_type, client_id, redirect_uri, code_challenge, code_challenge_method, state]
       properties:
         response_type: { type: string, const: code }
-        client_id: { type: string, enum: [eactes-desktop, eactes-assistant] }
+        client_id: { type: string, enum: [alex-desktop, alex-assistant] }
         redirect_uri:
           type: string
           format: uri
           description: |
-            Loopback only, any port (RFC 8252 §7.3). `localhost` only for `eactes-assistant` (it can resolve elsewhere).
+            Loopback only, any port (RFC 8252 §7.3). `localhost` only for `alex-assistant` (it can resolve elsewhere).
           pattern: '^http://(127\.0\.0\.1|\[::1\]|localhost):[0-9]{1,5}/callback$'
           examples: [http://127.0.0.1:53682/callback]
         code_challenge:
@@ -2188,7 +2188,7 @@ components:
         resource:
           type: array
           description: |
-            Optional; defaults to the client's first resource (mcp for `eactes-assistant`). `https://mcp.alex-app.fr/mcp`
+            Optional; defaults to the client's first resource (mcp for `alex-assistant`). `https://mcp.alex-app.fr/mcp`
             (the MCP endpoint, as MCP clients send it) names `https://mcp.alex-app.fr`.
           items: { type: string, maxLength: 255 }
           maxItems: 8
@@ -2200,13 +2200,13 @@ components:
           type: string
           description: |
             RFC 7638 thumbprint of the app's DPoP public key; binds the code to that key (RFC 9449 §10). Required for
-            `eactes-desktop`; absent for `eactes-assistant` (bearer tokens).
+            `alex-desktop`; absent for `alex-assistant` (bearer tokens).
           pattern: '^[A-Za-z0-9_-]{43}$'
     AuthorizationPreview:
       type: object
       required: [clientName, resources, scopes]
       properties:
-        clientName: { type: string, examples: [e-actes Desktop] }
+        clientName: { type: string, examples: [Alex Desktop] }
         resources:
           type: array
           items: { $ref: '#/components/schemas/Resource' }
@@ -2228,22 +2228,22 @@ components:
         code: { type: string }
         redirect_uri: { type: string, format: uri }
         code_verifier: { type: string, minLength: 43, maxLength: 128, pattern: '^[A-Za-z0-9._~-]+$' }
-        client_id: { type: string, enum: [eactes-desktop, eactes-assistant] }
-        resource: { $ref: '#/components/schemas/Resource', description: 'Optional for eactes-assistant: its grant resource.' }
+        client_id: { type: string, enum: [alex-desktop, alex-assistant] }
+        resource: { $ref: '#/components/schemas/Resource', description: 'Optional for alex-assistant: its grant resource.' }
     RefreshTokenRequest:
       type: object
       required: [grant_type, refresh_token, client_id]
       properties:
         grant_type: { type: string, const: refresh_token }
         refresh_token: { type: string }
-        client_id: { type: string, enum: [eactes-desktop, eactes-assistant] }
-        resource: { $ref: '#/components/schemas/Resource', description: 'Optional for eactes-assistant: its grant resource.' }
+        client_id: { type: string, enum: [alex-desktop, alex-assistant] }
+        resource: { $ref: '#/components/schemas/Resource', description: 'Optional for alex-assistant: its grant resource.' }
     TokenResponse:
       type: object
       required: [access_token, token_type, expires_in, refresh_token, scope]
       properties:
         access_token: { type: string, description: 'ES256 JWT, `typ: at+jwt`.' }
-        token_type: { type: string, enum: [DPoP, Bearer], description: 'Bearer for `eactes-assistant` (no `cnf`).' }
+        token_type: { type: string, enum: [DPoP, Bearer], description: 'Bearer for `alex-assistant` (no `cnf`).' }
         expires_in: { type: integer, const: 300 }
         refresh_token: { type: string, description: 'Opaque, 43 characters. Replaces the previous one.' }
         scope: { type: string }

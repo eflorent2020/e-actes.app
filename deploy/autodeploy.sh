@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# eactes-autodeploy: deploy the images CI has just published, without waiting for a human.
+# alex-autodeploy: deploy the images CI has just published, without waiting for a human.
 #
-# Installed by deploy/install.sh, run by the systemd timer eactes-autodeploy.timer every 3 minutes:
-#   systemctl start eactes-autodeploy.service        # deploy now
-#   journalctl -u eactes-autodeploy.service -f       # follow a run
-#   DRY_RUN=1 /usr/local/sbin/eactes-autodeploy      # pull and report, change nothing running
+# Installed by deploy/install.sh, run by the systemd timer alex-autodeploy.timer every 3 minutes:
+#   systemctl start alex-autodeploy.service        # deploy now
+#   journalctl -u alex-autodeploy.service -f       # follow a run
+#   DRY_RUN=1 /usr/local/sbin/alex-autodeploy      # pull and report, change nothing running
 #   echo 'ENABLED=0' >> /opt/alex/app/autodeploy.env   # kill switch, no unit change needed
 #
 # It moves IMAGES ONLY. The compose files, .env, the edge Caddy site, and anything that is not an image
@@ -12,12 +12,12 @@
 # is merged to main (CONTRIBUTING.md), so this deploys releases — not experiments. Pin X.Y.Z in .env to freeze.
 set -Euo pipefail
 
-STACK=eactes
+STACK=alex
 DIR=${AUTODEPLOY_DIR:-/opt/alex/app}
 SERVICES=${AUTODEPLOY_SERVICES:-api web}      # only what CI publishes; never the database
 HEALTH=${AUTODEPLOY_HEALTH:-docker compose exec -T api curl -fsS http://127.0.0.1:8080/api/healthz/readiness}
 WAIT=${AUTODEPLOY_WAIT:-300}                  # seconds a recreated service has to become healthy
-STATE=${AUTODEPLOY_STATE:-/var/lib/eactes-autodeploy/state.json}
+STATE=${AUTODEPLOY_STATE:-/var/lib/alex-autodeploy/state.json}
 DRY_RUN=${DRY_RUN:-0}
 
 log() { echo "[$(date -u +%FT%TZ)] $*"; }
