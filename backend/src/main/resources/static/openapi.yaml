@@ -1,6 +1,6 @@
 openapi: 3.1.0
 info:
-  title: e-actes.app API — accounts and desktop app tokens
+  title: alex-app.fr API — accounts and desktop app tokens
   version: 0.2.0-draft
   summary: Account lifecycle for www.alex-app.fr users, and access tokens for the desktop app.
   description: |
@@ -23,7 +23,7 @@ info:
     **Errors** are RFC 9457 problem details (`application/problem+json`) with a stable `code`, except on the
     OAuth endpoints (`/oauth/token`, `/oauth/revoke`), which answer RFC 6749 errors (`{"error": "invalid_grant"}`).
 
-    **Desktop app (e-actes Desktop, Electron).** The API is the OAuth 2.0 authorization server of the e-actes
+    **Desktop app (Alex Desktop, Electron).** The API is the OAuth 2.0 authorization server of the alex-app.fr
     services. The desktop app never sees the user's password: it opens the system browser on
     `https://www.alex-app.fr/autoriser` (authorization code + PKCE, RFC 8252 loopback redirect), where the
     logged-in user approves it. It then receives:
@@ -36,7 +36,7 @@ info:
 
     Services verify access tokens offline with the public keys at `/.well-known/jwks.json`.
   contact:
-    name: e-actes.app
+    name: alex-app.fr
     url: https://www.alex-app.fr
 servers:
   - url: https://api.alex-app.fr
@@ -638,7 +638,7 @@ paths:
         first request gets `400 use_dpop_nonce` with a `DPoP-Nonce` header, and the app retries with it.
 
         A device revoked with a remote wipe (backup) gets, on its refresh and once its DPoP key is checked,
-        `invalid_grant` with the extra member `"eactes_wipe": true`: it then erases its vault (best effort).
+        `invalid_grant` with the extra member `"alex_wipe": true`: it then erases its vault (best effort).
 
         - `authorization_code`: checks the code (single use; a second use revokes what the first one issued),
           `redirect_uri` and `code_verifier` (S256). Returns an access token for `resource` and a refresh token.
@@ -1421,7 +1421,7 @@ paths:
       tags: [Backup]
       operationId: putVaultLabel
       summary: Set the display label shown on the site
-      description: In clear, visible to e-actes.app (the vault's name stays encrypted); 1 to 64 printable characters, null removes it.
+      description: In clear, visible to alex-app.fr (the vault's name stays encrypted); 1 to 64 printable characters, null removes it.
       security:
         - backupDpop: []
       parameters:
@@ -2206,7 +2206,7 @@ components:
       type: object
       required: [clientName, resources, scopes]
       properties:
-        clientName: { type: string, examples: [e-actes Desktop] }
+        clientName: { type: string, examples: [Alex Desktop] }
         resources:
           type: array
           items: { $ref: '#/components/schemas/Resource' }

@@ -68,7 +68,7 @@ eactes:
       # The desktop app (Obsidian plugin): DPoP-bound tokens, 127.0.0.1 callback, ocr, mcp, the backup and the
       # account (billing identity written from the plugin's settings).
       - id: alex-desktop
-        name: e-actes Desktop
+        name: Alex Desktop
         dpop: true
         localhost: false
         resources: [https://ocr.alex-app.fr, https://mcp.alex-app.fr, https://api.alex-app.fr/backup, https://api.alex-app.fr/account]

@@ -26,7 +26,7 @@ public class OAuthException extends RuntimeException {
 
     /**
      * A revoked device asked to erase its vault (backup, plugin's BACKUP-SPEC.md §7.7): told on its refresh, after
-     * its DPoP key was checked, since its access token expires within minutes. Extra member `eactes_wipe`.
+     * its DPoP key was checked, since its access token expires within minutes. Extra member `alex_wipe`.
      */
     public static OAuthException invalidGrantWipe() {
         return new OAuthException("invalid_grant", "The grant was revoked.", true);

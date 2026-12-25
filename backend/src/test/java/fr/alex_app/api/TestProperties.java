@@ -17,7 +17,7 @@ public final class TestProperties {
                 new AlexProperties.Session("__Host-alex_session", true, Duration.ofDays(30)),
                 new AlexProperties.Mail("disabled", "x <no-reply@test>", "", URI.create("https://resend.test")),
                 new AlexProperties.OAuth("https://api.test", "https://www.test/autoriser",
-                        List.of(new AlexProperties.OAuth.Client("alex-desktop", "e-actes Desktop", true, false,
+                        List.of(new AlexProperties.OAuth.Client("alex-desktop", "Alex Desktop", true, false,
                                         List.of("https://ocr.alex-app.fr", "https://mcp.alex-app.fr")),
                                 new AlexProperties.OAuth.Client("alex-assistant", "Assistant IA (Claudian, Claude Code…)", false, true,
                                         List.of("https://mcp.alex-app.fr"))),

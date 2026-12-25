@@ -46,7 +46,7 @@ class DesktopAuthorizationTests extends IntegrationTest {
 
         mvc.perform(postJson("/oauth/authorize/check", request(app, OCR, MCP)).cookie(session))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.clientName").value("e-actes Desktop"))
+                .andExpect(jsonPath("$.clientName").value("Alex Desktop"))
                 .andExpect(jsonPath("$.scopes[0]").value("ocr:convert"))
                 .andExpect(jsonPath("$.alreadyConnected").value(false));
         String code = approve(session, app, "MacBook du cabinet", OCR, MCP);
@@ -103,7 +103,7 @@ class DesktopAuthorizationTests extends IntegrationTest {
         assertThat(afterRevocation.error()).isEqualTo("invalid_grant");
 
         mvc.perform(get("/account/devices").cookie(session)).andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].name").value("e-actes Desktop"))
+                .andExpect(jsonPath("$[0].name").value("Alex Desktop"))
                 .andExpect(jsonPath("$[0].revokedAt").isNotEmpty());
     }
 
@@ -344,7 +344,7 @@ class DesktopAuthorizationTests extends IntegrationTest {
         Map<String, Object> body = JSONObjectUtils.parse(result.getResponse().getContentAsString());
         return new Exchange(result.getResponse().getStatus(), (String) body.get("access_token"),
                 (String) body.get("refresh_token"), (String) body.get("error"),
-                result.getResponse().getHeader("DPoP-Nonce"), Boolean.TRUE.equals(body.get("eactes_wipe")));
+                result.getResponse().getHeader("DPoP-Nonce"), Boolean.TRUE.equals(body.get("alex_wipe")));
     }
 
     private static org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder token(String proof,
