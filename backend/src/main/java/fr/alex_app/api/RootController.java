@@ -22,6 +22,6 @@ class RootController {
 
     @GetMapping("/")
     Map<String, String> root() {
-        return Map.of("service", "eactes-api", "version", version);
+        return Map.of("service", "alex-api", "version", version);
     }
 }

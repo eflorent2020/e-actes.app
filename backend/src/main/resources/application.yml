@@ -5,7 +5,7 @@
 # Sized for a low-traffic service on a shared host: small connection pool, virtual threads, few Tomcat threads.
 spring:
   application:
-    name: eactes-api
+    name: alex-api
   threads:
     virtual:
       enabled: true
