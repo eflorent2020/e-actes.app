@@ -15,10 +15,10 @@ import fr.alex_app.api.config.AlexProperties;
 class BackupAuthConfig {
 
     @Bean
-    FilterRegistrationBean<BackupAuthFilter> backupAuthFilter(BackupTokenVerifier verifier, AlexProperties eactes, JdbcClient jdbc,
+    FilterRegistrationBean<BackupAuthFilter> backupAuthFilter(BackupTokenVerifier verifier, AlexProperties alex, JdbcClient jdbc,
             BackupProperties properties, Clock clock) {
         FilterRegistrationBean<BackupAuthFilter> registration = new FilterRegistrationBean<>(
-                new BackupAuthFilter(verifier, eactes.oauth().issuer(), jdbc, properties, clock));
+                new BackupAuthFilter(verifier, alex.oauth().issuer(), jdbc, properties, clock));
         registration.addUrlPatterns("/backup/v1/*");
         registration.setName("backupAuthFilter");
         return registration;

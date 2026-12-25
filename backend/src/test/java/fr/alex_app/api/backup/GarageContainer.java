@@ -11,7 +11,7 @@ import org.testcontainers.utility.MountableFile;
  */
 final class GarageContainer extends GenericContainer<GarageContainer> {
 
-    static final String BUCKET = "eactes-backup-test";
+    static final String BUCKET = "alex-backup-test";
     static final String API_KEY = "GK0000000000000000000000a1";
     static final String API_SECRET = "a1".repeat(32);
     static final String GC_KEY = "GK0000000000000000000000c1";

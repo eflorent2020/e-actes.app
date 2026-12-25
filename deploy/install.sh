@@ -25,7 +25,7 @@ API_DOMAIN=${ALEX_API_DOMAIN:-api.alex-app.fr}   # the public API host (/x -> /a
 CADDY_DIR=${CADDY_DIR:-/opt/pianoml/edge/caddy}
 CADDY_CONTAINER=${CADDY_CONTAINER:-pianoml-edge-caddy-1}
 EDGE_NETWORK=${EDGE_NETWORK:-pianoml-edge}
-# mcp.alex-app.fr's Postgres (/opt/alex/alex_mcp, Compose project `alex_mcp`; network `legi_default` and alias `legi-db-1` kept for us): we own only the `eactes` schema in it.
+# mcp.alex-app.fr's Postgres (/opt/alex/alex_mcp, Compose project `alex_mcp`; network `legi_default` and alias `legi-db-1` kept for us): we own only the `alex` schema in it.
 DB_CONTAINER=${ALEX_DB_CONTAINER:-alex_mcp-db-1}     # docker exec: the real container name
 DB_HOST=${ALEX_DB_HOST:-legi-db-1}                   # JDBC host: its alias on legi_default (kept by mcp for us)
 DB_NETWORK=${ALEX_DB_NETWORK:-legi_default}
@@ -77,12 +77,6 @@ cd "$DIR"
 set_env() {  # key value: rewrite or append one .env line
     if grep -q "^$1=" .env; then sed -i "s|^$1=.*|$1=$2|" .env; else echo "$1=$2" >> .env; fi
 }
-# Variables renamed EACTES_* -> ALEX_* (v1.9): an existing .env is migrated once, values untouched (backup kept).
-if [ -f .env ] && grep -q '^EACTES_' .env; then
-    cp -p .env ".env.before-alex.$(date -u +%Y%m%d%H%M%S)"
-    sed -i -E 's/^EACTES_/ALEX_/' .env
-    echo "renamed EACTES_* to ALEX_* in .env (previous file kept)"
-fi
 if [ ! -f .env ]; then
     umask 077
     cat > .env <<ENV

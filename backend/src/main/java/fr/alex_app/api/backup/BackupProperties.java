@@ -5,7 +5,7 @@ import java.time.Instant;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 /**
- * Everything under `eactes.backup:` in application.yml.
+ * Everything under `alex.backup:` in application.yml.
  *
  * @param resource                 the OAuth resource (audience) of the backup: https://api.alex-app.fr/backup, an
  *                                 identifier that also names where it is served (no separate host)
@@ -15,7 +15,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * @param recommendedClientVersion latest version, for a gentle hint (may be null)
  * @param allowedFormat            highest data format plugins may write (BACKUP-SPEC.md §5.1)
  */
-@ConfigurationProperties("eactes.backup")
+@ConfigurationProperties("alex.backup")
 public record BackupProperties(
         String resource,
         String minClientVersion,

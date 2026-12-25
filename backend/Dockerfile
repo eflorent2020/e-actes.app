@@ -12,14 +12,14 @@ RUN --mount=type=cache,target=/root/.m2 ./mvnw -B -q package -DskipTests \
 FROM eclipse-temurin:25.0.5.1_2-jre-noble
 # curl: container healthcheck (the Temurin JRE image ships neither curl nor wget).
 RUN apt-get update && apt-get install -y --no-install-recommends curl && rm -rf /var/lib/apt/lists/* \
- && groupadd --system --gid 10001 eactes && useradd --system --uid 10001 --gid eactes eactes
+ && groupadd --system --gid 10001 alex && useradd --system --uid 10001 --gid alex alex
 WORKDIR /app
 # Spring Boot layers, least to most frequently changed.
 COPY --from=build /app/dependencies/ ./
 COPY --from=build /app/spring-boot-loader/ ./
 COPY --from=build /app/snapshot-dependencies/ ./
 COPY --from=build /app/application/ ./
-USER eactes
+USER alex
 EXPOSE 8080
 # Low footprint (shared host, low traffic): Serial GC (no GC threads to feed), heap = 60% of the container
 # limit (mem_limit in docker-compose.prod.yml; the rest is metaspace, code cache, stacks), small thread stacks.

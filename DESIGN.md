@@ -84,7 +84,7 @@ service URL without query/fragment, `ath`=base64url(sha256(access_token)), plus 
 **MCP assistants (`alex-assistant`, mcp only, bearer).** The client is the MCP software (Claude Code, which
 Claudian runs), not the model behind it. Claude Code speaks the MCP authorization (OAuth + PKCE) but cannot sign a
 DPoP proof per request (its `headersHelper` runs once per connection, a proof once per request). Any MCP client with
-a preset client id, PKCE S256 and a loopback callback can use the same client. So a second public client, `application.yml` `eactes.oauth.clients`, with its own rules:
+a preset client id, PKCE S256 and a loopback callback can use the same client. So a second public client, `application.yml` `alex.oauth.clients`, with its own rules:
 - resource `https://mcp.alex-app.fr` only (also named `https://mcp.alex-app.fr/mcp`), the default when the request
   names none; never ocr, so a stolen token only reaches public legal data, for 5 minutes;
 - callback `http://localhost:<port>/callback` accepted (what Claude Code and most MCP clients send), besides 127.0.0.1;

@@ -14,7 +14,7 @@ import fr.alex_app.api.IntegrationTest;
  * Own Spring context on purpose: spring-security-test's csrf() (used by the other tests) swaps the CSRF repository of
  * the shared filter chain for a test one that never writes the cookie.
  */
-@TestPropertySource(properties = "eactes.version=csrf-cookie-test")
+@TestPropertySource(properties = "alex.version=csrf-cookie-test")
 class CsrfCookieTests extends IntegrationTest {
 
     @Test

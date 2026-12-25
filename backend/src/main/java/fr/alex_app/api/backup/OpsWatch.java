@@ -33,7 +33,7 @@ public class OpsWatch {
     private final Clock clock;
     private final boolean enabled;
 
-    public OpsWatch(JdbcClient jdbc, Outbox outbox, Clock clock, @Value("${eactes.ops.db-backup-watch:false}") boolean enabled) {
+    public OpsWatch(JdbcClient jdbc, Outbox outbox, Clock clock, @Value("${alex.ops.db-backup-watch:false}") boolean enabled) {
         this.jdbc = jdbc;
         this.outbox = outbox;
         this.clock = clock;

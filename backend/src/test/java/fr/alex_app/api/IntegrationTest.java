@@ -24,10 +24,10 @@ import jakarta.servlet.http.Cookie;
  * Emails stay in the outbox (mail mode disabled): tests read the links from it, as the mailbox would.
  */
 @SpringBootTest(properties = {
-        "eactes.mail.mode=disabled",
-        "eactes.rate-limit.enabled=false",
-        "eactes.public-url=https://www.test",
-        "eactes.oauth.issuer=https://api.test" })
+        "alex.mail.mode=disabled",
+        "alex.rate-limit.enabled=false",
+        "alex.public-url=https://www.test",
+        "alex.oauth.issuer=https://api.test" })
 @AutoConfigureMockMvc
 public abstract class IntegrationTest {
 
