@@ -16,14 +16,14 @@ Internet ─443─► edge Caddy (shared, /opt/pianoml/edge; TLS + Let's Encrypt
                   ├─ api.alex-app.fr/*  → alex-api:8080/api/*  (public API host)
                   └─ www.alex-app.fr
                        ├─ /api/*  → alex-api:8080  (Spring Boot)
-                       │              └─ alex_mcp-db-1:5432 (alias legi-db-1), database legi, schema eactes
+                       │              └─ alex_mcp-db-1:5432 (alias legi-db-1), database legi, schema alex
                        │                 (mcp.alex-app.fr's Postgres, shared; network legi_default)
                        └─ /*      → alex-web:8080  (Caddy, Analog static pages)
 ```
 
 The API has its own host, https://api.alex-app.fr (`/healthz`, …: the edge prefixes `/api`), and the site
 also reaches it same-origin under `/api` (no CORS). In production the API has no database of its own:
-it owns the `eactes` schema of mcp.alex-app.fr's Postgres instance, through a dedicated role that cannot
+it owns the `alex` schema of mcp.alex-app.fr's Postgres instance, through a dedicated role that cannot
 read anything else ([DEPLOY.md](DEPLOY.md#shared-postgres)).
 
 Accounts, the website session and the desktop app's tokens for ocr and mcp: [DESIGN.md](DESIGN.md).

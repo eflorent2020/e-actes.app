@@ -5,14 +5,14 @@
 #   plain HTTP to the internet. The only way in is the host's edge Caddy, over HTTPS.
 # - api and web join the shared edge network under the aliases deploy/caddy/www.caddy proxies to.
 # - api also joins mcp.alex-app.fr's private network (legi_default) to reach its Postgres (container
-#   legi-db-1), where it owns the `eactes` schema only. That network is never the edge network.
+#   legi-db-1), where it owns the `alex` schema only. That network is never the edge network.
 # - Resource caps: low traffic, and the host (12 cores / 31 GB) also runs PianoML, the OCR API and mcp.
 
 services:
   api:
     ports: !reset []
     environment:
-      ALEX_DB_URL: jdbc:postgresql://${ALEX_DB_HOST:-legi-db-1}:5432/${ALEX_DB_NAME:-legi}?currentSchema=eactes
+      ALEX_DB_URL: jdbc:postgresql://${ALEX_DB_HOST:-legi-db-1}:5432/${ALEX_DB_NAME:-legi}?currentSchema=alex
       ALEX_DB_PASSWORD: ${ALEX_DB_PASSWORD:?set ALEX_DB_PASSWORD in .env (deploy/install.sh generates it)}
       ALEX_PUBLIC_URL: https://www.alex-app.fr
       ALEX_OAUTH_ISSUER: https://api.alex-app.fr

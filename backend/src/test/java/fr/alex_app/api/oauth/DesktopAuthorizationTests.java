@@ -46,7 +46,7 @@ class DesktopAuthorizationTests extends IntegrationTest {
 
         mvc.perform(postJson("/oauth/authorize/check", request(app, OCR, MCP)).cookie(session))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.clientName").value("e-actes Desktop"))
+                .andExpect(jsonPath("$.clientName").value("Alex Desktop"))
                 .andExpect(jsonPath("$.scopes[0]").value("ocr:convert"))
                 .andExpect(jsonPath("$.alreadyConnected").value(false));
         String code = approve(session, app, "MacBook du cabinet", OCR, MCP);
@@ -71,7 +71,7 @@ class DesktopAuthorizationTests extends IntegrationTest {
         var claims = access.getJWTClaimsSet();
         assertThat(claims.getIssuer()).isEqualTo("https://api.test");
         assertThat(claims.getAudience()).containsExactly(OCR);
-        assertThat(claims.getStringClaim("client_id")).isEqualTo("eactes-desktop");
+        assertThat(claims.getStringClaim("client_id")).isEqualTo("alex-desktop");
         assertThat(claims.getStringListClaim("roles")).contains("CUSTOMER");
         assertThat(claims.getJSONObjectClaim("cnf")).containsEntry("jkt", app.jkt());
         assertThat(claims.getExpirationTime().toInstant())
@@ -103,7 +103,7 @@ class DesktopAuthorizationTests extends IntegrationTest {
         assertThat(afterRevocation.error()).isEqualTo("invalid_grant");
 
         mvc.perform(get("/account/devices").cookie(session)).andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].name").value("e-actes Desktop"))
+                .andExpect(jsonPath("$[0].name").value("Alex Desktop"))
                 .andExpect(jsonPath("$[0].revokedAt").isNotEmpty());
     }
 
@@ -278,7 +278,7 @@ class DesktopAuthorizationTests extends IntegrationTest {
         DesktopApp app = new DesktopApp();
         Exchange first = exchange(app, approve(session, app, null, OCR), OCR);
         mvc.perform(post("/oauth/revoke").contentType(MediaType.APPLICATION_FORM_URLENCODED)
-                .param("token", first.refreshToken()).param("client_id", "eactes-desktop"))
+                .param("token", first.refreshToken()).param("client_id", "alex-desktop"))
                 .andExpect(status().isOk());
         assertThat(refresh(app, first.refreshToken(), OCR, first.nonce()).error()).isEqualTo("invalid_grant");
 
@@ -335,7 +335,7 @@ class DesktopAuthorizationTests extends IntegrationTest {
 
     private Exchange refresh(DesktopApp app, String refreshToken, String resource, String nonce) throws Exception {
         Map<String, String> form = new java.util.LinkedHashMap<>(Map.of("grant_type", "refresh_token",
-                "refresh_token", refreshToken, "client_id", "eactes-desktop", "resource", resource));
+                "refresh_token", refreshToken, "client_id", "alex-desktop", "resource", resource));
         return send(app, form, nonce);
     }
 
@@ -344,7 +344,7 @@ class DesktopAuthorizationTests extends IntegrationTest {
         Map<String, Object> body = JSONObjectUtils.parse(result.getResponse().getContentAsString());
         return new Exchange(result.getResponse().getStatus(), (String) body.get("access_token"),
                 (String) body.get("refresh_token"), (String) body.get("error"),
-                result.getResponse().getHeader("DPoP-Nonce"), Boolean.TRUE.equals(body.get("eactes_wipe")));
+                result.getResponse().getHeader("DPoP-Nonce"), Boolean.TRUE.equals(body.get("alex_wipe")));
     }
 
     private static org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder token(String proof,
@@ -357,7 +357,7 @@ class DesktopAuthorizationTests extends IntegrationTest {
     private static Map<String, String> codeForm(DesktopApp app, String code, String resource) {
         return new java.util.LinkedHashMap<>(Map.of("grant_type", "authorization_code", "code", code,
                 "redirect_uri", "http://127.0.0.1:53682/callback", "code_verifier", app.verifier,
-                "client_id", "eactes-desktop", "resource", resource));
+                "client_id", "alex-desktop", "resource", resource));
     }
 
     private String approve(Cookie session, DesktopApp app, String deviceName, String... resources) throws Exception {
@@ -389,7 +389,7 @@ class DesktopAuthorizationTests extends IntegrationTest {
 
     private static String requestFields(DesktopApp app, String... resources) throws Exception {
         return """
-                {"response_type":"code","client_id":"eactes-desktop","redirect_uri":"http://127.0.0.1:53682/callback",
+                {"response_type":"code","client_id":"alex-desktop","redirect_uri":"http://127.0.0.1:53682/callback",
                  "code_challenge":"%s","code_challenge_method":"S256","state":"%s","dpop_jkt":"%s","resource":[%s]"""
                 .formatted(app.challenge(), app.state, app.jkt(),
                         String.join(",", java.util.Arrays.stream(resources).map(r -> "\"" + r + "\"").toList()));

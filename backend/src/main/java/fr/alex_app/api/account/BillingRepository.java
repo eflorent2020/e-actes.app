@@ -13,7 +13,7 @@ import org.springframework.stereotype.Repository;
 import fr.alex_app.api.account.AccountDtos.Billing;
 
 /**
- * eactes.billing_profile. One row per account, keyed by it: a profile is never created for somebody else, and it
+ * alex.billing_profile. One row per account, keyed by it: a profile is never created for somebody else, and it
  * disappears with the account (ON DELETE CASCADE).
  */
 @Repository

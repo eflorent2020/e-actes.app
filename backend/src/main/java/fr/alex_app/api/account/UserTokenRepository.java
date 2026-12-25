@@ -12,7 +12,7 @@ import org.springframework.stereotype.Repository;
 
 import fr.alex_app.api.common.Tokens;
 
-/** eactes.user_token: single-use links sent by email. Only the hash is stored. */
+/** alex.user_token: single-use links sent by email. Only the hash is stored. */
 @Repository
 public class UserTokenRepository {
 

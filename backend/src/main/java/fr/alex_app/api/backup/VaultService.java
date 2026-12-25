@@ -301,7 +301,7 @@ public class VaultService {
                 SELECT g.id, g.device_name, g.last_used_at, d.os, d.disk_encryption, d.client_version, d.last_push_at, d.last_pull_at,
                     EXISTS (SELECT 1 FROM backup_device_key k WHERE k.user_id = :user AND k.epoch = :e AND k.grant_id = g.id) AS holds
                 FROM oauth_grant g LEFT JOIN backup_device d ON d.user_id = g.user_id AND d.grant_id = g.id
-                WHERE g.user_id = :user AND g.client_id = 'eactes-desktop' AND g.revoked_at IS NULL AND g.expires_at > :now
+                WHERE g.user_id = :user AND g.client_id = 'alex-desktop' AND g.revoked_at IS NULL AND g.expires_at > :now
                     AND :resource = ANY (g.resources)
                 ORDER BY g.last_used_at DESC NULLS LAST""")
                 .param("user", who.userId()).param("e", v.epoch()).param("now", ts(clock.instant()))
@@ -410,7 +410,7 @@ public class VaultService {
     private boolean liveDesktopGrant(UUID userId, UUID grantId) {
         return jdbc.sql("""
                 SELECT EXISTS (SELECT 1 FROM oauth_grant WHERE id = :grant AND user_id = :user
-                    AND client_id = 'eactes-desktop' AND revoked_at IS NULL AND expires_at > :now)""")
+                    AND client_id = 'alex-desktop' AND revoked_at IS NULL AND expires_at > :now)""")
                 .param("grant", grantId).param("user", userId).param("now", ts(clock.instant()))
                 .query(Boolean.class).single();
     }

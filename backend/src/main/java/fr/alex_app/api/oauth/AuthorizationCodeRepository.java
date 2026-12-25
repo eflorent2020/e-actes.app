@@ -14,7 +14,7 @@ import org.springframework.stereotype.Repository;
 
 import fr.alex_app.api.common.Tokens;
 
-/** eactes.oauth_authorization_code: what the user approved, for 60 seconds, behind a single-use code. */
+/** alex.oauth_authorization_code: what the user approved, for 60 seconds, behind a single-use code. */
 @Repository
 public class AuthorizationCodeRepository {
 

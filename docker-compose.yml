@@ -5,11 +5,11 @@
 # On the server, .env sets
 #   COMPOSE_FILE=docker-compose.yml:docker-compose.prod.yml
 # and no profile: there is no `db` service there, the API uses mcp.e-actes.app's Postgres instance
-# (database `legi`, schema + role `eactes`, see DEPLOY.md "Shared Postgres").
+# (database `legi`, schema + role `alex`, see DEPLOY.md "Shared Postgres").
 #
 # Images: GHCR builds (.github/workflows/build.yaml); `docker compose up --build` builds them locally instead.
 
-name: eactes
+name: alex
 
 services:
   # Local development / CI only: same Postgres major as mcp's instance, sized for a laptop-idle footprint
@@ -19,9 +19,9 @@ services:
     profiles: ["localdb"]
     restart: unless-stopped
     environment:
-      POSTGRES_DB: eactes
-      POSTGRES_USER: eactes
-      POSTGRES_PASSWORD: ${ALEX_DB_PASSWORD:-eactes}
+      POSTGRES_DB: alex
+      POSTGRES_USER: alex
+      POSTGRES_PASSWORD: ${ALEX_DB_PASSWORD:-alex}
     volumes:
       - db:/var/lib/postgresql
     # Low use / low CPU / low RAM: small caches, few connections and background workers, no parallel
@@ -49,7 +49,7 @@ services:
     mem_limit: 192m
     cpus: 0.5
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U eactes -d eactes"]
+      test: ["CMD-SHELL", "pg_isready -U alex -d alex"]
       interval: 5s
       timeout: 5s
       retries: 20
@@ -61,9 +61,9 @@ services:
     image: ${ALEX_API_IMAGE:-alex-api:local}
     restart: unless-stopped
     environment:
-      ALEX_DB_URL: ${ALEX_DB_URL:-jdbc:postgresql://db:5432/eactes?currentSchema=eactes}
-      ALEX_DB_USER: eactes
-      ALEX_DB_PASSWORD: ${ALEX_DB_PASSWORD:-eactes}
+      ALEX_DB_URL: ${ALEX_DB_URL:-jdbc:postgresql://db:5432/alex?currentSchema=alex}
+      ALEX_DB_USER: alex
+      ALEX_DB_PASSWORD: ${ALEX_DB_PASSWORD:-alex}
       ALEX_VERSION: ${ALEX_VERSION:-dev}
       # Local: the site is http://localhost:8085 (it forwards /api), emails are printed to the log (links included).
       ALEX_PUBLIC_URL: ${ALEX_PUBLIC_URL:-http://localhost:8085}

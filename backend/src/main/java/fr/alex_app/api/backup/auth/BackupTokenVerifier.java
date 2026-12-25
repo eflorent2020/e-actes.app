@@ -35,14 +35,14 @@ import fr.alex_app.api.oauth.SigningKeys;
  * The API as resource server of its own backup service (DESIGN.md §2, same checks as ocr and mcp): an access token
  * presented as {@code Authorization: DPoP <jwt>} (never Bearer), JOSE header checked before any key (ES256, at+jwt,
  * kid), signature by one of the API's own published keys (no JWKS round trip), issuer, audience = the backup
- * resource, validity window, client {@code eactes-desktop}, then the request's DPoP proof (htm, htu, iat, ath, jti
+ * resource, validity window, client {@code alex-desktop}, then the request's DPoP proof (htm, htu, iat, ath, jti
  * replay, key = cnf.jkt), scope and roles. Whether the device (grant) is still live is checked by the filter, in the
  * database, so a revocation applies to the very next request.
  */
 @Component
 public class BackupTokenVerifier {
 
-    static final String CLIENT = "eactes-desktop";
+    static final String CLIENT = "alex-desktop";
     static final String SCOPE = "backup:rw";
     private static final JOSEObjectType ACCESS_TOKEN = new JOSEObjectType("at+jwt");
     private static final JOSEObjectType DPOP = new JOSEObjectType("dpop+jwt");

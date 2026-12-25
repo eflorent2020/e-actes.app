@@ -64,7 +64,7 @@ public final class AccountDtos {
             @Size(max = 24) String siret, @Size(max = 24) String vatNumber) {
     }
 
-    /** eactes.billing_profile as the account sees it: normalized digits, no separator, never re-formatted. */
+    /** alex.billing_profile as the account sees it: normalized digits, no separator, never re-formatted. */
     public record Billing(String company, String address, String siren, String siret, String vatNumber,
             Instant updatedAt) {
     }

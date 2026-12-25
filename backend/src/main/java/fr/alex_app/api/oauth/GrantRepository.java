@@ -15,7 +15,7 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
-/** eactes.oauth_grant: one approved installation of the desktop app ("connected device"). */
+/** alex.oauth_grant: one approved installation of the desktop app ("connected device"). */
 @Repository
 public class GrantRepository {
 

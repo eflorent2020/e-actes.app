@@ -1,6 +1,6 @@
 # Deployment (poney.pianoml.org)
 
-The stack runs in `/opt/alex/app` (Compose project `eactes`) behind the host's shared edge Caddy, the same way as
+The stack runs in `/opt/alex/app` (Compose project `alex`) behind the host's shared edge Caddy, the same way as
 mcp.alex-app.fr (`/opt/alex/alex_mcp`), the OCR API (`/opt/ocr`) and PianoML.
 
 - **The edge is not ours.** `/opt/pianoml/edge/caddy/Caddyfile` (Ansible-managed by PianoML) ends with
@@ -22,11 +22,11 @@ schema:
 
 | What | Value |
 |---|---|
-| role | `eactes` — login, no superuser/createdb/createrole, connection limit 10 |
-| schema | `eactes`, owned by `eactes`; the role's `search_path` is `eactes` |
-| Flyway | migrates `eactes` only; its history is `eactes.flyway_schema_history` (mcp's own history is `alex_mcp.flyway_schema_history`, untouched) |
+| role | `alex` — login, no superuser/createdb/createrole, connection limit 10 |
+| schema | `alex`, owned by `alex`; the role's `search_path` is `alex` |
+| Flyway | migrates `alex` only; its history is `alex.flyway_schema_history` (mcp's own history is `alex_mcp.flyway_schema_history`, untouched) |
 | network | the api container also joins `legi_default` (mcp's private network), never the edge |
-| JDBC | `jdbc:postgresql://legi-db-1:5432/legi?currentSchema=eactes`, Hikari pool of 5 |
+| JDBC | `jdbc:postgresql://legi-db-1:5432/legi?currentSchema=alex`, Hikari pool of 5 |
 
 `install.sh` creates the role and the schema (idempotent; the password lives in `/opt/alex/app/.env` and is
 re-synced on each run). The role is granted nothing else: it cannot read mcp's tables
@@ -77,7 +77,7 @@ The API implements accounts (sign-up confirmed by email, login, lost password, d
 roles) and the desktop app's authorization server. Contract: `https://api.alex-app.fr/swagger-ui.html`
 (source: `backend/src/main/resources/static/openapi.yaml`).
 
-**Emails (Resend).** Until a key is configured, `ALEX_MAIL_MODE=disabled`: emails wait in `eactes.email_outbox`
+**Emails (Resend).** Until a key is configured, `ALEX_MAIL_MODE=disabled`: emails wait in `alex.email_outbox`
 (never in the logs) and leave once mail is enabled. To enable:
 1. In Resend, add the domain `alex-app.fr` and copy the DNS records it gives (DKIM `resend._domainkey`, SPF/MX on
    the `send` subdomain) into Gandi; wait until Resend shows the domain verified.
@@ -88,20 +88,20 @@ roles) and the desktop app's authorization server. Contract: `https://api.alex-a
    ```
    This sets `ALEX_MAIL_MODE=resend`. Sender: `alex-app.fr <no-reply@alex-app.fr>` (`ALEX_MAIL_FROM`).
 3. Follow: `docker compose logs -f api | grep mail:`; queue state:
-   `docker exec alex_mcp-db-1 psql -U legi legi -c "select template, status, attempts, last_error from eactes.email_outbox order by id desc limit 20"`.
+   `docker exec alex_mcp-db-1 psql -U legi legi -c "select template, status, attempts, last_error from alex.email_outbox order by id desc limit 20"`.
 
 **Backup (closed beta).** The desktop app's encrypted backup is served by this API under `/backup/v1` (resource
 `https://api.alex-app.fr/backup`, role `BACKUP_BETA`; the plugin's `BACKUP-SPEC.md`). An admin grants the role
 (`PUT /admin/users/{id}/roles`) and a volume (`PUT /admin/users/{id}/backup-quota`). Plugin versions in force:
 `ALEX_BACKUP_MIN_CLIENT_VERSION` (older plugins are refused, 426), and to announce a raise at least 14 days ahead,
 `ALEX_BACKUP_NEXT_MIN_CLIENT_VERSION` with `ALEX_BACKUP_NEXT_MIN_CLIENT_VERSION_AT` (ISO instant). The backup tables
-are protected by Row Level Security: a manual `psql` query as `eactes` sees no backup row unless it first runs
+are protected by Row Level Security: a manual `psql` query as `alex` sees no backup row unless it first runs
 `SELECT set_config('alex.user_id', '<account uuid>', false)`.
 
 **First admin** (once, after that person registered and confirmed their address):
 ```bash
 docker exec alex_mcp-db-1 psql -U legi legi \
-  -c "UPDATE eactes.app_user SET roles = ARRAY['USER','ADMIN'] WHERE email = 'you@example.fr'"
+  -c "UPDATE alex.app_user SET roles = ARRAY['USER','ADMIN'] WHERE email = 'you@example.fr'"
 ```
 Admins then grant `CUSTOMER` / `FREEBIE` through `PUT /admin/users/{id}/roles`.
 
@@ -135,10 +135,10 @@ password: `docker run --rm caddy:2.11.9-alpine caddy hash-password --plaintext '
 
 ### Automatic deploy (systemd timer)
 
-`deploy/autodeploy.sh` is installed as `/usr/local/sbin/eactes-autodeploy` by step 7 of `deploy/install.sh`,
-together with `eactes-autodeploy.timer`, which wakes it every 3 minutes. A run pulls the images `.env` points
+`deploy/autodeploy.sh` is installed as `/usr/local/sbin/alex-autodeploy` by step 7 of `deploy/install.sh`,
+together with `alex-autodeploy.timer`, which wakes it every 3 minutes. A run pulls the images `.env` points
 at, recreates only the services whose container does not run the image its tag now points to, waits for each of
-them to be healthy, checks `/api/healthz/readiness`, writes `/var/lib/eactes-autodeploy/state.json` and drops the
+them to be healthy, checks `/api/healthz/readiness`, writes `/var/lib/alex-autodeploy/state.json` and drops the
 replaced images. `flock` keeps a slow pull from overlapping the next tick.
 
 **Only images move here.** Compose files, `.env`, the edge Caddy site and any configuration change still go
@@ -147,11 +147,11 @@ hotfix is merged to `main` (CONTRIBUTING.md): the timer deploys releases, not ex
 `.env` freezes the host — a run then logs `up to date` and changes nothing.
 
 ```bash
-systemctl start eactes-autodeploy.service                       # deploy now, without waiting for the tick
-journalctl -u eactes-autodeploy.service -f                      # follow a run
-DRY_RUN=1 /usr/local/sbin/eactes-autodeploy                     # pull and report, change nothing
+systemctl start alex-autodeploy.service                       # deploy now, without waiting for the tick
+journalctl -u alex-autodeploy.service -f                      # follow a run
+DRY_RUN=1 /usr/local/sbin/alex-autodeploy                     # pull and report, change nothing
 echo 'ENABLED=0' >> /opt/alex/app/autodeploy.env                  # kill switch, no unit change
-systemctl disable --now eactes-autodeploy.timer                 # stop checking entirely
+systemctl disable --now alex-autodeploy.timer                 # stop checking entirely
 ```
 
 A service that never becomes healthy leaves the run failed in the journal with the last 40 lines of that service,
@@ -163,9 +163,9 @@ and the state file keeps describing the last successful deploy.
 cd /opt/alex/app
 docker compose ps
 docker compose logs -f api
-docker exec -it alex_mcp-db-1 psql -U legi legi -c '\dt eactes.*'
+docker exec -it alex_mcp-db-1 psql -U legi legi -c '\dt alex.*'
 # backup of our schema only
-docker exec alex_mcp-db-1 pg_dump -U legi -d legi -n eactes -Fc > eactes-$(date +%F).dump
+docker exec alex_mcp-db-1 pg_dump -U legi -d legi -n alex -Fc > alex-$(date +%F).dump
 ```
 
 Health: `https://api.alex-app.fr/healthz/readiness` (api + Postgres; also `www.alex-app.fr/api/healthz/readiness`),
@@ -175,19 +175,19 @@ Health: `https://api.alex-app.fr/healthz/readiness` (api + Postgres; also `www.a
 
 The database holds every mirror's journal, metadata and keyring: without it, the backup bucket is only orphaned
 ciphertexts. It backs itself up every day at 3:00 (Paris) to a **dedicated** bucket (plugin's `BACKUP-SPEC.md` §10.2):
-`deploy/db-backup.sh`, installed by `deploy/install.sh` as `/usr/local/sbin/eactes-db-backup` with
-`eactes-db-backup.timer`. It dumps the `eactes` schema (`pg_dump -Fc`), checks the dump is readable, encrypts it with
+`deploy/db-backup.sh`, installed by `deploy/install.sh` as `/usr/local/sbin/alex-db-backup` with
+`alex-db-backup.timer`. It dumps the `alex` schema (`pg_dump -Fc`), checks the dump is readable, encrypts it with
 `age`, uploads it with an S3-verified SHA-256, reads the stored size back, keeps 7 daily, 4 weekly (Sundays) and 12
-monthly (1st) copies, and writes a heartbeat in `eactes.ops_job`. With `ALEX_DB_BACKUP_WATCH=true` in `.env`, the API
+monthly (1st) copies, and writes a heartbeat in `alex.ops_job`. With `ALEX_DB_BACKUP_WATCH=true` in `.env`, the API
 emails the admins at 6:00 if the backup of the day is missing. The rotation is tested over 400 days in CI
 (`deploy/test-db-backup.sh`); the restoration once a month (`.github/workflows/restore-check.yaml`).
 
 Set up once:
 
-1. **Bucket** `eactes-db-backup-prod` (EU, versioning off), with a **lifecycle rule deleting objects older than 400
+1. **Bucket** `alex-db-backup-prod` (EU, versioning off), with a **lifecycle rule deleting objects older than 400
    days** (safety net if the job stops rotating), and two keys limited to this bucket: one read/write/delete for the
    host, one **read-only** for the monthly restore check. Neither the API nor the vault erasing task gets either.
-2. **age key pair**, made on a workstation, never on the host: `age-keygen -o eactes-db-backup.key`. The public key
+2. **age key pair**, made on a workstation, never on the host: `age-keygen -o alex-db-backup.key`. The public key
    (`age1…`) goes in the host's configuration; the private key is kept by the team in **two separate places**
    (password manager and offline copy). Without it, no backup can be read.
 3. On the host: `apt install age`, then `/opt/alex/app/db-backup.env` (`chmod 600`):
@@ -195,14 +195,14 @@ Set up once:
    ```bash
    ALEX_DB_BACKUP_S3_ENDPOINT=https://s3.<provider>.eu
    ALEX_DB_BACKUP_S3_REGION=<region>
-   ALEX_DB_BACKUP_S3_BUCKET=eactes-db-backup-prod
+   ALEX_DB_BACKUP_S3_BUCKET=alex-db-backup-prod
    ALEX_DB_BACKUP_S3_ACCESS_KEY=...
    ALEX_DB_BACKUP_S3_SECRET_KEY=...
    ALEX_DB_BACKUP_AGE_RECIPIENT=age1...
    ```
 
    then run `deploy/install.sh` again (it enables the timer once this file exists), `systemctl start
-   eactes-db-backup.service` and check `journalctl -u eactes-db-backup.service`.
+   alex-db-backup.service` and check `journalctl -u alex-db-backup.service`.
 4. `ALEX_DB_BACKUP_WATCH=true` in `/opt/alex/app/.env`, `docker compose up -d api`. Autodeploy updates the images,
    **not** the compose files: after a release that changes `docker-compose*.yml` (new variables), run
    `deploy/install.sh` again, or the API never receives them.
@@ -216,14 +216,14 @@ Maximum loss: 24 hours of service state; the files themselves are on the lawyers
 
 1. **Stop the API** (`docker compose stop api`): nothing must write meanwhile.
 2. **Fetch and decrypt** the latest backup on a workstation holding the private key:
-   `aws s3 cp s3://eactes-db-backup-prod/daily/<date>.dump.age . && age -d -i eactes-db-backup.key -o db.dump <date>.dump.age`.
+   `aws s3 cp s3://alex-db-backup-prod/daily/<date>.dump.age . && age -d -i alex-db-backup.key -o db.dump <date>.dump.age`.
 3. **Check it** in a throwaway PostgreSQL first: `PGHOST=… scripts/db-restore-check.sh db.dump` (tables, commit
    chains, heads). Never restore a backup that fails this check.
-4. **Keep the current state**: `docker exec alex_mcp-db-1 pg_dump -U legi -d legi -n eactes -Fc > before-restore.dump`.
+4. **Keep the current state**: `docker exec alex_mcp-db-1 pg_dump -U legi -d legi -n alex -Fc > before-restore.dump`.
 5. **Restore** into the shared instance (our schema only):
-   `docker exec -i alex_mcp-db-1 psql -U legi -d legi -c 'DROP SCHEMA eactes CASCADE'` then
-   `docker exec -i alex_mcp-db-1 pg_restore -U legi -d legi --no-owner --role=eactes < db.dump`.
-6. **Announce it to the devices**: `UPDATE eactes.backup_vault SET restored_at = now();` (as `legi`, which bypasses
+   `docker exec -i alex_mcp-db-1 psql -U legi -d legi -c 'DROP SCHEMA alex CASCADE'` then
+   `docker exec -i alex_mcp-db-1 pg_restore -U legi -d legi --no-owner --role=alex < db.dump`.
+6. **Announce it to the devices**: `UPDATE alex.backup_vault SET restored_at = now();` (as `legi`, which bypasses
    Row Level Security). Each device sees the head go back, stops without applying anything, and offers « republier
    l'état de ce poste » (recommended): the last 24 hours of changes go back to the mirrors.
 7. **Start the API**, run the E2E workflow, watch the logs. Objects uploaded after the backup are unknown to the
@@ -251,8 +251,8 @@ key reaches only its bucket. Contents are encrypted end to end: a leak exposes c
 The lawyer deletes the account from the site (email confirmation, link valid 30 minutes): the database rows go at once
 and the mirror's S3 prefix is queued for erasing (`backup_purge`, done within minutes). If they cannot (no access):
 verify the request comes from the account holder (reply from the account's address), then as admin
-`DELETE FROM eactes.app_user WHERE id = …` is **not** enough (the S3 prefix would stay): use the site's flow on their
-behalf, or insert the prefix in `eactes.backup_purge` in the same transaction. Database backups made before keep the
+`DELETE FROM alex.app_user WHERE id = …` is **not** enough (the S3 prefix would stay): use the site's flow on their
+behalf, or insert the prefix in `alex.backup_purge` in the same transaction. Database backups made before keep the
 account until they rotate out (at most 12 months for monthly copies); a restoration must re-erase it: keep the list of
 erased account ids for that purpose (`ACCOUNT_DELETED` emails, outbox).
 
@@ -263,5 +263,5 @@ rm /opt/pianoml/edge/caddy/sites/www.caddy
 docker exec pianoml-edge-caddy-1 caddy validate --config /etc/caddy/Caddyfile \
   && docker exec pianoml-edge-caddy-1 caddy reload --config /etc/caddy/Caddyfile
 cd /opt/alex/app && docker compose down
-# data: DROP SCHEMA eactes CASCADE; DROP ROLE eactes;   (in alex_mcp-db-1, after a pg_dump -n eactes)
+# data: DROP SCHEMA alex CASCADE; DROP ROLE alex;   (in alex_mcp-db-1, after a pg_dump -n alex)
 ```

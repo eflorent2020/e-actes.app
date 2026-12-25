@@ -15,7 +15,7 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 
 /**
  * In production the API lives in mcp.alex-app.fr's database (same Postgres major as docker-compose.yml), as the
- * restricted `eactes` role. Guards that contract: Flyway migrates into `eactes` only, mcp's own Flyway history in
+ * restricted `alex` role. Guards that contract: Flyway migrates into `alex` only, mcp's own Flyway history in
  * `public` is left alone, and the role cannot read mcp's tables.
  */
 @SpringBootTest
@@ -28,20 +28,20 @@ class SharedInstanceTests {
             .withInitScript("shared-instance.sql");
 
     @DynamicPropertySource
-    static void asTheEactesRole(DynamicPropertyRegistry registry) {
-        registry.add("spring.datasource.url", () -> POSTGRES.getJdbcUrl() + "&currentSchema=eactes");
-        registry.add("spring.datasource.username", () -> "eactes");
-        registry.add("spring.datasource.password", () -> "eactes");
+    static void asTheAlexRole(DynamicPropertyRegistry registry) {
+        registry.add("spring.datasource.url", () -> POSTGRES.getJdbcUrl() + "&currentSchema=alex");
+        registry.add("spring.datasource.username", () -> "alex");
+        registry.add("spring.datasource.password", () -> "alex");
     }
 
     @Autowired
     JdbcTemplate jdbc;
 
     @Test
-    void flywayMigratesTheEactesSchemaOnly() {
-        assertThat(jdbc.queryForObject("select count(*) from eactes.flyway_schema_history where success",
+    void flywayMigratesTheAlexSchemaOnly() {
+        assertThat(jdbc.queryForObject("select count(*) from alex.flyway_schema_history where success",
                 Integer.class)).isGreaterThanOrEqualTo(1);
-        assertThat(jdbc.queryForObject("select current_schema()", String.class)).isEqualTo("eactes");
+        assertThat(jdbc.queryForObject("select current_schema()", String.class)).isEqualTo("alex");
     }
 
     @Test
