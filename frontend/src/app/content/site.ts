@@ -16,7 +16,7 @@ export const LINKS = {
   release: 'https://github.com/eflorent2020/e-actes-obsidian-plugin/releases/latest',
   /** Coffre de départ (alex-app.fr, Templater et Claudian déjà installés), construit à chaque release. */
   starterVault:
-    'https://github.com/eflorent2020/e-actes-obsidian-plugin/releases/latest/download/e-actes-coffre.zip',
+    'https://github.com/eflorent2020/e-actes-obsidian-plugin/releases/latest/download/alex-coffre.zip',
   obsidianDownload: 'https://obsidian.md/download',
   claudeCode: 'https://code.claude.com/docs/en/setup',
   claudePricing: 'https://claude.com/pricing',
