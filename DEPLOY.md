@@ -135,10 +135,10 @@ password: `docker run --rm caddy:2.11.9-alpine caddy hash-password --plaintext '
 
 ### Automatic deploy (systemd timer)
 
-`deploy/autodeploy.sh` is installed as `/usr/local/sbin/alex-autodeploy` by step 7 of `deploy/install.sh`,
-together with `alex-autodeploy.timer`, which wakes it every 3 minutes. A run pulls the images `.env` points
+`deploy/autodeploy.sh` is installed as `/usr/local/sbin/alex-app-autodeploy` by step 7 of `deploy/install.sh`,
+together with `alex-app-autodeploy.timer`, which wakes it every 3 minutes. A run pulls the images `.env` points
 at, recreates only the services whose container does not run the image its tag now points to, waits for each of
-them to be healthy, checks `/api/healthz/readiness`, writes `/var/lib/alex-autodeploy/state.json` and drops the
+them to be healthy, checks `/api/healthz/readiness`, writes `/var/lib/alex-app-autodeploy/state.json` and drops the
 replaced images. `flock` keeps a slow pull from overlapping the next tick.
 
 **Only images move here.** Compose files, `.env`, the edge Caddy site and any configuration change still go
@@ -147,11 +147,11 @@ hotfix is merged to `main` (CONTRIBUTING.md): the timer deploys releases, not ex
 `.env` freezes the host — a run then logs `up to date` and changes nothing.
 
 ```bash
-systemctl start alex-autodeploy.service                       # deploy now, without waiting for the tick
-journalctl -u alex-autodeploy.service -f                      # follow a run
-DRY_RUN=1 /usr/local/sbin/alex-autodeploy                     # pull and report, change nothing
+systemctl start alex-app-autodeploy.service                       # deploy now, without waiting for the tick
+journalctl -u alex-app-autodeploy.service -f                      # follow a run
+DRY_RUN=1 /usr/local/sbin/alex-app-autodeploy                     # pull and report, change nothing
 echo 'ENABLED=0' >> /opt/alex/alex_app/autodeploy.env                  # kill switch, no unit change
-systemctl disable --now alex-autodeploy.timer                 # stop checking entirely
+systemctl disable --now alex-app-autodeploy.timer                 # stop checking entirely
 ```
 
 A service that never becomes healthy leaves the run failed in the journal with the last 40 lines of that service,
