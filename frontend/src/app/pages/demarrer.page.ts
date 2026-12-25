@@ -81,7 +81,7 @@ export const routeMeta: RouteMeta = {
                   </p>
                   <p style="margin-top: 1rem">
                     <a class="btn btn--primary" [href]="links.starterVault" rel="noopener">
-                      <ea-icon name="download" [size]="17" /> Télécharger e-actes-coffre.zip
+                      <ea-icon name="download" [size]="17" /> Télécharger alex-coffre.zip
                     </a>
                   </p>
                   <p class="field__hint">
@@ -224,9 +224,9 @@ export const routeMeta: RouteMeta = {
               <p>
                 Templater et Claudian : Réglages → Plugins communautaires → Vérifier les mises à
                 jour. alex-app.fr n’est pas encore dans le catalogue d’Obsidian : téléchargez
-                <span class="path">e-actes-X.Y.Z.zip</span> sur la
+                <span class="path">alex-plugin-X.Y.Z.zip</span> sur la
                 <a [href]="links.release" rel="noopener">dernière version</a>, fermez Obsidian, et
-                remplacez le dossier <span class="path">.obsidian/plugins/e-actes</span> du coffre.
+                remplacez le dossier <span class="path">.obsidian/plugins/alex</span> du coffre.
                 Vos dossiers et réglages ne sont pas touchés.
               </p>
             </article>
@@ -284,13 +284,13 @@ export default class DemarrerPage {
   protected readonly ROUTES = ROUTES;
 
   protected readonly places = [
-    { os: 'Windows', path: 'C:\\e-actes\\Cabinet', note: '' },
+    { os: 'Windows', path: 'C:\\Alex\\Cabinet', note: '' },
     {
       os: 'macOS',
-      path: '~/e-actes/Cabinet',
+      path: '~/Alex/Cabinet',
       note: ' (pas dans « Documents » si iCloud Drive est activé)',
     },
-    { os: 'Linux', path: '~/e-actes/Cabinet', note: '' },
+    { os: 'Linux', path: '~/Alex/Cabinet', note: '' },
   ];
 
   protected readonly config = [
