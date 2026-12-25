@@ -16,7 +16,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import fr.alex_app.api.common.RateLimiter;
-import fr.alex_app.api.config.EactesProperties;
+import fr.alex_app.api.config.AlexProperties;
 import fr.alex_app.api.security.AuthUser;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -30,10 +30,10 @@ class OAuthController {
     private final DpopVerifier dpop;
     private final DpopNonces nonces;
     private final RateLimiter limiter;
-    private final EactesProperties.OAuth config;
+    private final AlexProperties.OAuth config;
 
     OAuthController(OAuthService oauth, DpopVerifier dpop, DpopNonces nonces, RateLimiter limiter,
-            EactesProperties properties) {
+            AlexProperties properties) {
         this.oauth = oauth;
         this.dpop = dpop;
         this.nonces = nonces;
@@ -58,7 +58,7 @@ class OAuthController {
         limiter.check("token:ip:" + request.getRemoteAddr(), 60, Duration.ofMinutes(1));
         Map<String, String> form = singleValuedBody(request);
         String clientId = required(form, "client_id");
-        EactesProperties.OAuth.Client client = config.client(clientId);
+        AlexProperties.OAuth.Client client = config.client(clientId);
         if (client == null) {
             throw new OAuthException("invalid_client", "Unknown client.");
         }

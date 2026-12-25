@@ -31,7 +31,7 @@ import jakarta.servlet.http.Cookie;
 @AutoConfigureMockMvc
 public abstract class IntegrationTest {
 
-    public static final String SESSION = "__Host-eactes_session";
+    public static final String SESSION = "__Host-alex_session";
     public static final String PASSWORD = "correct horse battery staple";
 
     /** Connected as the restricted `eactes` role, as in production (Row Level Security applies to it). */

@@ -45,7 +45,7 @@ class BackupGuardsTests extends BackupWriterTest {
 
     private <T> T as(UUID user, java.util.function.Supplier<T> query) {
         return tx.execute(s -> {
-            jdbc.queryForObject("SELECT set_config('eactes.user_id', ?, true)", String.class, user.toString());
+            jdbc.queryForObject("SELECT set_config('alex.user_id', ?, true)", String.class, user.toString());
             return query.get();
         });
     }

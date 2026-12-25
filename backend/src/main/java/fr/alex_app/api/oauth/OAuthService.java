@@ -21,9 +21,9 @@ import fr.alex_app.api.account.UserRepository.User;
 import fr.alex_app.api.common.ApiException;
 import fr.alex_app.api.common.RateLimiter;
 import fr.alex_app.api.common.Tokens;
-import fr.alex_app.api.config.EactesProperties;
-import fr.alex_app.api.config.EactesProperties.OAuth.Client;
-import fr.alex_app.api.config.EactesProperties.OAuth.Resource;
+import fr.alex_app.api.config.AlexProperties;
+import fr.alex_app.api.config.AlexProperties.OAuth.Client;
+import fr.alex_app.api.config.AlexProperties.OAuth.Resource;
 import fr.alex_app.api.oauth.AuthorizationCodeRepository.Code;
 import fr.alex_app.api.oauth.GrantRepository.Grant;
 import fr.alex_app.api.oauth.RefreshTokenRepository.RefreshToken;
@@ -31,7 +31,7 @@ import fr.alex_app.api.oauth.RefreshTokenRepository.RefreshToken;
 /**
  * The authorization server for the e-actes clients: authorization code + PKCE S256, refresh token rotation with reuse
  * detection. The desktop app (`eactes-desktop`) gets DPoP-bound tokens; MCP assistants (`eactes-assistant`: Claude Code / Claudian…, mcp only) get
- * bearer tokens, since it cannot sign a proof per request (EactesProperties.OAuth.Client). Every failure of the token endpoint is `invalid_grant` unless the client needs to
+ * bearer tokens, since it cannot sign a proof per request (AlexProperties.OAuth.Client). Every failure of the token endpoint is `invalid_grant` unless the client needs to
  * act differently (`use_dpop_nonce`, `invalid_target`), and a code or refresh token involved in a failed exchange is
  * burnt. The token methods don't roll back on OAuthException: burning a code and revoking a grant must persist.
  */
@@ -52,7 +52,7 @@ public class OAuthService {
             String tokenType) {
     }
 
-    private final EactesProperties.OAuth config;
+    private final AlexProperties.OAuth config;
     private final UserRepository users;
     private final GrantRepository grants;
     private final AuthorizationCodeRepository codes;
@@ -61,7 +61,7 @@ public class OAuthService {
     private final RateLimiter limiter;
     private final Clock clock;
 
-    public OAuthService(EactesProperties properties, UserRepository users, GrantRepository grants,
+    public OAuthService(AlexProperties properties, UserRepository users, GrantRepository grants,
             AuthorizationCodeRepository codes, RefreshTokenRepository refreshTokens, AccessTokenIssuer issuer,
             RateLimiter limiter, Clock clock) {
         this.config = properties.oauth();
@@ -124,7 +124,7 @@ public class OAuthService {
      * The request with canonical resource URIs (aliases resolved, duplicates dropped), or the client's default
      * resource when it names none. An unknown URI is kept as is: validate refuses it.
      */
-    static AuthorizationRequest canonical(Client client, AuthorizationRequest r, EactesProperties.OAuth config) {
+    static AuthorizationRequest canonical(Client client, AuthorizationRequest r, AlexProperties.OAuth config) {
         List<String> named = r.resource() == null || r.resource().isEmpty() ? client.resources().subList(0, 1)
                 : r.resource();
         List<String> resources = named.stream().map(uri -> {

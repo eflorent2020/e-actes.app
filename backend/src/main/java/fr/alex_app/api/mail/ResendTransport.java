@@ -10,7 +10,7 @@ import org.springframework.web.client.RestClient;
 
 import com.nimbusds.jose.util.JSONObjectUtils;
 
-import fr.alex_app.api.config.EactesProperties;
+import fr.alex_app.api.config.AlexProperties;
 
 /**
  * Resend's HTTP API (POST /emails). The Idempotency-Key makes a retry after a lost response harmless: Resend sends
@@ -21,7 +21,7 @@ class ResendTransport implements MailTransport {
     private final RestClient http;
     private final String from;
 
-    ResendTransport(EactesProperties.Mail mail) {
+    ResendTransport(AlexProperties.Mail mail) {
         SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
         factory.setConnectTimeout(Duration.ofSeconds(5));
         factory.setReadTimeout(Duration.ofSeconds(15));

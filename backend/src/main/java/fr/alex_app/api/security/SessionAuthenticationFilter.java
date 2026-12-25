@@ -10,7 +10,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import fr.alex_app.api.account.SessionRepository;
-import fr.alex_app.api.config.EactesProperties;
+import fr.alex_app.api.config.AlexProperties;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -24,10 +24,10 @@ public class SessionAuthenticationFilter extends OncePerRequestFilter {
 
     private final SessionRepository sessions;
     private final SessionCookies cookies;
-    private final EactesProperties.Session config;
+    private final AlexProperties.Session config;
     private final Clock clock;
 
-    public SessionAuthenticationFilter(SessionRepository sessions, SessionCookies cookies, EactesProperties properties,
+    public SessionAuthenticationFilter(SessionRepository sessions, SessionCookies cookies, AlexProperties properties,
             Clock clock) {
         this.sessions = sessions;
         this.cookies = cookies;

@@ -24,7 +24,7 @@ import jakarta.servlet.http.HttpServletResponse;
  * <li>the device: its OAuth grant must still be live (not revoked, not expired), read in the database on every
  * request, so a revocation applies at once, without waiting for the 5-minute token to expire: 403
  * DEVICE_REVOKED;</li>
- * <li>the plugin version ({@code X-Eactes-Client}, BACKUP-SPEC.md §5.1): missing, malformed or below the minimum
+ * <li>the plugin version ({@code X-Alex-Client}, BACKUP-SPEC.md §5.1): missing, malformed or below the minimum
  * is refused on every route, reads included: 426 CLIENT_TOO_OLD with the minimum version.</li>
  * </ol>
  * The token and the proof are never logged.

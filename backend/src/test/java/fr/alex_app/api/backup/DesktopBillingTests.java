@@ -36,7 +36,7 @@ class DesktopBillingTests extends IntegrationTest {
     GrantRepository grants;
 
     @Autowired
-    fr.alex_app.api.config.EactesProperties properties;
+    fr.alex_app.api.config.AlexProperties properties;
 
     @Test
     void behindTheProxyTheProofNamesThePublicAddress() throws Exception {

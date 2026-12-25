@@ -22,7 +22,7 @@ import com.nimbusds.jose.jwk.KeyUse;
 import com.nimbusds.jose.jwk.gen.ECKeyGenerator;
 
 import fr.alex_app.api.common.Tokens;
-import fr.alex_app.api.config.EactesProperties;
+import fr.alex_app.api.config.AlexProperties;
 
 /**
  * ES256 (P-256) signing keys for access tokens, held in memory only: the private keys never reach the disk, the
@@ -53,7 +53,7 @@ public class SigningKeys {
     private Key next;
     private Key previous;
 
-    public SigningKeys(Clock clock, EactesProperties properties) {
+    public SigningKeys(Clock clock, AlexProperties properties) {
         this.clock = clock;
         this.rotation = properties.oauth().keyRotation();
         this.retainAfterUse = properties.oauth().accessTokenTtl().plus(SKEW);

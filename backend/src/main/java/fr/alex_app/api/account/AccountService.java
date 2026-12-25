@@ -22,7 +22,7 @@ import fr.alex_app.api.account.UserRepository.User;
 import fr.alex_app.api.account.UserTokenRepository.Purpose;
 import fr.alex_app.api.common.ApiException;
 import fr.alex_app.api.common.RateLimiter;
-import fr.alex_app.api.config.EactesProperties;
+import fr.alex_app.api.config.AlexProperties;
 import fr.alex_app.api.mail.Outbox;
 import fr.alex_app.api.mail.Outbox.Template;
 import fr.alex_app.api.oauth.GrantRepository;
@@ -55,13 +55,13 @@ public class AccountService {
     private final Outbox outbox;
     private final RateLimiter limiter;
     private final BillingRepository billing;
-    private final EactesProperties properties;
+    private final AlexProperties properties;
     private final BackupPurge backupPurge;
     private final Clock clock;
 
     public AccountService(UserRepository users, UserTokenRepository tokens, SessionRepository sessions,
             GrantRepository grants, PasswordService passwords, Outbox outbox, RateLimiter limiter,
-            BillingRepository billing, BackupPurge backupPurge, EactesProperties properties, Clock clock) {
+            BillingRepository billing, BackupPurge backupPurge, AlexProperties properties, Clock clock) {
         this.users = users;
         this.tokens = tokens;
         this.sessions = sessions;

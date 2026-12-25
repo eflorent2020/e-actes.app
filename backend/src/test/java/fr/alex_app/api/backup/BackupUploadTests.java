@@ -98,7 +98,7 @@ class BackupUploadTests extends BackupWriterTest {
                 .andExpect(jsonPath("$.code").value("HEAD_MOVED"));
         w.headN = n;
         w.headToken = tx.execute(s -> {
-            jdbc.queryForObject("SELECT set_config('eactes.user_id', ?, true)", String.class, user.toString());
+            jdbc.queryForObject("SELECT set_config('alex.user_id', ?, true)", String.class, user.toString());
             return jdbc.queryForObject("SELECT head_token FROM backup_vault", byte[].class);
         });
         // stale revision: the current state comes back for the merge
@@ -140,7 +140,7 @@ class BackupUploadTests extends BackupWriterTest {
         w.epoch = 0;
         // a rotation pending: every write waits for it
         tx.executeWithoutResult(s -> {
-            jdbc.queryForObject("SELECT set_config('eactes.user_id', ?, true)", String.class, user.toString());
+            jdbc.queryForObject("SELECT set_config('alex.user_id', ?, true)", String.class, user.toString());
             jdbc.update("UPDATE backup_vault SET rotation_required = true");
         });
         w.post("/backup/v1/objects:prepare", announce(BackupFixtures.random(16), new byte[10])).andExpect(status().isConflict())
@@ -176,7 +176,7 @@ class BackupUploadTests extends BackupWriterTest {
         byte[] stale = BackupFixtures.random(16);
         w.post("/backup/v1/objects:prepare", announce(stale, BackupFixtures.random(3000))).andExpect(status().isOk());
         tx.executeWithoutResult(s -> {
-            jdbc.queryForObject("SELECT set_config('eactes.user_id', ?, true)", String.class, user.toString());
+            jdbc.queryForObject("SELECT set_config('alex.user_id', ?, true)", String.class, user.toString());
             jdbc.update("UPDATE backup_object SET created_at = now() - interval '2 hours' WHERE object_id = ?", stale);
         });
         w.post("/backup/v1/objects:prepare", announce(BackupFixtures.random(16), BackupFixtures.random(3500)))
@@ -199,7 +199,7 @@ class BackupUploadTests extends BackupWriterTest {
 
         // the database is restored to before that upload: S3 still holds the object, the database no longer knows it
         tx.executeWithoutResult(s -> {
-            jdbc.queryForObject("SELECT set_config('eactes.user_id', ?, true)", String.class, user.toString());
+            jdbc.queryForObject("SELECT set_config('alex.user_id', ?, true)", String.class, user.toString());
             jdbc.update("DELETE FROM backup_object WHERE object_id = ?", id);
             jdbc.update("UPDATE backup_usage SET stored_bytes = 0");
         });
@@ -213,7 +213,7 @@ class BackupUploadTests extends BackupWriterTest {
 
         // the same identifier with another size or content is not that object: refused, never overwritten
         tx.executeWithoutResult(s -> {
-            jdbc.queryForObject("SELECT set_config('eactes.user_id', ?, true)", String.class, user.toString());
+            jdbc.queryForObject("SELECT set_config('alex.user_id', ?, true)", String.class, user.toString());
             jdbc.update("DELETE FROM backup_file");
             jdbc.update("DELETE FROM backup_object WHERE object_id = ?", id);
         });
@@ -281,7 +281,7 @@ class BackupUploadTests extends BackupWriterTest {
         mvc.perform(w.device.call(HttpMethod.PUT, "/backup/v1/devices/self/status").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"diskEncryption\":\"MAYBE\"}")).andExpect(status().isBadRequest());
         String disk = tx.execute(s -> {
-            jdbc.queryForObject("SELECT set_config('eactes.user_id', ?, true)", String.class, owner.toString());
+            jdbc.queryForObject("SELECT set_config('alex.user_id', ?, true)", String.class, owner.toString());
             return jdbc.queryForObject("SELECT disk_encryption || '/' || os FROM backup_device WHERE grant_id = ?", String.class,
                     w.device.grantId);
         });

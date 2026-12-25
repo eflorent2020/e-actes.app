@@ -8,7 +8,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
 import fr.alex_app.api.backup.BackupProperties;
-import fr.alex_app.api.config.EactesProperties;
+import fr.alex_app.api.config.AlexProperties;
 import fr.alex_app.api.oauth.SigningKeys;
 
 /**
@@ -23,7 +23,7 @@ class DesktopAuthConfig {
     static final String SCOPE = "account:billing";
 
     @Bean
-    FilterRegistrationBean<BackupAuthFilter> desktopAuthFilter(SigningKeys keys, EactesProperties properties, JdbcClient jdbc,
+    FilterRegistrationBean<BackupAuthFilter> desktopAuthFilter(SigningKeys keys, AlexProperties properties, JdbcClient jdbc,
             BackupProperties backup, Clock clock) {
         BackupTokenVerifier verifier = new BackupTokenVerifier(keys, properties, RESOURCE, SCOPE, clock);
         FilterRegistrationBean<BackupAuthFilter> registration = new FilterRegistrationBean<>(

@@ -15,7 +15,7 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.util.UriComponentsBuilder;
 
-import fr.alex_app.api.config.EactesProperties;
+import fr.alex_app.api.config.AlexProperties;
 import fr.alex_app.api.mail.Outbox;
 import fr.alex_app.api.mail.Outbox.Template;
 
@@ -32,10 +32,10 @@ public class BackupAlerts {
     private final JdbcClient jdbc;
     private final BackupRls rls;
     private final Outbox outbox;
-    private final EactesProperties properties;
+    private final AlexProperties properties;
     private final Clock clock;
 
-    public BackupAlerts(JdbcClient jdbc, BackupRls rls, Outbox outbox, EactesProperties properties, Clock clock) {
+    public BackupAlerts(JdbcClient jdbc, BackupRls rls, Outbox outbox, AlexProperties properties, Clock clock) {
         this.jdbc = jdbc;
         this.rls = rls;
         this.outbox = outbox;

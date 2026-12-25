@@ -168,7 +168,7 @@ abstract class BackupWriterTest extends BackupS3Test {
 
     protected String objectStatus(UUID user, byte[] id) {
         return tx.execute(s -> {
-            jdbc.queryForObject("SELECT set_config('eactes.user_id', ?, true)", String.class, user.toString());
+            jdbc.queryForObject("SELECT set_config('alex.user_id', ?, true)", String.class, user.toString());
             return jdbc.queryForObject("SELECT status FROM backup_object WHERE object_id = ?", String.class, id);
         });
     }

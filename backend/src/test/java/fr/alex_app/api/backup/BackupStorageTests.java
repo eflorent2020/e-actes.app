@@ -70,7 +70,7 @@ class BackupStorageTests extends BackupS3Test {
 
     private String prefixOf(UUID user) {
         return tx.execute(s -> {
-            jdbc.queryForObject("SELECT set_config('eactes.user_id', ?, true)", String.class, user.toString());
+            jdbc.queryForObject("SELECT set_config('alex.user_id', ?, true)", String.class, user.toString());
             return jdbc.query("SELECT storage_prefix FROM backup_vault", (rs, n) -> rs.getString(1)).stream().findFirst().orElse(null);
         });
     }

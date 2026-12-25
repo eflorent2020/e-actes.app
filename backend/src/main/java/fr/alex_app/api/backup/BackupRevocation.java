@@ -15,7 +15,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.util.UriComponentsBuilder;
 
-import fr.alex_app.api.config.EactesProperties;
+import fr.alex_app.api.config.AlexProperties;
 import fr.alex_app.api.mail.Outbox;
 import fr.alex_app.api.oauth.GrantRepository;
 
@@ -34,10 +34,10 @@ public class BackupRevocation {
     private final JdbcClient jdbc;
     private final BackupRls rls;
     private final Outbox outbox;
-    private final EactesProperties properties;
+    private final AlexProperties properties;
     private final Clock clock;
 
-    public BackupRevocation(JdbcClient jdbc, BackupRls rls, Outbox outbox, EactesProperties properties, Clock clock) {
+    public BackupRevocation(JdbcClient jdbc, BackupRls rls, Outbox outbox, AlexProperties properties, Clock clock) {
         this.jdbc = jdbc;
         this.rls = rls;
         this.outbox = outbox;

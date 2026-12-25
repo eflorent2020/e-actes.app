@@ -9,7 +9,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
-import fr.alex_app.api.config.EactesProperties;
+import fr.alex_app.api.config.AlexProperties;
 
 /**
  * In-memory fixed-window counters (`key` = what is limited: an IP, an email address, a user id, prefixed by the
@@ -26,7 +26,7 @@ public class RateLimiter {
     private final Clock clock;
     private final boolean enabled;
 
-    public RateLimiter(Clock clock, EactesProperties properties) {
+    public RateLimiter(Clock clock, AlexProperties properties) {
         this.clock = clock;
         this.enabled = properties.rateLimit().enabled();
     }

@@ -59,7 +59,7 @@ final class BackupDevice {
     }
 
     MockHttpServletRequestBuilder signed(HttpMethod method, String path, String token, String htu) throws Exception {
-        return unversioned(method, path, token, htu).header("X-Eactes-Client", BackupFixtures.CLIENT);
+        return unversioned(method, path, token, htu).header("X-Alex-Client", BackupFixtures.CLIENT);
     }
 
     MockHttpServletRequestBuilder unversioned(HttpMethod method, String path, String token, String htu) throws Exception {

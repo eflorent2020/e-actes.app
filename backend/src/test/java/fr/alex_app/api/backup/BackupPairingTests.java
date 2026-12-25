@@ -127,7 +127,7 @@ class BackupPairingTests extends IntegrationTest {
         UUID late = UUID.randomUUID();
         ask(c, late).andExpect(status().isOk());
         tx.executeWithoutResult(s -> {
-            jdbc.queryForObject("SELECT set_config('eactes.user_id', ?, true)", String.class, user.toString());
+            jdbc.queryForObject("SELECT set_config('alex.user_id', ?, true)", String.class, user.toString());
             jdbc.update("UPDATE backup_pairing SET expires_at = now() - interval '1 minute' WHERE request_id = ?", late);
         });
         send(c, HttpMethod.GET, "/backup/v1/pairing/" + late, null).andExpect(jsonPath("$.status").value("EXPIRED"));

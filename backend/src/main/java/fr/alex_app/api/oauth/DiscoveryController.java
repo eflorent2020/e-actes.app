@@ -10,7 +10,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import fr.alex_app.api.config.EactesProperties;
+import fr.alex_app.api.config.AlexProperties;
 
 /** Public metadata (RFC 8414) and the access token signing keys (JWKS), read by the app and by ocr / mcp. */
 @RestController
@@ -19,9 +19,9 @@ class DiscoveryController {
     private static final MediaType JWK_SET = MediaType.parseMediaType("application/jwk-set+json");
 
     private final SigningKeys keys;
-    private final EactesProperties.OAuth config;
+    private final AlexProperties.OAuth config;
 
-    DiscoveryController(SigningKeys keys, EactesProperties properties) {
+    DiscoveryController(SigningKeys keys, AlexProperties properties) {
         this.keys = keys;
         this.config = properties.oauth();
     }
@@ -41,7 +41,7 @@ class DiscoveryController {
         body.put("revocation_endpoint_auth_methods_supported", List.of("none"));
         body.put("dpop_signing_alg_values_supported", List.of("ES256"));
         body.put("authorization_response_iss_parameter_supported", true);
-        body.put("scopes_supported", config.resources().stream().map(EactesProperties.OAuth.Resource::scope).toList());
+        body.put("scopes_supported", config.resources().stream().map(AlexProperties.OAuth.Resource::scope).toList());
         return ResponseEntity.ok().cacheControl(CacheControl.maxAge(java.time.Duration.ofHours(1)).cachePublic())
                 .body(body);
     }

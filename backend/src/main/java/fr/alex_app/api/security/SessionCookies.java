@@ -4,21 +4,21 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseCookie;
 import org.springframework.stereotype.Component;
 
-import fr.alex_app.api.config.EactesProperties;
+import fr.alex_app.api.config.AlexProperties;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
 /**
- * The website session cookie: `__Host-eactes_session` (host-only, Path=/, Secure), HttpOnly so no script can read
+ * The website session cookie: `__Host-alex_session` (host-only, Path=/, Secure), HttpOnly so no script can read
  * it, SameSite=Lax so other sites cannot send it with their POSTs.
  */
 @Component
 public class SessionCookies {
 
-    private final EactesProperties.Session session;
+    private final AlexProperties.Session session;
 
-    public SessionCookies(EactesProperties properties) {
+    public SessionCookies(AlexProperties properties) {
         this.session = properties.session();
     }
 

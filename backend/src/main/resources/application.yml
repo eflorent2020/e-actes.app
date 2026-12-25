@@ -50,7 +50,7 @@ eactes:
   public-url: ${ALEX_PUBLIC_URL:http://localhost:4200}
   session:
     # __Host- prefix: the browser only accepts it Secure, Path=/, without Domain (cannot be set by a subdomain).
-    cookie-name: __Host-eactes_session
+    cookie-name: __Host-alex_session
     secure: ${ALEX_COOKIE_SECURE:true}
     ttl: 30d
   mail:

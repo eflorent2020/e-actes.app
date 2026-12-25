@@ -18,7 +18,7 @@ import com.nimbusds.jose.jwk.ECKey;
 import com.nimbusds.jwt.JWTClaimsSet;
 import com.nimbusds.jwt.SignedJWT;
 
-import fr.alex_app.api.config.EactesProperties;
+import fr.alex_app.api.config.AlexProperties;
 
 /**
  * Access tokens: RFC 9068 JWT (`typ: at+jwt`), ES256, one audience, `client_id` of the grant; DPoP-bound (`cnf.jkt`,
@@ -28,10 +28,10 @@ import fr.alex_app.api.config.EactesProperties;
 public class AccessTokenIssuer {
 
     private final SigningKeys keys;
-    private final EactesProperties.OAuth config;
+    private final AlexProperties.OAuth config;
     private final Clock clock;
 
-    public AccessTokenIssuer(SigningKeys keys, EactesProperties properties, Clock clock) {
+    public AccessTokenIssuer(SigningKeys keys, AlexProperties properties, Clock clock) {
         this.keys = keys;
         this.config = properties.oauth();
         this.clock = clock;

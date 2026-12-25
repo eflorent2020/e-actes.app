@@ -4,7 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import org.junit.jupiter.api.Test;
 
-/** X-Eactes-Client is read with a regular expression (AGENT.md: regex means tested). */
+/** X-Alex-Client is read with a regular expression (AGENT.md: regex means tested). */
 class ClientVersionTests {
 
     @Test

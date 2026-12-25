@@ -21,7 +21,7 @@ import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
 import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter;
 
 import fr.alex_app.api.account.SessionRepository;
-import fr.alex_app.api.config.EactesProperties;
+import fr.alex_app.api.config.AlexProperties;
 import jakarta.servlet.http.HttpServletResponse;
 
 /**
@@ -38,7 +38,7 @@ public class SecurityConfig {
 
     @Bean
     SecurityFilterChain api(HttpSecurity http, SessionRepository sessions, SessionCookies cookies,
-            EactesProperties properties, Clock clock) throws Exception {
+            AlexProperties properties, Clock clock) throws Exception {
         CookieCsrfTokenRepository csrfRepository = CookieCsrfTokenRepository.withHttpOnlyFalse();
         csrfRepository.setCookiePath("/");
         csrfRepository.setCookieCustomizer(c -> c.secure(properties.session().secure()).sameSite("Lax"));

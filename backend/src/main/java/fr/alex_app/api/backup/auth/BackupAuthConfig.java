@@ -8,14 +8,14 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
 import fr.alex_app.api.backup.BackupProperties;
-import fr.alex_app.api.config.EactesProperties;
+import fr.alex_app.api.config.AlexProperties;
 
 /** {@link BackupAuthFilter} on /backup/v1/* only (the site's routes keep their session cookie and CSRF). */
 @Configuration(proxyBeanMethods = false)
 class BackupAuthConfig {
 
     @Bean
-    FilterRegistrationBean<BackupAuthFilter> backupAuthFilter(BackupTokenVerifier verifier, EactesProperties eactes, JdbcClient jdbc,
+    FilterRegistrationBean<BackupAuthFilter> backupAuthFilter(BackupTokenVerifier verifier, AlexProperties eactes, JdbcClient jdbc,
             BackupProperties properties, Clock clock) {
         FilterRegistrationBean<BackupAuthFilter> registration = new FilterRegistrationBean<>(
                 new BackupAuthFilter(verifier, eactes.oauth().issuer(), jdbc, properties, clock));

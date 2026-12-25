@@ -17,7 +17,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import com.nimbusds.jose.util.JSONObjectUtils;
 
-import fr.alex_app.api.config.EactesProperties;
+import fr.alex_app.api.config.AlexProperties;
 import fr.alex_app.api.mail.Outbox.Template;
 
 /**
@@ -42,11 +42,11 @@ public class OutboxWorker {
     private final MailTransport transport;
     private final String mode;
 
-    public OutboxWorker(JdbcClient jdbc, TransactionTemplate tx, Clock clock, EactesProperties properties) {
+    public OutboxWorker(JdbcClient jdbc, TransactionTemplate tx, Clock clock, AlexProperties properties) {
         this.jdbc = jdbc;
         this.tx = tx;
         this.clock = clock;
-        EactesProperties.Mail mail = properties.mail();
+        AlexProperties.Mail mail = properties.mail();
         this.mode = mail.mode();
         this.transport = switch (mode) {
             case "resend" -> {

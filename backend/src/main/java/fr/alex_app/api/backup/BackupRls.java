@@ -25,7 +25,7 @@ public class BackupRls {
         if (!TransactionSynchronizationManager.isActualTransactionActive()) {
             throw new IllegalStateException("backup queries need a transaction (RLS setting is transaction-local)");
         }
-        jdbc.sql("SELECT set_config('eactes.user_id', :user, true)").param("user", userId.toString())
+        jdbc.sql("SELECT set_config('alex.user_id', :user, true)").param("user", userId.toString())
                 .query(String.class).single();
     }
 }

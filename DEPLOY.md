@@ -96,7 +96,7 @@ roles) and the desktop app's authorization server. Contract: `https://api.alex-a
 `ALEX_BACKUP_MIN_CLIENT_VERSION` (older plugins are refused, 426), and to announce a raise at least 14 days ahead,
 `ALEX_BACKUP_NEXT_MIN_CLIENT_VERSION` with `ALEX_BACKUP_NEXT_MIN_CLIENT_VERSION_AT` (ISO instant). The backup tables
 are protected by Row Level Security: a manual `psql` query as `eactes` sees no backup row unless it first runs
-`SELECT set_config('eactes.user_id', '<account uuid>', false)`.
+`SELECT set_config('alex.user_id', '<account uuid>', false)`.
 
 **First admin** (once, after that person registered and confirmed their address):
 ```bash

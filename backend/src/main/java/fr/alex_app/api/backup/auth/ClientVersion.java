@@ -5,7 +5,7 @@ import java.util.regex.Pattern;
 
 /**
  * What a plugin declares on every backup request (BACKUP-SPEC.md §5.1):
- * {@code X-Eactes-Client: obsidian-plugin/<version>; formats=<min>-<max>}.
+ * {@code X-Alex-Client: obsidian-plugin/<version>; formats=<min>-<max>}.
  *
  * @param version    the plugin version, three numbers (0.4.2); a pre-release suffix is ignored for comparisons
  * @param minFormat  lowest data format it reads
@@ -13,7 +13,7 @@ import java.util.regex.Pattern;
  */
 public record ClientVersion(String version, int minFormat, int maxFormat) {
 
-    public static final String HEADER = "X-Eactes-Client";
+    public static final String HEADER = "X-Alex-Client";
 
     private static final Pattern VALUE = Pattern.compile(
             "^obsidian-plugin/(\\d{1,4})\\.(\\d{1,4})\\.(\\d{1,4})(?:-[0-9A-Za-z.-]{1,32})?;\\s*formats=(\\d{1,3})-(\\d{1,3})$");

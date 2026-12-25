@@ -165,9 +165,9 @@ check what devices certify (keyring tags, commit tokens): it checks shape, bindi
 
 - **Access**: `backup/auth/` — DPoP token for `https://api.alex-app.fr/backup` (role `BACKUP_BETA`), and **the grant
   checked on every request** (a revoked device is refused at once, `403 DEVICE_REVOKED`, with `"wipe": true` when a
-  remote wipe was asked); `X-Eactes-Client` version header (`426 CLIENT_TOO_OLD`).
+  remote wipe was asked); `X-Alex-Client` version header (`426 CLIENT_TOO_OLD`).
 - **Isolation**: every backup table is under **forced Row Level Security** bound per transaction to the caller's
-  account (`BackupRls.bind`, `set_config('eactes.user_id', …, true)`); integration tests run as the restricted
+  account (`BackupRls.bind`, `set_config('alex.user_id', …, true)`); integration tests run as the restricted
   `eactes` role. Jobs across accounts bind one account per transaction; queues that must outlive an account
   (`backup_purge`) or run across accounts (`backup_gc`) hold identifiers only, without RLS.
 - **Services**: `VaultService` (mirror, keyring, devices, rotation `PUT /keyring/{e+1}`, labels, device events),

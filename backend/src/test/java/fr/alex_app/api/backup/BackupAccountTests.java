@@ -91,7 +91,7 @@ class BackupAccountTests extends BackupWriterTest {
 
         w.get("/backup/v1/changes?since=0").andExpect(status().isOk());
         tx.execute(s -> {
-            jdbc.queryForObject("SELECT set_config('eactes.user_id', ?, true)", String.class, user.toString());
+            jdbc.queryForObject("SELECT set_config('alex.user_id', ?, true)", String.class, user.toString());
             return jdbc.update("UPDATE backup_device SET last_pull_at = now() - interval '31 days'");
         });
         tx.execute(s -> maintenance.upkeep(user));

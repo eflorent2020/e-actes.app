@@ -28,7 +28,7 @@ import com.nimbusds.jwt.JWTClaimsSet;
 import com.nimbusds.jwt.SignedJWT;
 
 import fr.alex_app.api.backup.BackupProperties;
-import fr.alex_app.api.config.EactesProperties;
+import fr.alex_app.api.config.AlexProperties;
 import fr.alex_app.api.oauth.SigningKeys;
 
 /**
@@ -65,7 +65,7 @@ public class BackupTokenVerifier {
     private final Map<String, Instant> seen = new ConcurrentHashMap<>();
 
     @org.springframework.beans.factory.annotation.Autowired
-    public BackupTokenVerifier(SigningKeys keys, EactesProperties properties, BackupProperties backup, Clock clock) {
+    public BackupTokenVerifier(SigningKeys keys, AlexProperties properties, BackupProperties backup, Clock clock) {
         this(keys, properties, backup.resource(), SCOPE, clock);
     }
 
@@ -73,12 +73,12 @@ public class BackupTokenVerifier {
      * A verifier for another resource of the desktop app served by this API (the account, DESIGN.md §4): same checks,
      * that resource's audience, scope and roles.
      */
-    public BackupTokenVerifier(SigningKeys keys, EactesProperties properties, String resource, String scope, Clock clock) {
+    public BackupTokenVerifier(SigningKeys keys, AlexProperties properties, String resource, String scope, Clock clock) {
         this.keys = keys;
         this.issuer = properties.oauth().issuer();
         this.resource = resource;
         this.scope = scope;
-        EactesProperties.OAuth.Resource configured = properties.oauth().resource(resource);
+        AlexProperties.OAuth.Resource configured = properties.oauth().resource(resource);
         this.roles = configured == null ? List.of() : configured.roles();
         this.clock = clock;
     }

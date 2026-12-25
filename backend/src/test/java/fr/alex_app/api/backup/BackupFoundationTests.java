@@ -216,14 +216,14 @@ class BackupFoundationTests extends IntegrationTest {
         assertThat(visibleVaults(owner)).isOne();
         // and writing a row for another account is refused by the policy
         org.assertj.core.api.Assertions.assertThatThrownBy(() -> tx.executeWithoutResult(s -> {
-            jdbc.queryForObject("SELECT set_config('eactes.user_id', ?, true)", String.class, otherUser.toString());
+            jdbc.queryForObject("SELECT set_config('alex.user_id', ?, true)", String.class, otherUser.toString());
             jdbc.update("INSERT INTO backup_usage (user_id) VALUES (?) ON CONFLICT DO NOTHING", owner);
         })).hasMessageContaining("row-level security");
     }
 
     private int visibleVaults(UUID bound) {
         return tx.execute(s -> {
-            jdbc.queryForObject("SELECT set_config('eactes.user_id', ?, true)", String.class, bound.toString());
+            jdbc.queryForObject("SELECT set_config('alex.user_id', ?, true)", String.class, bound.toString());
             return jdbc.queryForObject("SELECT count(*) FROM backup_vault", Integer.class);
         });
     }
@@ -236,7 +236,7 @@ class BackupFoundationTests extends IntegrationTest {
 
         mvc.perform(get("/backup/v1/usage")).andExpect(status().isUnauthorized())
                 .andExpect(header().string("WWW-Authenticate", "DPoP error=\"invalid_token\", algs=\"ES256\""));
-        mvc.perform(get("/backup/v1/usage").header("Authorization", "Bearer " + a.token(BACKUP)).header("X-Eactes-Client", CLIENT))
+        mvc.perform(get("/backup/v1/usage").header("Authorization", "Bearer " + a.token(BACKUP)).header("X-Alex-Client", CLIENT))
                 .andExpect(status().isUnauthorized());
         // a token for another service, a proof for another URL, a replayed proof
         mvc.perform(a.signed(HttpMethod.GET, "/backup/v1/usage", a.token("https://ocr.alex-app.fr"), url))
@@ -246,13 +246,13 @@ class BackupFoundationTests extends IntegrationTest {
         String token = a.token(BACKUP);
         String proof = a.proof("GET", url, token);
         mvc.perform(get("/backup/v1/usage").header("Authorization", "DPoP " + token).header("DPoP", proof)
-                .header("X-Eactes-Client", CLIENT)).andExpect(status().isOk());
+                .header("X-Alex-Client", CLIENT)).andExpect(status().isOk());
         mvc.perform(get("/backup/v1/usage").header("Authorization", "DPoP " + token).header("DPoP", proof)
-                .header("X-Eactes-Client", CLIENT)).andExpect(status().isUnauthorized());
+                .header("X-Alex-Client", CLIENT)).andExpect(status().isUnauthorized());
         // a key other than the token's
         BackupDevice thief = new BackupDevice(issuer, grants, user, "USER", "BACKUP_BETA");
         mvc.perform(get("/backup/v1/usage").header("Authorization", "DPoP " + token)
-                .header("DPoP", thief.proof("GET", url, token)).header("X-Eactes-Client", CLIENT))
+                .header("DPoP", thief.proof("GET", url, token)).header("X-Alex-Client", CLIENT))
                 .andExpect(status().isUnauthorized());
 
         // roles: a token without BACKUP_BETA is a 403
@@ -264,7 +264,7 @@ class BackupFoundationTests extends IntegrationTest {
         mvc.perform(a.unversioned(HttpMethod.GET, "/backup/v1/usage", a.token(BACKUP), url))
                 .andExpect(status().isUpgradeRequired()).andExpect(jsonPath("$.code").value("CLIENT_TOO_OLD"))
                 .andExpect(jsonPath("$.minClientVersion").value("0.0.0"));
-        mvc.perform(a.unversioned(HttpMethod.GET, "/backup/v1/usage", a.token(BACKUP), url).header("X-Eactes-Client", "curl/8"))
+        mvc.perform(a.unversioned(HttpMethod.GET, "/backup/v1/usage", a.token(BACKUP), url).header("X-Alex-Client", "curl/8"))
                 .andExpect(status().isUpgradeRequired());
 
         // revocation applies to the very next request, the 5-minute token is still valid
@@ -281,7 +281,7 @@ class BackupFoundationTests extends IntegrationTest {
         UUID user = jdbc.queryForObject("SELECT id FROM app_user WHERE email = ?", UUID.class, email);
         createVault(new BackupDevice(issuer, grants, user, "USER", "BACKUP_BETA"));
         String prefix = tx.execute(s -> {
-            jdbc.queryForObject("SELECT set_config('eactes.user_id', ?, true)", String.class, user.toString());
+            jdbc.queryForObject("SELECT set_config('alex.user_id', ?, true)", String.class, user.toString());
             return jdbc.queryForObject("SELECT storage_prefix FROM backup_vault", String.class);
         });
 
@@ -293,7 +293,7 @@ class BackupFoundationTests extends IntegrationTest {
         assertThat(jdbc.queryForObject("SELECT count(*) FROM backup_purge WHERE storage_prefix = ?", Integer.class, prefix)).isOne();
         assertThat(visibleVaults(user)).isZero();
         Integer left = tx.execute(s -> {
-            jdbc.queryForObject("SELECT set_config('eactes.user_id', ?, true)", String.class, user.toString());
+            jdbc.queryForObject("SELECT set_config('alex.user_id', ?, true)", String.class, user.toString());
             return jdbc.queryForObject("SELECT count(*) FROM backup_keyring", Integer.class)
                     + jdbc.queryForObject("SELECT count(*) FROM backup_device_key", Integer.class)
                     + jdbc.queryForObject("SELECT count(*) FROM backup_event", Integer.class);

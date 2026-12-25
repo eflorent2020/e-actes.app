@@ -8,7 +8,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 
 /** Everything under `eactes:` in application.yml (values from the environment in production). */
 @ConfigurationProperties("eactes")
-public record EactesProperties(
+public record AlexProperties(
         String version,
         /** The site, for links in emails: https://www.alex-app.fr */
         URI publicUrl,
