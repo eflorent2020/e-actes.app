@@ -32,7 +32,7 @@ record Mirror(UUID vaultId, String storagePrefix, long epoch, long seq, long hea
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "NO_VAULT", "This account has no mirror yet."));
         if (m.formatVersion() > who.client().maxFormat()) {
             throw new ApiException(HttpStatus.CONFLICT, "FORMAT_UNSUPPORTED",
-                    "Another device writes a newer format: update the e-actes plugin on this device.");
+                    "Another device writes a newer format: update the Alex plugin on this device.");
         }
         return m;
     }
