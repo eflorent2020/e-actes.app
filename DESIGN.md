@@ -140,21 +140,21 @@ Spring Security's resource server (6.5+) or a filter doing step 5 with Nimbus. *
 - **Errors**: problem details with a stable `code` everywhere (`openapi.yaml` Problem); RFC 6749 `{error}` on
   `/oauth/token` and `/oauth/revoke` only.
 - **Billing identity**: `/compte` (rubrique « Informations de facturation ») → `PUT /api/account/billing` →
-  `eactes.billing_profile`, one row per account (`user_id` is the key, `ON DELETE CASCADE`). Raison sociale,
+  `alex.billing_profile`, one row per account (`user_id` is the key, `ON DELETE CASCADE`). Raison sociale,
   address, SIREN always; SIRET and French VAT number optional. Numbers are stored normalized (digits only, VAT
   upper-cased, separators typed by the lawyer removed) and checked before the write: 9 and 14 digits, their Luhn
   key, and the SIRET beginning with the SIREN (`BillingRules`, repeated by CHECK constraints in V3). The whole
   profile is replaced at every save, so an empty optional field clears it. `GET /api/account` carries it as
   `billing`, `null` until it is filled; admin listings do not return it.
 - **Local**: emails are printed to the API log, links included (`docker compose logs api | grep -A8 "mail (log"`).
-  Give a test user access: `UPDATE eactes.app_user SET roles='{USER,CUSTOMER}' WHERE email='…'` (local db:
-  `docker compose exec db psql -U eactes eactes`).
+  Give a test user access: `UPDATE alex.app_user SET roles='{USER,CUSTOMER}' WHERE email='…'` (local db:
+  `docker compose exec db psql -U alex alex`).
 - **Secrets never stored in clear**: session cookies, email links, codes, refresh tokens are SHA-256 hashed in the
   database; passwords Argon2id; signing keys exist only in the API's memory.
 - **Revocation**: password change/reset, role removal, account deletion and the device list revoke devices at
   once; already-issued access tokens live ≤ 5 min (services need no revocation check).
 - **Changing the contract**: edit `openapi.yaml` and the controller together; `SpecContractTests` fails otherwise.
-  New tables: a new Flyway `V<n>__…sql` in the `eactes` schema only (the database is shared with mcp).
+  New tables: a new Flyway `V<n>__…sql` in the `alex` schema only (the database is shared with mcp).
 - **Tests**: only for code with cccc cognitive complexity > 5 or a regex (AGENT.md).
 
 ## 4. The backup service (`/backup/v1`)
@@ -168,7 +168,7 @@ check what devices certify (keyring tags, commit tokens): it checks shape, bindi
   remote wipe was asked); `X-Alex-Client` version header (`426 CLIENT_TOO_OLD`).
 - **Isolation**: every backup table is under **forced Row Level Security** bound per transaction to the caller's
   account (`BackupRls.bind`, `set_config('alex.user_id', …, true)`); integration tests run as the restricted
-  `eactes` role. Jobs across accounts bind one account per transaction; queues that must outlive an account
+  `alex` role. Jobs across accounts bind one account per transaction; queues that must outlive an account
   (`backup_purge`) or run across accounts (`backup_gc`) hold identifiers only, without RLS.
 - **Services**: `VaultService` (mirror, keyring, devices, rotation `PUT /keyring/{e+1}`, labels, device events),
   `ObjectService` (presigned uploads bound to size and SHA-256, batch confirmation, adoption of `known` objects,

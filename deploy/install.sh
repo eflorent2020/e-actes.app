@@ -7,7 +7,7 @@
 #      (www + api) points here, mcp.alex-app.fr's Postgres (alex_mcp-db-1) runs and its network exists
 #   2. compose files + Caddy site fetched from GitHub (ALEX_REF); .env created once (generated password,
 #      chmod 600), on updates only the image lines are rewritten
-#   3. database: role `eactes` + schema `eactes` on mcp's instance (created once, password kept in sync)
+#   3. database: role `alex` + schema `alex` on mcp's instance (created once, password kept in sync)
 #   4. docker compose pull + up (never builds on the host), wait until every service is healthy
 #   5. Caddy site installed, `caddy validate` BEFORE `caddy reload` (the edge serves other sites: on a
 #      validation failure our file is reverted and nothing is reloaded)
@@ -87,7 +87,7 @@ if [ ! -f .env ]; then
     umask 077
     cat > .env <<ENV
 # Created by deploy/install.sh on $(date -u +%Y-%m-%dT%H:%M:%SZ). Reference: .env.example
-COMPOSE_PROJECT_NAME=eactes
+COMPOSE_PROJECT_NAME=alex
 COMPOSE_FILE=docker-compose.yml:docker-compose.prod.yml
 EDGE_NETWORK=$EDGE_NETWORK
 ALEX_DB_NETWORK=$DB_NETWORK
@@ -121,16 +121,16 @@ DB_PASSWORD=$(sed -n 's/^ALEX_DB_PASSWORD=//p' .env)
 
 # </dev/null (or a heredoc) on every docker call: when this script is piped in (`ssh ... 'bash -s' <
 # install.sh`), stdin IS the script, and a docker command would swallow the rest of it.
-log "3. role + schema eactes on $DB_CONTAINER/$DB_NAME"
+log "3. role + schema alex on $DB_CONTAINER/$DB_NAME"
 # The password goes through stdin (never on a command line). Idempotent: creates once, then only re-syncs
 # the password with .env. The role gets no grant on anything else in the database (mcp's tables in public).
 docker exec -i "$DB_CONTAINER" psql -q -v ON_ERROR_STOP=1 -U "$DB_ADMIN" -d "$DB_NAME" <<SQL
-SELECT 'CREATE ROLE eactes LOGIN' WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'eactes')\gexec
-ALTER ROLE eactes WITH LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE CONNECTION LIMIT 10 PASSWORD '$DB_PASSWORD';
-CREATE SCHEMA IF NOT EXISTS eactes AUTHORIZATION eactes;
-ALTER ROLE eactes IN DATABASE $DB_NAME SET search_path = eactes;
+SELECT 'CREATE ROLE alex LOGIN' WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'alex')\gexec
+ALTER ROLE alex WITH LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE CONNECTION LIMIT 10 PASSWORD '$DB_PASSWORD';
+CREATE SCHEMA IF NOT EXISTS alex AUTHORIZATION alex;
+ALTER ROLE alex IN DATABASE $DB_NAME SET search_path = alex;
 SQL
-echo "ok: role eactes, schema eactes"
+echo "ok: role alex, schema alex"
 
 log "4. pull + up ($API_IMAGE, $WEB_IMAGE)"
 docker compose pull --quiet </dev/null

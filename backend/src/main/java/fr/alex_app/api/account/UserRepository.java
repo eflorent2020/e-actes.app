@@ -14,7 +14,7 @@ import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
-/** eactes.app_user. Emails reach this class already normalized (trimmed, lower-case). */
+/** alex.app_user. Emails reach this class already normalized (trimmed, lower-case). */
 @Repository
 public class UserRepository {
 

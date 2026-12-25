@@ -2105,7 +2105,7 @@ components:
     BillingProfile:
       type: object
       description: >-
-        eactes.billing_profile as stored: digits only, upper-case VAT. The Luhn keys and the SIREN prefix of the
+        alex.billing_profile as stored: digits only, upper-case VAT. The Luhn keys and the SIREN prefix of the
         SIRET were checked on the way in, so an invoice can print these without re-checking them.
       required: [company, address, siren]
       properties:

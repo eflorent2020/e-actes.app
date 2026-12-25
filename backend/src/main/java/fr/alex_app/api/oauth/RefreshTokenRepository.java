@@ -12,7 +12,7 @@ import org.springframework.stereotype.Repository;
 
 import fr.alex_app.api.common.Tokens;
 
-/** eactes.oauth_refresh_token: the rotation chain of each grant. Only hashes are stored. */
+/** alex.oauth_refresh_token: the rotation chain of each grant. Only hashes are stored. */
 @Repository
 public class RefreshTokenRepository {
 
