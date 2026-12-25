@@ -16,14 +16,14 @@ Internet ─443─► edge Caddy (shared, /opt/pianoml/edge; TLS + Let's Encrypt
                   ├─ api.alex-app.fr/*  → eactes-api:8080/api/*  (public API host)
                   └─ www.alex-app.fr
                        ├─ /api/*  → eactes-api:8080  (Spring Boot)
-                       │              └─ legi-db-1:5432, database legi, schema eactes
-                       │                 (mcp.e-actes.app's Postgres, shared; network legi_default)
+                       │              └─ alex_mcp-db-1:5432 (alias legi-db-1), database legi, schema eactes
+                       │                 (mcp.alex-app.fr's Postgres, shared; network legi_default)
                        └─ /*      → eactes-web:8080  (Caddy, Analog static pages)
 ```
 
 The API has its own host, https://api.alex-app.fr (`/healthz`, …: the edge prefixes `/api`), and the site
 also reaches it same-origin under `/api` (no CORS). In production the API has no database of its own:
-it owns the `eactes` schema of mcp.e-actes.app's Postgres instance, through a dedicated role that cannot
+it owns the `eactes` schema of mcp.alex-app.fr's Postgres instance, through a dedicated role that cannot
 read anything else ([DEPLOY.md](DEPLOY.md#shared-postgres)).
 
 Accounts, the website session and the desktop app's tokens for ocr and mcp: [DESIGN.md](DESIGN.md).
@@ -74,7 +74,7 @@ Git flow: `develop` integrates, `main` is production, releases are tags. See [CO
 | Event | Workflow | Result |
 |---|---|---|
 | PR to `develop` / `main` | `ci.yaml` | branch rule check, backend tests, frontend build, actionlint, both images smoke tested |
-| push to `develop` | `build.yaml` | `ghcr.io/eflorent2020/eactes-{api,web}:develop`, `:sha-<12>` |
+| push to `develop` | `build.yaml` | `ghcr.io/eflorent2020/alex-{api,web}:develop`, `:sha-<12>` |
 | push to `main` | `build.yaml` | `:main`, `:sha-<12>` |
 | tag `vX.Y.Z` | `build.yaml` | `:X.Y.Z`, `:X.Y`, `:latest` |
 | after deploy, daily | `e2e.yaml` | public checks on https://www.alex-app.fr and https://api.alex-app.fr |
