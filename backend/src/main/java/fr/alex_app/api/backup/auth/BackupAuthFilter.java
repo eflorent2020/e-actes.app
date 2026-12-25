@@ -105,7 +105,7 @@ final class BackupAuthFilter extends OncePerRequestFilter {
     private static String detail(BackupAccessDenied e) {
         return switch (e.code()) {
             case "DEVICE_REVOKED" -> "This device was removed from the account: pair it again.";
-            case "CLIENT_TOO_OLD" -> "Update the e-actes plugin to resume the backup.";
+            case "CLIENT_TOO_OLD" -> "Update the Alex plugin to resume the backup.";
             case "FORBIDDEN" -> "Your account does not give access to the backup.";
             default -> "Invalid or missing access token or DPoP proof.";
         };

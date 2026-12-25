@@ -10,7 +10,7 @@ on:
         default: "https://www.alex-app.fr"
       api_url:
         description: "API URL"
-        default: "https://api.e-actes.app"
+        default: "https://api.alex-app.fr"
   schedule:
     - cron: "45 6 * * *"  # daily 06:45 UTC
 
@@ -28,7 +28,7 @@ jobs:
     timeout-minutes: 10
     env:
       URL: ${{ inputs.url || 'https://www.alex-app.fr' }}
-      API_URL: ${{ inputs.api_url || 'https://api.e-actes.app' }}
+      API_URL: ${{ inputs.api_url || 'https://api.alex-app.fr' }}
     steps:
       - name: API ready on its own host (Postgres reachable)
         run: |

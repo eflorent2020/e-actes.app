@@ -31,7 +31,7 @@ updates:
     schedule:
       interval: "weekly"
 
-  # The local Postgres in docker-compose.yml must stay on the major of mcp.e-actes.app's instance (production):
+  # The local Postgres in docker-compose.yml must stay on the major of mcp.alex-app.fr's instance (production):
   # majors are upgraded together with that stack, by hand.
   - package-ecosystem: "docker-compose"
     directory: "/"

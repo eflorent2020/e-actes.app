@@ -301,7 +301,7 @@ public class CommitService {
                 .optional().orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "NO_VAULT", "This account has no mirror yet."));
         if ((int) v[2] > who.client().maxFormat()) {
             throw new ApiException(HttpStatus.CONFLICT, "FORMAT_UNSUPPORTED",
-                    "Another device writes a newer format: update the e-actes plugin on this device.");
+                    "Another device writes a newer format: update the Alex plugin on this device.");
         }
         List<ChangeCommit> commits = new ArrayList<>();
         long pageEnd = since;

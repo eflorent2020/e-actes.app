@@ -402,7 +402,7 @@ public class VaultService {
         }
         if (v.formatVersion() > who.client().maxFormat()) {
             throw new ApiException(HttpStatus.CONFLICT, "FORMAT_UNSUPPORTED",
-                    "Another device writes a newer format: update the e-actes plugin on this device.");
+                    "Another device writes a newer format: update the Alex plugin on this device.");
         }
         return v;
     }
