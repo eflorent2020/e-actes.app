@@ -14,7 +14,7 @@ spring:
     username: ${ALEX_DB_USER:alex}
     password: ${ALEX_DB_PASSWORD:alex}
     hikari:
-      # The shared instance serves mcp.e-actes.app too (max_connections=50): stay small.
+      # The shared instance serves mcp.alex-app.fr too (max_connections=50): stay small.
       maximum-pool-size: ${ALEX_DB_POOL_SIZE:5}
       minimum-idle: 1
       idle-timeout: 300000   # ms
