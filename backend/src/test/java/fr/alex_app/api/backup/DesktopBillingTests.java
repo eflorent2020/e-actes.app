@@ -20,12 +20,12 @@ import jakarta.servlet.http.Cookie;
 
 /**
  * The desktop app writes the account's billing identity (PUT /desktop/v1/billing, resource
- * https://api.e-actes.app/account): same rules as the site; a token for another resource, or a revoked device, is
+ * https://api.alex-app.fr/account): same rules as the site; a token for another resource, or a revoked device, is
  * refused.
  */
 class DesktopBillingTests extends IntegrationTest {
 
-    static final String ACCOUNT = "https://api.e-actes.app/account";
+    static final String ACCOUNT = "https://api.alex-app.fr/account";
     static final String BODY = """
             {"company":"Cabinet Florent","address":"18 rue de la Loi\\n75007 Paris","siren":"732 829 320","siret":"73282932000074","vatNumber":"FR44732829320"}""";
 
@@ -40,7 +40,7 @@ class DesktopBillingTests extends IntegrationTest {
 
     @Test
     void behindTheProxyTheProofNamesThePublicAddress() throws Exception {
-        // production: https://api.e-actes.app/desktop/v1/billing reaches the API as /api/desktop/v1/billing (Caddy);
+        // production: https://api.alex-app.fr/desktop/v1/billing reaches the API as /api/desktop/v1/billing (Caddy);
         // the device signs the public address, which is the issuer followed by the route
         String email = uniqueEmail();
         registeredUser(email, "USER");

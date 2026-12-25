@@ -28,7 +28,7 @@ public record EactesProperties(
     }
 
     public record OAuth(
-            /** https://api.e-actes.app; the token endpoint is issuer + /oauth/token (DPoP htu). */
+            /** https://api.alex-app.fr; the token endpoint is issuer + /oauth/token (DPoP htu). */
             String issuer,
             String authorizationEndpoint,
             /** The registered public clients: the desktop app (DPoP) and MCP assistants (bearer, mcp only). */

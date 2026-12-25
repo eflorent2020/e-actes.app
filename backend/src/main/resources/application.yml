@@ -71,7 +71,7 @@ eactes:
         name: e-actes Desktop
         dpop: true
         localhost: false
-        resources: [https://ocr.e-actes.app, https://mcp.e-actes.app, https://api.e-actes.app/backup, https://api.e-actes.app/account]
+        resources: [https://ocr.e-actes.app, https://mcp.e-actes.app, https://api.alex-app.fr/backup, https://api.alex-app.fr/account]
       # MCP assistants (Claude Code, run by Claudian in Obsidian, whatever the model) straight to mcp: they cannot
       # sign a DPoP proof per request, so bearer tokens, for mcp only (public legal data), with a
       # http://localhost:<port>/callback.
@@ -95,11 +95,11 @@ eactes:
         aliases: [https://mcp.e-actes.app/mcp]
       # The backup (plugin's BACKUP-SPEC.md): served by this API under /backup/v1; the URI is the audience, not a
       # separate host. Closed beta: BACKUP_BETA only.
-      - uri: https://api.e-actes.app/backup
+      - uri: https://api.alex-app.fr/backup
         scope: backup:rw
         roles: [BACKUP_BETA]
       # The account, written by the desktop app (its billing identity, from the plugin's settings): every account.
-      - uri: https://api.e-actes.app/account
+      - uri: https://api.alex-app.fr/account
         scope: account:billing
         roles: [USER]
   rate-limit:
@@ -108,7 +108,7 @@ eactes:
     # At 6:00 (Paris) the admins are emailed if the database backup of the day is missing (deploy/db-backup.sh).
     db-backup-watch: ${EACTES_DB_BACKUP_WATCH:false}
   backup:
-    resource: https://api.e-actes.app/backup
+    resource: https://api.alex-app.fr/backup
     # Plugins below this version are refused on every backup route (426 CLIENT_TOO_OLD); announce a raise ahead
     # with next-min-client-version and its date (at least 14 days, BACKUP-SPEC.md §5.1).
     min-client-version: ${EACTES_BACKUP_MIN_CLIENT_VERSION:0.0.0}

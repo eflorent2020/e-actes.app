@@ -36,8 +36,8 @@ class DesktopAuthorizationTests extends IntegrationTest {
     static final String TOKEN_ENDPOINT = "https://api.test/oauth/token";
     static final String OCR = "https://ocr.e-actes.app";
     static final String MCP = "https://mcp.e-actes.app";
-    static final String BACKUP = "https://api.e-actes.app/backup";
-    static final String ACCOUNT = "https://api.e-actes.app/account";
+    static final String BACKUP = "https://api.alex-app.fr/backup";
+    static final String ACCOUNT = "https://api.alex-app.fr/account";
 
     @Test
     void consentCodeTokenAndRefreshRotation() throws Exception {

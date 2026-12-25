@@ -7,7 +7,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 /**
  * Everything under `eactes.backup:` in application.yml.
  *
- * @param resource                 the OAuth resource (audience) of the backup: https://api.e-actes.app/backup, an
+ * @param resource                 the OAuth resource (audience) of the backup: https://api.alex-app.fr/backup, an
  *                                 identifier that also names where it is served (no separate host)
  * @param minClientVersion         plugins older than this are refused on every backup route (426 CLIENT_TOO_OLD)
  * @param nextMinClientVersion     announced next minimum, shown by the plugin ahead of time (may be null)
@@ -26,7 +26,7 @@ public record BackupProperties(
 
     public BackupProperties {
         if (resource == null || resource.isBlank()) {
-            resource = "https://api.e-actes.app/backup";
+            resource = "https://api.alex-app.fr/backup";
         }
         if (minClientVersion == null || minClientVersion.isBlank()) {
             minClientVersion = "0.0.0";

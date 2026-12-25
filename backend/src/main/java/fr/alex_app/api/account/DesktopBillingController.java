@@ -13,7 +13,7 @@ import jakarta.validation.Valid;
 
 /**
  * The billing identity of the account, written by the desktop app from its settings (DPoP token for
- * https://api.e-actes.app/account, filter on /desktop/v1/*): same rules and normalization as the site's
+ * https://api.alex-app.fr/account, filter on /desktop/v1/*): same rules and normalization as the site's
  * PUT /account/billing.
  */
 @RestController

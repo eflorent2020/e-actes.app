@@ -51,7 +51,7 @@ import jakarta.validation.constraints.Min;
 
 /**
  * The backup service of the desktop app (BACKUP-SPEC.md §5), phase 2: the mirror, its keyring, usage. Every route
- * is behind the backup access check (DPoP token for https://api.e-actes.app/backup, live device, plugin version).
+ * is behind the backup access check (DPoP token for https://api.alex-app.fr/backup, live device, plugin version).
  */
 @RestController
 @Validated

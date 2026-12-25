@@ -18,7 +18,7 @@ import fr.alex_app.api.backup.crypto.Enc;
 /** Shared values and builders of the backup tests (keys, keyring headers, request bodies). */
 final class BackupFixtures {
 
-    static final String BACKUP = "https://api.e-actes.app/backup";
+    static final String BACKUP = "https://api.alex-app.fr/backup";
     static final String CLIENT = "obsidian-plugin/0.2.0; formats=1-1";
     private static final SecureRandom RANDOM = new SecureRandom();
 

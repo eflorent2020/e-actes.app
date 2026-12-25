@@ -305,7 +305,7 @@ public class VaultService {
                     AND :resource = ANY (g.resources)
                 ORDER BY g.last_used_at DESC NULLS LAST""")
                 .param("user", who.userId()).param("e", v.epoch()).param("now", ts(clock.instant()))
-                .param("resource", "https://api.e-actes.app/backup")
+                .param("resource", "https://api.alex-app.fr/backup")
                 .query((rs, n) -> new BackupDevice(rs.getObject("id", UUID.class), rs.getString("device_name"),
                         rs.getObject("id", UUID.class).equals(who.grantId()), rs.getBoolean("holds"), rs.getString("os"),
                         rs.getString("disk_encryption"), rs.getString("client_version"), instant(rs, "last_push_at"),

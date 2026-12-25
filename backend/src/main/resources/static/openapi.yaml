@@ -39,7 +39,7 @@ info:
     name: e-actes.app
     url: https://www.e-actes.app
 servers:
-  - url: https://api.e-actes.app
+  - url: https://api.alex-app.fr
     description: Public API host (the edge prefixes /api)
   - url: https://www.e-actes.app/api
     description: Same-origin, used by the site (session cookie)
@@ -271,7 +271,7 @@ paths:
       summary: Create or replace the billing profile, from the desktop app
       description: |
         Same body, rules and normalization as `PUT /account/billing`, written by the plugin from its settings and
-        the default lawyer's note. DPoP access token for `https://api.e-actes.app/account` (scope `account:billing`,
+        the default lawyer's note. DPoP access token for `https://api.alex-app.fr/account` (scope `account:billing`,
         every account), device checked on every request (`403 DEVICE_REVOKED`), plugin version header.
       security:
         - backupDpop: []
@@ -582,7 +582,7 @@ paths:
         served with `frame-ancestors 'none'` against clickjacking. On approval, issues an authorization code
         (single use, 60 s, bound to the client, the redirect URI, the PKCE challenge and the DPoP key
         thumbprint) and returns the URL the page navigates to:
-        `http://127.0.0.1:<port>/callback?code=…&state=…&iss=https%3A%2F%2Fapi.e-actes.app` (RFC 9207).
+        `http://127.0.0.1:<port>/callback?code=…&state=…&iss=https%3A%2F%2Fapi.alex-app.fr` (RFC 9207).
         On denial, the same URL carries `error=access_denied`.
       security:
         - session: []
@@ -647,7 +647,7 @@ paths:
           is treated as theft: the whole grant is revoked.
 
         The access token is a JWT the services verify with `/.well-known/jwks.json`. Header:
-        `{"alg":"ES256","typ":"at+jwt","kid":"…"}`. Claims: `iss` (https://api.e-actes.app), `sub` (user id),
+        `{"alg":"ES256","typ":"at+jwt","kid":"…"}`. Claims: `iss` (https://api.alex-app.fr), `sub` (user id),
         `aud` (one resource), `client_id`, `iat`, `nbf`, `exp` (iat + 300), `jti`, `scope`, `roles`,
         `sid` (device id), `cnf.jkt` (DPoP key thumbprint).
       security: []  # the client authenticates with PKCE and DPoP, it has no secret
@@ -1827,7 +1827,7 @@ components:
       type: http
       scheme: DPoP
       description: |
-        Access token for the resource `https://api.e-actes.app/backup` (scope `backup:rw`, client `eactes-desktop`,
+        Access token for the resource `https://api.alex-app.fr/backup` (scope `backup:rw`, client `eactes-desktop`,
         role BACKUP_BETA during the beta), DPoP-bound. The device (OAuth grant) must still be live: checked on every
         request, so a revocation applies at once (403 `DEVICE_REVOKED`).
     session:
@@ -2276,11 +2276,11 @@ components:
       type: object
       description: RFC 8414 subset.
       properties:
-        issuer: { type: string, const: https://api.e-actes.app }
+        issuer: { type: string, const: https://api.alex-app.fr }
         authorization_endpoint: { type: string, const: https://www.e-actes.app/autoriser }
-        token_endpoint: { type: string, const: https://api.e-actes.app/oauth/token }
-        revocation_endpoint: { type: string, const: https://api.e-actes.app/oauth/revoke }
-        jwks_uri: { type: string, const: https://api.e-actes.app/.well-known/jwks.json }
+        token_endpoint: { type: string, const: https://api.alex-app.fr/oauth/token }
+        revocation_endpoint: { type: string, const: https://api.alex-app.fr/oauth/revoke }
+        jwks_uri: { type: string, const: https://api.alex-app.fr/.well-known/jwks.json }
         response_types_supported: { type: array, items: { type: string }, examples: [[code]] }
         grant_types_supported: { type: array, items: { type: string }, examples: [[authorization_code, refresh_token]] }
         code_challenge_methods_supported: { type: array, items: { type: string }, examples: [[S256]] }

@@ -19,9 +19,9 @@ class BackupAuthFilterUrlsTests {
 
     @Test
     void behindTheProxyBothAddressesAreAccepted() {
-        // production: Caddy serves https://api.e-actes.app/x as /api/x
-        assertThat(BackupAuthFilter.urls(request("api", 8080), "https://api.e-actes.app/"))
-                .containsExactlyInAnyOrder("http://api:8080/api/backup/v1/vault", "https://api.e-actes.app/backup/v1/vault");
+        // production: Caddy serves https://api.alex-app.fr/x as /api/x
+        assertThat(BackupAuthFilter.urls(request("api", 8080), "https://api.alex-app.fr/"))
+                .containsExactlyInAnyOrder("http://api:8080/api/backup/v1/vault", "https://api.alex-app.fr/backup/v1/vault");
     }
 
     @Test

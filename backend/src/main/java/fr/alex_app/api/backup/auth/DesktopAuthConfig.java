@@ -19,7 +19,7 @@ import fr.alex_app.api.oauth.SigningKeys;
 @Configuration(proxyBeanMethods = false)
 class DesktopAuthConfig {
 
-    static final String RESOURCE = "https://api.e-actes.app/account";
+    static final String RESOURCE = "https://api.alex-app.fr/account";
     static final String SCOPE = "account:billing";
 
     @Bean
