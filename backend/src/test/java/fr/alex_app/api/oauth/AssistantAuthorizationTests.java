@@ -23,7 +23,7 @@ import fr.alex_app.api.common.Tokens;
 import jakarta.servlet.http.Cookie;
 
 /**
- * An MCP assistant (Claude Code, run by Claudian) as an OAuth client of mcp (`eactes-assistant`): consent on the site with its localhost callback, code + PKCE
+ * An MCP assistant (Claude Code, run by Claudian) as an OAuth client of mcp (`alex-assistant`): consent on the site with its localhost callback, code + PKCE
  * without DPoP, bearer tokens for mcp only, refresh rotation. The desktop app keeps its DPoP rules.
  */
 class AssistantAuthorizationTests extends IntegrationTest {
@@ -56,9 +56,9 @@ class AssistantAuthorizationTests extends IntegrationTest {
         Map<String, Object> body = JSONObjectUtils.parse(issued.getResponse().getContentAsString());
         var claims = SignedJWT.parse((String) body.get("access_token")).getJWTClaimsSet();
         assertThat(claims.getAudience()).containsExactly(MCP);
-        assertThat(claims.getStringClaim("client_id")).isEqualTo("eactes-assistant");
+        assertThat(claims.getStringClaim("client_id")).isEqualTo("alex-assistant");
         assertThat(claims.getClaim("cnf")).as("not bound to a key").isNull();
-        assertThat(jdbc.queryForObject("SELECT device_name FROM oauth_grant WHERE client_id = 'eactes-assistant' "
+        assertThat(jdbc.queryForObject("SELECT device_name FROM oauth_grant WHERE client_id = 'alex-assistant' "
                 + "AND dpop_jkt IS NULL ORDER BY created_at DESC LIMIT 1", String.class)).isEqualTo("Cabinet — PC");
 
         // refresh without a proof and without resource (the grant's own), then a replay revokes the grant
@@ -90,14 +90,14 @@ class AssistantAuthorizationTests extends IntegrationTest {
                 .andExpect(jsonPath("$.code").value("INVALID_AUTHORIZATION_REQUEST"));
 
         // the desktop app: still a key and 127.0.0.1, never localhost, never bearer
-        String desktopLocalhost = request(OCR, null).replace("\"eactes-assistant\"", "\"eactes-desktop\"");
+        String desktopLocalhost = request(OCR, null).replace("\"alex-assistant\"", "\"alex-desktop\"");
         mvc.perform(postJson("/oauth/authorize/check", desktopLocalhost).cookie(session))
                 .andExpect(status().isBadRequest());
         String desktopNoKey = desktopLocalhost.replace(CALLBACK, "http://127.0.0.1:41234/callback");
         mvc.perform(postJson("/oauth/authorize/check", desktopNoKey).cookie(session))
                 .andExpect(status().isBadRequest());
         Map<String, String> desktopForm = new LinkedHashMap<>(Map.of("grant_type", "refresh_token",
-                "refresh_token", "x".repeat(43), "client_id", "eactes-desktop", "resource", OCR));
+                "refresh_token", "x".repeat(43), "client_id", "alex-desktop", "resource", OCR));
         mvc.perform(token(desktopForm)).andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error").value("invalid_dpop_proof"));
 
@@ -122,7 +122,7 @@ class AssistantAuthorizationTests extends IntegrationTest {
 
     private String request(String resource, String scope) {
         return """
-                {"response_type":"code","client_id":"eactes-assistant","redirect_uri":"%s",
+                {"response_type":"code","client_id":"alex-assistant","redirect_uri":"%s",
                  "code_challenge":"%s","code_challenge_method":"S256","state":"%s"%s%s}"""
                 .formatted(CALLBACK, Tokens.s256(verifier), state,
                         resource == null ? "" : ",\"resource\":[\"" + resource + "\"]",
@@ -143,7 +143,7 @@ class AssistantAuthorizationTests extends IntegrationTest {
 
     private Map<String, String> codeForm(String code, String resource) {
         Map<String, String> form = new LinkedHashMap<>(Map.of("grant_type", "authorization_code", "code", code,
-                "redirect_uri", CALLBACK, "code_verifier", verifier, "client_id", "eactes-assistant"));
+                "redirect_uri", CALLBACK, "code_verifier", verifier, "client_id", "alex-assistant"));
         if (resource != null) {
             form.put("resource", resource);
         }
@@ -152,7 +152,7 @@ class AssistantAuthorizationTests extends IntegrationTest {
 
     private static Map<String, String> refreshForm(String refreshToken, String resource) {
         Map<String, String> form = new LinkedHashMap<>(Map.of("grant_type", "refresh_token",
-                "refresh_token", refreshToken, "client_id", "eactes-assistant"));
+                "refresh_token", refreshToken, "client_id", "alex-assistant"));
         if (resource != null) {
             form.put("resource", resource);
         }

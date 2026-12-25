@@ -36,7 +36,7 @@ final class BackupDevice {
         this.issuer = issuer;
         this.userId = userId;
         this.roles = List.of(roles);
-        this.grantId = grants.create(userId, "eactes-desktop", "Poste " + UUID.randomUUID().toString().substring(0, 4),
+        this.grantId = grants.create(userId, "alex-desktop", "Poste " + UUID.randomUUID().toString().substring(0, 4),
                 dpop.computeThumbprint().toString(), List.of(BackupFixtures.BACKUP), List.of("backup:rw"),
                 Instant.now().plusSeconds(86_400), Instant.now());
     }
@@ -46,7 +46,7 @@ final class BackupDevice {
     }
 
     String token(String audience, String scope) throws Exception {
-        return issuer.issue(userId, roles, audience, scope, grantId, "eactes-desktop", dpop.computeThumbprint().toString());
+        return issuer.issue(userId, roles, audience, scope, grantId, "alex-desktop", dpop.computeThumbprint().toString());
     }
 
     MockHttpServletRequestBuilder call(HttpMethod method, String path) throws Exception {

@@ -316,10 +316,10 @@ CREATE TABLE oauth_authorization_code (
     grant_id uuid,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     CONSTRAINT oauth_code_challenge CHECK ((code_challenge ~ '^[A-Za-z0-9_-]{43}$'::text)),
-    CONSTRAINT oauth_code_desktop_key CHECK (((client_id <> 'eactes-desktop'::text) OR (dpop_jkt IS NOT NULL))),
+    CONSTRAINT oauth_code_desktop_key CHECK (((client_id <> 'alex-desktop'::text) OR (dpop_jkt IS NOT NULL))),
     CONSTRAINT oauth_code_hash_length CHECK ((octet_length(code_hash) = 32)),
     CONSTRAINT oauth_code_jkt CHECK (((dpop_jkt IS NULL) OR (dpop_jkt ~ '^[A-Za-z0-9_-]{43}$'::text))),
-    CONSTRAINT oauth_code_redirect_loopback CHECK (((redirect_uri ~ '^http://(127\.0\.0\.1|\[::1\]):[0-9]{1,5}/callback$'::text) OR ((client_id = 'eactes-assistant'::text) AND (redirect_uri ~ '^http://localhost:[0-9]{1,5}/callback$'::text))))
+    CONSTRAINT oauth_code_redirect_loopback CHECK (((redirect_uri ~ '^http://(127\.0\.0\.1|\[::1\]):[0-9]{1,5}/callback$'::text) OR ((client_id = 'alex-assistant'::text) AND (redirect_uri ~ '^http://localhost:[0-9]{1,5}/callback$'::text))))
 );
 
 CREATE TABLE oauth_grant (
@@ -336,9 +336,9 @@ CREATE TABLE oauth_grant (
     revoked_at timestamp with time zone,
     revoked_reason text,
     wipe_requested boolean DEFAULT false NOT NULL,
-    CONSTRAINT oauth_grant_assistant_mcp CHECK (((client_id <> 'eactes-assistant'::text) OR (resources <@ ARRAY['https://mcp.alex-app.fr'::text]))),
-    CONSTRAINT oauth_grant_client CHECK ((client_id = ANY (ARRAY['eactes-desktop'::text, 'eactes-assistant'::text]))),
-    CONSTRAINT oauth_grant_desktop_key CHECK (((client_id <> 'eactes-desktop'::text) OR (dpop_jkt IS NOT NULL))),
+    CONSTRAINT oauth_grant_assistant_mcp CHECK (((client_id <> 'alex-assistant'::text) OR (resources <@ ARRAY['https://mcp.alex-app.fr'::text]))),
+    CONSTRAINT oauth_grant_client CHECK ((client_id = ANY (ARRAY['alex-desktop'::text, 'alex-assistant'::text]))),
+    CONSTRAINT oauth_grant_desktop_key CHECK (((client_id <> 'alex-desktop'::text) OR (dpop_jkt IS NOT NULL))),
     CONSTRAINT oauth_grant_device_name CHECK (((length(device_name) >= 1) AND (length(device_name) <= 64))),
     CONSTRAINT oauth_grant_jkt CHECK (((dpop_jkt IS NULL) OR (dpop_jkt ~ '^[A-Za-z0-9_-]{43}$'::text))),
     CONSTRAINT oauth_grant_resources CHECK (((cardinality(resources) > 0) AND (resources <@ ARRAY['https://ocr.alex-app.fr'::text, 'https://mcp.alex-app.fr'::text, 'https://api.alex-app.fr/backup'::text, 'https://api.alex-app.fr/account'::text]))),

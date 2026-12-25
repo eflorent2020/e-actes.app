@@ -67,7 +67,7 @@ eactes:
     clients:
       # The desktop app (Obsidian plugin): DPoP-bound tokens, 127.0.0.1 callback, ocr, mcp, the backup and the
       # account (billing identity written from the plugin's settings).
-      - id: eactes-desktop
+      - id: alex-desktop
         name: e-actes Desktop
         dpop: true
         localhost: false
@@ -75,7 +75,7 @@ eactes:
       # MCP assistants (Claude Code, run by Claudian in Obsidian, whatever the model) straight to mcp: they cannot
       # sign a DPoP proof per request, so bearer tokens, for mcp only (public legal data), with a
       # http://localhost:<port>/callback.
-      - id: eactes-assistant
+      - id: alex-assistant
         name: Assistant IA (Claudian, Claude Code…)
         dpop: false
         localhost: true

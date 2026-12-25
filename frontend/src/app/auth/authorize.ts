@@ -22,7 +22,7 @@ const REQUIRED = [
 
 /**
  * La demande d'autorisation de l'URL, ou null s'il manque un paramètre (lien tronqué, page ouverte à la main).
- * `resource` et `dpop_jkt` sont facultatifs : un assistant MCP (client `eactes-assistant`, ex. Claude Code) n'en envoie pas forcément ;
+ * `resource` et `dpop_jkt` sont facultatifs : un assistant MCP (client `alex-assistant`, ex. Claude Code) n'en envoie pas forcément ;
  * l'API exige `dpop_jkt` de l'app de bureau et choisit la ressource par défaut du client.
  */
 export function authorizationRequestOf(params: QueryParams): AuthorizationRequest | null {
@@ -68,7 +68,7 @@ export function defaultDeviceName(params: QueryParams, userAgent: string): strin
     .trim();
   if (hint) return hint.length > DEVICE_NAME_MAX ? hint.slice(0, DEVICE_NAME_MAX) : hint;
   // un assistant MCP (Claudian, Claude Code…) n'envoie pas de nom
-  const app = params.get('client_id') === 'eactes-assistant' ? 'Assistant IA' : 'Obsidian';
+  const app = params.get('client_id') === 'alex-assistant' ? 'Assistant IA' : 'Obsidian';
   const system = systemOf(userAgent);
   return system ? `${app} — ${system}` : app;
 }
