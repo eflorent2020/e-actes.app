@@ -15,8 +15,8 @@ if [ -n "${node:-}" ]; then
 fi
 api_secret=$(openssl rand -hex 32)
 gc_secret=$(openssl rand -hex 32)
-g key import --yes -n eactes-api GK000000000000000000000de1 "$api_secret" >/dev/null
-g key import --yes -n eactes-gc GK000000000000000000000de2 "$gc_secret" >/dev/null
+g key import --yes -n alex-api GK000000000000000000000de1 "$api_secret" >/dev/null
+g key import --yes -n alex-gc GK000000000000000000000de2 "$gc_secret" >/dev/null
 g bucket create alex-backup-dev >/dev/null 2>&1 || true
 g bucket allow --read --write alex-backup-dev --key GK000000000000000000000de1 >/dev/null
 g bucket allow --read --write alex-backup-dev --key GK000000000000000000000de2 >/dev/null

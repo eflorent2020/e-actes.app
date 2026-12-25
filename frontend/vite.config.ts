@@ -20,7 +20,7 @@ import { PRERENDER_ROUTES, SITE_URL } from './src/app/routes.ts';
  */
 function apiDevProxy(): Plugin {
   return {
-    name: 'eactes-api-dev-proxy',
+    name: 'alex-api-dev-proxy',
     apply: 'serve',
     configureServer(server) {
       const target = new URL(process.env['ALEX_API_PROXY'] ?? 'http://127.0.0.1:8095');

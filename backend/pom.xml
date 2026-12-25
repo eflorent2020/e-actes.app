@@ -78,7 +78,7 @@
 			<artifactId>url-connection-client</artifactId>
 			<version>${awssdk.version}</version>
 		</dependency>
-		<!-- Swagger UI over the hand-written contract (src/main/resources/openapi/eactes-api.yaml) -->
+		<!-- Swagger UI over the hand-written contract (src/main/resources/static/openapi.yaml) -->
 		<dependency>
 			<groupId>org.springdoc</groupId>
 			<artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
