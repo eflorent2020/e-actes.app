@@ -4,7 +4,7 @@ slug: sauvegarde-chiffree-secret-professionnel
 description: 'Comment fonctionne la sauvegarde chiffrée d’e-actes.app : les contraintes juridiques, les risques de sécurité que nous avons pris au sérieux, et les choix techniques qui y répondent, sans jargon.'
 categorie: Sécurité
 date: 2026-12-24
-lecture: 14 min
+lecture: 16 min
 ordre: 3
 ---
 
@@ -268,6 +268,41 @@ une machine de test, sans le réseau, la reconstitution d’un poste neuf un peu
 votre connexion qui fixe le rythme : compter environ une heure pour 20 Go à 50 Mbit/s. Les notes arrivent en
 premier, pour que le coffre soit consultable très vite.
 
+## Pourquoi le code est ouvert
+
+Tout ce qui précède est une promesse : « nous ne pouvons pas lire vos dossiers ». Un avocat n’a aucune raison de
+croire un prestataire sur parole quand le secret professionnel est en jeu. La seule réponse sérieuse est de
+permettre de **vérifier**. C’est pourquoi le code d’e-actes.app est public, sous licence libre GPL-3.0.
+
+**Le chiffrement se fait dans un code que chacun peut lire.** Vos fichiers sont chiffrés par le plugin installé
+sur votre poste, avant de partir. Ce plugin est
+[publié sur GitHub](https://github.com/eflorent2020/e-actes-obsidian-plugin) : un informaticien du cabinet, un
+expert mandaté par l’Ordre, un chercheur en sécurité peut constater que les fichiers sont bien chiffrés avant
+l’envoi, que la clé ne part jamais, que la phrase de récupération reste sur le poste. Avec un logiciel fermé, il
+faudrait nous croire ; ici, on peut regarder.
+
+**La méthode est publique, seule la clé est secrète.** C’est un principe ancien de la cryptographie : un système
+sûr ne repose pas sur le secret de son fonctionnement, mais seulement sur celui de ses clés. Le protocole de la
+sauvegarde est donc entièrement documenté, avec les algorithmes utilisés, qui sont des standards éprouvés (AES-256,
+courbes elliptiques P-256, HMAC, SHA-256) et non des inventions maison. Le publier ne donne aucun avantage à un
+attaquant ; le cacher empêcherait seulement les spécialistes d’y trouver une erreur.
+
+**Les vecteurs de test sont publics aussi.** Le jeu de données qui sert à vérifier nos deux implémentations est
+dans le dépôt : n’importe qui peut écrire sa propre implémentation et constater qu’elle retrouve les mêmes
+résultats, et refuse les mêmes données piégées.
+
+**Vous n’avez pas à faire confiance au serveur.** Le code du service est public lui aussi, mais la sécurité n’en
+dépend pas : le protocole est conçu pour qu’un serveur qui mentirait soit détecté par vos postes (voir « Un serveur
+malveillant » plus haut). Ce qui compte, c’est le code qui tourne chez vous, et celui-là, vous pouvez le lire.
+
+**Pas d’enfermement.** Vos fichiers restent sur vos postes, en clair, dans le format ouvert d’Obsidian. Le code de
+la sauvegarde ne disparaîtrait pas avec son éditeur : la licence GPL-3.0 permet à quiconque de le reprendre, de le
+corriger et de le faire vivre.
+
+Le code ouvert **permet** l’audit, il ne le remplace pas : qu’un code soit lisible ne signifie pas que quelqu’un
+l’a lu. C’est une invitation. Si vous ou votre informaticien trouvez une faiblesse, signalez-la-nous : elle sera
+corrigée, et la correction sera publique, elle aussi.
+
 ## Effacer pour de bon
 
 Supprimer votre compte se demande sur le site, puis se **confirme par un lien envoyé par courriel**, valable trente
@@ -321,6 +356,7 @@ Une fonction de sécurité doit dire ses limites.
 | Quarantaine                 | une destruction massive retenue par le service jusqu’à votre confirmation    |
 | Délai de grâce              | les trente jours pendant lesquels un contenu supprimé reste récupérable      |
 | Chiffrement du disque       | BitLocker, FileVault ou LUKS : protège les fichiers d’un ordinateur éteint   |
+| Code ouvert                 | un code public, que chacun peut lire et vérifier (licence GPL-3.0)           |
 
 ## Pour commencer
 
