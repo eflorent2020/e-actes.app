@@ -7,9 +7,9 @@ mcp.alex-app.fr (`/opt/alex/alex_mcp`), the OCR API (`/opt/ocr`) and PianoML.
   `import sites/*.caddy`. We only add `sites/www.caddy` (from `deploy/caddy/www.caddy`), then
   **`caddy validate` before `caddy reload`**: a broken site file blocks reloads for every site on the host.
 - **No published ports** in production (`docker-compose.prod.yml`): published ports bypass the host
-  firewall. `api` and `web` join the `pianoml-edge` network as `eactes-api` / `eactes-web`.
-- **Two hosts:** `api.alex-app.fr/<path>` → `eactes-api:8080/api/<path>` (the public API host);
-  `www.alex-app.fr/api/*` → `eactes-api:8080` (same-origin for the site), everything else → `eactes-web:8080`.
+  firewall. `api` and `web` join the `pianoml-edge` network as `alex-api` / `alex-web`.
+- **Two hosts:** `api.alex-app.fr/<path>` → `alex-api:8080/api/<path>` (the public API host);
+  `www.alex-app.fr/api/*` → `alex-api:8080` (same-origin for the site), everything else → `alex-web:8080`.
 - **No database container of our own** in production: see [Shared Postgres](#shared-postgres).
 - **Secrets:** `/opt/alex/app/.env` (chmod 600), created once by `install.sh` with a generated database password.
 - **Resources:** api capped at 512 MB / 1 CPU (Serial GC, heap = 60 % of the cap; ~310 MB measured under 6

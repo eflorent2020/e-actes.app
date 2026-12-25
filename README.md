@@ -13,12 +13,12 @@ Monorepo of the www.alex-app.fr site and its API.
 ```
 Internet ─443─► edge Caddy (shared, /opt/pianoml/edge; TLS + Let's Encrypt)
                   │ sites/www.caddy
-                  ├─ api.alex-app.fr/*  → eactes-api:8080/api/*  (public API host)
+                  ├─ api.alex-app.fr/*  → alex-api:8080/api/*  (public API host)
                   └─ www.alex-app.fr
-                       ├─ /api/*  → eactes-api:8080  (Spring Boot)
+                       ├─ /api/*  → alex-api:8080  (Spring Boot)
                        │              └─ alex_mcp-db-1:5432 (alias legi-db-1), database legi, schema eactes
                        │                 (mcp.alex-app.fr's Postgres, shared; network legi_default)
-                       └─ /*      → eactes-web:8080  (Caddy, Analog static pages)
+                       └─ /*      → alex-web:8080  (Caddy, Analog static pages)
 ```
 
 The API has its own host, https://api.alex-app.fr (`/healthz`, …: the edge prefixes `/api`), and the site
@@ -41,7 +41,7 @@ The backup's encrypted objects go to a local Garage (`garage`, profile `localdb`
 publishes images). Initialise it once, then put the two printed secrets in `.env` and restart the api:
 
 ```bash
-./scripts/garage-init.sh                     # layout, keys, bucket eactes-backup-dev
+./scripts/garage-init.sh                     # layout, keys, bucket alex-backup-dev
 docker compose up -d api
 ```
 
@@ -54,7 +54,7 @@ Without Docker for the apps:
 docker compose up -d db                       # Postgres on 127.0.0.1:5433
 cd backend && ./mvnw spring-boot:run          # http://localhost:8080/api/
 cd frontend && npm install && npm start       # http://localhost:4200, /api proxied to 127.0.0.1:8095
-                                              #   (EACTES_API_PROXY=http://127.0.0.1:8080 for spring-boot:run)
+                                              #   (ALEX_API_PROXY=http://127.0.0.1:8080 for spring-boot:run)
 ```
 
 - **Backend tests:** `cd backend && ./mvnw verify` (Testcontainers: needs Docker).

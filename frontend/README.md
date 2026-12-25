@@ -1,4 +1,4 @@
-# frontend: eactes-web
+# frontend: alex-web
 
 Angular 22 + AnalogJS 3. File routes in `src/app/pages/` (`index.page.ts` → `/`, `[...page-not-found].page.ts`
 → 404). Every route is pre-rendered at build time (`npm run build` → `dist/analog/public`) and served as static

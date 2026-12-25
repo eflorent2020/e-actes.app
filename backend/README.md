@@ -1,4 +1,4 @@
-# backend: eactes-api
+# backend: alex-api
 
 Spring Boot 4.2 / Java 25, every endpoint under `/api` (`server.servlet.context-path`). Postgres through JDBC +
 Flyway, everything in the `eactes` schema (production: mcp's shared instance, see ../DEPLOY.md).

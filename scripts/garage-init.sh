@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Initialises the local Garage of docker compose (profile localdb) once: layout, the API's and the erasing task's
-# keys, the bucket eactes-backup-dev. Prints the secrets to put in .env (ALEX_BACKUP_S3_SECRET_KEY,
+# keys, the bucket alex-backup-dev. Prints the secrets to put in .env (ALEX_BACKUP_S3_SECRET_KEY,
 # ALEX_BACKUP_S3_GC_SECRET_KEY). Local development only.
 set -euo pipefail
 g() { docker compose exec -T garage /garage "$@" 2>/dev/null; }
@@ -17,9 +17,9 @@ api_secret=$(openssl rand -hex 32)
 gc_secret=$(openssl rand -hex 32)
 g key import --yes -n eactes-api GK000000000000000000000de1 "$api_secret" >/dev/null
 g key import --yes -n eactes-gc GK000000000000000000000de2 "$gc_secret" >/dev/null
-g bucket create eactes-backup-dev >/dev/null 2>&1 || true
-g bucket allow --read --write eactes-backup-dev --key GK000000000000000000000de1 >/dev/null
-g bucket allow --read --write eactes-backup-dev --key GK000000000000000000000de2 >/dev/null
+g bucket create alex-backup-dev >/dev/null 2>&1 || true
+g bucket allow --read --write alex-backup-dev --key GK000000000000000000000de1 >/dev/null
+g bucket allow --read --write alex-backup-dev --key GK000000000000000000000de2 >/dev/null
 echo "Add to .env, then: docker compose up -d api"
 echo "ALEX_BACKUP_S3_SECRET_KEY=$api_secret"
 echo "ALEX_BACKUP_S3_GC_SECRET_KEY=$gc_secret"

@@ -11,11 +11,11 @@ www.alex-app.fr {
 	encode zstd gzip
 
 	handle /api/* {
-		reverse_proxy eactes-api:8080
+		reverse_proxy alex-api:8080
 	}
 
 	handle {
-		reverse_proxy eactes-web:8080
+		reverse_proxy alex-web:8080
 	}
 }
 
@@ -25,5 +25,5 @@ api.alex-app.fr {
 	# Already-prefixed paths (/api/...) pass unchanged, so links built for www also work here.
 	@unprefixed not path /api /api/*
 	rewrite @unprefixed /api{uri}
-	reverse_proxy eactes-api:8080
+	reverse_proxy alex-api:8080
 }

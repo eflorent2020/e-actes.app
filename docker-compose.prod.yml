@@ -24,7 +24,7 @@ services:
     networks:
       default:
       edge:
-        aliases: ["eactes-api"]
+        aliases: ["alex-api"]
       mcp-db:
 
   web:
@@ -39,7 +39,7 @@ services:
     networks:
       default:
       edge:
-        aliases: ["eactes-web"]
+        aliases: ["alex-web"]
 
 networks:
   edge:
