@@ -8,10 +8,10 @@
 		<version>4.2.1</version>
 		<relativePath/> <!-- lookup parent from repository -->
 	</parent>
-	<groupId>app.eactes</groupId>
-	<artifactId>eactes-api</artifactId>
+	<groupId>fr.alex_app</groupId>
+	<artifactId>alex-api</artifactId>
 	<version>1.8.1</version>
-	<name>eactes-api</name>
+	<name>alex-api</name>
 	<description>API of www.e-actes.app</description>
 
 	<properties>

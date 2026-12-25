@@ -3,7 +3,7 @@
 The API (`backend/`) is the identity provider of the e-actes services. The website uses an HttpOnly session
 cookie. The desktop app (Electron) gets **DPoP-bound ES256 access tokens** that the services (ocr, mcp) verify
 offline. Contract: `backend/src/main/resources/static/openapi.yaml` (Swagger: https://api.e-actes.app/swagger-ui.html).
-Reference client in Java: `backend/src/test/java/app/eactes/api/oauth/DesktopApp.java` and `DesktopAuthorizationTests.java`.
+Reference client in Java: `backend/src/test/java/fr/alex_app/api/oauth/DesktopApp.java` and `DesktopAuthorizationTests.java`.
 
 ## Constants
 
@@ -182,6 +182,6 @@ check what devices certify (keyring tags, commit tokens): it checks shape, bindi
 - **Storage**: `backup/storage/S3ObjectStorage` (AWS SDK v2, any S3-compatible host, Garage locally); the API's key
   cannot delete, the erasing key can (`EACTES_BACKUP_S3_GC_*`).
 - **Database backup**: by the host, not the API (`deploy/db-backup.sh`, DEPLOY.md « Database backup »).
-- **Tests**: `backend/src/test/java/app/eactes/api/backup/` against Postgres and Garage (Testcontainers); vectors
+- **Tests**: `backend/src/test/java/fr/alex_app/api/backup/` against Postgres and Garage (Testcontainers); vectors
   shared byte for byte with the plugin (`crypto/`); the plugin's `npm run e2e:backup` runs the real scenario against
   the published `develop` image.
