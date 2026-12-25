@@ -13,6 +13,7 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.AnonymousAuthenticationFilter;
+import org.springframework.security.web.authentication.session.NullAuthenticatedSessionStrategy;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.security.web.csrf.CsrfException;
 import org.springframework.security.web.csrf.CsrfFilter;
@@ -46,6 +47,11 @@ public class SecurityConfig {
 
         http
                 .csrf(csrf -> csrf.csrfTokenRepository(csrfRepository).csrfTokenRequestHandler(csrfHandler)
+                        // The session cookie authenticates every request (SessionAuthenticationFilter, stateless): the
+                        // default CsrfAuthenticationStrategy would take each one for a new login and clear the
+                        // XSRF-TOKEN cookie, so the next POST (e.g. /oauth/authorize after /oauth/authorize/check)
+                        // would carry no token. The token outlives the requests of a session.
+                        .sessionAuthenticationStrategy(new NullAuthenticatedSessionStrategy())
                         .ignoringRequestMatchers("/oauth/token", "/oauth/revoke", "/backup/v1/**", "/desktop/v1/**"))
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .httpBasic(AbstractHttpConfigurer::disable)
