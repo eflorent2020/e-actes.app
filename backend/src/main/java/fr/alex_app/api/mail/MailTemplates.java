@@ -29,15 +29,15 @@ final class MailTemplates {
             html.append("<p><a href=\"").append(href).append("\">").append(HtmlUtils.htmlEscape(copy.action()))
                     .append("</a></p><p style=\"color:#666;font-size:13px\">").append(href).append("</p>");
         }
-        text.append(copy.outro()).append("\n\n— e-actes.app");
-        html.append("<p>").append(HtmlUtils.htmlEscape(copy.outro())).append("</p><p>— e-actes.app</p>");
+        text.append(copy.outro()).append("\n\n— alex-app.fr");
+        html.append("<p>").append(HtmlUtils.htmlEscape(copy.outro())).append("</p><p>— alex-app.fr</p>");
         return new Rendered(copy.subject(), text.toString(), html.toString());
     }
 
     private static Copy french(Template template) {
         return switch (template) {
             case VERIFY_EMAIL -> new Copy("Confirmez votre adresse e-mail",
-                    "Bienvenue sur e-actes.app. Confirmez votre adresse pour activer votre compte.",
+                    "Bienvenue sur alex-app.fr. Confirmez votre adresse pour activer votre compte.",
                     "Confirmer mon adresse",
                     "Ce lien est valable 48 heures. Si vous n'avez pas créé de compte, ignorez ce message.");
             case ALREADY_REGISTERED -> new Copy("Vous avez déjà un compte",
@@ -45,37 +45,37 @@ final class MailTemplates {
                     "Mot de passe oublié ?",
                     "Si ce n'était pas vous, ignorez ce message : rien n'a changé sur votre compte.");
             case RESET_PASSWORD -> new Copy("Réinitialisez votre mot de passe",
-                    "Vous avez demandé un nouveau mot de passe pour votre compte e-actes.app.",
+                    "Vous avez demandé un nouveau mot de passe pour votre compte alex-app.fr.",
                     "Choisir un nouveau mot de passe",
                     "Ce lien est valable 1 heure et ne sert qu'une fois. Si vous n'avez rien demandé, ignorez ce message.");
             case PASSWORD_CHANGED -> new Copy("Votre mot de passe a été modifié",
-                    "Le mot de passe de votre compte e-actes.app vient d'être modifié. Vos autres sessions et "
+                    "Le mot de passe de votre compte alex-app.fr vient d'être modifié. Vos autres sessions et "
                             + "applications connectées ont été déconnectées.",
                     "Mot de passe oublié ?",
                     "Si vous n'êtes pas à l'origine de ce changement, réinitialisez votre mot de passe tout de suite.");
             case CONFIRM_DELETION -> new Copy("Confirmez la suppression de votre compte",
-                    "Vous avez demandé la suppression de votre compte e-actes.app. Rien n'est supprimé tant que "
+                    "Vous avez demandé la suppression de votre compte alex-app.fr. Rien n'est supprimé tant que "
                             + "vous n'avez pas confirmé.",
                     "Supprimer définitivement mon compte",
                     "Ce lien est valable 30 minutes et ne sert qu'une fois. Votre sauvegarde chiffrée sera effacée aussitôt, "
                             + "sans délai de grâce. Si vous n'avez rien demandé, changez votre mot de passe.");
             case ACCOUNT_DELETED -> new Copy("Votre compte a été supprimé",
-                    "Votre compte e-actes.app et ses données ont été supprimés, sauvegarde chiffrée comprise.", "",
-                    "Merci d'avoir utilisé e-actes.app.");
+                    "Votre compte alex-app.fr et ses données ont été supprimés, sauvegarde chiffrée comprise.", "",
+                    "Merci d'avoir utilisé alex-app.fr.");
             case DEVICE_REVOKED -> new Copy("Un appareil a été retiré de votre sauvegarde",
-                    "Un appareil vient d'être retiré de votre compte e-actes.app : il n'a plus accès à la sauvegarde "
+                    "Un appareil vient d'être retiré de votre compte alex-app.fr : il n'a plus accès à la sauvegarde "
                             + "chiffrée, et les clés seront renouvelées par l'un de vos autres postes dès qu'il sera "
                             + "allumé. Les fichiers déjà présents sur l'appareil retiré ne sont protégés que par le "
                             + "chiffrement de son disque.",
                     "Voir mes appareils",
                     "Si vous n'êtes pas à l'origine de ce retrait, changez votre mot de passe tout de suite.");
             case BACKUP_QUOTA_80 -> new Copy("Votre sauvegarde atteint 80 % de son volume",
-                    "La sauvegarde chiffrée de votre compte e-actes.app occupe 80 % du volume de votre offre. Les "
+                    "La sauvegarde chiffrée de votre compte alex-app.fr occupe 80 % du volume de votre offre. Les "
                             + "contenus supprimés ou remplacés sont libérés après 30 jours.",
                     "Voir ma sauvegarde",
                     "Quand le volume sera plein, les envois s'arrêteront (rien n'est perdu sur vos postes).");
             case BACKUP_QUOTA_FULL -> new Copy("Votre sauvegarde est pleine",
-                    "La sauvegarde chiffrée de votre compte e-actes.app a atteint le volume de votre offre : les "
+                    "La sauvegarde chiffrée de votre compte alex-app.fr a atteint le volume de votre offre : les "
                             + "envois sont arrêtés. Vos fichiers restent sur vos postes et partiront dès qu'il y aura de la place.",
                     "Voir ma sauvegarde",
                     "Changez d'offre, ou supprimez des fichiers : l'espace est libéré 30 jours après.");
@@ -94,7 +94,7 @@ final class MailTemplates {
                     "Voir ma sauvegarde",
                     "Dans Obsidian, choisissez de republier l'état de ce poste ou d'accepter celui de la sauvegarde.");
             case BACKUP_VAULT_REPLACED -> new Copy("Votre sauvegarde a été remplacée",
-                    "La sauvegarde chiffrée de votre compte e-actes.app vient d'être remplacée par le coffre d'un de "
+                    "La sauvegarde chiffrée de votre compte alex-app.fr vient d'être remplacée par le coffre d'un de "
                             + "vos postes. Les autres postes doivent la rejoindre à nouveau.",
                     "Voir ma sauvegarde",
                     "Si vous n'êtes pas à l'origine de ce remplacement, changez votre mot de passe tout de suite.");
@@ -112,7 +112,7 @@ final class MailTemplates {
     private static Copy english(Template template) {
         return switch (template) {
             case VERIFY_EMAIL -> new Copy("Confirm your email address",
-                    "Welcome to e-actes.app. Confirm your address to activate your account.",
+                    "Welcome to alex-app.fr. Confirm your address to activate your account.",
                     "Confirm my address",
                     "This link is valid for 48 hours. If you did not create an account, ignore this message.");
             case ALREADY_REGISTERED -> new Copy("You already have an account",
@@ -120,35 +120,35 @@ final class MailTemplates {
                     "Forgot your password?",
                     "If it was not you, ignore this message: nothing changed on your account.");
             case RESET_PASSWORD -> new Copy("Reset your password",
-                    "You asked for a new password for your e-actes.app account.",
+                    "You asked for a new password for your alex-app.fr account.",
                     "Choose a new password",
                     "This link is valid for 1 hour and works once. If you did not ask, ignore this message.");
             case PASSWORD_CHANGED -> new Copy("Your password was changed",
-                    "The password of your e-actes.app account was just changed. Your other sessions and connected "
+                    "The password of your alex-app.fr account was just changed. Your other sessions and connected "
                             + "apps were signed out.",
                     "Forgot your password?",
                     "If you did not make this change, reset your password right away.");
             case CONFIRM_DELETION -> new Copy("Confirm the deletion of your account",
-                    "You asked to delete your e-actes.app account. Nothing is deleted until you confirm.",
+                    "You asked to delete your alex-app.fr account. Nothing is deleted until you confirm.",
                     "Delete my account for good",
                     "This link is valid for 30 minutes and works once. Your encrypted backup will be erased at once, with "
                             + "no grace period. If you did not ask, change your password.");
             case ACCOUNT_DELETED -> new Copy("Your account was deleted",
-                    "Your e-actes.app account and its data were deleted.", "",
-                    "Thank you for using e-actes.app.");
+                    "Your alex-app.fr account and its data were deleted.", "",
+                    "Thank you for using alex-app.fr.");
             case DEVICE_REVOKED -> new Copy("A device was removed from your backup",
-                    "A device was just removed from your e-actes.app account: it no longer has access to the "
+                    "A device was just removed from your alex-app.fr account: it no longer has access to the "
                             + "encrypted backup, and the keys will be renewed by one of your other computers as soon as "
                             + "it is on. Files already on the removed device are only protected by its disk encryption.",
                     "See my devices",
                     "If you did not remove it, change your password right away.");
             case BACKUP_QUOTA_80 -> new Copy("Your backup reaches 80 % of its volume",
-                    "The encrypted backup of your e-actes.app account uses 80 % of your plan's volume. Deleted or "
+                    "The encrypted backup of your alex-app.fr account uses 80 % of your plan's volume. Deleted or "
                             + "replaced contents are freed after 30 days.",
                     "See my backup",
                     "Once the volume is full, uploads stop (nothing is lost on your computers).");
             case BACKUP_QUOTA_FULL -> new Copy("Your backup is full",
-                    "The encrypted backup of your e-actes.app account reached your plan's volume: uploads are stopped. "
+                    "The encrypted backup of your alex-app.fr account reached your plan's volume: uploads are stopped. "
                             + "Your files stay on your computers and will be sent once there is room.",
                     "See my backup",
                     "Change plan, or delete files: the space is freed 30 days later.");
@@ -167,7 +167,7 @@ final class MailTemplates {
                     "See my backup",
                     "In Obsidian, choose to republish this computer's state or to accept the backup's.");
             case BACKUP_VAULT_REPLACED -> new Copy("Your backup was replaced",
-                    "The encrypted backup of your e-actes.app account was just replaced by the vault of one of your "
+                    "The encrypted backup of your alex-app.fr account was just replaced by the vault of one of your "
                             + "computers. The other computers must join it again.",
                     "See my backup",
                     "If you did not replace it, change your password right away.");
