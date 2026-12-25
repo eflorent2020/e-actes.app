@@ -35,7 +35,7 @@ mcp's `legi` user is the instance superuser.
 
 Consequences of sharing:
 - **mcp's stack must be running** before ours; `install.sh` checks it. Updating mcp (`up -d`, which recreates
-  `legi-db-1`) is fine: the API reconnects on its own (Hikari), and readiness is DOWN meanwhile.
+  `alex_mcp-db-1`) is fine: the API reconnects on its own (Hikari), and readiness is DOWN meanwhile.
 - **Do not `docker compose down` mcp's stack** while ours runs: Docker refuses to remove `legi_default` while our
   api is attached to it. Stop ours first (`cd /opt/alex/app && docker compose stop api`).
 - **Postgres major upgrades** are done with mcp's stack; the local `db` image in `docker-compose.yml` follows
