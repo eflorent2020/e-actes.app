@@ -42,7 +42,7 @@ public record EactesProperties(
 
         /**
          * A service a client can get tokens for: its audience URI, its scope, the roles allowed, and other URIs that
-         * name it in a `resource` parameter (MCP clients send the endpoint, e.g. https://mcp.e-actes.app/mcp).
+         * name it in a `resource` parameter (MCP clients send the endpoint, e.g. https://mcp.alex-app.fr/mcp).
          */
         public record Resource(String uri, String scope, List<String> roles, List<String> aliases) {
 

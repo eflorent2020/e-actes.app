@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Initialises the local Garage of docker compose (profile localdb) once: layout, the API's and the erasing task's
-# keys, the bucket eactes-backup-dev. Prints the secrets to put in .env (EACTES_BACKUP_S3_SECRET_KEY,
-# EACTES_BACKUP_S3_GC_SECRET_KEY). Local development only.
+# keys, the bucket eactes-backup-dev. Prints the secrets to put in .env (ALEX_BACKUP_S3_SECRET_KEY,
+# ALEX_BACKUP_S3_GC_SECRET_KEY). Local development only.
 set -euo pipefail
 g() { docker compose exec -T garage /garage "$@" 2>/dev/null; }
 for _ in $(seq 50); do
@@ -21,5 +21,5 @@ g bucket create eactes-backup-dev >/dev/null 2>&1 || true
 g bucket allow --read --write eactes-backup-dev --key GK000000000000000000000de1 >/dev/null
 g bucket allow --read --write eactes-backup-dev --key GK000000000000000000000de2 >/dev/null
 echo "Add to .env, then: docker compose up -d api"
-echo "EACTES_BACKUP_S3_SECRET_KEY=$api_secret"
-echo "EACTES_BACKUP_S3_GC_SECRET_KEY=$gc_secret"
+echo "ALEX_BACKUP_S3_SECRET_KEY=$api_secret"
+echo "ALEX_BACKUP_S3_GC_SECRET_KEY=$gc_secret"

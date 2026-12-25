@@ -21,7 +21,7 @@ import fr.alex_app.api.mail.Outbox.Template;
 /**
  * Watches the jobs run outside the API (plugin's BACKUP-SPEC.md §10.2): at 6:00, Paris time, the database backup of
  * the day (deploy/db-backup.sh, heartbeat in ops_job) must exist, or the admins get an email. On where the backup is
- * expected only (EACTES_DB_BACKUP_WATCH=true in production).
+ * expected only (ALEX_DB_BACKUP_WATCH=true in production).
  */
 @Component
 public class OpsWatch {

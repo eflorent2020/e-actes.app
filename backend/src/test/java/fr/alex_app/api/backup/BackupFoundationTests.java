@@ -239,7 +239,7 @@ class BackupFoundationTests extends IntegrationTest {
         mvc.perform(get("/backup/v1/usage").header("Authorization", "Bearer " + a.token(BACKUP)).header("X-Eactes-Client", CLIENT))
                 .andExpect(status().isUnauthorized());
         // a token for another service, a proof for another URL, a replayed proof
-        mvc.perform(a.signed(HttpMethod.GET, "/backup/v1/usage", a.token("https://ocr.e-actes.app"), url))
+        mvc.perform(a.signed(HttpMethod.GET, "/backup/v1/usage", a.token("https://ocr.alex-app.fr"), url))
                 .andExpect(status().isUnauthorized());
         mvc.perform(a.signed(HttpMethod.GET, "/backup/v1/usage", a.token(BACKUP), "http://localhost/backup/v1/vault"))
                 .andExpect(status().isUnauthorized());

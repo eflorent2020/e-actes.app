@@ -8,7 +8,7 @@ mcp.e-actes.app (`/opt/legi`), the OCR API (`/opt/ocr`) and PianoML.
   **`caddy validate` before `caddy reload`**: a broken site file blocks reloads for every site on the host.
 - **No published ports** in production (`docker-compose.prod.yml`): published ports bypass the host
   firewall. `api` and `web` join the `pianoml-edge` network as `eactes-api` / `eactes-web`.
-- **Two hosts:** `api.e-actes.app/<path>` → `eactes-api:8080/api/<path>` (the public API host);
+- **Two hosts:** `api.alex-app.fr/<path>` → `eactes-api:8080/api/<path>` (the public API host);
   `www.e-actes.app/api/*` → `eactes-api:8080` (same-origin for the site), everything else → `eactes-web:8080`.
 - **No database container of our own** in production: see [Shared Postgres](#shared-postgres).
 - **Secrets:** `/opt/eactes/.env` (chmod 600), created once by `install.sh` with a generated database password.
@@ -17,7 +17,7 @@ mcp.e-actes.app (`/opt/legi`), the OCR API (`/opt/ocr`) and PianoML.
 
 ## Shared Postgres
 
-The API lives in mcp.e-actes.app's Postgres instance (container `legi-db-1`, database `legi`), in its own
+The API lives in mcp.alex-app.fr's Postgres instance (container `legi-db-1`, database `legi`), in its own
 schema:
 
 | What | Value |
@@ -52,33 +52,33 @@ and the Caddy site from GitHub, so the host needs no source checkout:
 ```bash
 # from the repository root
 ssh root@poney.pianoml.org 'bash -s' < deploy/install.sh                           # follow :main
-ssh root@poney.pianoml.org 'EACTES_IMAGE_TAG=1.0.0 bash -s' < deploy/install.sh    # pin a release
+ssh root@poney.pianoml.org 'ALEX_IMAGE_TAG=1.0.0 bash -s' < deploy/install.sh    # pin a release
 ```
 
-It checks prerequisites (edge hook, network, Caddy container, DNS of `www.e-actes.app` and `api.e-actes.app`, mcp's Postgres
+It checks prerequisites (edge hook, network, Caddy container, DNS of `www.e-actes.app` and `api.alex-app.fr`, mcp's Postgres
 container and network), fetches `docker-compose.yml`, `docker-compose.prod.yml` and `deploy/caddy/www.caddy` at
-`EACTES_REF` (default `main`), creates `.env` once (later runs only rewrite `EACTES_API_IMAGE` /
-`EACTES_WEB_IMAGE`), creates the database role + schema, runs `docker compose pull && up -d --no-build`, waits
+`ALEX_REF` (default `main`), creates `.env` once (later runs only rewrite `ALEX_API_IMAGE` /
+`ALEX_WEB_IMAGE`), creates the database role + schema, runs `docker compose pull && up -d --no-build`, waits
 for every service to be healthy, installs the Caddy site (validate → reload, revert on failure) and checks the
 public URLs. Then run the e2e workflow: `gh workflow run e2e.yaml --repo eflorent2020/e-actes.app`.
 
 The GHCR packages are private by default on the first push: make them public (package settings), or
 `docker login ghcr.io` on the host with a `read:packages` token.
 
-Roll back by re-running with the previous `EACTES_IMAGE_TAG` (a release or `sha-<12>`). Migrations only move
+Roll back by re-running with the previous `ALEX_IMAGE_TAG` (a release or `sha-<12>`). Migrations only move
 forward: roll back across one only with a backup.
 
-**DNS:** `www.e-actes.app` and `api.e-actes.app` A → 51.159.71.181 (done 2026-12-21). The apex `e-actes.app` still points to the
+**DNS:** `www.e-actes.app` and `api.alex-app.fr` A → 51.159.71.181 (done 2026-12-21). The apex `e-actes.app` still points to the
 registrar (Gandi); to serve it from here, point it to the host and add a block to `deploy/caddy/www.caddy`:
 `e-actes.app { redir https://www.e-actes.app{uri} 301 }`.
 
 ### Accounts: emails, first admin, desktop app tokens
 
 The API implements accounts (sign-up confirmed by email, login, lost password, deletion confirmed by email,
-roles) and the desktop app's authorization server. Contract: `https://api.e-actes.app/swagger-ui.html`
+roles) and the desktop app's authorization server. Contract: `https://api.alex-app.fr/swagger-ui.html`
 (source: `backend/src/main/resources/static/openapi.yaml`).
 
-**Emails (Resend).** Until a key is configured, `EACTES_MAIL_MODE=disabled`: emails wait in `eactes.email_outbox`
+**Emails (Resend).** Until a key is configured, `ALEX_MAIL_MODE=disabled`: emails wait in `eactes.email_outbox`
 (never in the logs) and leave once mail is enabled. To enable:
 1. In Resend, add the domain `e-actes.app` and copy the DNS records it gives (DKIM `resend._domainkey`, SPF/MX on
    the `send` subdomain) into Gandi; wait until Resend shows the domain verified.
@@ -87,15 +87,15 @@ roles) and the desktop app's authorization server. Contract: `https://api.e-acte
    ```bash
    ssh root@poney.pianoml.org 'RESEND_API_KEY=re_… bash -s' < deploy/install.sh
    ```
-   This sets `EACTES_MAIL_MODE=resend`. Sender: `e-actes.app <no-reply@e-actes.app>` (`EACTES_MAIL_FROM`).
+   This sets `ALEX_MAIL_MODE=resend`. Sender: `e-actes.app <no-reply@e-actes.app>` (`ALEX_MAIL_FROM`).
 3. Follow: `docker compose logs -f api | grep mail:`; queue state:
    `docker exec legi-db-1 psql -U legi legi -c "select template, status, attempts, last_error from eactes.email_outbox order by id desc limit 20"`.
 
 **Backup (closed beta).** The desktop app's encrypted backup is served by this API under `/backup/v1` (resource
-`https://api.e-actes.app/backup`, role `BACKUP_BETA`; the plugin's `BACKUP-SPEC.md`). An admin grants the role
+`https://api.alex-app.fr/backup`, role `BACKUP_BETA`; the plugin's `BACKUP-SPEC.md`). An admin grants the role
 (`PUT /admin/users/{id}/roles`) and a volume (`PUT /admin/users/{id}/backup-quota`). Plugin versions in force:
-`EACTES_BACKUP_MIN_CLIENT_VERSION` (older plugins are refused, 426), and to announce a raise at least 14 days ahead,
-`EACTES_BACKUP_NEXT_MIN_CLIENT_VERSION` with `EACTES_BACKUP_NEXT_MIN_CLIENT_VERSION_AT` (ISO instant). The backup tables
+`ALEX_BACKUP_MIN_CLIENT_VERSION` (older plugins are refused, 426), and to announce a raise at least 14 days ahead,
+`ALEX_BACKUP_NEXT_MIN_CLIENT_VERSION` with `ALEX_BACKUP_NEXT_MIN_CLIENT_VERSION_AT` (ISO instant). The backup tables
 are protected by Row Level Security: a manual `psql` query as `eactes` sees no backup row unless it first runs
 `SELECT set_config('eactes.user_id', '<account uuid>', false)`.
 
@@ -106,10 +106,10 @@ docker exec legi-db-1 psql -U legi legi \
 ```
 Admins then grant `CUSTOMER` / `FREEBIE` through `PUT /admin/users/{id}/roles`.
 
-**Desktop app tokens (for ocr and mcp).** Issuer `https://api.e-actes.app`; public keys at
-`https://api.e-actes.app/.well-known/jwks.json` (ES256, rotated every 24 h, in memory only: an API restart
-changes them, clients refresh). Audiences `https://ocr.e-actes.app` (scope `ocr:convert`) and
-`https://mcp.e-actes.app` (scope `mcp:tools`), for roles `CUSTOMER` or `FREEBIE` (`eactes.oauth.resources` in
+**Desktop app tokens (for ocr and mcp).** Issuer `https://api.alex-app.fr`; public keys at
+`https://api.alex-app.fr/.well-known/jwks.json` (ES256, rotated every 24 h, in memory only: an API restart
+changes them, clients refresh). Audiences `https://ocr.alex-app.fr` (scope `ocr:convert`) and
+`https://mcp.alex-app.fr` (scope `mcp:tools`), for roles `CUSTOMER` or `FREEBIE` (`eactes.oauth.resources` in
 `application.yml`). What a service must check is listed in openapi.yaml (`/oauth/token`) and in the design notes:
 `alg`=ES256 and `typ`=at+jwt, signature by `kid` from the JWKS, `iss`, `aud` = itself, `exp`, and the DPoP proof
 bound by `cnf.jkt`.
@@ -118,7 +118,7 @@ bound by `cnf.jkt`.
 
 Locked while the site is being designed: `docker-compose.prod.yml` defaults `SITE_AUTH` to
 `/etc/caddy/auth.caddy`, the `basic_auth` snippet baked into the web image from `frontend/auth.caddy`
-(bcrypt, **test / test**). Those are mcp.e-actes.app's own credentials — the hashed line is identical in the
+(bcrypt, **test / test**). Those are mcp.alex-app.fr's own credentials — the hashed line is identical in the
 two repositories, so one password opens both gates.
 
 ```bash
@@ -169,7 +169,7 @@ docker exec -it legi-db-1 psql -U legi legi -c '\dt eactes.*'
 docker exec legi-db-1 pg_dump -U legi -d legi -n eactes -Fc > eactes-$(date +%F).dump
 ```
 
-Health: `https://api.e-actes.app/healthz/readiness` (api + Postgres; also `www.e-actes.app/api/healthz/readiness`),
+Health: `https://api.alex-app.fr/healthz/readiness` (api + Postgres; also `www.e-actes.app/api/healthz/readiness`),
 `/healthz/liveness` (process only; the container healthcheck uses `/api/healthz/liveness` inside the container).
 
 ### Database backup
@@ -179,7 +179,7 @@ ciphertexts. It backs itself up every day at 3:00 (Paris) to a **dedicated** buc
 `deploy/db-backup.sh`, installed by `deploy/install.sh` as `/usr/local/sbin/eactes-db-backup` with
 `eactes-db-backup.timer`. It dumps the `eactes` schema (`pg_dump -Fc`), checks the dump is readable, encrypts it with
 `age`, uploads it with an S3-verified SHA-256, reads the stored size back, keeps 7 daily, 4 weekly (Sundays) and 12
-monthly (1st) copies, and writes a heartbeat in `eactes.ops_job`. With `EACTES_DB_BACKUP_WATCH=true` in `.env`, the API
+monthly (1st) copies, and writes a heartbeat in `eactes.ops_job`. With `ALEX_DB_BACKUP_WATCH=true` in `.env`, the API
 emails the admins at 6:00 if the backup of the day is missing. The rotation is tested over 400 days in CI
 (`deploy/test-db-backup.sh`); the restoration once a month (`.github/workflows/restore-check.yaml`).
 
@@ -194,17 +194,17 @@ Set up once:
 3. On the host: `apt install age`, then `/opt/eactes/db-backup.env` (`chmod 600`):
 
    ```bash
-   EACTES_DB_BACKUP_S3_ENDPOINT=https://s3.<provider>.eu
-   EACTES_DB_BACKUP_S3_REGION=<region>
-   EACTES_DB_BACKUP_S3_BUCKET=eactes-db-backup-prod
-   EACTES_DB_BACKUP_S3_ACCESS_KEY=...
-   EACTES_DB_BACKUP_S3_SECRET_KEY=...
-   EACTES_DB_BACKUP_AGE_RECIPIENT=age1...
+   ALEX_DB_BACKUP_S3_ENDPOINT=https://s3.<provider>.eu
+   ALEX_DB_BACKUP_S3_REGION=<region>
+   ALEX_DB_BACKUP_S3_BUCKET=eactes-db-backup-prod
+   ALEX_DB_BACKUP_S3_ACCESS_KEY=...
+   ALEX_DB_BACKUP_S3_SECRET_KEY=...
+   ALEX_DB_BACKUP_AGE_RECIPIENT=age1...
    ```
 
    then run `deploy/install.sh` again (it enables the timer once this file exists), `systemctl start
    eactes-db-backup.service` and check `journalctl -u eactes-db-backup.service`.
-4. `EACTES_DB_BACKUP_WATCH=true` in `/opt/eactes/.env`, `docker compose up -d api`. Autodeploy updates the images,
+4. `ALEX_DB_BACKUP_WATCH=true` in `/opt/eactes/.env`, `docker compose up -d api`. Autodeploy updates the images,
    **not** the compose files: after a release that changes `docker-compose*.yml` (new variables), run
    `deploy/install.sh` again, or the API never receives them.
 5. GitHub repository secrets for the monthly check: `DB_BACKUP_S3_ENDPOINT`, `DB_BACKUP_S3_BUCKET`,
@@ -239,7 +239,7 @@ The API's key can read and write the backup bucket but not delete; the erasing k
 key reaches only its bucket. Contents are encrypted end to end: a leak exposes ciphertexts and sizes, not files.
 
 1. **Revoke the leaked key at the provider at once**, create a new one with the same rights.
-2. Put it in `/opt/eactes/.env` (`EACTES_BACKUP_S3_*`, `EACTES_BACKUP_S3_GC_*`) or `/opt/eactes/db-backup.env`,
+2. Put it in `/opt/eactes/.env` (`ALEX_BACKUP_S3_*`, `ALEX_BACKUP_S3_GC_*`) or `/opt/eactes/db-backup.env`,
    `docker compose up -d api` (or run the backup job).
 3. Read the provider's access logs for the period: deletions or overwrites with the leaked key? A deleted object is
    reported by the daily reconciliation (`expected object(s) missing` in the API log): the devices republish what

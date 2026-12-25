@@ -4,7 +4,7 @@ Monorepo of the www.e-actes.app site and its API.
 
 | Directory | What |
 |---|---|
-| [`backend/`](backend/) | API, Spring Boot 4.2 / Java 25, Flyway migrations → https://api.e-actes.app (and `www…/api`) |
+| [`backend/`](backend/) | API, Spring Boot 4.2 / Java 25, Flyway migrations → https://api.alex-app.fr (and `www…/api`) |
 | [`frontend/`](frontend/) | site, Angular 22 + AnalogJS 3 (file routes, pre-rendered to static HTML, served by Caddy) |
 | [`deploy/`](deploy/) | edge Caddy site file, host install script |
 | [`scripts/`](scripts/) | CI image smoke test |
@@ -13,7 +13,7 @@ Monorepo of the www.e-actes.app site and its API.
 ```
 Internet ─443─► edge Caddy (shared, /opt/pianoml/edge; TLS + Let's Encrypt)
                   │ sites/www.caddy
-                  ├─ api.e-actes.app/*  → eactes-api:8080/api/*  (public API host)
+                  ├─ api.alex-app.fr/*  → eactes-api:8080/api/*  (public API host)
                   └─ www.e-actes.app
                        ├─ /api/*  → eactes-api:8080  (Spring Boot)
                        │              └─ legi-db-1:5432, database legi, schema eactes
@@ -21,7 +21,7 @@ Internet ─443─► edge Caddy (shared, /opt/pianoml/edge; TLS + Let's Encrypt
                        └─ /*      → eactes-web:8080  (Caddy, Analog static pages)
 ```
 
-The API has its own host, https://api.e-actes.app (`/healthz`, …: the edge prefixes `/api`), and the site
+The API has its own host, https://api.alex-app.fr (`/healthz`, …: the edge prefixes `/api`), and the site
 also reaches it same-origin under `/api` (no CORS). In production the API has no database of its own:
 it owns the `eactes` schema of mcp.e-actes.app's Postgres instance, through a dedicated role that cannot
 read anything else ([DEPLOY.md](DEPLOY.md#shared-postgres)).
@@ -61,9 +61,9 @@ cd frontend && npm install && npm start       # http://localhost:4200, /api prox
 - **Frontend:** `npm run build` pre-renders every route listed in `src/app/routes.ts` to `dist/analog/public`.
   A page under `src/app/pages/` that is not listed there is not pre-rendered, and answers 404 in production.
 - **API contract:** `backend/src/main/resources/static/openapi.yaml`, served with Swagger UI at
-  `/api/swagger-ui.html` (production: https://api.e-actes.app/swagger-ui.html). `SpecContractTests` fails when a
+  `/api/swagger-ui.html` (production: https://api.alex-app.fr/swagger-ui.html). `SpecContractTests` fails when a
   controller and the spec disagree.
-- **Emails locally** are printed to the API log, links included (`EACTES_MAIL_MODE=log` in docker-compose.yml).
+- **Emails locally** are printed to the API log, links included (`ALEX_MAIL_MODE=log` in docker-compose.yml).
 - **Database changes:** a new `backend/src/main/resources/db/migration/V<n>__<what>.sql`. Never edit an applied one.
 - **Tests:** see [AGENT.md](AGENT.md): only for code with cccc cognitive complexity > 5, or containing a regex.
 
@@ -77,7 +77,7 @@ Git flow: `develop` integrates, `main` is production, releases are tags. See [CO
 | push to `develop` | `build.yaml` | `ghcr.io/eflorent2020/eactes-{api,web}:develop`, `:sha-<12>` |
 | push to `main` | `build.yaml` | `:main`, `:sha-<12>` |
 | tag `vX.Y.Z` | `build.yaml` | `:X.Y.Z`, `:X.Y`, `:latest` |
-| after deploy, daily | `e2e.yaml` | public checks on https://www.e-actes.app and https://api.e-actes.app |
+| after deploy, daily | `e2e.yaml` | public checks on https://www.e-actes.app and https://api.alex-app.fr |
 | weekly | `cleanup-ghcr.yaml`, Dependabot (→ `develop`) | registry kept to 20 versions; dependency PRs |
 
 ## Deploy

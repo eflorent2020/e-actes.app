@@ -112,7 +112,7 @@ public class S3ObjectStorage {
 
     private S3Client api() {
         if (api == null) {
-            throw new IllegalStateException("backup storage not configured (EACTES_BACKUP_S3_*)");
+            throw new IllegalStateException("backup storage not configured (ALEX_BACKUP_S3_*)");
         }
         return api;
     }
@@ -157,7 +157,7 @@ public class S3ObjectStorage {
      */
     public int deletePrefix(String storagePrefix) {
         if (gc == null) {
-            throw new IllegalStateException("backup erasing credentials not configured (EACTES_BACKUP_S3_GC_*)");
+            throw new IllegalStateException("backup erasing credentials not configured (ALEX_BACKUP_S3_GC_*)");
         }
         String folder = folder(storagePrefix);
         int deleted = 0;
@@ -202,7 +202,7 @@ public class S3ObjectStorage {
 
     private S3Client gc() {
         if (gc == null) {
-            throw new IllegalStateException("backup erasing credentials not configured (EACTES_BACKUP_S3_GC_*)");
+            throw new IllegalStateException("backup erasing credentials not configured (ALEX_BACKUP_S3_GC_*)");
         }
         return gc;
     }

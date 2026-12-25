@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Install or update www.e-actes.app ON THE HOST, behind its shared edge Caddy (DEPLOY.md). As root, e.g.:
 #   ssh root@poney.pianoml.org 'bash -s' < deploy/install.sh                          # follow :main
-#   ssh root@poney.pianoml.org 'EACTES_IMAGE_TAG=1.0.0 bash -s' < deploy/install.sh   # pin a release
+#   ssh root@poney.pianoml.org 'ALEX_IMAGE_TAG=1.0.0 bash -s' < deploy/install.sh   # pin a release
 # Idempotent. Steps (each one checks before it changes anything):
 #   1. prerequisites: the edge Caddyfile imports sites/*.caddy, edge network + Caddy container exist, DNS
-#      (www + api) points here, mcp.e-actes.app's Postgres (legi-db-1) runs and its network exists
-#   2. compose files + Caddy site fetched from GitHub (EACTES_REF); .env created once (generated password,
+#      (www + api) points here, mcp.alex-app.fr's Postgres (alex_mcp-db-1) runs and its network exists
+#   2. compose files + Caddy site fetched from GitHub (ALEX_REF); .env created once (generated password,
 #      chmod 600), on updates only the image lines are rewritten
 #   3. database: role `eactes` + schema `eactes` on mcp's instance (created once, password kept in sync)
 #   4. docker compose pull + up (never builds on the host), wait until every service is healthy
@@ -16,19 +16,20 @@
 #   8. database backup: /usr/local/sbin/eactes-db-backup + its daily timer, enabled once db-backup.env exists
 set -euo pipefail
 
-REPO=${EACTES_REPO:-eflorent2020/e-actes.app}
-REF=${EACTES_REF:-main}                           # git ref for the compose files + Caddy site
-IMAGE_TAG=${EACTES_IMAGE_TAG:-main}               # :main = latest release merged to main; pin X.Y.Z
-DIR=${EACTES_DIR:-/opt/eactes}
-DOMAIN=${EACTES_DOMAIN:-www.e-actes.app}           # the site (+ /api, same origin)
-API_DOMAIN=${EACTES_API_DOMAIN:-api.e-actes.app}   # the public API host (/x -> /api/x)
+REPO=${ALEX_REPO:-eflorent2020/e-actes.app}
+REF=${ALEX_REF:-main}                           # git ref for the compose files + Caddy site
+IMAGE_TAG=${ALEX_IMAGE_TAG:-main}               # :main = latest release merged to main; pin X.Y.Z
+DIR=${ALEX_DIR:-/opt/eactes}
+DOMAIN=${ALEX_DOMAIN:-www.e-actes.app}           # the site (+ /api, same origin)
+API_DOMAIN=${ALEX_API_DOMAIN:-api.alex-app.fr}   # the public API host (/x -> /api/x)
 CADDY_DIR=${CADDY_DIR:-/opt/pianoml/edge/caddy}
 CADDY_CONTAINER=${CADDY_CONTAINER:-pianoml-edge-caddy-1}
 EDGE_NETWORK=${EDGE_NETWORK:-pianoml-edge}
-# mcp.e-actes.app's Postgres (/opt/legi, Compose project `legi`): we own only the `eactes` schema in it.
-DB_CONTAINER=${EACTES_DB_HOST:-legi-db-1}
-DB_NETWORK=${EACTES_DB_NETWORK:-legi_default}
-DB_NAME=${EACTES_DB_NAME:-legi}
+# mcp.alex-app.fr's Postgres (/opt/alex/alex_mcp, Compose project `alex_mcp`; network `legi_default` and alias `legi-db-1` kept for us): we own only the `eactes` schema in it.
+DB_CONTAINER=${ALEX_DB_CONTAINER:-alex_mcp-db-1}     # docker exec: the real container name
+DB_HOST=${ALEX_DB_HOST:-legi-db-1}                   # JDBC host: its alias on legi_default (kept by mcp for us)
+DB_NETWORK=${ALEX_DB_NETWORK:-legi_default}
+DB_NAME=${ALEX_DB_NAME:-legi}
 DB_ADMIN=${LEGI_DB_ADMIN:-legi}                   # the instance's superuser (POSTGRES_USER of mcp's stack)
 
 log() { printf '\n== %s\n' "$*"; }
@@ -51,7 +52,7 @@ for domain in "$DOMAIN" "$API_DOMAIN"; do
     grep -qx "$resolved" < <(hostname -I | tr ' ' '\n') || die "$domain resolves to $resolved, not this host"
 done
 [ "$(docker inspect -f '{{.State.Running}}' "$DB_CONTAINER" 2>/dev/null)" = true ] \
-    || die "Postgres container $DB_CONTAINER (mcp.e-actes.app, /opt/legi) is not running"
+    || die "Postgres container $DB_CONTAINER (mcp.alex-app.fr, /opt/alex/alex_mcp) is not running"
 docker network inspect "$DB_NETWORK" >/dev/null 2>&1 || die "docker network $DB_NETWORK (mcp's stack) missing"
 echo "ok"
 
@@ -76,6 +77,12 @@ cd "$DIR"
 set_env() {  # key value: rewrite or append one .env line
     if grep -q "^$1=" .env; then sed -i "s|^$1=.*|$1=$2|" .env; else echo "$1=$2" >> .env; fi
 }
+# Variables renamed EACTES_* -> ALEX_* (v1.9): an existing .env is migrated once, values untouched (backup kept).
+if [ -f .env ] && grep -q '^EACTES_' .env; then
+    cp -p .env ".env.before-alex.$(date -u +%Y%m%d%H%M%S)"
+    sed -i -E 's/^EACTES_/ALEX_/' .env
+    echo "renamed EACTES_* to ALEX_* in .env (previous file kept)"
+fi
 if [ ! -f .env ]; then
     umask 077
     cat > .env <<ENV
@@ -83,10 +90,10 @@ if [ ! -f .env ]; then
 COMPOSE_PROJECT_NAME=eactes
 COMPOSE_FILE=docker-compose.yml:docker-compose.prod.yml
 EDGE_NETWORK=$EDGE_NETWORK
-EACTES_DB_NETWORK=$DB_NETWORK
-EACTES_DB_HOST=$DB_CONTAINER
-EACTES_DB_NAME=$DB_NAME
-EACTES_DB_PASSWORD=$(openssl rand -hex 24)
+ALEX_DB_NETWORK=$DB_NETWORK
+ALEX_DB_HOST=$DB_HOST
+ALEX_DB_NAME=$DB_NAME
+ALEX_DB_PASSWORD=$(openssl rand -hex 24)
 # Low traffic; the host (12 cores / 31 GB) is shared with PianoML, the OCR API and mcp.
 API_MEM_LIMIT=512m
 API_CPUS=1
@@ -96,21 +103,21 @@ ENV
 else
     echo "kept existing .env"
 fi
-set_env EACTES_API_IMAGE "$API_IMAGE"
-set_env EACTES_WEB_IMAGE "$WEB_IMAGE"
-set_env EACTES_VERSION "$IMAGE_TAG"
+set_env ALEX_API_IMAGE "$API_IMAGE"
+set_env ALEX_WEB_IMAGE "$WEB_IMAGE"
+set_env ALEX_VERSION "$IMAGE_TAG"
 # Resend (transactional emails), when passed in install.sh's environment; .env keeps it afterwards (never in the
-# repository). Without it emails wait in the outbox (EACTES_MAIL_MODE=disabled) and leave once it is set.
+# repository). Without it emails wait in the outbox (ALEX_MAIL_MODE=disabled) and leave once it is set.
 if [ -n "${RESEND_API_KEY:-}" ]; then
     set_env RESEND_API_KEY "$RESEND_API_KEY"
-    set_env EACTES_MAIL_MODE resend
+    set_env ALEX_MAIL_MODE resend
 fi
-grep -q '^EACTES_MAIL_MODE=' .env || set_env EACTES_MAIL_MODE disabled
+grep -q '^ALEX_MAIL_MODE=' .env || set_env ALEX_MAIL_MODE disabled
 # 384m (first installs) is too tight since accounts landed: Argon2id takes 19 MiB per concurrent hash.
 if [ "$(sed -n 's/^API_MEM_LIMIT=//p' .env)" = 384m ]; then set_env API_MEM_LIMIT 512m; fi
 chmod 600 .env
-DB_PASSWORD=$(sed -n 's/^EACTES_DB_PASSWORD=//p' .env)
-[[ "$DB_PASSWORD" =~ ^[0-9a-f]{16,}$ ]] || die "EACTES_DB_PASSWORD in $DIR/.env must be hex (openssl rand -hex 24)"
+DB_PASSWORD=$(sed -n 's/^ALEX_DB_PASSWORD=//p' .env)
+[[ "$DB_PASSWORD" =~ ^[0-9a-f]{16,}$ ]] || die "ALEX_DB_PASSWORD in $DIR/.env must be hex (openssl rand -hex 24)"
 
 # </dev/null (or a heredoc) on every docker call: when this script is piped in (`ssh ... 'bash -s' <
 # install.sh`), stdin IS the script, and a docker command would swallow the rest of it.
@@ -174,7 +181,7 @@ else
     echo "site: 200 (gate off)"
 fi
 grep -q '"kty":"EC"' <<< "$(curl -fsS "https://$API_DOMAIN/.well-known/jwks.json")" && echo "jwks: ok"
-grep '^EACTES_MAIL_MODE=' .env
+grep '^ALEX_MAIL_MODE=' .env
 
 log "7. autodeploy (systemd)"
 install -m 0755 "$DIR/deploy/autodeploy.sh" /usr/local/sbin/eactes-autodeploy
@@ -186,11 +193,11 @@ if ! cmp -s "$DIR/deploy/systemd/eactes-autodeploy.service" /etc/systemd/system/
     echo "units installed"
 fi
 systemctl enable --now eactes-autodeploy.timer
-if grep -qE '^EACTES_(API|WEB)_IMAGE=.*:[0-9]' .env; then
+if grep -qE '^ALEX_(API|WEB)_IMAGE=.*:[0-9]' .env; then
     echo "note: .env pins a version, so the timer will find nothing new. To follow releases:"
     echo "      set the image lines to :main (the default of this script) and run it again."
 else
-    echo "following: $(grep -m1 '^EACTES_API_IMAGE=' .env)"
+    echo "following: $(grep -m1 '^ALEX_API_IMAGE=' .env)"
 fi
 log "8. database backup (systemd)"
 install -m 0755 "$DIR/deploy/db-backup.sh" /usr/local/sbin/eactes-db-backup

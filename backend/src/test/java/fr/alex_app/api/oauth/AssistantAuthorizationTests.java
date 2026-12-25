@@ -29,9 +29,9 @@ import jakarta.servlet.http.Cookie;
 class AssistantAuthorizationTests extends IntegrationTest {
 
     static final String CALLBACK = "http://localhost:41234/callback";
-    static final String MCP = "https://mcp.e-actes.app";
-    static final String MCP_ENDPOINT = "https://mcp.e-actes.app/mcp";
-    static final String OCR = "https://ocr.e-actes.app";
+    static final String MCP = "https://mcp.alex-app.fr";
+    static final String MCP_ENDPOINT = "https://mcp.alex-app.fr/mcp";
+    static final String OCR = "https://ocr.alex-app.fr";
 
     final String verifier = Tokens.newToken() + "-pkce";
     final String state = Tokens.newToken();

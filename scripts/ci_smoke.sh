@@ -48,8 +48,8 @@ SQL
 
 echo "== 1. api ($API_IMAGE)"
 docker run -d --name "$P-api" --network "$P" --network-alias api -p "127.0.0.1:$API_PORT:8080" \
-    -e EACTES_DB_URL="jdbc:postgresql://db:5432/legi?currentSchema=eactes" -e EACTES_DB_USER=eactes \
-    -e EACTES_DB_PASSWORD="$PASS" -e EACTES_VERSION=smoke "$API_IMAGE" >/dev/null
+    -e ALEX_DB_URL="jdbc:postgresql://db:5432/legi?currentSchema=eactes" -e ALEX_DB_USER=eactes \
+    -e ALEX_DB_PASSWORD="$PASS" -e ALEX_VERSION=smoke "$API_IMAGE" >/dev/null
 ready=""
 for _ in $(seq 60); do
     ready=$(curl -fsS "http://127.0.0.1:$API_PORT/api/healthz/readiness" 2>/dev/null || true)

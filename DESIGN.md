@@ -15,10 +15,10 @@ Reference client in Java: `backend/src/test/java/fr/alex_app/api/oauth/DesktopAp
 | JWKS | `https://api.e-actes.app/.well-known/jwks.json` | `…/api/.well-known/jwks.json` |
 | Consent page (site) | `https://www.e-actes.app/autoriser` | `http://localhost:8085/autoriser` |
 | `client_id` | `eactes-desktop` (public client: no secret) | same |
-| Resources → scope | `https://ocr.e-actes.app` → `ocr:convert`; `https://mcp.e-actes.app` → `mcp:tools`; `https://api.e-actes.app/backup` → `backup:rw` (served by this API under `/backup/v1`, role `BACKUP_BETA` during the beta); `https://api.e-actes.app/account` → `account:billing` (served under `/desktop/v1`: the plugin writes the account's billing identity) | same URIs |
+| Resources → scope | `https://ocr.alex-app.fr` → `ocr:convert`; `https://mcp.alex-app.fr` → `mcp:tools`; `https://api.e-actes.app/backup` → `backup:rw` (served by this API under `/backup/v1`, role `BACKUP_BETA` during the beta); `https://api.e-actes.app/account` → `account:billing` (served under `/desktop/v1`: the plugin writes the account's billing identity) | same URIs |
 | Roles allowed on both | `CUSTOMER` or `FREEBIE` | same |
 | Lifetimes | access token 5 min, code 60 s, refresh token 14 days idle, device 90 days | same |
-| MCP endpoint (= DPoP `htu`) | `https://mcp.e-actes.app/mcp` | `http://localhost:8090/mcp` (mcp.e-actes.app stack, `LEGI_AUTH_*` from its `.env.example`) |
+| MCP endpoint (= DPoP `htu`) | `https://mcp.alex-app.fr/mcp` | `http://localhost:8090/mcp` (mcp.e-actes.app stack, `LEGI_AUTH_*` from its `.env.example`) |
 
 ## 1. Electron: getting credentials for a service
 
@@ -41,7 +41,7 @@ Once per installation (or when a refresh fails with `invalid_grant`):
    keyring), resources added to those it had, a full lifetime again; its older refresh tokens are dropped. A new key,
    or a revoked device, gets a new grant. Keep the key across re-approvals.
 6. **Exchange** (form-encoded `POST` to the token endpoint, header `DPoP: <proof>`):
-   `grant_type=authorization_code&code=…&redirect_uri=<same>&code_verifier=…&client_id=eactes-desktop&resource=https://ocr.e-actes.app`
+   `grant_type=authorization_code&code=…&redirect_uri=<same>&code_verifier=…&client_id=eactes-desktop&resource=https://ocr.alex-app.fr`
    → `{access_token, token_type:"DPoP", expires_in:300, refresh_token, scope}`.
 7. **Store** `refresh_token` with `safeStorage.encryptString` (main process). Keep access tokens in memory only.
 
@@ -63,10 +63,10 @@ service URL without query/fragment, `ath`=base64url(sha256(access_token)), plus 
 
 **Calling mcp** (`POST` JSON-RPC to the MCP endpoint; `GET` is a public card, no token):
 - **Its own access token.** The code exchange returns a token for one resource only: get the mcp one with a
-  refresh `resource=https://mcp.e-actes.app`. Keep one access token per service in memory; each refresh also
+  refresh `resource=https://mcp.alex-app.fr`. Keep one access token per service in memory; each refresh also
   rotates the refresh token, so ocr and mcp refreshes go through the same serialized queue.
 - **A fresh proof on every POST**, notifications included: `htm`=`POST`, `htu`=the endpoint exactly
-  (`https://mcp.e-actes.app/mcp`: no trailing slash, no query; `https://api.legi.e-actes.app/mcp` also answers,
+  (`https://mcp.alex-app.fr/mcp`: no trailing slash, no query; `https://api.legi.e-actes.app/mcp` also answers,
   then `htu` names that host), `ath`=base64url(sha256(the mcp access token)), `jti` a new UUID (≤ 256 chars),
   `iat`=now. mcp sends no `DPoP-Nonce` and needs no `nonce` claim.
 - **Clock**: `iat` must be within ±60 s of the server, `exp`/`nbf` get 60 s of skew. A desktop clock off by
@@ -85,14 +85,14 @@ service URL without query/fragment, `ath`=base64url(sha256(access_token)), plus 
 Claudian runs), not the model behind it. Claude Code speaks the MCP authorization (OAuth + PKCE) but cannot sign a
 DPoP proof per request (its `headersHelper` runs once per connection, a proof once per request). Any MCP client with
 a preset client id, PKCE S256 and a loopback callback can use the same client. So a second public client, `application.yml` `eactes.oauth.clients`, with its own rules:
-- resource `https://mcp.e-actes.app` only (also named `https://mcp.e-actes.app/mcp`), the default when the request
+- resource `https://mcp.alex-app.fr` only (also named `https://mcp.alex-app.fr/mcp`), the default when the request
   names none; never ocr, so a stolen token only reaches public legal data, for 5 minutes;
 - callback `http://localhost:<port>/callback` accepted (what Claude Code and most MCP clients send), besides 127.0.0.1;
 - no `dpop_jkt`, no `DPoP` header at the token endpoint: tokens without `cnf`, `token_type: "Bearer"`, `client_id:
   "eactes-assistant"`; same PKCE, lifetimes, rotation with reuse detection, revocation, device list;
 - Flyway `V4__oauth_assistant.sql`: a key stays mandatory for `eactes-desktop` grants and codes.
 The plugin declares it in the vault's `.mcp.json`:
-`{"type":"http","url":"https://mcp.e-actes.app/mcp","oauth":{"clientId":"eactes-assistant","scopes":"mcp:tools",
+`{"type":"http","url":"https://mcp.alex-app.fr/mcp","oauth":{"clientId":"eactes-assistant","scopes":"mcp:tools",
 "authServerMetadataUrl":"https://api.e-actes.app/.well-known/oauth-authorization-server"}}`; `/mcp` in Claudian
 opens `/autoriser` in the browser. mcp accepts `Authorization: Bearer` only for such tokens (§2).
 
@@ -180,7 +180,7 @@ check what devices certify (keyring tags, commit tokens): it checks shape, bindi
   (erasing after 30 days, daily purge, reconciliation with the bucket, usage points, late devices), `OpsWatch`
   (database backup heartbeat).
 - **Storage**: `backup/storage/S3ObjectStorage` (AWS SDK v2, any S3-compatible host, Garage locally); the API's key
-  cannot delete, the erasing key can (`EACTES_BACKUP_S3_GC_*`).
+  cannot delete, the erasing key can (`ALEX_BACKUP_S3_GC_*`).
 - **Database backup**: by the host, not the API (`deploy/db-backup.sh`, DEPLOY.md « Database backup »).
 - **Tests**: `backend/src/test/java/fr/alex_app/api/backup/` against Postgres and Garage (Testcontainers); vectors
   shared byte for byte with the plugin (`crypto/`); the plugin's `npm run e2e:backup` runs the real scenario against

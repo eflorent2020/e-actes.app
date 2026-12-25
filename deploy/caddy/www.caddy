@@ -5,7 +5,7 @@
 #
 # Spring Boot serves everything under /api (server.servlet.context-path). Two ways in:
 #   www.e-actes.app/api/*  -> as is      (the site calls its API same-origin: no CORS)
-#   api.e-actes.app/*      -> /api/*     (the public API host: https://api.e-actes.app/healthz)
+#   api.alex-app.fr/*      -> /api/*     (the public API host: https://api.alex-app.fr/healthz)
 
 www.e-actes.app {
 	encode zstd gzip
@@ -19,7 +19,7 @@ www.e-actes.app {
 	}
 }
 
-api.e-actes.app {
+api.alex-app.fr {
 	encode zstd gzip
 
 	# Already-prefixed paths (/api/...) pass unchanged, so links built for www also work here.

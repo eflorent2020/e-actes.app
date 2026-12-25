@@ -1,5 +1,5 @@
 # Every value that differs between environments comes from the environment (docker-compose.yml / .env).
-# Database: in production the API shares mcp.e-actes.app's Postgres instance (database `legi`) and owns only
+# Database: in production the API shares mcp.alex-app.fr's Postgres instance (database `legi`) and owns only
 # the `eactes` schema, through its own `eactes` role (DEPLOY.md). Locally, the `localdb` profile of
 # docker-compose.yml starts a small Postgres of its own; the layout (schema `eactes`) is the same.
 # Sized for a low-traffic service on a shared host: small connection pool, virtual threads, few Tomcat threads.
@@ -10,12 +10,12 @@ spring:
     virtual:
       enabled: true
   datasource:
-    url: ${EACTES_DB_URL:jdbc:postgresql://localhost:5433/eactes?currentSchema=eactes}
-    username: ${EACTES_DB_USER:eactes}
-    password: ${EACTES_DB_PASSWORD:eactes}
+    url: ${ALEX_DB_URL:jdbc:postgresql://localhost:5433/eactes?currentSchema=eactes}
+    username: ${ALEX_DB_USER:eactes}
+    password: ${ALEX_DB_PASSWORD:eactes}
     hikari:
       # The shared instance serves mcp.e-actes.app too (max_connections=50): stay small.
-      maximum-pool-size: ${EACTES_DB_POOL_SIZE:5}
+      maximum-pool-size: ${ALEX_DB_POOL_SIZE:5}
       minimum-idle: 1
       idle-timeout: 300000   # ms
   flyway:
@@ -23,8 +23,8 @@ spring:
     # Everything, including flyway_schema_history, lives in the `eactes` schema: the shared database
     # already has mcp's own flyway_schema_history in `public`, which must never be touched.
     locations: classpath:db/migration
-    schemas: ${EACTES_DB_SCHEMA:eactes}
-    default-schema: ${EACTES_DB_SCHEMA:eactes}
+    schemas: ${ALEX_DB_SCHEMA:eactes}
+    default-schema: ${ALEX_DB_SCHEMA:eactes}
 
 server:
   port: 8080
@@ -45,25 +45,25 @@ server:
       min-spare: 2
 
 eactes:
-  version: ${EACTES_VERSION:dev}
+  version: ${ALEX_VERSION:dev}
   # The site: links in emails point to its pages (/compte/confirmer, /compte/nouveau-mot-de-passe, ...).
-  public-url: ${EACTES_PUBLIC_URL:http://localhost:4200}
+  public-url: ${ALEX_PUBLIC_URL:http://localhost:4200}
   session:
     # __Host- prefix: the browser only accepts it Secure, Path=/, without Domain (cannot be set by a subdomain).
     cookie-name: __Host-eactes_session
-    secure: ${EACTES_COOKIE_SECURE:true}
+    secure: ${ALEX_COOKIE_SECURE:true}
     ttl: 30d
   mail:
     # resend (production) | log (local development only: prints emails, links included) | disabled.
     # Default disabled: a misconfigured server queues emails instead of printing live links to its logs.
-    mode: ${EACTES_MAIL_MODE:disabled}
-    from: ${EACTES_MAIL_FROM:e-actes.app <no-reply@e-actes.app>}
+    mode: ${ALEX_MAIL_MODE:disabled}
+    from: ${ALEX_MAIL_FROM:e-actes.app <no-reply@e-actes.app>}
     resend-api-key: ${RESEND_API_KEY:}
     resend-url: https://api.resend.com
   oauth:
     # The token endpoint is issuer + /oauth/token: the htu every DPoP proof must name exactly.
-    issuer: ${EACTES_OAUTH_ISSUER:http://localhost:8095/api}
-    authorization-endpoint: ${EACTES_PUBLIC_URL:http://localhost:4200}/autoriser
+    issuer: ${ALEX_OAUTH_ISSUER:http://localhost:8095/api}
+    authorization-endpoint: ${ALEX_PUBLIC_URL:http://localhost:4200}/autoriser
     clients:
       # The desktop app (Obsidian plugin): DPoP-bound tokens, 127.0.0.1 callback, ocr, mcp, the backup and the
       # account (billing identity written from the plugin's settings).
@@ -71,7 +71,7 @@ eactes:
         name: e-actes Desktop
         dpop: true
         localhost: false
-        resources: [https://ocr.e-actes.app, https://mcp.e-actes.app, https://api.alex-app.fr/backup, https://api.alex-app.fr/account]
+        resources: [https://ocr.alex-app.fr, https://mcp.alex-app.fr, https://api.alex-app.fr/backup, https://api.alex-app.fr/account]
       # MCP assistants (Claude Code, run by Claudian in Obsidian, whatever the model) straight to mcp: they cannot
       # sign a DPoP proof per request, so bearer tokens, for mcp only (public legal data), with a
       # http://localhost:<port>/callback.
@@ -79,20 +79,20 @@ eactes:
         name: Assistant IA (Claudian, Claude Code…)
         dpop: false
         localhost: true
-        resources: [https://mcp.e-actes.app]
+        resources: [https://mcp.alex-app.fr]
     access-token-ttl: 5m
     code-ttl: 60s
     refresh-idle-ttl: 14d
     grant-max-ttl: 90d
     key-rotation: 24h
     resources:
-      - uri: https://ocr.e-actes.app
+      - uri: https://ocr.alex-app.fr
         scope: ocr:convert
         roles: [CUSTOMER, FREEBIE]
-      - uri: https://mcp.e-actes.app
+      - uri: https://mcp.alex-app.fr
         scope: mcp:tools
         roles: [CUSTOMER, FREEBIE]
-        aliases: [https://mcp.e-actes.app/mcp]
+        aliases: [https://mcp.alex-app.fr/mcp]
       # The backup (plugin's BACKUP-SPEC.md): served by this API under /backup/v1; the URI is the audience, not a
       # separate host. Closed beta: BACKUP_BETA only.
       - uri: https://api.alex-app.fr/backup
@@ -106,28 +106,28 @@ eactes:
     enabled: true
   ops:
     # At 6:00 (Paris) the admins are emailed if the database backup of the day is missing (deploy/db-backup.sh).
-    db-backup-watch: ${EACTES_DB_BACKUP_WATCH:false}
+    db-backup-watch: ${ALEX_DB_BACKUP_WATCH:false}
   backup:
     resource: https://api.alex-app.fr/backup
     # Plugins below this version are refused on every backup route (426 CLIENT_TOO_OLD); announce a raise ahead
     # with next-min-client-version and its date (at least 14 days, BACKUP-SPEC.md §5.1).
-    min-client-version: ${EACTES_BACKUP_MIN_CLIENT_VERSION:0.0.0}
-    next-min-client-version: ${EACTES_BACKUP_NEXT_MIN_CLIENT_VERSION:}
-    next-min-client-version-at: ${EACTES_BACKUP_NEXT_MIN_CLIENT_VERSION_AT:}
-    recommended-client-version: ${EACTES_BACKUP_RECOMMENDED_CLIENT_VERSION:}
+    min-client-version: ${ALEX_BACKUP_MIN_CLIENT_VERSION:0.0.0}
+    next-min-client-version: ${ALEX_BACKUP_NEXT_MIN_CLIENT_VERSION:}
+    next-min-client-version-at: ${ALEX_BACKUP_NEXT_MIN_CLIENT_VERSION_AT:}
+    recommended-client-version: ${ALEX_BACKUP_RECOMMENDED_CLIENT_VERSION:}
     allowed-format: 1
     # Encrypted objects (BACKUP-SPEC.md §2.1): any S3-compatible host; Garage locally (docker compose). Blank bucket =
     # backup storage unavailable. The API's key may read and write; only the erasing task's key (gc-*) may delete.
     s3:
-      endpoint: ${EACTES_BACKUP_S3_ENDPOINT:}
-      region: ${EACTES_BACKUP_S3_REGION:garage}
-      bucket: ${EACTES_BACKUP_S3_BUCKET:}
-      prefix: ${EACTES_BACKUP_S3_PREFIX:v1/}
-      path-style: ${EACTES_BACKUP_S3_PATH_STYLE:true}
-      access-key: ${EACTES_BACKUP_S3_ACCESS_KEY:}
-      secret-key: ${EACTES_BACKUP_S3_SECRET_KEY:}
-      gc-access-key: ${EACTES_BACKUP_S3_GC_ACCESS_KEY:}
-      gc-secret-key: ${EACTES_BACKUP_S3_GC_SECRET_KEY:}
+      endpoint: ${ALEX_BACKUP_S3_ENDPOINT:}
+      region: ${ALEX_BACKUP_S3_REGION:garage}
+      bucket: ${ALEX_BACKUP_S3_BUCKET:}
+      prefix: ${ALEX_BACKUP_S3_PREFIX:v1/}
+      path-style: ${ALEX_BACKUP_S3_PATH_STYLE:true}
+      access-key: ${ALEX_BACKUP_S3_ACCESS_KEY:}
+      secret-key: ${ALEX_BACKUP_S3_SECRET_KEY:}
+      gc-access-key: ${ALEX_BACKUP_S3_GC_ACCESS_KEY:}
+      gc-secret-key: ${ALEX_BACKUP_S3_GC_SECRET_KEY:}
       presign-ttl: 10m
 
 # Swagger UI over the hand-written contract (static/openapi.yaml, served at /api/openapi.yaml).

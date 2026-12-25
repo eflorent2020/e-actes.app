@@ -28,7 +28,7 @@ info:
     `https://www.e-actes.app/autoriser` (authorization code + PKCE, RFC 8252 loopback redirect), where the
     logged-in user approves it. It then receives:
     - **access tokens**: JWT (RFC 9068, `typ: at+jwt`), signed ES256, valid 5 minutes, for exactly one service
-      (`aud` = `https://ocr.e-actes.app` or `https://mcp.e-actes.app`, chosen per request with `resource`,
+      (`aud` = `https://ocr.alex-app.fr` or `https://mcp.alex-app.fr`, chosen per request with `resource`,
       RFC 8707), and **sender-constrained with DPoP** (RFC 9449): useless without a proof signed by the app's
       non-exportable private key;
     - a **refresh token**: opaque, bound to the same DPoP key, rotated at every use; presenting an already-used
@@ -2156,7 +2156,7 @@ components:
         total: { type: integer }
     Resource:
       type: string
-      enum: [https://ocr.e-actes.app, https://mcp.e-actes.app]
+      enum: [https://ocr.alex-app.fr, https://mcp.alex-app.fr]
       description: A service the desktop app can get tokens for (the token's `aud`). RFC 8707 resource indicator.
     AuthorizationRequest:
       type: object
@@ -2188,8 +2188,8 @@ components:
         resource:
           type: array
           description: |
-            Optional; defaults to the client's first resource (mcp for `eactes-assistant`). `https://mcp.e-actes.app/mcp`
-            (the MCP endpoint, as MCP clients send it) names `https://mcp.e-actes.app`.
+            Optional; defaults to the client's first resource (mcp for `eactes-assistant`). `https://mcp.alex-app.fr/mcp`
+            (the MCP endpoint, as MCP clients send it) names `https://mcp.alex-app.fr`.
           items: { type: string, maxLength: 255 }
           maxItems: 8
         scope:

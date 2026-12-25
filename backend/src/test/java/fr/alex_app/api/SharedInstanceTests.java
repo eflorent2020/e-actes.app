@@ -14,7 +14,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
 /**
- * In production the API lives in mcp.e-actes.app's database (same Postgres major as docker-compose.yml), as the
+ * In production the API lives in mcp.alex-app.fr's database (same Postgres major as docker-compose.yml), as the
  * restricted `eactes` role. Guards that contract: Flyway migrates into `eactes` only, mcp's own Flyway history in
  * `public` is left alone, and the role cannot read mcp's tables.
  */
