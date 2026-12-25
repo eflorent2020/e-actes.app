@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Smoke test of the two built images together (CI, before any push; also runnable locally):
-#   scripts/ci_smoke.sh eactes-api:ci eactes-web:ci
+#   scripts/ci_smoke.sh alex-api:ci alex-web:ci
 # Reproduces the production database layout on a throwaway network: a Postgres with mcp's database `legi`
 # (its own flyway_schema_history in public), the `eactes` role + schema created as deploy/install.sh does.
 #   1. api: healthcheck healthy, /api/healthz/readiness UP, /api/ banner, Flyway ran in `eactes` only (V2),

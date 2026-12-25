@@ -35,8 +35,8 @@ log() { printf '\n== %s\n' "$*"; }
 die() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
 [ "$(id -u)" = 0 ] || die "run as root"
 OWNER=${REPO%%/*}
-API_IMAGE="ghcr.io/${OWNER,,}/eactes-api:${IMAGE_TAG}"
-WEB_IMAGE="ghcr.io/${OWNER,,}/eactes-web:${IMAGE_TAG}"
+API_IMAGE="ghcr.io/${OWNER,,}/alex-api:${IMAGE_TAG}"
+WEB_IMAGE="ghcr.io/${OWNER,,}/alex-web:${IMAGE_TAG}"
 RAW="https://raw.githubusercontent.com/${REPO}/${REF}"
 
 log "1. prerequisites"

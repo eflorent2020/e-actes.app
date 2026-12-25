@@ -45,7 +45,7 @@ Consequences of sharing:
 
 ## Install / update
 
-Images come from GHCR (`ghcr.io/eflorent2020/eactes-api`, `ghcr.io/eflorent2020/eactes-web`), built by
+Images come from GHCR (`ghcr.io/eflorent2020/alex-api`, `ghcr.io/eflorent2020/alex-web`), built by
 `.github/workflows/build.yaml`. One idempotent script, run as root on the host; it fetches the compose files
 and the Caddy site from GitHub, so the host needs no source checkout:
 

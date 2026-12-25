@@ -58,7 +58,7 @@ services:
 
   api:
     build: ./backend
-    image: ${EACTES_API_IMAGE:-eactes-api:local}
+    image: ${EACTES_API_IMAGE:-alex-api:local}
     restart: unless-stopped
     environment:
       EACTES_DB_URL: ${EACTES_DB_URL:-jdbc:postgresql://db:5432/eactes?currentSchema=eactes}
@@ -104,7 +104,7 @@ services:
 
   web:
     build: ./frontend
-    image: ${EACTES_WEB_IMAGE:-eactes-web:local}
+    image: ${EACTES_WEB_IMAGE:-alex-web:local}
     restart: unless-stopped
     environment:
       # Locally the web container forwards /api/* to the api service (no edge Caddy here).

@@ -122,23 +122,23 @@ jobs:
         with:
           cleanup: false
 
-      - name: Build eactes-api (not pushed)
+      - name: Build alex-api (not pushed)
         uses: docker/build-push-action@v7
         with:
           context: backend
           load: true
           provenance: false
-          tags: eactes-api:ci
+          tags: alex-api:ci
           cache-from: type=gha,scope=api
 
-      - name: Build eactes-web (not pushed)
+      - name: Build alex-web (not pushed)
         uses: docker/build-push-action@v7
         with:
           context: frontend
           load: true
           provenance: false
-          tags: eactes-web:ci
+          tags: alex-web:ci
           cache-from: type=gha,scope=web
 
       - name: Smoke test
-        run: scripts/ci_smoke.sh eactes-api:ci eactes-web:ci
+        run: scripts/ci_smoke.sh alex-api:ci alex-web:ci
