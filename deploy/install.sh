@@ -103,6 +103,14 @@ ENV
 else
     echo "kept existing .env"
 fi
+# Compose project `alex`: an existing stack under another name is stopped and removed first (its containers would
+# otherwise keep the same edge aliases next to the new ones); the external networks and the data are untouched.
+project=$(sed -n 's/^COMPOSE_PROJECT_NAME=//p' .env)
+if [ -n "$project" ] && [ "$project" != alex ]; then
+    docker compose -p "$project" down --remove-orphans </dev/null || true
+    set_env COMPOSE_PROJECT_NAME alex
+    echo "compose project $project -> alex (old containers removed)"
+fi
 set_env ALEX_API_IMAGE "$API_IMAGE"
 set_env ALEX_WEB_IMAGE "$WEB_IMAGE"
 set_env ALEX_VERSION "$IMAGE_TAG"
