@@ -9,7 +9,7 @@ Wants=network-online.target
 
 [Service]
 Type=oneshot
-WorkingDirectory=/opt/alex/app
+WorkingDirectory=/opt/alex/alex_app
 ExecStart=/usr/local/sbin/alex-autodeploy
 # A cold Maven image plus a Java boot: generous, the timer never overlaps thanks to the script's flock.
 TimeoutStartSec=15min
