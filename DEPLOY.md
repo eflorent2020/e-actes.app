@@ -1,7 +1,7 @@
 # Deployment (poney.pianoml.org)
 
 The stack runs in `/opt/alex/app` (Compose project `eactes`) behind the host's shared edge Caddy, the same way as
-mcp.e-actes.app (`/opt/legi`), the OCR API (`/opt/ocr`) and PianoML.
+mcp.alex-app.fr (`/opt/alex/alex_mcp`), the OCR API (`/opt/ocr`) and PianoML.
 
 - **The edge is not ours.** `/opt/pianoml/edge/caddy/Caddyfile` (Ansible-managed by PianoML) ends with
   `import sites/*.caddy`. We only add `sites/www.caddy` (from `deploy/caddy/www.caddy`), then
@@ -9,7 +9,7 @@ mcp.e-actes.app (`/opt/legi`), the OCR API (`/opt/ocr`) and PianoML.
 - **No published ports** in production (`docker-compose.prod.yml`): published ports bypass the host
   firewall. `api` and `web` join the `pianoml-edge` network as `eactes-api` / `eactes-web`.
 - **Two hosts:** `api.alex-app.fr/<path>` → `eactes-api:8080/api/<path>` (the public API host);
-  `www.e-actes.app/api/*` → `eactes-api:8080` (same-origin for the site), everything else → `eactes-web:8080`.
+  `www.alex-app.fr/api/*` → `eactes-api:8080` (same-origin for the site), everything else → `eactes-web:8080`.
 - **No database container of our own** in production: see [Shared Postgres](#shared-postgres).
 - **Secrets:** `/opt/alex/app/.env` (chmod 600), created once by `install.sh` with a generated database password.
 - **Resources:** api capped at 512 MB / 1 CPU (Serial GC, heap = 60 % of the cap; ~310 MB measured under 6
@@ -17,14 +17,14 @@ mcp.e-actes.app (`/opt/legi`), the OCR API (`/opt/ocr`) and PianoML.
 
 ## Shared Postgres
 
-The API lives in mcp.alex-app.fr's Postgres instance (container `legi-db-1`, database `legi`), in its own
+The API lives in mcp.alex-app.fr's Postgres instance (container `alex_mcp-db-1`, reachable as `legi-db-1` on the network `legi_default`; database `legi`), in its own
 schema:
 
 | What | Value |
 |---|---|
 | role | `eactes` — login, no superuser/createdb/createrole, connection limit 10 |
 | schema | `eactes`, owned by `eactes`; the role's `search_path` is `eactes` |
-| Flyway | migrates `eactes` only; its history is `eactes.flyway_schema_history` (mcp's own history is `public.flyway_schema_history`, untouched) |
+| Flyway | migrates `eactes` only; its history is `eactes.flyway_schema_history` (mcp's own history is `alex_mcp.flyway_schema_history`, untouched) |
 | network | the api container also joins `legi_default` (mcp's private network), never the edge |
 | JDBC | `jdbc:postgresql://legi-db-1:5432/legi?currentSchema=eactes`, Hikari pool of 5 |
 
@@ -55,7 +55,7 @@ ssh root@poney.pianoml.org 'bash -s' < deploy/install.sh                        
 ssh root@poney.pianoml.org 'ALEX_IMAGE_TAG=1.0.0 bash -s' < deploy/install.sh    # pin a release
 ```
 
-It checks prerequisites (edge hook, network, Caddy container, DNS of `www.e-actes.app` and `api.alex-app.fr`, mcp's Postgres
+It checks prerequisites (edge hook, network, Caddy container, DNS of `www.alex-app.fr` and `api.alex-app.fr`, mcp's Postgres
 container and network), fetches `docker-compose.yml`, `docker-compose.prod.yml` and `deploy/caddy/www.caddy` at
 `ALEX_REF` (default `main`), creates `.env` once (later runs only rewrite `ALEX_API_IMAGE` /
 `ALEX_WEB_IMAGE`), creates the database role + schema, runs `docker compose pull && up -d --no-build`, waits
@@ -68,9 +68,8 @@ The GHCR packages are private by default on the first push: make them public (pa
 Roll back by re-running with the previous `ALEX_IMAGE_TAG` (a release or `sha-<12>`). Migrations only move
 forward: roll back across one only with a backup.
 
-**DNS:** `www.e-actes.app` and `api.alex-app.fr` A → 51.159.71.181 (done 2026-12-21). The apex `e-actes.app` still points to the
-registrar (Gandi); to serve it from here, point it to the host and add a block to `deploy/caddy/www.caddy`:
-`e-actes.app { redir https://www.e-actes.app{uri} 301 }`.
+**DNS:** `www.alex-app.fr` and `api.alex-app.fr` A → 51.159.71.181. To serve the apex `alex-app.fr` from here too,
+point it to the host and add a block to `deploy/caddy/www.caddy`: `alex-app.fr { redir https://www.alex-app.fr{uri} 301 }`.
 
 ### Accounts: emails, first admin, desktop app tokens
 
@@ -89,7 +88,7 @@ roles) and the desktop app's authorization server. Contract: `https://api.alex-a
    ```
    This sets `ALEX_MAIL_MODE=resend`. Sender: `e-actes.app <no-reply@e-actes.app>` (`ALEX_MAIL_FROM`).
 3. Follow: `docker compose logs -f api | grep mail:`; queue state:
-   `docker exec legi-db-1 psql -U legi legi -c "select template, status, attempts, last_error from eactes.email_outbox order by id desc limit 20"`.
+   `docker exec alex_mcp-db-1 psql -U legi legi -c "select template, status, attempts, last_error from eactes.email_outbox order by id desc limit 20"`.
 
 **Backup (closed beta).** The desktop app's encrypted backup is served by this API under `/backup/v1` (resource
 `https://api.alex-app.fr/backup`, role `BACKUP_BETA`; the plugin's `BACKUP-SPEC.md`). An admin grants the role
@@ -101,7 +100,7 @@ are protected by Row Level Security: a manual `psql` query as `eactes` sees no b
 
 **First admin** (once, after that person registered and confirmed their address):
 ```bash
-docker exec legi-db-1 psql -U legi legi \
+docker exec alex_mcp-db-1 psql -U legi legi \
   -c "UPDATE eactes.app_user SET roles = ARRAY['USER','ADMIN'] WHERE email = 'you@example.fr'"
 ```
 Admins then grant `CUSTOMER` / `FREEBIE` through `PUT /admin/users/{id}/roles`.
@@ -164,12 +163,12 @@ and the state file keeps describing the last successful deploy.
 cd /opt/alex/app
 docker compose ps
 docker compose logs -f api
-docker exec -it legi-db-1 psql -U legi legi -c '\dt eactes.*'
+docker exec -it alex_mcp-db-1 psql -U legi legi -c '\dt eactes.*'
 # backup of our schema only
-docker exec legi-db-1 pg_dump -U legi -d legi -n eactes -Fc > eactes-$(date +%F).dump
+docker exec alex_mcp-db-1 pg_dump -U legi -d legi -n eactes -Fc > eactes-$(date +%F).dump
 ```
 
-Health: `https://api.alex-app.fr/healthz/readiness` (api + Postgres; also `www.e-actes.app/api/healthz/readiness`),
+Health: `https://api.alex-app.fr/healthz/readiness` (api + Postgres; also `www.alex-app.fr/api/healthz/readiness`),
 `/healthz/liveness` (process only; the container healthcheck uses `/api/healthz/liveness` inside the container).
 
 ### Database backup
@@ -220,10 +219,10 @@ Maximum loss: 24 hours of service state; the files themselves are on the lawyers
    `aws s3 cp s3://eactes-db-backup-prod/daily/<date>.dump.age . && age -d -i eactes-db-backup.key -o db.dump <date>.dump.age`.
 3. **Check it** in a throwaway PostgreSQL first: `PGHOST=… scripts/db-restore-check.sh db.dump` (tables, commit
    chains, heads). Never restore a backup that fails this check.
-4. **Keep the current state**: `docker exec legi-db-1 pg_dump -U legi -d legi -n eactes -Fc > before-restore.dump`.
+4. **Keep the current state**: `docker exec alex_mcp-db-1 pg_dump -U legi -d legi -n eactes -Fc > before-restore.dump`.
 5. **Restore** into the shared instance (our schema only):
-   `docker exec -i legi-db-1 psql -U legi -d legi -c 'DROP SCHEMA eactes CASCADE'` then
-   `docker exec -i legi-db-1 pg_restore -U legi -d legi --no-owner --role=eactes < db.dump`.
+   `docker exec -i alex_mcp-db-1 psql -U legi -d legi -c 'DROP SCHEMA eactes CASCADE'` then
+   `docker exec -i alex_mcp-db-1 pg_restore -U legi -d legi --no-owner --role=eactes < db.dump`.
 6. **Announce it to the devices**: `UPDATE eactes.backup_vault SET restored_at = now();` (as `legi`, which bypasses
    Row Level Security). Each device sees the head go back, stops without applying anything, and offers « republier
    l'état de ce poste » (recommended): the last 24 hours of changes go back to the mirrors.
@@ -264,5 +263,5 @@ rm /opt/pianoml/edge/caddy/sites/www.caddy
 docker exec pianoml-edge-caddy-1 caddy validate --config /etc/caddy/Caddyfile \
   && docker exec pianoml-edge-caddy-1 caddy reload --config /etc/caddy/Caddyfile
 cd /opt/alex/app && docker compose down
-# data: DROP SCHEMA eactes CASCADE; DROP ROLE eactes;   (in legi-db-1, after a pg_dump -n eactes)
+# data: DROP SCHEMA eactes CASCADE; DROP ROLE eactes;   (in alex_mcp-db-1, after a pg_dump -n eactes)
 ```
