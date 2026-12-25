@@ -135,10 +135,10 @@ password: `docker run --rm caddy:2.11.9-alpine caddy hash-password --plaintext '
 
 ### Automatic deploy (systemd timer)
 
-`deploy/autodeploy.sh` is installed as `/usr/local/sbin/eactes-autodeploy` by step 7 of `deploy/install.sh`,
-together with `eactes-autodeploy.timer`, which wakes it every 3 minutes. A run pulls the images `.env` points
+`deploy/autodeploy.sh` is installed as `/usr/local/sbin/alex-autodeploy` by step 7 of `deploy/install.sh`,
+together with `alex-autodeploy.timer`, which wakes it every 3 minutes. A run pulls the images `.env` points
 at, recreates only the services whose container does not run the image its tag now points to, waits for each of
-them to be healthy, checks `/api/healthz/readiness`, writes `/var/lib/eactes-autodeploy/state.json` and drops the
+them to be healthy, checks `/api/healthz/readiness`, writes `/var/lib/alex-autodeploy/state.json` and drops the
 replaced images. `flock` keeps a slow pull from overlapping the next tick.
 
 **Only images move here.** Compose files, `.env`, the edge Caddy site and any configuration change still go
@@ -147,11 +147,11 @@ hotfix is merged to `main` (CONTRIBUTING.md): the timer deploys releases, not ex
 `.env` freezes the host — a run then logs `up to date` and changes nothing.
 
 ```bash
-systemctl start eactes-autodeploy.service                       # deploy now, without waiting for the tick
-journalctl -u eactes-autodeploy.service -f                      # follow a run
-DRY_RUN=1 /usr/local/sbin/eactes-autodeploy                     # pull and report, change nothing
+systemctl start alex-autodeploy.service                       # deploy now, without waiting for the tick
+journalctl -u alex-autodeploy.service -f                      # follow a run
+DRY_RUN=1 /usr/local/sbin/alex-autodeploy                     # pull and report, change nothing
 echo 'ENABLED=0' >> /opt/alex/app/autodeploy.env                  # kill switch, no unit change
-systemctl disable --now eactes-autodeploy.timer                 # stop checking entirely
+systemctl disable --now alex-autodeploy.timer                 # stop checking entirely
 ```
 
 A service that never becomes healthy leaves the run failed in the journal with the last 40 lines of that service,
@@ -175,8 +175,8 @@ Health: `https://api.alex-app.fr/healthz/readiness` (api + Postgres; also `www.a
 
 The database holds every mirror's journal, metadata and keyring: without it, the backup bucket is only orphaned
 ciphertexts. It backs itself up every day at 3:00 (Paris) to a **dedicated** bucket (plugin's `BACKUP-SPEC.md` §10.2):
-`deploy/db-backup.sh`, installed by `deploy/install.sh` as `/usr/local/sbin/eactes-db-backup` with
-`eactes-db-backup.timer`. It dumps the `alex` schema (`pg_dump -Fc`), checks the dump is readable, encrypts it with
+`deploy/db-backup.sh`, installed by `deploy/install.sh` as `/usr/local/sbin/alex-db-backup` with
+`alex-db-backup.timer`. It dumps the `alex` schema (`pg_dump -Fc`), checks the dump is readable, encrypts it with
 `age`, uploads it with an S3-verified SHA-256, reads the stored size back, keeps 7 daily, 4 weekly (Sundays) and 12
 monthly (1st) copies, and writes a heartbeat in `alex.ops_job`. With `ALEX_DB_BACKUP_WATCH=true` in `.env`, the API
 emails the admins at 6:00 if the backup of the day is missing. The rotation is tested over 400 days in CI
@@ -184,10 +184,10 @@ emails the admins at 6:00 if the backup of the day is missing. The rotation is t
 
 Set up once:
 
-1. **Bucket** `eactes-db-backup-prod` (EU, versioning off), with a **lifecycle rule deleting objects older than 400
+1. **Bucket** `alex-db-backup-prod` (EU, versioning off), with a **lifecycle rule deleting objects older than 400
    days** (safety net if the job stops rotating), and two keys limited to this bucket: one read/write/delete for the
    host, one **read-only** for the monthly restore check. Neither the API nor the vault erasing task gets either.
-2. **age key pair**, made on a workstation, never on the host: `age-keygen -o eactes-db-backup.key`. The public key
+2. **age key pair**, made on a workstation, never on the host: `age-keygen -o alex-db-backup.key`. The public key
    (`age1…`) goes in the host's configuration; the private key is kept by the team in **two separate places**
    (password manager and offline copy). Without it, no backup can be read.
 3. On the host: `apt install age`, then `/opt/alex/app/db-backup.env` (`chmod 600`):
@@ -195,14 +195,14 @@ Set up once:
    ```bash
    ALEX_DB_BACKUP_S3_ENDPOINT=https://s3.<provider>.eu
    ALEX_DB_BACKUP_S3_REGION=<region>
-   ALEX_DB_BACKUP_S3_BUCKET=eactes-db-backup-prod
+   ALEX_DB_BACKUP_S3_BUCKET=alex-db-backup-prod
    ALEX_DB_BACKUP_S3_ACCESS_KEY=...
    ALEX_DB_BACKUP_S3_SECRET_KEY=...
    ALEX_DB_BACKUP_AGE_RECIPIENT=age1...
    ```
 
    then run `deploy/install.sh` again (it enables the timer once this file exists), `systemctl start
-   eactes-db-backup.service` and check `journalctl -u eactes-db-backup.service`.
+   alex-db-backup.service` and check `journalctl -u alex-db-backup.service`.
 4. `ALEX_DB_BACKUP_WATCH=true` in `/opt/alex/app/.env`, `docker compose up -d api`. Autodeploy updates the images,
    **not** the compose files: after a release that changes `docker-compose*.yml` (new variables), run
    `deploy/install.sh` again, or the API never receives them.
@@ -216,7 +216,7 @@ Maximum loss: 24 hours of service state; the files themselves are on the lawyers
 
 1. **Stop the API** (`docker compose stop api`): nothing must write meanwhile.
 2. **Fetch and decrypt** the latest backup on a workstation holding the private key:
-   `aws s3 cp s3://eactes-db-backup-prod/daily/<date>.dump.age . && age -d -i eactes-db-backup.key -o db.dump <date>.dump.age`.
+   `aws s3 cp s3://alex-db-backup-prod/daily/<date>.dump.age . && age -d -i alex-db-backup.key -o db.dump <date>.dump.age`.
 3. **Check it** in a throwaway PostgreSQL first: `PGHOST=… scripts/db-restore-check.sh db.dump` (tables, commit
    chains, heads). Never restore a backup that fails this check.
 4. **Keep the current state**: `docker exec alex_mcp-db-1 pg_dump -U legi -d legi -n alex -Fc > before-restore.dump`.

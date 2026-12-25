@@ -12,8 +12,8 @@
 #   5. Caddy site installed, `caddy validate` BEFORE `caddy reload` (the edge serves other sites: on a
 #      validation failure our file is reverted and nothing is reloaded)
 #   6. public checks over HTTPS
-#   7. autodeploy: /usr/local/sbin/eactes-autodeploy + its timer, enabled once the checks above have passed
-#   8. database backup: /usr/local/sbin/eactes-db-backup + its daily timer, enabled once db-backup.env exists
+#   7. autodeploy: /usr/local/sbin/alex-autodeploy + its timer, enabled once the checks above have passed
+#   8. database backup: /usr/local/sbin/alex-db-backup + its daily timer, enabled once db-backup.env exists
 set -euo pipefail
 
 REPO=${ALEX_REPO:-eflorent2020/e-actes.app}
@@ -61,17 +61,17 @@ install -d -m 0755 "$DIR" "$DIR/deploy/caddy"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 for file in docker-compose.yml docker-compose.prod.yml deploy/caddy/www.caddy \
-        deploy/autodeploy.sh deploy/systemd/eactes-autodeploy.service deploy/systemd/eactes-autodeploy.timer \
-        deploy/db-backup.sh deploy/systemd/eactes-db-backup.service deploy/systemd/eactes-db-backup.timer; do
+        deploy/autodeploy.sh deploy/systemd/alex-autodeploy.service deploy/systemd/alex-autodeploy.timer \
+        deploy/db-backup.sh deploy/systemd/alex-db-backup.service deploy/systemd/alex-db-backup.timer; do
     curl -fsSL "$RAW/$file" -o "$tmp/$(basename "$file")" || die "cannot fetch $RAW/$file"
 done
 install -m 0644 "$tmp/docker-compose.yml" "$tmp/docker-compose.prod.yml" "$DIR/"
 install -m 0644 "$tmp/www.caddy" "$DIR/deploy/caddy/www.caddy"
 install -d -m 0755 "$DIR/deploy/systemd"
 install -m 0755 "$tmp/autodeploy.sh" "$DIR/deploy/autodeploy.sh"
-install -m 0644 "$tmp/eactes-autodeploy.service" "$tmp/eactes-autodeploy.timer" "$DIR/deploy/systemd/"
+install -m 0644 "$tmp/alex-autodeploy.service" "$tmp/alex-autodeploy.timer" "$DIR/deploy/systemd/"
 install -m 0755 "$tmp/db-backup.sh" "$DIR/deploy/db-backup.sh"
-install -m 0644 "$tmp/eactes-db-backup.service" "$tmp/eactes-db-backup.timer" "$DIR/deploy/systemd/"
+install -m 0644 "$tmp/alex-db-backup.service" "$tmp/alex-db-backup.timer" "$DIR/deploy/systemd/"
 cd "$DIR"
 
 set_env() {  # key value: rewrite or append one .env line
@@ -192,15 +192,15 @@ grep -q '"kty":"EC"' <<< "$(curl -fsS "https://$API_DOMAIN/.well-known/jwks.json
 grep '^ALEX_MAIL_MODE=' .env
 
 log "7. autodeploy (systemd)"
-install -m 0755 "$DIR/deploy/autodeploy.sh" /usr/local/sbin/eactes-autodeploy
-if ! cmp -s "$DIR/deploy/systemd/eactes-autodeploy.service" /etc/systemd/system/eactes-autodeploy.service \
-        || ! cmp -s "$DIR/deploy/systemd/eactes-autodeploy.timer" /etc/systemd/system/eactes-autodeploy.timer; then
-    install -m 0644 "$DIR/deploy/systemd/eactes-autodeploy.service" "$DIR/deploy/systemd/eactes-autodeploy.timer" \
+install -m 0755 "$DIR/deploy/autodeploy.sh" /usr/local/sbin/alex-autodeploy
+if ! cmp -s "$DIR/deploy/systemd/alex-autodeploy.service" /etc/systemd/system/alex-autodeploy.service \
+        || ! cmp -s "$DIR/deploy/systemd/alex-autodeploy.timer" /etc/systemd/system/alex-autodeploy.timer; then
+    install -m 0644 "$DIR/deploy/systemd/alex-autodeploy.service" "$DIR/deploy/systemd/alex-autodeploy.timer" \
         /etc/systemd/system/
     systemctl daemon-reload
     echo "units installed"
 fi
-systemctl enable --now eactes-autodeploy.timer
+systemctl enable --now alex-autodeploy.timer
 if grep -qE '^ALEX_(API|WEB)_IMAGE=.*:[0-9]' .env; then
     echo "note: .env pins a version, so the timer will find nothing new. To follow releases:"
     echo "      set the image lines to :main (the default of this script) and run it again."
@@ -208,16 +208,16 @@ else
     echo "following: $(grep -m1 '^ALEX_API_IMAGE=' .env)"
 fi
 log "8. database backup (systemd)"
-install -m 0755 "$DIR/deploy/db-backup.sh" /usr/local/sbin/eactes-db-backup
-if ! cmp -s "$DIR/deploy/systemd/eactes-db-backup.service" /etc/systemd/system/eactes-db-backup.service \
-        || ! cmp -s "$DIR/deploy/systemd/eactes-db-backup.timer" /etc/systemd/system/eactes-db-backup.timer; then
-    install -m 0644 "$DIR/deploy/systemd/eactes-db-backup.service" "$DIR/deploy/systemd/eactes-db-backup.timer" \
+install -m 0755 "$DIR/deploy/db-backup.sh" /usr/local/sbin/alex-db-backup
+if ! cmp -s "$DIR/deploy/systemd/alex-db-backup.service" /etc/systemd/system/alex-db-backup.service \
+        || ! cmp -s "$DIR/deploy/systemd/alex-db-backup.timer" /etc/systemd/system/alex-db-backup.timer; then
+    install -m 0644 "$DIR/deploy/systemd/alex-db-backup.service" "$DIR/deploy/systemd/alex-db-backup.timer" \
         /etc/systemd/system/
     systemctl daemon-reload
 fi
 if [ -r "$DIR/db-backup.env" ] && command -v age >/dev/null; then
-    systemctl enable --now eactes-db-backup.timer
-    echo "db backup: timer enabled ($(systemctl show -p NextElapseUSecRealtime --value eactes-db-backup.timer))"
+    systemctl enable --now alex-db-backup.timer
+    echo "db backup: timer enabled ($(systemctl show -p NextElapseUSecRealtime --value alex-db-backup.timer))"
 else
     echo "WARNING: database backup NOT enabled: create $DIR/db-backup.env (chmod 600, DEPLOY.md « Database backup »)"
     echo "         and install age (apt install age), then run this script again."
