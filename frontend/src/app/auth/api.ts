@@ -1,7 +1,7 @@
 /**
  * Le contrat du backend, tel que décrit par `backend/src/main/resources/static/openapi.yaml`
  * (schemas Account, Problem, RegisterRequest…). L'API est same-origin : `/api/...`, cookie de
- * session HttpOnly `__Host-eactes_session`, aucun token ne passe par JavaScript.
+ * session HttpOnly `__Host-alex_session`, aucun token ne passe par JavaScript.
  */
 
 export type Role = 'USER' | 'ADMIN' | 'CUSTOMER' | 'FREEBIE';

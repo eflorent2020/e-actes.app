@@ -1,0 +1,92 @@
+package fr.alex_app.api.account;
+
+import java.time.Instant;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+
+import jakarta.validation.constraints.AssertTrue;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
+
+/** Request and response bodies of the account endpoints (schemas of openapi.yaml). */
+public final class AccountDtos {
+
+    private AccountDtos() {
+    }
+
+    public enum Role { USER, ADMIN, CUSTOMER, FREEBIE, BACKUP_BETA }
+
+    public record RegisterRequest(
+            @NotBlank @Email @Size(max = 254) String email,
+            @NotNull @Size(max = 128) String password,
+            @Pattern(regexp = "fr|en") String locale,
+            @AssertTrue Boolean acceptTerms) {
+    }
+
+    public record EmailRequest(@NotBlank @Email @Size(max = 254) String email) {
+    }
+
+    public record LoginRequest(@NotBlank @Email @Size(max = 254) String email, @NotNull @Size(max = 128) String password) {
+    }
+
+    public record TokenRequest(@NotNull @Pattern(regexp = "^[A-Za-z0-9_-]{43}$") String token) {
+    }
+
+    public record ResetPasswordRequest(
+            @NotNull @Pattern(regexp = "^[A-Za-z0-9_-]{43}$") String token,
+            @NotNull @Size(max = 128) String newPassword) {
+    }
+
+    public record ChangePasswordRequest(@NotNull @Size(max = 128) String currentPassword,
+            @NotNull @Size(max = 128) String newPassword) {
+    }
+
+    public record PasswordRequest(@NotNull @Size(max = 128) String password) {
+    }
+
+    public record RolesRequest(@NotEmpty Set<Role> roles) {
+    }
+
+    public record Message(String message) {
+    }
+
+    /**
+     * What the site posts as the billing profile. The three numbers arrive as typed ("123 456 782"): shapes and
+     * keys are BillingRules' job, this only bounds what is read. An optional field may arrive empty.
+     */
+    public record BillingRequest(@NotBlank @Size(max = 160) String company,
+            @NotBlank @Size(max = 500) String address, @NotBlank @Size(max = 24) String siren,
+            @Size(max = 24) String siret, @Size(max = 24) String vatNumber) {
+    }
+
+    /** eactes.billing_profile as the account sees it: normalized digits, no separator, never re-formatted. */
+    public record Billing(String company, String address, String siren, String siret, String vatNumber,
+            Instant updatedAt) {
+    }
+
+    public record Account(UUID id, String email, List<String> roles, String locale, boolean emailVerified,
+            Instant createdAt, Instant passwordChangedAt, Billing billing) {
+
+        static Account of(UserRepository.User u, Billing billing) {
+            return new Account(u.id(), u.email(), u.roles(), u.locale(), u.verified(), u.createdAt(),
+                    u.passwordChangedAt(), billing);
+        }
+    }
+
+    public record AdminUser(UUID id, String email, List<String> roles, String locale, boolean emailVerified,
+            Instant createdAt, Instant passwordChangedAt, Instant lastLoginAt, Instant lockedUntil) {
+
+        static AdminUser of(UserRepository.User u) {
+            return new AdminUser(u.id(), u.email(), u.roles(), u.locale(), u.verified(), u.createdAt(),
+                    u.passwordChangedAt(), u.lastLoginAt(), u.lockedUntil());
+        }
+    }
+
+    public record UserPage(List<AdminUser> items, int page, int size, long total) {
+    }
+}

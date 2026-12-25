@@ -7,12 +7,12 @@ import { EDITOR, LINKS } from '../content/site';
 import { ROUTES } from '../routes';
 
 export const routeMeta: RouteMeta = {
-  title: 'Politique de confidentialité · e-actes.app',
+  title: 'Politique de confidentialité · alex-app.fr',
   meta: [
     {
       name: 'description',
       content:
-        'Les données personnelles traitées par le site www.e-actes.app et par l’application e-actes.app.',
+        'Les données personnelles traitées par le site www.alex-app.fr et par l’application alex-app.fr.',
     },
   ],
 };
@@ -31,7 +31,7 @@ export const routeMeta: RouteMeta = {
       <section>
         <h2>Ce site</h2>
         <p>
-          www.e-actes.app est un site statique. Il ne dépose aucun cookie de mesure d’audience ou de
+          www.alex-app.fr est un site statique. Il ne dépose aucun cookie de mesure d’audience ou de
           publicité et n’appelle aucun service tiers : les polices sont servies depuis nos serveurs.
         </p>
         <p>Le serveur ne tient aucun journal des visites : ni adresse IP, ni page consultée.</p>
@@ -41,23 +41,23 @@ export const routeMeta: RouteMeta = {
         <h2>L’application</h2>
         <p>
           L’application s’exécute sur votre ordinateur. Vos dossiers restent dans votre coffre
-          Obsidian ; e-actes ne les reçoit pas et n’en est pas responsable de traitement.
+          Obsidian ; Alex ne les reçoit pas et n’en est pas responsable de traitement.
           L’application ne transmet aucune télémétrie.
         </p>
         <p>
           Les seuls échanges réseau sont ceux que vous déclenchez, vers le service qui les traite :
           votre messagerie, Service-Public.fr, l’annuaire des entreprises (le SIREN saisi à la
-          configuration du cabinet), le service d’OCR ocr.e-actes.app pour les documents que vous
-          choisissez de numériser, et le serveur MCP mcp.e-actes.app pour les recherches juridiques
+          configuration du cabinet), le service d’OCR ocr.alex-app.fr pour les documents que vous
+          choisissez de numériser, et le serveur MCP mcp.alex-app.fr pour les recherches juridiques
           de l’assistant (Légifrance, Judilibre). Le détail est sur la page
           <a [routerLink]="ROUTES.securite" fragment="sorties">Sécurité</a>.
         </p>
       </section>
 
       <section>
-        <h2>Votre compte e-actes.app</h2>
+        <h2>Votre compte alex-app.fr</h2>
         <p>
-          Il n’y a pas de serveur e-actes pour vos dossiers. Un compte est toutefois nécessaire pour
+          Il n’y a pas de serveur Alex pour vos dossiers. Un compte est toutefois nécessaire pour
           utiliser le service d’OCR et le serveur MCP : il sert uniquement à en réguler l’accès. Il
           contient votre adresse électronique et les autorisations données à vos appareils, que vous
           pouvez révoquer. Aucun contenu de dossier n’y est associé.
@@ -67,7 +67,7 @@ export const routeMeta: RouteMeta = {
       <section>
         <h2>Le service d’OCR</h2>
         <p>
-          Les documents envoyés à ocr.e-actes.app sont traités pour en extraire le texte, qui vous
+          Les documents envoyés à ocr.alex-app.fr sont traités pour en extraire le texte, qui vous
           est renvoyé. Le service ne conserve rien : ni le document, ni le texte reconnu, ni journal
           des requêtes. Il est hébergé chez Scaleway.
         </p>

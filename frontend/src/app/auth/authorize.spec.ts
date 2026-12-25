@@ -6,7 +6,7 @@ const DESKTOP_URL =
   'response_type=code&client_id=eactes-desktop&redirect_uri=http%3A%2F%2F127.0.0.1%3A43595%2Fcallback' +
   '&code_challenge=Qb0AnX9N8ugm69iXgxBdf1zM5HRzgDhNQEYESKzwS_M&code_challenge_method=S256' +
   '&state=bhauQaV5nfcXji021wIhP910EZ-TK26GhYpuXNM8-1o&dpop_jkt=uivHIiFt0kO1M9MPjvGxOHixtdF8_GpxeEoH_15-fuI' +
-  '&resource=https%3A%2F%2Focr.e-actes.app&resource=https%3A%2F%2Fmcp.e-actes.app';
+  '&resource=https%3A%2F%2Focr.alex-app.fr&resource=https%3A%2F%2Fmcp.alex-app.fr';
 
 describe('authorizationRequestOf', () => {
   it('lit la demande de l’app de bureau, ressources répétées comprises', () => {
@@ -18,7 +18,7 @@ describe('authorizationRequestOf', () => {
       code_challenge_method: 'S256',
       state: 'bhauQaV5nfcXji021wIhP910EZ-TK26GhYpuXNM8-1o',
       dpop_jkt: 'uivHIiFt0kO1M9MPjvGxOHixtdF8_GpxeEoH_15-fuI',
-      resource: ['https://ocr.e-actes.app', 'https://mcp.e-actes.app'],
+      resource: ['https://ocr.alex-app.fr', 'https://mcp.alex-app.fr'],
     });
   });
 
@@ -60,8 +60,8 @@ describe('authorizationRequestOf', () => {
 
 describe('resourceLabel', () => {
   it('nomme les services connus, rend l’URI sinon', () => {
-    expect(resourceLabel('https://ocr.e-actes.app').title).toContain('OCR');
-    expect(resourceLabel('https://api.e-actes.app/backup').title).toContain('Sauvegarde');
+    expect(resourceLabel('https://ocr.alex-app.fr').title).toContain('OCR');
+    expect(resourceLabel('https://api.alex-app.fr/backup').title).toContain('Sauvegarde');
     expect(resourceLabel('https://inconnu.example')).toEqual({
       title: 'https://inconnu.example',
       detail: '',

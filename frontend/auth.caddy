@@ -1,7 +1,7 @@
 # Private-site gate (basic_auth), ON by default in production: docker-compose.prod.yml points SITE_AUTH at this
 # file while the site is being designed. Locally the default (/dev/null) keeps the site public; to test the gate:
 #   SITE_AUTH=/etc/caddy/auth.caddy docker compose up -d web
-# Credentials: test / test — the same bcrypt hash as mcp.e-actes.app's frontend/auth.caddy, one password for
+# Credentials: test / test — the same bcrypt hash as mcp.alex-app.fr's frontend/auth.caddy, one password for
 # both gates. To change it:
 #   docker run --rm caddy:2.11.9-alpine caddy hash-password --plaintext '<password>' --algorithm bcrypt --bcrypt-cost 10
 #

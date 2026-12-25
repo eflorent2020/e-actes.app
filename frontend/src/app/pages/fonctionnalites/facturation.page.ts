@@ -8,7 +8,7 @@ import { PageHero, SectionHead } from '../../ui/page-hero';
 import { ROUTES } from '../../routes';
 
 export const routeMeta: RouteMeta = {
-  title: 'Temps passé, facturation électronique et règlements · e-actes.app',
+  title: 'Temps passé, facturation électronique et règlements · alex-app.fr',
   meta: [
     {
       name: 'description',

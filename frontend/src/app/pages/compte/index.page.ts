@@ -31,12 +31,12 @@ import { ROUTES } from '../../routes';
 import { ACCOUNT_TABS, type AccountTab, tabAfter, tabOf } from './tabs';
 
 export const routeMeta: RouteMeta = {
-  title: 'Mon compte · e-actes.app',
+  title: 'Mon compte · alex-app.fr',
   meta: [
     {
       name: 'description',
       content:
-        'Votre compte e-actes.app : informations de facturation, appareils reliés et sauvegarde chiffrée.',
+        'Votre compte alex-app.fr : informations de facturation, appareils reliés et sauvegarde chiffrée.',
     },
     { name: 'robots', content: 'noindex, follow' },
   ],
@@ -44,7 +44,7 @@ export const routeMeta: RouteMeta = {
 
 /**
  * La page du compte connecté, une interface de réglage en trois onglets (./tabs.ts) : Facturation (l'identité que
- * portent les factures e-actes.app, écrite par PUT /api/account/billing, relue telle que le serveur la normalise),
+ * portent les factures alex-app.fr, écrite par PUT /api/account/billing, relue telle que le serveur la normalise),
  * Appareils (retrait d'un poste perdu ou volé), Sauvegardes (la sauvegarde chiffrée).
  *
  * Pré-rendu : la sonde de session ne part que dans le navigateur, donc le build rend l'état « vérification »,
@@ -115,9 +115,9 @@ export const routeMeta: RouteMeta = {
               }
               @default {
                 <p class="field__hint">
-                  L’identité portée par vos factures e-actes.app. Depuis Obsidian, elle est publiée
-                  à partir de la fiche de l’avocat par défaut (réglages d’e-actes.app, « Compte
-                  e-actes.app »).
+                  L’identité portée par vos factures alex-app.fr. Depuis Obsidian, elle est publiée
+                  à partir de la fiche de l’avocat par défaut (réglages d’alex-app.fr, « Compte
+                  alex-app.fr »).
                 </p>
                 <form class="form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
                   @if (error(); as message) {

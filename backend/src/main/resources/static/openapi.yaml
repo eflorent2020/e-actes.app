@@ -2,12 +2,12 @@ openapi: 3.1.0
 info:
   title: e-actes.app API — accounts and desktop app tokens
   version: 0.2.0-draft
-  summary: Account lifecycle for www.e-actes.app users, and access tokens for the desktop app.
+  summary: Account lifecycle for www.alex-app.fr users, and access tokens for the desktop app.
   description: |
     Account creation with email confirmation, login, lost password, and account deletion confirmed by email.
 
-    **Sessions.** Login sets an opaque session in the `__Host-eactes_session` cookie (HttpOnly, Secure,
-    SameSite=Lax, 30 days, sliding). The site calls the API same-origin (`https://www.e-actes.app/api`), so no
+    **Sessions.** Login sets an opaque session in the `__Host-alex_session` cookie (HttpOnly, Secure,
+    SameSite=Lax, 30 days, sliding). The site calls the API same-origin (`https://www.alex-app.fr/api`), so no
     token ever reaches JavaScript.
 
     **CSRF.** Every state-changing request carrying the session cookie must echo the `XSRF-TOKEN` cookie in the
@@ -25,10 +25,10 @@ info:
 
     **Desktop app (e-actes Desktop, Electron).** The API is the OAuth 2.0 authorization server of the e-actes
     services. The desktop app never sees the user's password: it opens the system browser on
-    `https://www.e-actes.app/autoriser` (authorization code + PKCE, RFC 8252 loopback redirect), where the
+    `https://www.alex-app.fr/autoriser` (authorization code + PKCE, RFC 8252 loopback redirect), where the
     logged-in user approves it. It then receives:
     - **access tokens**: JWT (RFC 9068, `typ: at+jwt`), signed ES256, valid 5 minutes, for exactly one service
-      (`aud` = `https://ocr.e-actes.app` or `https://mcp.e-actes.app`, chosen per request with `resource`,
+      (`aud` = `https://ocr.alex-app.fr` or `https://mcp.alex-app.fr`, chosen per request with `resource`,
       RFC 8707), and **sender-constrained with DPoP** (RFC 9449): useless without a proof signed by the app's
       non-exportable private key;
     - a **refresh token**: opaque, bound to the same DPoP key, rotated at every use; presenting an already-used
@@ -37,11 +37,11 @@ info:
     Services verify access tokens offline with the public keys at `/.well-known/jwks.json`.
   contact:
     name: e-actes.app
-    url: https://www.e-actes.app
+    url: https://www.alex-app.fr
 servers:
-  - url: https://api.e-actes.app
+  - url: https://api.alex-app.fr
     description: Public API host (the edge prefixes /api)
-  - url: https://www.e-actes.app/api
+  - url: https://www.alex-app.fr/api
     description: Same-origin, used by the site (session cookie)
   - url: http://localhost:8095/api
     description: Local docker compose
@@ -271,13 +271,13 @@ paths:
       summary: Create or replace the billing profile, from the desktop app
       description: |
         Same body, rules and normalization as `PUT /account/billing`, written by the plugin from its settings and
-        the default lawyer's note. DPoP access token for `https://api.e-actes.app/account` (scope `account:billing`,
+        the default lawyer's note. DPoP access token for `https://api.alex-app.fr/account` (scope `account:billing`,
         every account), device checked on every request (`403 DEVICE_REVOKED`), plugin version header.
       security:
         - backupDpop: []
       parameters:
         - $ref: '#/components/parameters/BackupDPoP'
-        - $ref: '#/components/parameters/EactesClient'
+        - $ref: '#/components/parameters/AlexClient'
       requestBody:
         required: true
         content:
@@ -538,7 +538,7 @@ paths:
       operationId: checkAuthorization
       summary: Validate an authorization request before showing the consent screen
       description: |
-        Called by the page `https://www.e-actes.app/autoriser` with the query parameters the desktop app put in
+        Called by the page `https://www.alex-app.fr/autoriser` with the query parameters the desktop app put in
         the URL. Validates them all (client, loopback redirect URI, PKCE, DPoP key thumbprint, resources) and
         returns what the consent screen shows. Never redirects: an invalid request is shown as an error on the
         page, so a forged link cannot bounce the user anywhere. A requested service the account's offer does not
@@ -582,7 +582,7 @@ paths:
         served with `frame-ancestors 'none'` against clickjacking. On approval, issues an authorization code
         (single use, 60 s, bound to the client, the redirect URI, the PKCE challenge and the DPoP key
         thumbprint) and returns the URL the page navigates to:
-        `http://127.0.0.1:<port>/callback?code=…&state=…&iss=https%3A%2F%2Fapi.e-actes.app` (RFC 9207).
+        `http://127.0.0.1:<port>/callback?code=…&state=…&iss=https%3A%2F%2Fapi.alex-app.fr` (RFC 9207).
         On denial, the same URL carries `error=access_denied`.
       security:
         - session: []
@@ -647,7 +647,7 @@ paths:
           is treated as theft: the whole grant is revoked.
 
         The access token is a JWT the services verify with `/.well-known/jwks.json`. Header:
-        `{"alg":"ES256","typ":"at+jwt","kid":"…"}`. Claims: `iss` (https://api.e-actes.app), `sub` (user id),
+        `{"alg":"ES256","typ":"at+jwt","kid":"…"}`. Claims: `iss` (https://api.alex-app.fr), `sub` (user id),
         `aud` (one resource), `client_id`, `iat`, `nbf`, `exp` (iat + 300), `jti`, `scope`, `roles`,
         `sid` (device id), `cnf.jkt` (DPoP key thumbprint).
       security: []  # the client authenticates with PKCE and DPoP, it has no secret
@@ -784,7 +784,7 @@ paths:
         - backupDpop: []
       parameters:
         - $ref: '#/components/parameters/BackupDPoP'
-        - $ref: '#/components/parameters/EactesClient'
+        - $ref: '#/components/parameters/AlexClient'
       responses:
         '200':
           description: The head.
@@ -818,7 +818,7 @@ paths:
         - backupDpop: []
       parameters:
         - $ref: '#/components/parameters/BackupDPoP'
-        - $ref: '#/components/parameters/EactesClient'
+        - $ref: '#/components/parameters/AlexClient'
       responses:
         '200':
           description: The mirror.
@@ -843,7 +843,7 @@ paths:
         - backupDpop: []
       parameters:
         - $ref: '#/components/parameters/BackupDPoP'
-        - $ref: '#/components/parameters/EactesClient'
+        - $ref: '#/components/parameters/AlexClient'
       requestBody:
         required: true
         content:
@@ -872,7 +872,7 @@ paths:
         - backupDpop: []
       parameters:
         - $ref: '#/components/parameters/BackupDPoP'
-        - $ref: '#/components/parameters/EactesClient'
+        - $ref: '#/components/parameters/AlexClient'
       responses:
         '202':
           description: Waiting for the confirmation on the site.
@@ -896,7 +896,7 @@ paths:
         - backupDpop: []
       parameters:
         - $ref: '#/components/parameters/BackupDPoP'
-        - $ref: '#/components/parameters/EactesClient'
+        - $ref: '#/components/parameters/AlexClient'
       requestBody:
         required: true
         content:
@@ -923,7 +923,7 @@ paths:
         - backupDpop: []
       parameters:
         - $ref: '#/components/parameters/BackupDPoP'
-        - $ref: '#/components/parameters/EactesClient'
+        - $ref: '#/components/parameters/AlexClient'
         - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
       responses:
         '200':
@@ -951,7 +951,7 @@ paths:
         - backupDpop: []
       parameters:
         - $ref: '#/components/parameters/BackupDPoP'
-        - $ref: '#/components/parameters/EactesClient'
+        - $ref: '#/components/parameters/AlexClient'
       responses:
         '200':
           description: The quarantine.
@@ -974,7 +974,7 @@ paths:
         - backupDpop: []
       parameters:
         - $ref: '#/components/parameters/BackupDPoP'
-        - $ref: '#/components/parameters/EactesClient'
+        - $ref: '#/components/parameters/AlexClient'
       requestBody:
         required: true
         content:
@@ -1004,7 +1004,7 @@ paths:
         - backupDpop: []
       parameters:
         - $ref: '#/components/parameters/BackupDPoP'
-        - $ref: '#/components/parameters/EactesClient'
+        - $ref: '#/components/parameters/AlexClient'
         - name: epoch
           in: query
           required: false
@@ -1034,7 +1034,7 @@ paths:
         - backupDpop: []
       parameters:
         - $ref: '#/components/parameters/BackupDPoP'
-        - $ref: '#/components/parameters/EactesClient'
+        - $ref: '#/components/parameters/AlexClient'
         - name: epoch
           in: path
           required: true
@@ -1070,7 +1070,7 @@ paths:
         - backupDpop: []
       parameters:
         - $ref: '#/components/parameters/BackupDPoP'
-        - $ref: '#/components/parameters/EactesClient'
+        - $ref: '#/components/parameters/AlexClient'
       responses:
         '200':
           description: Bytes granted, stored and reserved.
@@ -1098,7 +1098,7 @@ paths:
         - backupDpop: []
       parameters:
         - $ref: '#/components/parameters/BackupDPoP'
-        - $ref: '#/components/parameters/EactesClient'
+        - $ref: '#/components/parameters/AlexClient'
         - $ref: '#/components/parameters/VaultId'
         - $ref: '#/components/parameters/VaultEpoch'
       requestBody:
@@ -1158,7 +1158,7 @@ paths:
         - backupDpop: []
       parameters:
         - $ref: '#/components/parameters/BackupDPoP'
-        - $ref: '#/components/parameters/EactesClient'
+        - $ref: '#/components/parameters/AlexClient'
       requestBody:
         required: true
         content:
@@ -1193,7 +1193,7 @@ paths:
         - backupDpop: []
       parameters:
         - $ref: '#/components/parameters/BackupDPoP'
-        - $ref: '#/components/parameters/EactesClient'
+        - $ref: '#/components/parameters/AlexClient'
         - name: objectId
           in: path
           required: true
@@ -1221,7 +1221,7 @@ paths:
         - backupDpop: []
       parameters:
         - $ref: '#/components/parameters/BackupDPoP'
-        - $ref: '#/components/parameters/EactesClient'
+        - $ref: '#/components/parameters/AlexClient'
       requestBody:
         required: true
         content:
@@ -1270,7 +1270,7 @@ paths:
         - backupDpop: []
       parameters:
         - $ref: '#/components/parameters/BackupDPoP'
-        - $ref: '#/components/parameters/EactesClient'
+        - $ref: '#/components/parameters/AlexClient'
         - $ref: '#/components/parameters/VaultId'
         - $ref: '#/components/parameters/VaultEpoch'
       requestBody:
@@ -1337,7 +1337,7 @@ paths:
         - backupDpop: []
       parameters:
         - $ref: '#/components/parameters/BackupDPoP'
-        - $ref: '#/components/parameters/EactesClient'
+        - $ref: '#/components/parameters/AlexClient'
         - name: since
           in: query
           schema: { type: integer, format: int64, minimum: 0, default: 0 }
@@ -1398,7 +1398,7 @@ paths:
         - backupDpop: []
       parameters:
         - $ref: '#/components/parameters/BackupDPoP'
-        - $ref: '#/components/parameters/EactesClient'
+        - $ref: '#/components/parameters/AlexClient'
       requestBody:
         required: true
         content:
@@ -1426,7 +1426,7 @@ paths:
         - backupDpop: []
       parameters:
         - $ref: '#/components/parameters/BackupDPoP'
-        - $ref: '#/components/parameters/EactesClient'
+        - $ref: '#/components/parameters/AlexClient'
       requestBody:
         required: true
         content:
@@ -1452,7 +1452,7 @@ paths:
         - backupDpop: []
       parameters:
         - $ref: '#/components/parameters/BackupDPoP'
-        - $ref: '#/components/parameters/EactesClient'
+        - $ref: '#/components/parameters/AlexClient'
       responses:
         '200':
           description: The devices.
@@ -1479,7 +1479,7 @@ paths:
         - backupDpop: []
       parameters:
         - $ref: '#/components/parameters/BackupDPoP'
-        - $ref: '#/components/parameters/EactesClient'
+        - $ref: '#/components/parameters/AlexClient'
         - { name: grantId, in: path, required: true, schema: { type: string, format: uuid } }
       requestBody:
         content:
@@ -1506,7 +1506,7 @@ paths:
         - backupDpop: []
       parameters:
         - $ref: '#/components/parameters/BackupDPoP'
-        - $ref: '#/components/parameters/EactesClient'
+        - $ref: '#/components/parameters/AlexClient'
       responses:
         '204': { description: Recorded. }
         '401': { $ref: '#/components/responses/BackupUnauthorized' }
@@ -1527,7 +1527,7 @@ paths:
         - backupDpop: []
       parameters:
         - $ref: '#/components/parameters/BackupDPoP'
-        - $ref: '#/components/parameters/EactesClient'
+        - $ref: '#/components/parameters/AlexClient'
         - { name: epoch, in: path, required: true, schema: { type: integer, format: int64 } }
       requestBody:
         required: true
@@ -1568,7 +1568,7 @@ paths:
         - backupDpop: []
       parameters:
         - $ref: '#/components/parameters/BackupDPoP'
-        - $ref: '#/components/parameters/EactesClient'
+        - $ref: '#/components/parameters/AlexClient'
       requestBody:
         required: true
         content:
@@ -1597,7 +1597,7 @@ paths:
         - backupDpop: []
       parameters:
         - $ref: '#/components/parameters/BackupDPoP'
-        - $ref: '#/components/parameters/EactesClient'
+        - $ref: '#/components/parameters/AlexClient'
       requestBody:
         required: true
         content:
@@ -1623,7 +1623,7 @@ paths:
         - backupDpop: []
       parameters:
         - $ref: '#/components/parameters/BackupDPoP'
-        - $ref: '#/components/parameters/EactesClient'
+        - $ref: '#/components/parameters/AlexClient'
       responses:
         '200':
           description: Open requests.
@@ -1646,7 +1646,7 @@ paths:
         - backupDpop: []
       parameters:
         - $ref: '#/components/parameters/BackupDPoP'
-        - $ref: '#/components/parameters/EactesClient'
+        - $ref: '#/components/parameters/AlexClient'
         - name: requestId
           in: path
           required: true
@@ -1673,7 +1673,7 @@ paths:
         - backupDpop: []
       parameters:
         - $ref: '#/components/parameters/BackupDPoP'
-        - $ref: '#/components/parameters/EactesClient'
+        - $ref: '#/components/parameters/AlexClient'
         - name: requestId
           in: path
           required: true
@@ -1700,7 +1700,7 @@ paths:
         - backupDpop: []
       parameters:
         - $ref: '#/components/parameters/BackupDPoP'
-        - $ref: '#/components/parameters/EactesClient'
+        - $ref: '#/components/parameters/AlexClient'
         - name: requestId
           in: path
           required: true
@@ -1727,7 +1727,7 @@ paths:
         - backupDpop: []
       parameters:
         - $ref: '#/components/parameters/BackupDPoP'
-        - $ref: '#/components/parameters/EactesClient'
+        - $ref: '#/components/parameters/AlexClient'
         - name: requestId
           in: path
           required: true
@@ -1759,7 +1759,7 @@ paths:
         - backupDpop: []
       parameters:
         - $ref: '#/components/parameters/BackupDPoP'
-        - $ref: '#/components/parameters/EactesClient'
+        - $ref: '#/components/parameters/AlexClient'
         - name: requestId
           in: path
           required: true
@@ -1804,8 +1804,8 @@ components:
         DPoP proof of this request (RFC 9449): claims `jti`, `htm`, `htu` (this URL, without query), `iat` (within
         60 s) and `ath` (base64url SHA-256 of the access token), signed by the key the token is bound to (`cnf.jkt`).
       schema: { type: string }
-    EactesClient:
-      name: X-Eactes-Client
+    AlexClient:
+      name: X-Alex-Client
       in: header
       required: true
       description: |
@@ -1827,13 +1827,13 @@ components:
       type: http
       scheme: DPoP
       description: |
-        Access token for the resource `https://api.e-actes.app/backup` (scope `backup:rw`, client `eactes-desktop`,
+        Access token for the resource `https://api.alex-app.fr/backup` (scope `backup:rw`, client `eactes-desktop`,
         role BACKUP_BETA during the beta), DPoP-bound. The device (OAuth grant) must still be live: checked on every
         request, so a revocation applies at once (403 `DEVICE_REVOKED`).
     session:
       type: apiKey
       in: cookie
-      name: __Host-eactes_session
+      name: __Host-alex_session
       description: Opaque session token, set by login or email confirmation. Stored hashed (SHA-256) on the server.
 
   headers:
@@ -1841,10 +1841,10 @@ components:
       description: Server nonce to put in the next DPoP proof (valid 5 minutes).
       schema: { type: string }
     SessionCookie:
-      description: '`__Host-eactes_session=<token>; Path=/; Max-Age=2592000; HttpOnly; Secure; SameSite=Lax`'
+      description: '`__Host-alex_session=<token>; Path=/; Max-Age=2592000; HttpOnly; Secure; SameSite=Lax`'
       schema: { type: string }
     ClearSessionCookie:
-      description: '`__Host-eactes_session=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax`'
+      description: '`__Host-alex_session=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax`'
       schema: { type: string }
 
   responses:
@@ -2156,12 +2156,12 @@ components:
         total: { type: integer }
     Resource:
       type: string
-      enum: [https://ocr.e-actes.app, https://mcp.e-actes.app]
+      enum: [https://ocr.alex-app.fr, https://mcp.alex-app.fr]
       description: A service the desktop app can get tokens for (the token's `aud`). RFC 8707 resource indicator.
     AuthorizationRequest:
       type: object
       description: |
-        The query parameters of `https://www.e-actes.app/autoriser`, as put there by the client: the desktop app
+        The query parameters of `https://www.alex-app.fr/autoriser`, as put there by the client: the desktop app
         (`eactes-desktop`: DPoP, `dpop_jkt` required, 127.0.0.1) or an MCP assistant such as Claude Code (`eactes-assistant`: bearer tokens for mcp
         only, no `dpop_jkt`, `http://localhost:<port>/callback` accepted).
       required: [response_type, client_id, redirect_uri, code_challenge, code_challenge_method, state]
@@ -2188,8 +2188,8 @@ components:
         resource:
           type: array
           description: |
-            Optional; defaults to the client's first resource (mcp for `eactes-assistant`). `https://mcp.e-actes.app/mcp`
-            (the MCP endpoint, as MCP clients send it) names `https://mcp.e-actes.app`.
+            Optional; defaults to the client's first resource (mcp for `eactes-assistant`). `https://mcp.alex-app.fr/mcp`
+            (the MCP endpoint, as MCP clients send it) names `https://mcp.alex-app.fr`.
           items: { type: string, maxLength: 255 }
           maxItems: 8
         scope:
@@ -2276,11 +2276,11 @@ components:
       type: object
       description: RFC 8414 subset.
       properties:
-        issuer: { type: string, const: https://api.e-actes.app }
-        authorization_endpoint: { type: string, const: https://www.e-actes.app/autoriser }
-        token_endpoint: { type: string, const: https://api.e-actes.app/oauth/token }
-        revocation_endpoint: { type: string, const: https://api.e-actes.app/oauth/revoke }
-        jwks_uri: { type: string, const: https://api.e-actes.app/.well-known/jwks.json }
+        issuer: { type: string, const: https://api.alex-app.fr }
+        authorization_endpoint: { type: string, const: https://www.alex-app.fr/autoriser }
+        token_endpoint: { type: string, const: https://api.alex-app.fr/oauth/token }
+        revocation_endpoint: { type: string, const: https://api.alex-app.fr/oauth/revoke }
+        jwks_uri: { type: string, const: https://api.alex-app.fr/.well-known/jwks.json }
         response_types_supported: { type: array, items: { type: string }, examples: [[code]] }
         grant_types_supported: { type: array, items: { type: string }, examples: [[authorization_code, refresh_token]] }
         code_challenge_methods_supported: { type: array, items: { type: string }, examples: [[S256]] }

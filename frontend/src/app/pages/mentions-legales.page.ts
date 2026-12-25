@@ -5,9 +5,9 @@ import { PageHero } from '../ui/page-hero';
 import { EDITOR, HOST, LINKS } from '../content/site';
 
 export const routeMeta: RouteMeta = {
-  title: 'Mentions légales · e-actes.app',
+  title: 'Mentions légales · alex-app.fr',
   meta: [
-    { name: 'description', content: 'Éditeur, hébergeur et licence du site www.e-actes.app.' },
+    { name: 'description', content: 'Éditeur, hébergeur et licence du site www.alex-app.fr.' },
   ],
 };
 
@@ -57,7 +57,7 @@ export const routeMeta: RouteMeta = {
       <section>
         <h2>Logiciel</h2>
         <p>
-          L’application e-actes.app est distribuée sous licence GNU GPL version 3. Son code source
+          L’application alex-app.fr est distribuée sous licence GNU GPL version 3. Son code source
           est public :
           <a [href]="links.code" rel="noopener">{{ links.code }}</a>. Les composants tiers embarqués
           conservent leur propre licence (liste dans le fichier THIRD-PARTY-NOTICES.md de chaque
@@ -65,7 +65,7 @@ export const routeMeta: RouteMeta = {
         </p>
         <p>
           Obsidian est une marque de Dynalist Inc. Légifrance est un service de la DILA, Judilibre
-          un service de la Cour de cassation. e-actes.app n’est affilié à aucun d’eux.
+          un service de la Cour de cassation. alex-app.fr n’est affilié à aucun d’eux.
         </p>
       </section>
     </div>

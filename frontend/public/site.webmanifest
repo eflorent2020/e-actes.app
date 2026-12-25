@@ -1,6 +1,6 @@
 {
-  "name": "e-actes.app — L’IA au cabinet, sans lever le secret",
-  "short_name": "e-actes",
+  "name": "alex-app.fr — L’IA au cabinet, sans lever le secret",
+  "short_name": "Alex",
   "description": "Plugin Obsidian pour cabinets d’avocats : dossiers, délais, pièces, et un assistant IA sur copies anonymisées.",
   "id": "/",
   "lang": "fr",
