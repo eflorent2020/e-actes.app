@@ -16,10 +16,10 @@
 #      the safety net);
 #   6. heartbeat in eactes.ops_job: the API alerts the admins if there is no backup of the day at 6:00.
 #
-# Configuration: /opt/eactes/db-backup.env (chmod 600), see DEPLOY.md « Database backup ».
+# Configuration: /opt/alex/app/db-backup.env (chmod 600), see DEPLOY.md « Database backup ».
 set -euo pipefail
 
-ENV_FILE=${ALEX_DB_BACKUP_ENV:-/opt/eactes/db-backup.env}
+ENV_FILE=${ALEX_DB_BACKUP_ENV:-/opt/alex/app/db-backup.env}
 AWS_IMAGE=${ALEX_AWS_IMAGE:-amazon/aws-cli:2.27.50}
 KEEP_DAILY=7
 KEEP_WEEKLY=4
