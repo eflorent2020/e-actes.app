@@ -5,7 +5,7 @@ import { ROUTES } from '../routes';
  * (https://github.com/eflorent2020/e-actes-obsidian-plugin) : toute promesse ajoutée ici doit y être vraie.
  */
 export const SITE = {
-  name: 'e-actes.app',
+  name: 'alex-app.fr',
   domain: 'www.alex-app.fr',
   baseline: 'Le cabinet dans Obsidian. L’IA, sans lever le secret.',
   description:
@@ -14,7 +14,7 @@ export const SITE = {
 
 export const LINKS = {
   release: 'https://github.com/eflorent2020/e-actes-obsidian-plugin/releases/latest',
-  /** Coffre de départ (e-actes.app, Templater et Claudian déjà installés), construit à chaque release. */
+  /** Coffre de départ (alex-app.fr, Templater et Claudian déjà installés), construit à chaque release. */
   starterVault:
     'https://github.com/eflorent2020/e-actes-obsidian-plugin/releases/latest/download/e-actes-coffre.zip',
   obsidianDownload: 'https://obsidian.md/download',

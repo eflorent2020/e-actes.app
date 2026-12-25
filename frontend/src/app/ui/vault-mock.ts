@@ -10,7 +10,7 @@ import { EaIcon } from './icon';
   template: `
     <figure
       class="console"
-      aria-label="Aperçu d’un coffre Obsidian géré par e-actes.app (données fictives)"
+      aria-label="Aperçu d’un coffre Obsidian géré par alex-app.fr (données fictives)"
     >
       <div class="console__bar">
         <span class="console__dots" aria-hidden="true"><i></i><i></i><i></i></span>

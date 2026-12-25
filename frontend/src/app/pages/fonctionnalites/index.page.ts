@@ -12,7 +12,7 @@ import { ROUTES } from '../../routes';
 
 export const routeMeta: RouteMeta = {
   title:
-    'Fonctionnalités : pièces, bordereaux, courriels, modèles d’actes, Word et PDF · e-actes.app',
+    'Fonctionnalités : pièces, bordereaux, courriels, modèles d’actes, Word et PDF · alex-app.fr',
   meta: [
     {
       name: 'description',
@@ -427,7 +427,7 @@ export default class FonctionnalitesPage {
     {
       icon: 'inbox',
       title: 'Par le bureau',
-      text: 'Déposez scans, PDF, photos ou fichiers d’une clé USB dans le dossier <span class="path">A classer e-actes</span> du bureau, sous-dossiers compris. Chaque fichier devient une pièce à classer ; l’original part dans <span class="path">Importés</span>, rien n’est supprimé.',
+      text: 'Déposez scans, PDF, photos ou fichiers d’une clé USB dans le dossier <span class="path">A classer Alex</span> du bureau, sous-dossiers compris. Chaque fichier devient une pièce à classer ; l’original part dans <span class="path">Importés</span>, rien n’est supprimé.',
     },
     {
       icon: 'refresh',

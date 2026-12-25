@@ -13,11 +13,11 @@ import { emailValidator } from '../../auth/validators';
 import { ROUTES } from '../../routes';
 
 export const routeMeta: RouteMeta = {
-  title: 'Mot de passe oublié · e-actes.app',
+  title: 'Mot de passe oublié · alex-app.fr',
   meta: [
     {
       name: 'description',
-      content: 'Recevez un lien pour choisir un nouveau mot de passe e-actes.app.',
+      content: 'Recevez un lien pour choisir un nouveau mot de passe alex-app.fr.',
     },
     { name: 'robots', content: 'noindex, follow' },
   ],

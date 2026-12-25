@@ -73,7 +73,7 @@ export function defaultDeviceName(params: QueryParams, userAgent: string): strin
   return system ? `${app} — ${system}` : app;
 }
 
-/** Les services d'e-actes.app, par ressource (audience des jetons). */
+/** Les services d'alex-app.fr, par ressource (audience des jetons). */
 const RESOURCE_LABELS: Record<string, { title: string; detail: string }> = {
   'https://ocr.alex-app.fr': {
     title: 'Reconnaissance de texte (OCR)',
@@ -87,7 +87,7 @@ const RESOURCE_LABELS: Record<string, { title: string; detail: string }> = {
   'https://api.alex-app.fr/backup': {
     title: 'Sauvegarde chiffrée du coffre',
     detail:
-      'vos fichiers sont chiffrés sur ce poste avant d’être envoyés : e-actes.app ne peut pas les lire',
+      'vos fichiers sont chiffrés sur ce poste avant d’être envoyés : alex-app.fr ne peut pas les lire',
   },
   'https://api.alex-app.fr/account': {
     title: 'Identité de facturation du compte',

@@ -7,12 +7,12 @@ import { EDITOR, LINKS } from '../content/site';
 import { ROUTES } from '../routes';
 
 export const routeMeta: RouteMeta = {
-  title: 'Politique de confidentialité · e-actes.app',
+  title: 'Politique de confidentialité · alex-app.fr',
   meta: [
     {
       name: 'description',
       content:
-        'Les données personnelles traitées par le site www.alex-app.fr et par l’application e-actes.app.',
+        'Les données personnelles traitées par le site www.alex-app.fr et par l’application alex-app.fr.',
     },
   ],
 };
@@ -41,7 +41,7 @@ export const routeMeta: RouteMeta = {
         <h2>L’application</h2>
         <p>
           L’application s’exécute sur votre ordinateur. Vos dossiers restent dans votre coffre
-          Obsidian ; e-actes ne les reçoit pas et n’en est pas responsable de traitement.
+          Obsidian ; Alex ne les reçoit pas et n’en est pas responsable de traitement.
           L’application ne transmet aucune télémétrie.
         </p>
         <p>
@@ -55,9 +55,9 @@ export const routeMeta: RouteMeta = {
       </section>
 
       <section>
-        <h2>Votre compte e-actes.app</h2>
+        <h2>Votre compte alex-app.fr</h2>
         <p>
-          Il n’y a pas de serveur e-actes pour vos dossiers. Un compte est toutefois nécessaire pour
+          Il n’y a pas de serveur Alex pour vos dossiers. Un compte est toutefois nécessaire pour
           utiliser le service d’OCR et le serveur MCP : il sert uniquement à en réguler l’accès. Il
           contient votre adresse électronique et les autorisations données à vos appareils, que vous
           pouvez révoquer. Aucun contenu de dossier n’y est associé.

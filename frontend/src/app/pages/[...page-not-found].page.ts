@@ -6,7 +6,7 @@ import { EaIcon } from '../ui/icon';
 import { ROUTES } from '../routes';
 
 export const routeMeta: RouteMeta = {
-  title: 'Page introuvable · e-actes.app',
+  title: 'Page introuvable · alex-app.fr',
   meta: [{ name: 'robots', content: 'noindex, follow' }],
 };
 

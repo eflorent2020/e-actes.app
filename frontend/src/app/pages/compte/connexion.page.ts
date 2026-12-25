@@ -13,9 +13,9 @@ import { emailValidator, loginPasswordValidator, safeReturnUrl } from '../../aut
 import { ROUTES } from '../../routes';
 
 export const routeMeta: RouteMeta = {
-  title: 'Connexion · e-actes.app',
+  title: 'Connexion · alex-app.fr',
   meta: [
-    { name: 'description', content: 'Connectez-vous à votre compte e-actes.app.' },
+    { name: 'description', content: 'Connectez-vous à votre compte alex-app.fr.' },
     { name: 'robots', content: 'noindex, follow' },
   ],
 };

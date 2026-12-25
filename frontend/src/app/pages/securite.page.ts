@@ -8,12 +8,12 @@ import { LINKS } from '../content/site';
 import { ROUTES } from '../routes';
 
 export const routeMeta: RouteMeta = {
-  title: 'Sécurité et secret professionnel · e-actes.app',
+  title: 'Sécurité et secret professionnel · alex-app.fr',
   meta: [
     {
       name: 'description',
       content:
-        'Ce qui sort de votre poste, ce qui n’en sort jamais, et où sont rangés vos secrets : la sécurité de l’application e-actes.app expliquée aux avocats, limites comprises.',
+        'Ce qui sort de votre poste, ce qui n’en sort jamais, et où sont rangés vos secrets : la sécurité de l’application alex-app.fr expliquée aux avocats, limites comprises.',
     },
   ],
 };
@@ -52,7 +52,7 @@ export const routeMeta: RouteMeta = {
         <ea-section-head
           headingId="sorties-h"
           eyebrow="Frontière réseau"
-          text="L’application s’exécute dans Obsidian, sur votre ordinateur. Il n’existe pas de serveur e-actes par lequel transiteraient vos dossiers."
+          text="L’application s’exécute dans Obsidian, sur votre ordinateur. Il n’existe pas de serveur Alex par lequel transiteraient vos dossiers."
         >
           Ce qui reste, <em>ce qui sort</em>
         </ea-section-head>
@@ -97,7 +97,7 @@ export const routeMeta: RouteMeta = {
             </h2>
             <p class="lede">
               L’assistant passe par le plugin Claudian et Claude Code, avec votre abonnement Claude.
-              Ce qu’il lit part chez son fournisseur : c’est pourquoi e-actes.app ne lui ouvre, par
+              Ce qu’il lit part chez son fournisseur : c’est pourquoi alex-app.fr ne lui ouvre, par
               défaut, que le bac à sable anonymisé et la documentation du cabinet.
             </p>
             <ul class="feature__points">
@@ -198,8 +198,8 @@ export default class SecuritePage {
     },
     {
       icon: 'cloud-off',
-      title: 'Aucun serveur e-actes',
-      text: 'Vos dossiers ne passent par aucun serveur à nous, aucune synchronisation chez nous. Un compte e-actes.app est nécessaire pour l’OCR et le serveur MCP : il ne sert qu’à en réguler l’accès.',
+      title: 'Aucun serveur Alex',
+      text: 'Vos dossiers ne passent par aucun serveur à nous, aucune synchronisation chez nous. Un compte alex-app.fr est nécessaire pour l’OCR et le serveur MCP : il ne sert qu’à en réguler l’accès.',
     },
     {
       icon: 'eye',
@@ -222,7 +222,7 @@ export default class SecuritePage {
       what: 'Uniquement le document que vous choisissez de numériser (ou les nouvelles pièces, si vous avez activé la reconnaissance automatique). Le service ne conserve rien ; il est hébergé chez Scaleway.',
     },
     {
-      service: 'Compte e-actes.app',
+      service: 'Compte alex-app.fr',
       when: 'accès à l’OCR et au MCP',
       what: 'Votre identification, pour autoriser l’accès à ces deux services. L’autorisation est liée à votre appareil et révocable. Aucun contenu de dossier.',
     },

@@ -22,9 +22,9 @@ import { isToken, matchValidator, passwordPolicyValidator } from '../../auth/val
 import { ROUTES } from '../../routes';
 
 export const routeMeta: RouteMeta = {
-  title: 'Nouveau mot de passe · e-actes.app',
+  title: 'Nouveau mot de passe · alex-app.fr',
   meta: [
-    { name: 'description', content: 'Choisissez un nouveau mot de passe e-actes.app.' },
+    { name: 'description', content: 'Choisissez un nouveau mot de passe alex-app.fr.' },
     { name: 'robots', content: 'noindex, follow' },
   ],
 };

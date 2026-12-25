@@ -47,7 +47,7 @@ travaille.
 
 ## mcp.alex-app.fr : le droit français pour votre assistant
 
-`https://mcp.alex-app.fr/mcp` est le serveur MCP d’e-actes.app. Il sert les données ouvertes du droit
+`https://mcp.alex-app.fr/mcp` est le serveur MCP d’alex-app.fr. Il sert les données ouvertes du droit
 français : les textes consolidés de Légifrance, publiés par la Direction de l’information légale et
 administrative (DILA), et les décisions de justice de Judilibre, la base de la Cour de cassation.
 
@@ -67,8 +67,8 @@ Chaque réponse commence par une ligne de référence : identifiant du texte, é
 une décision, juridiction, chambre, date, numéro de pourvoi. C’est cette ligne qui voyage jusqu’à la réponse de
 l’assistant, et qui vous permet de vérifier.
 
-L’accès passe par votre **compte e-actes.app** et sa clé d’accès : ils ne servent qu’à réguler l’accès au service. Vos dossiers, eux,
-ne passent par aucun serveur e-actes.
+L’accès passe par votre **compte alex-app.fr** et sa clé d’accès : ils ne servent qu’à réguler l’accès au service. Vos dossiers, eux,
+ne passent par aucun serveur Alex.
 
 ## Sur un dossier anonymisé : un exemple
 
@@ -136,13 +136,13 @@ que la vérification soit possible, pas pour qu’elle devienne facultative.
 
 - L’assistant ne filtre pas encore la jurisprudence par siège de juridiction (une cour d’appel donnée).
 - Judilibre ne contient que ce qu’il publie : une décision absente de la base n’existe pas pour le serveur.
-- Les décisions sont pseudonymisées par leur source, pas par e-actes.app.
+- Les décisions sont pseudonymisées par leur source, pas par alex-app.fr.
 - Rien ne remplace la vérification sur la publication officielle quand une date ou une rédaction est
   contestée.
 
 ## Pour l’utiliser
 
-1. Installez Obsidian, Claudian et e-actes.app : la marche à suivre est sur la page [Démarrer](/demarrer).
-2. Connectez votre compte e-actes.app, qui ouvre l’accès à mcp.alex-app.fr.
+1. Installez Obsidian, Claudian et alex-app.fr : la marche à suivre est sur la page [Démarrer](/demarrer).
+2. Connectez votre compte alex-app.fr, qui ouvre l’accès à mcp.alex-app.fr.
 3. Anonymisez un dossier et posez votre question à l’assistant. Le détail du parcours est sur la page
    [Workflow assistant IA](/assistant-ia).

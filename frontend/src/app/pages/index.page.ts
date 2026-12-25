@@ -13,17 +13,17 @@ const DESCRIPTION =
   'Plugin Obsidian pour avocats : dossiers, pièces, délais et audiences en Markdown sur votre disque, et un assistant IA qui ne voit que des copies anonymisées. Vos dossiers restent sur votre poste, sans télémétrie.';
 
 export const routeMeta: RouteMeta = {
-  title: 'e-actes.app · L’IA au cabinet, sans lever le secret professionnel',
+  title: 'alex-app.fr · L’IA au cabinet, sans lever le secret professionnel',
   meta: [
     { name: 'description', content: DESCRIPTION },
-    { property: 'og:title', content: 'e-actes.app · L’IA au cabinet, sans lever le secret' },
+    { property: 'og:title', content: 'alex-app.fr · L’IA au cabinet, sans lever le secret' },
     { property: 'og:description', content: DESCRIPTION },
     { property: 'og:url', content: 'https://www.alex-app.fr/' },
   ],
   jsonLd: {
     '@context': 'https://schema.org',
     '@type': 'SoftwareApplication',
-    name: 'e-actes.app',
+    name: 'alex-app.fr',
     applicationCategory: 'BusinessApplication',
     operatingSystem: 'Windows, macOS, Linux (Obsidian desktop)',
     url: 'https://www.alex-app.fr',
@@ -49,7 +49,7 @@ export const routeMeta: RouteMeta = {
           <h1>L’IA au cabinet, <em>sans lever le secret.</em></h1>
           <p class="lede">
             Vos dossiers restent des fichiers sur votre disque. L’assistant IA ne lit qu’une copie
-            où chaque nom de personne est remplacé par un jeton. Mais ce n’est pas tout, e-actes en
+            où chaque nom de personne est remplacé par un jeton. Mais ce n’est pas tout, Alex en
             fait beaucoup plus ...
           </p>
 
@@ -74,7 +74,7 @@ export const routeMeta: RouteMeta = {
             <li>
               <ea-icon name="check" [size]="18" />
               <span
-                ><strong>Aucun serveur e-actes pour vos dossiers, aucune télémétrie.</strong> Le
+                ><strong>Aucun serveur Alex pour vos dossiers, aucune télémétrie.</strong> Le
                 compte ne sert qu’à l’accès à l’OCR et au MCP.</span
               >
             </li>
@@ -98,7 +98,7 @@ export const routeMeta: RouteMeta = {
         <ea-section-head
           headingId="piliers"
           eyebrow="Conçu pour la déontologie"
-          text="Un assistant IA lit tout ce qu’on lui donne. e-actes.app choisit ce qu’il reçoit, ce qu’il a le droit de toucher et les règles qu’il suit."
+          text="Un assistant IA lit tout ce qu’on lui donne. alex-app.fr choisit ce qu’il reçoit, ce qu’il a le droit de toucher et les règles qu’il suit."
         >
           Quatre garanties, <em>par construction</em>
         </ea-section-head>
@@ -217,7 +217,7 @@ export const routeMeta: RouteMeta = {
         <ea-section-head
           headingId="sorties"
           eyebrow="Transparence"
-          text="L’application n’a pas de serveur central : vos dossiers restent sur votre poste. Les données n’en sortent que pour quatre usages, chacun vers le service qui le traite. Un compte e-actes.app régule seulement l’accès à l’OCR et au MCP."
+          text="L’application n’a pas de serveur central : vos dossiers restent sur votre poste. Les données n’en sortent que pour quatre usages, chacun vers le service qui le traite. Un compte alex-app.fr régule seulement l’accès à l’OCR et au MCP."
         >
           Ce qui sort de votre poste, <em>et rien d’autre</em>
         </ea-section-head>
@@ -302,7 +302,7 @@ export default class HomePage {
     {
       tag: 'Confidentialité',
       title: 'Vos fichiers, votre disque',
-      text: 'Aucun serveur e-actes ne reçoit vos dossiers. Pas de télémétrie, pas de format propriétaire. Le compte e-actes.app ne sert qu’à ouvrir l’OCR et le MCP.',
+      text: 'Aucun serveur Alex ne reçoit vos dossiers. Pas de télémétrie, pas de format propriétaire. Le compte alex-app.fr ne sert qu’à ouvrir l’OCR et le MCP.',
       more: 'Ce qui sort du poste',
       route: ROUTES.securite,
       fragment: 'sorties',
@@ -428,15 +428,15 @@ export default class HomePage {
     },
     {
       q: 'Où sont stockés mes dossiers ?',
-      a: 'Dans votre coffre Obsidian, sur votre disque, en fichiers Markdown. Il n’y a ni base de données, ni format propriétaire, ni serveur e-actes. Vous pouvez lire vos dossiers sans l’application et sans Obsidian.',
+      a: 'Dans votre coffre Obsidian, sur votre disque, en fichiers Markdown. Il n’y a ni base de données, ni format propriétaire, ni serveur Alex. Vous pouvez lire vos dossiers sans l’application et sans Obsidian.',
     },
     {
       q: 'Quel assistant IA est utilisé ?',
-      a: 'Celui du plugin Claudian, l’assistant IA dans Obsidian, qui s’appuie sur Claude Code avec votre abonnement Claude. e-actes.app lui prépare le contexte (règles du cabinet, organisation des dossiers, compétences) et limite ce qu’il peut lire et écrire.',
+      a: 'Celui du plugin Claudian, l’assistant IA dans Obsidian, qui s’appuie sur Claude Code avec votre abonnement Claude. alex-app.fr lui prépare le contexte (règles du cabinet, organisation des dossiers, compétences) et limite ce qu’il peut lire et écrire.',
     },
     {
-      q: 'Faut-il créer un compte e-actes ?',
-      a: 'Oui, pour la reconnaissance de texte (OCR) des pièces, les outils juridiques de l’assistant (Légifrance et Judilibre, par le serveur MCP du droit) et la sauvegarde chiffrée. Le compte sert seulement à réguler l’accès à ces services : la sauvegarde est chiffrée sur votre poste, e-actes ne peut pas la lire. La gestion du cabinet, l’anonymisation et le courrier fonctionnent sur votre poste.',
+      q: 'Faut-il créer un compte Alex ?',
+      a: 'Oui, pour la reconnaissance de texte (OCR) des pièces, les outils juridiques de l’assistant (Légifrance et Judilibre, par le serveur MCP du droit) et la sauvegarde chiffrée. Le compte sert seulement à réguler l’accès à ces services : la sauvegarde est chiffrée sur votre poste, Alex ne peut pas la lire. La gestion du cabinet, l’anonymisation et le courrier fonctionnent sur votre poste.',
     },
     {
       q: 'Sur quels systèmes fonctionne l’application ?',
