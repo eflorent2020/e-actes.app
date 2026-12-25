@@ -1,6 +1,6 @@
 # Deployment (poney.pianoml.org)
 
-The stack runs in `/opt/alex/app` (Compose project `alex`) behind the host's shared edge Caddy, the same way as
+The stack runs in `/opt/alex/alex_app` (Compose project `alex`) behind the host's shared edge Caddy, the same way as
 mcp.alex-app.fr (`/opt/alex/alex_mcp`), the OCR API (`/opt/ocr`) and PianoML.
 
 - **The edge is not ours.** `/opt/pianoml/edge/caddy/Caddyfile` (Ansible-managed by PianoML) ends with
@@ -11,7 +11,7 @@ mcp.alex-app.fr (`/opt/alex/alex_mcp`), the OCR API (`/opt/ocr`) and PianoML.
 - **Two hosts:** `api.alex-app.fr/<path>` → `alex-api:8080/api/<path>` (the public API host);
   `www.alex-app.fr/api/*` → `alex-api:8080` (same-origin for the site), everything else → `alex-web:8080`.
 - **No database container of our own** in production: see [Shared Postgres](#shared-postgres).
-- **Secrets:** `/opt/alex/app/.env` (chmod 600), created once by `install.sh` with a generated database password.
+- **Secrets:** `/opt/alex/alex_app/.env` (chmod 600), created once by `install.sh` with a generated database password.
 - **Resources:** api capped at 512 MB / 1 CPU (Serial GC, heap = 60 % of the cap; ~310 MB measured under 6
   concurrent logins, Argon2id taking 19 MiB per hash), web at 64 MB / 0.25 CPU.
 
@@ -28,7 +28,7 @@ schema:
 | network | the api container also joins `legi_default` (mcp's private network), never the edge |
 | JDBC | `jdbc:postgresql://legi-db-1:5432/legi?currentSchema=alex`, Hikari pool of 5 |
 
-`install.sh` creates the role and the schema (idempotent; the password lives in `/opt/alex/app/.env` and is
+`install.sh` creates the role and the schema (idempotent; the password lives in `/opt/alex/alex_app/.env` and is
 re-synced on each run). The role is granted nothing else: it cannot read mcp's tables
 (`backend/src/test/.../SharedInstanceTests.java` and `scripts/ci_smoke.sh` check it). The reverse is not true:
 mcp's `legi` user is the instance superuser.
@@ -37,7 +37,7 @@ Consequences of sharing:
 - **mcp's stack must be running** before ours; `install.sh` checks it. Updating mcp (`up -d`, which recreates
   `alex_mcp-db-1`) is fine: the API reconnects on its own (Hikari), and readiness is DOWN meanwhile.
 - **Do not `docker compose down` mcp's stack** while ours runs: Docker refuses to remove `legi_default` while our
-  api is attached to it. Stop ours first (`cd /opt/alex/app && docker compose stop api`).
+  api is attached to it. Stop ours first (`cd /opt/alex/alex_app && docker compose stop api`).
 - **Postgres major upgrades** are done with mcp's stack; the local `db` image in `docker-compose.yml` follows
   the same major (Dependabot ignores postgres majors).
 - **Tuning** is mcp's (`docker-compose.yml` of that repo, sized for its import). Our load is tiny: 5 connections
@@ -82,7 +82,7 @@ roles) and the desktop app's authorization server. Contract: `https://api.alex-a
 1. In Resend, add the domain `alex-app.fr` and copy the DNS records it gives (DKIM `resend._domainkey`, SPF/MX on
    the `send` subdomain) into Gandi; wait until Resend shows the domain verified.
 2. Create an API key with "Sending access" restricted to `alex-app.fr`, then deploy with it once (it is kept in
-   `/opt/alex/app/.env`, chmod 600, and never committed):
+   `/opt/alex/alex_app/.env`, chmod 600, and never committed):
    ```bash
    ssh root@poney.pianoml.org 'RESEND_API_KEY=re_… bash -s' < deploy/install.sh
    ```
@@ -121,7 +121,7 @@ Locked while the site is being designed: `docker-compose.prod.yml` defaults `SIT
 two repositories, so one password opens both gates.
 
 ```bash
-cd /opt/alex/app
+cd /opt/alex/alex_app
 echo 'SITE_AUTH=/dev/null' >> .env && docker compose up -d web    # open it, at launch
 sed -i '/^SITE_AUTH=/d' .env && docker compose up -d web           # locked again (the default)
 ```
@@ -150,7 +150,7 @@ hotfix is merged to `main` (CONTRIBUTING.md): the timer deploys releases, not ex
 systemctl start alex-autodeploy.service                       # deploy now, without waiting for the tick
 journalctl -u alex-autodeploy.service -f                      # follow a run
 DRY_RUN=1 /usr/local/sbin/alex-autodeploy                     # pull and report, change nothing
-echo 'ENABLED=0' >> /opt/alex/app/autodeploy.env                  # kill switch, no unit change
+echo 'ENABLED=0' >> /opt/alex/alex_app/autodeploy.env                  # kill switch, no unit change
 systemctl disable --now alex-autodeploy.timer                 # stop checking entirely
 ```
 
@@ -160,7 +160,7 @@ and the state file keeps describing the last successful deploy.
 ## Operations
 
 ```bash
-cd /opt/alex/app
+cd /opt/alex/alex_app
 docker compose ps
 docker compose logs -f api
 docker exec -it alex_mcp-db-1 psql -U legi legi -c '\dt alex.*'
@@ -190,7 +190,7 @@ Set up once:
 2. **age key pair**, made on a workstation, never on the host: `age-keygen -o alex-db-backup.key`. The public key
    (`age1…`) goes in the host's configuration; the private key is kept by the team in **two separate places**
    (password manager and offline copy). Without it, no backup can be read.
-3. On the host: `apt install age`, then `/opt/alex/app/db-backup.env` (`chmod 600`):
+3. On the host: `apt install age`, then `/opt/alex/alex_app/db-backup.env` (`chmod 600`):
 
    ```bash
    ALEX_DB_BACKUP_S3_ENDPOINT=https://s3.<provider>.eu
@@ -203,7 +203,7 @@ Set up once:
 
    then run `deploy/install.sh` again (it enables the timer once this file exists), `systemctl start
    alex-db-backup.service` and check `journalctl -u alex-db-backup.service`.
-4. `ALEX_DB_BACKUP_WATCH=true` in `/opt/alex/app/.env`, `docker compose up -d api`. Autodeploy updates the images,
+4. `ALEX_DB_BACKUP_WATCH=true` in `/opt/alex/alex_app/.env`, `docker compose up -d api`. Autodeploy updates the images,
    **not** the compose files: after a release that changes `docker-compose*.yml` (new variables), run
    `deploy/install.sh` again, or the API never receives them.
 5. GitHub repository secrets for the monthly check: `DB_BACKUP_S3_ENDPOINT`, `DB_BACKUP_S3_BUCKET`,
@@ -238,7 +238,7 @@ The API's key can read and write the backup bucket but not delete; the erasing k
 key reaches only its bucket. Contents are encrypted end to end: a leak exposes ciphertexts and sizes, not files.
 
 1. **Revoke the leaked key at the provider at once**, create a new one with the same rights.
-2. Put it in `/opt/alex/app/.env` (`ALEX_BACKUP_S3_*`, `ALEX_BACKUP_S3_GC_*`) or `/opt/alex/app/db-backup.env`,
+2. Put it in `/opt/alex/alex_app/.env` (`ALEX_BACKUP_S3_*`, `ALEX_BACKUP_S3_GC_*`) or `/opt/alex/alex_app/db-backup.env`,
    `docker compose up -d api` (or run the backup job).
 3. Read the provider's access logs for the period: deletions or overwrites with the leaked key? A deleted object is
    reported by the daily reconciliation (`expected object(s) missing` in the API log): the devices republish what
@@ -262,6 +262,6 @@ erased account ids for that purpose (`ACCOUNT_DELETED` emails, outbox).
 rm /opt/pianoml/edge/caddy/sites/www.caddy
 docker exec pianoml-edge-caddy-1 caddy validate --config /etc/caddy/Caddyfile \
   && docker exec pianoml-edge-caddy-1 caddy reload --config /etc/caddy/Caddyfile
-cd /opt/alex/app && docker compose down
+cd /opt/alex/alex_app && docker compose down
 # data: DROP SCHEMA alex CASCADE; DROP ROLE alex;   (in alex_mcp-db-1, after a pg_dump -n alex)
 ```
