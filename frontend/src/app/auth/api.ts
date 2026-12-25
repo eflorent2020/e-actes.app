@@ -6,7 +6,7 @@
 
 export type Role = 'USER' | 'ADMIN' | 'CUSTOMER' | 'FREEBIE';
 
-/** Le profil de facturation (eactes.billing_profile) : numéros stockés sans séparateur, TVA en majuscules. */
+/** Le profil de facturation (alex.billing_profile) : numéros stockés sans séparateur, TVA en majuscules. */
 export interface BillingProfile {
   company: string;
   address: string;

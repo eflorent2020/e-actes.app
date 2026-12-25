@@ -108,7 +108,7 @@ Admins then grant `CUSTOMER` / `FREEBIE` through `PUT /admin/users/{id}/roles`.
 **Desktop app tokens (for ocr and mcp).** Issuer `https://api.alex-app.fr`; public keys at
 `https://api.alex-app.fr/.well-known/jwks.json` (ES256, rotated every 24 h, in memory only: an API restart
 changes them, clients refresh). Audiences `https://ocr.alex-app.fr` (scope `ocr:convert`) and
-`https://mcp.alex-app.fr` (scope `mcp:tools`), for roles `CUSTOMER` or `FREEBIE` (`eactes.oauth.resources` in
+`https://mcp.alex-app.fr` (scope `mcp:tools`), for roles `CUSTOMER` or `FREEBIE` (`alex.oauth.resources` in
 `application.yml`). What a service must check is listed in openapi.yaml (`/oauth/token`) and in the design notes:
 `alg`=ES256 and `typ`=at+jwt, signature by `kid` from the JWKS, `iss`, `aud` = itself, `exp`, and the DPoP proof
 bound by `cnf.jkt`.

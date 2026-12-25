@@ -16,7 +16,7 @@ class RootController {
 
     private final String version;
 
-    RootController(@Value("${eactes.version:dev}") String version) {
+    RootController(@Value("${alex.version:dev}") String version) {
         this.version = version;
     }
 

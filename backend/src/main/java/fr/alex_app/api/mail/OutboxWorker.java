@@ -51,7 +51,7 @@ public class OutboxWorker {
         this.transport = switch (mode) {
             case "resend" -> {
                 if (mail.resendApiKey() == null || mail.resendApiKey().isBlank()) {
-                    throw new IllegalStateException("eactes.mail.mode=resend needs RESEND_API_KEY");
+                    throw new IllegalStateException("alex.mail.mode=resend needs RESEND_API_KEY");
                 }
                 yield new ResendTransport(mail);
             }
@@ -60,7 +60,7 @@ public class OutboxWorker {
                 return "log-" + key;
             };
             case "disabled" -> null;
-            default -> throw new IllegalStateException("eactes.mail.mode must be resend, log or disabled: " + mode);
+            default -> throw new IllegalStateException("alex.mail.mode must be resend, log or disabled: " + mode);
         };
         log.info("mail: mode {}", mode);
     }
@@ -88,7 +88,7 @@ public class OutboxWorker {
         MailTemplates.Rendered mail = MailTemplates.render(row.template(), row.locale(), row.params());
         Instant now = clock.instant();
         try {
-            String providerId = transport.send("eactes-outbox-" + row.id(),
+            String providerId = transport.send("alex-outbox-" + row.id(),
                     new MailTransport.Mail(row.recipient(), mail.subject(), mail.text(), mail.html()));
             jdbc.sql("""
                     UPDATE email_outbox SET status = 'SENT', sent_at = :now, attempts = attempts + 1,
