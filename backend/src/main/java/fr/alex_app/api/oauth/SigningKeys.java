@@ -58,7 +58,7 @@ public class SigningKeys {
         this.rotation = properties.oauth().keyRotation();
         this.retainAfterUse = properties.oauth().accessTokenTtl().plus(SKEW);
         if (rotation.compareTo(PUBLISH_AHEAD.multipliedBy(2)) < 0) {
-            throw new IllegalStateException("eactes.oauth.key-rotation must be at least 2 h");
+            throw new IllegalStateException("alex.oauth.key-rotation must be at least 2 h");
         }
         this.active = generate(clock.instant());
     }

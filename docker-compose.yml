@@ -4,7 +4,7 @@
 # (COMPOSE_PROFILES=localdb in .env.example) starts a small Postgres of our own.
 # On the server, .env sets
 #   COMPOSE_FILE=docker-compose.yml:docker-compose.prod.yml
-# and no profile: there is no `db` service there, the API uses mcp.e-actes.app's Postgres instance
+# and no profile: there is no `db` service there, the API uses mcp.alex-app.fr's Postgres instance
 # (database `legi`, schema + role `alex`, see DEPLOY.md "Shared Postgres").
 #
 # Images: GHCR builds (.github/workflows/build.yaml); `docker compose up --build` builds them locally instead.

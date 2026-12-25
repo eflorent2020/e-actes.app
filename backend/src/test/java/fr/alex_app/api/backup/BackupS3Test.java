@@ -16,13 +16,13 @@ abstract class BackupS3Test extends IntegrationTest {
 
     @DynamicPropertySource
     static void storage(DynamicPropertyRegistry registry) {
-        registry.add("eactes.backup.s3.endpoint", GARAGE::endpoint);
-        registry.add("eactes.backup.s3.region", () -> "garage");
-        registry.add("eactes.backup.s3.bucket", () -> GarageContainer.BUCKET);
-        registry.add("eactes.backup.s3.path-style", () -> "true");
-        registry.add("eactes.backup.s3.access-key", () -> GarageContainer.API_KEY);
-        registry.add("eactes.backup.s3.secret-key", () -> GarageContainer.API_SECRET);
-        registry.add("eactes.backup.s3.gc-access-key", () -> GarageContainer.GC_KEY);
-        registry.add("eactes.backup.s3.gc-secret-key", () -> GarageContainer.GC_SECRET);
+        registry.add("alex.backup.s3.endpoint", GARAGE::endpoint);
+        registry.add("alex.backup.s3.region", () -> "garage");
+        registry.add("alex.backup.s3.bucket", () -> GarageContainer.BUCKET);
+        registry.add("alex.backup.s3.path-style", () -> "true");
+        registry.add("alex.backup.s3.access-key", () -> GarageContainer.API_KEY);
+        registry.add("alex.backup.s3.secret-key", () -> GarageContainer.API_SECRET);
+        registry.add("alex.backup.s3.gc-access-key", () -> GarageContainer.GC_KEY);
+        registry.add("alex.backup.s3.gc-secret-key", () -> GarageContainer.GC_SECRET);
     }
 }

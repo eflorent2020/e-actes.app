@@ -44,7 +44,7 @@ server:
     threads:
       min-spare: 2
 
-eactes:
+alex:
   version: ${ALEX_VERSION:dev}
   # The site: links in emails point to its pages (/compte/confirmer, /compte/nouveau-mot-de-passe, ...).
   public-url: ${ALEX_PUBLIC_URL:http://localhost:4200}
