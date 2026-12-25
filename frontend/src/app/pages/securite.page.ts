@@ -217,7 +217,7 @@ export default class SecuritePage {
 
   protected readonly egress = [
     {
-      service: 'ocr.e-actes.app',
+      service: 'ocr.alex-app.fr',
       when: 'numérisation d’une pièce',
       what: 'Uniquement le document que vous choisissez de numériser (ou les nouvelles pièces, si vous avez activé la reconnaissance automatique). Le service ne conserve rien ; il est hébergé chez Scaleway.',
     },
@@ -227,7 +227,7 @@ export default class SecuritePage {
       what: 'Votre identification, pour autoriser l’accès à ces deux services. L’autorisation est liée à votre appareil et révocable. Aucun contenu de dossier.',
     },
     {
-      service: 'mcp.e-actes.app',
+      service: 'mcp.alex-app.fr',
       when: 'recherche juridique de l’assistant',
       what: 'Les recherches de l’assistant dans le droit français : un article, une décision, une question de droit. Jamais le contenu du dossier. Le service ne stocke pas ces recherches : il ne garde que le volume d’utilisation (code ouvert, vérifiable).',
     },

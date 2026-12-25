@@ -7,7 +7,7 @@ import { EDITOR, HOST, LINKS } from '../content/site';
 export const routeMeta: RouteMeta = {
   title: 'Mentions légales · e-actes.app',
   meta: [
-    { name: 'description', content: 'Éditeur, hébergeur et licence du site www.e-actes.app.' },
+    { name: 'description', content: 'Éditeur, hébergeur et licence du site www.alex-app.fr.' },
   ],
 };
 

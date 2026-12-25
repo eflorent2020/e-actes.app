@@ -75,21 +75,21 @@ export function defaultDeviceName(params: QueryParams, userAgent: string): strin
 
 /** Les services d'e-actes.app, par ressource (audience des jetons). */
 const RESOURCE_LABELS: Record<string, { title: string; detail: string }> = {
-  'https://ocr.e-actes.app': {
+  'https://ocr.alex-app.fr': {
     title: 'Reconnaissance de texte (OCR)',
     detail: 'les documents que vous choisissez de numériser, et eux seulement',
   },
-  'https://mcp.e-actes.app': {
+  'https://mcp.alex-app.fr': {
     title: 'Outils juridiques pour l’assistant',
     detail:
       'Légifrance et Judilibre : des références et des questions de droit, jamais le contenu d’un dossier',
   },
-  'https://api.e-actes.app/backup': {
+  'https://api.alex-app.fr/backup': {
     title: 'Sauvegarde chiffrée du coffre',
     detail:
       'vos fichiers sont chiffrés sur ce poste avant d’être envoyés : e-actes.app ne peut pas les lire',
   },
-  'https://api.e-actes.app/account': {
+  'https://api.alex-app.fr/account': {
     title: 'Identité de facturation du compte',
     detail:
       'le poste met à jour votre identité de facturation (raison sociale, adresse, SIREN, SIRET, TVA) depuis ses réglages',

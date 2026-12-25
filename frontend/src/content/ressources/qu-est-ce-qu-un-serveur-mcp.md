@@ -1,7 +1,7 @@
 ---
 title: "Qu’est-ce qu’un serveur MCP ?"
 slug: qu-est-ce-qu-un-serveur-mcp
-description: "Le protocole qui permet à un assistant IA d’aller lire le droit au lieu de l’inventer. Ce que mcp.e-actes.app lui ouvre, et comment il s’en sert sur un dossier anonymisé, sans qu’aucun nom de client ne quitte le cabinet."
+description: "Le protocole qui permet à un assistant IA d’aller lire le droit au lieu de l’inventer. Ce que mcp.alex-app.fr lui ouvre, et comment il s’en sert sur un dossier anonymisé, sans qu’aucun nom de client ne quitte le cabinet."
 categorie: Guide
 date: 2026-12-21
 lecture: 9 min
@@ -45,9 +45,9 @@ Le point important pour un avocat : **l’assistant ne transmet au serveur que l
 lire l’article 271 du Code civil, il envoie « article 271, Code civil », pas le dossier dans lequel il
 travaille.
 
-## mcp.e-actes.app : le droit français pour votre assistant
+## mcp.alex-app.fr : le droit français pour votre assistant
 
-`https://mcp.e-actes.app/mcp` est le serveur MCP d’e-actes.app. Il sert les données ouvertes du droit
+`https://mcp.alex-app.fr/mcp` est le serveur MCP d’e-actes.app. Il sert les données ouvertes du droit
 français : les textes consolidés de Légifrance, publiés par la Direction de l’information légale et
 administrative (DILA), et les décisions de justice de Judilibre, la base de la Cour de cassation.
 
@@ -82,9 +82,9 @@ lisibles.
 
 **2. Vous demandez à l’assistant :** « Critique les conclusions adverses n°2 du dossier 2026-014. »
 
-**3. L’assistant lit la copie**, puis interroge mcp.e-actes.app :
+**3. L’assistant lit la copie**, puis interroge mcp.alex-app.fr :
 
-| Ce qu’il cherche | Ce qui part vers mcp.e-actes.app |
+| Ce qu’il cherche | Ce qui part vers mcp.alex-app.fr |
 |---|---|
 | le texte invoqué, à la bonne date | « article 271, Code civil, version au 18 décembre 2026 » |
 | la jurisprudence qui l’applique | « décisions au visa de l’article 271 du Code civil » |
@@ -103,7 +103,7 @@ quelle version du texte lire.
 
 ## Ce qui part, ce qui ne part pas
 
-| Part vers mcp.e-actes.app | Ne part jamais vers mcp.e-actes.app |
+| Part vers mcp.alex-app.fr | Ne part jamais vers mcp.alex-app.fr |
 |---|---|
 | des références : un article, un code, un numéro de décision | le texte des conclusions ou des pièces |
 | des questions de droit, en notions | les noms des parties, même sous forme de jeton |
@@ -114,7 +114,7 @@ chose, lui interdit de mettre un nom ou un fait du dossier dans une recherche. C
 barrière technique. Ensuite la **copie anonymisée** : même si l’assistant s’écartait de la consigne, il ne
 pourrait transmettre que des jetons, puisque c’est tout ce qu’il a lu.
 
-Côté serveur, mcp.e-actes.app **ne stocke pas les recherches** et ne transmet aucune donnée personnelle : il ne
+Côté serveur, mcp.alex-app.fr **ne stocke pas les recherches** et ne transmet aucune donnée personnelle : il ne
 garde que le volume d’utilisation de votre compte. Le logiciel est open source : vous pouvez le vérifier.
 
 Reste un point à garder en tête : ce que l’assistant lit dans le bac à sable est envoyé au fournisseur du
@@ -143,6 +143,6 @@ que la vérification soit possible, pas pour qu’elle devienne facultative.
 ## Pour l’utiliser
 
 1. Installez Obsidian, Claudian et e-actes.app : la marche à suivre est sur la page [Démarrer](/demarrer).
-2. Connectez votre compte e-actes.app, qui ouvre l’accès à mcp.e-actes.app.
+2. Connectez votre compte e-actes.app, qui ouvre l’accès à mcp.alex-app.fr.
 3. Anonymisez un dossier et posez votre question à l’assistant. Le détail du parcours est sur la page
    [Workflow assistant IA](/assistant-ia).

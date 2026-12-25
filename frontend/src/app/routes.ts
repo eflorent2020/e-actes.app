@@ -20,7 +20,7 @@
  *   /autoriser?…         Consentement de l'app de bureau (OAuth, DESIGN.md §1) ; connexion d'abord si besoin
  */
 
-export const SITE_URL = 'https://www.e-actes.app';
+export const SITE_URL = 'https://www.alex-app.fr';
 
 export const ROUTES = {
   accueil: '/',

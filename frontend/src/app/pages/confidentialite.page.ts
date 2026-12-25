@@ -12,7 +12,7 @@ export const routeMeta: RouteMeta = {
     {
       name: 'description',
       content:
-        'Les données personnelles traitées par le site www.e-actes.app et par l’application e-actes.app.',
+        'Les données personnelles traitées par le site www.alex-app.fr et par l’application e-actes.app.',
     },
   ],
 };
@@ -31,7 +31,7 @@ export const routeMeta: RouteMeta = {
       <section>
         <h2>Ce site</h2>
         <p>
-          www.e-actes.app est un site statique. Il ne dépose aucun cookie de mesure d’audience ou de
+          www.alex-app.fr est un site statique. Il ne dépose aucun cookie de mesure d’audience ou de
           publicité et n’appelle aucun service tiers : les polices sont servies depuis nos serveurs.
         </p>
         <p>Le serveur ne tient aucun journal des visites : ni adresse IP, ni page consultée.</p>
@@ -47,8 +47,8 @@ export const routeMeta: RouteMeta = {
         <p>
           Les seuls échanges réseau sont ceux que vous déclenchez, vers le service qui les traite :
           votre messagerie, Service-Public.fr, l’annuaire des entreprises (le SIREN saisi à la
-          configuration du cabinet), le service d’OCR ocr.e-actes.app pour les documents que vous
-          choisissez de numériser, et le serveur MCP mcp.e-actes.app pour les recherches juridiques
+          configuration du cabinet), le service d’OCR ocr.alex-app.fr pour les documents que vous
+          choisissez de numériser, et le serveur MCP mcp.alex-app.fr pour les recherches juridiques
           de l’assistant (Légifrance, Judilibre). Le détail est sur la page
           <a [routerLink]="ROUTES.securite" fragment="sorties">Sécurité</a>.
         </p>
@@ -67,7 +67,7 @@ export const routeMeta: RouteMeta = {
       <section>
         <h2>Le service d’OCR</h2>
         <p>
-          Les documents envoyés à ocr.e-actes.app sont traités pour en extraire le texte, qui vous
+          Les documents envoyés à ocr.alex-app.fr sont traités pour en extraire le texte, qui vous
           est renvoyé. Le service ne conserve rien : ni le document, ni le texte reconnu, ni journal
           des requêtes. Il est hébergé chez Scaleway.
         </p>

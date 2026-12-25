@@ -12,7 +12,7 @@ import { PRERENDER_ROUTES, SITE_URL } from './src/app/routes.ts';
 /**
  * `npm start` against a local API (`docker compose up -d db api`, or `./mvnw spring-boot:run` with
  * EACTES_API_PROXY=http://127.0.0.1:8080): same /api path as production, where the edge Caddy routes
- * www.e-actes.app/api/* to the API container.
+ * www.alex-app.fr/api/* to the API container.
  *
  * A plain `server.proxy` is not enough: the nitro plugin's dev middleware intercepts /api/* (server
  * functions) before Vite installs its proxy. This middleware is registered first — its plugin sits

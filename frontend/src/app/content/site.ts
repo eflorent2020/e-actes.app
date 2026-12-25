@@ -6,7 +6,7 @@ import { ROUTES } from '../routes';
  */
 export const SITE = {
   name: 'e-actes.app',
-  domain: 'www.e-actes.app',
+  domain: 'www.alex-app.fr',
   baseline: 'Le cabinet dans Obsidian. L’IA, sans lever le secret.',
   description:
     'Un plugin Obsidian pour cabinets d’avocats : dossiers, pièces, délais et audiences en fichiers Markdown sur votre disque, et un assistant IA qui ne travaille que sur des copies anonymisées.',
@@ -24,21 +24,21 @@ export const LINKS = {
   obsidian: 'https://obsidian.md',
   claudian: 'https://github.com/YishenTu/claudian',
   stella: 'https://github.com/stella/anonymize',
-  mcp: 'https://mcp.e-actes.app',
+  mcp: 'https://mcp.alex-app.fr',
   mail: {
-    contact: 'contact@e-actes.app',
-    privacy: 'dpo@e-actes.app',
+    contact: 'contact@alex-app.fr',
+    privacy: 'dpo@alex-app.fr',
   },
 } as const;
 
 /**
- * Éditeur et hébergeur (article 6 III de la LCEN), les mêmes que pour mcp.e-actes.app.
+ * Éditeur et hébergeur (article 6 III de la LCEN), les mêmes que pour mcp.alex-app.fr.
  */
 export const EDITOR = {
   name: 'Maître Isabelle Rostaing-Tayard',
   profession: 'avocat au Barreau de Lyon (toque 1919), exerçant à titre individuel',
   address: '123 rue Garibaldi, 69006 Lyon',
-  email: 'contact@e-actes.app',
+  email: 'contact@alex-app.fr',
   siren: '529 672 735',
   vat: 'FR 10 529 672 735',
   director: 'Isabelle Rostaing-Tayard',

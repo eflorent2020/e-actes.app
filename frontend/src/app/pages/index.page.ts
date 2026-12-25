@@ -18,7 +18,7 @@ export const routeMeta: RouteMeta = {
     { name: 'description', content: DESCRIPTION },
     { property: 'og:title', content: 'e-actes.app · L’IA au cabinet, sans lever le secret' },
     { property: 'og:description', content: DESCRIPTION },
-    { property: 'og:url', content: 'https://www.e-actes.app/' },
+    { property: 'og:url', content: 'https://www.alex-app.fr/' },
   ],
   jsonLd: {
     '@context': 'https://schema.org',
@@ -26,7 +26,7 @@ export const routeMeta: RouteMeta = {
     name: 'e-actes.app',
     applicationCategory: 'BusinessApplication',
     operatingSystem: 'Windows, macOS, Linux (Obsidian desktop)',
-    url: 'https://www.e-actes.app',
+    url: 'https://www.alex-app.fr',
     description: SITE.description,
     license: 'https://www.gnu.org/licenses/gpl-3.0.html',
     inLanguage: 'fr',
@@ -402,12 +402,12 @@ export default class HomePage {
     {
       icon: 'landmark',
       title: 'Légifrance, Judilibre',
-      text: 'Recherches de l’assistant via mcp.e-actes.app : des références et des questions de droit, jamais le contenu du dossier.',
+      text: 'Recherches de l’assistant via mcp.alex-app.fr : des références et des questions de droit, jamais le contenu du dossier.',
     },
     {
       icon: 'scan',
       title: 'OCR',
-      text: 'Le seul document que vous choisissez de numériser part vers ocr.e-actes.app.',
+      text: 'Le seul document que vous choisissez de numériser part vers ocr.alex-app.fr.',
     },
     {
       icon: 'mail',
