@@ -7,7 +7,8 @@ import analog from '@analogjs/platform';
 import angular from '@analogjs/vite-plugin-angular';
 import nitro from '@analogjs/vite-plugin-nitro';
 
-import { PRERENDER_ROUTES, SITE_URL } from './src/app/routes.ts';
+import { PRERENDER_ROUTES } from './src/app/routes.ts';
+import { setCanonical } from './src/app/seo.ts';
 
 /**
  * `npm start` against a local API (`docker compose up -d db api`, or `./mvnw spring-boot:run` with
@@ -67,18 +68,26 @@ export default defineConfig(({ mode }) => ({
     // File-based routes (src/app/pages/*.page.ts) and Markdown content (src/content/ressources).
     // A highlighter is required: without one, @analogjs/content stays external to the SSR bundle, loads its
     // own @angular/core, and the resources pages pre-render empty (NG0203).
-    analog({ content: { highlighter: 'prism' } }),
+    //
+    // `prerender` doit être passé à analog(), pas à nitro() : le plugin nitro lit ses options
+    // (routes, postRenderingHooks, sitemap) dans les options d'analog(). Passé à nitro(), seul
+    // le tableau de routes survivait (fusion Nitro) — sitemap et hooks étaient ignorés.
+    // `routes` reste un tableau résolu : la config Nitro est sérialisée, une fonction ne survit pas.
+    // setCanonical réécrit la canonical d'index.html vers l'URL de chaque page pré-rendue ;
+    // le sitemap est généré en postbuild (scripts/generate-sitemap.ts), filtré des pages noindex.
+    analog({
+      content: { highlighter: 'prism' },
+      prerender: {
+        routes: PRERENDER_ROUTES,
+        postRenderingHooks: [setCanonical],
+      },
+    }),
     angular(),
     // SSR + static pre-rendering are Nitro's job. Without this plugin (Analog 3 on Vite 8) `vite build`
     // only produces the client; the Dockerfile expects dist/analog/public (one page per folder).
-    // `routes` must be a resolved array: Nitro's config is serialized, a function would not survive.
     nitro({
       ssr: true,
       static: true,
-      prerender: {
-        routes: PRERENDER_ROUTES,
-        sitemap: { host: SITE_URL },
-      },
     }),
   ],
   test: {
