@@ -4,7 +4,7 @@ import { RouterLink } from '@angular/router';
 import { BrandLogo } from './brand-logo';
 import { EaIcon } from './icon';
 import { parseLink } from './link';
-import { FOOTER_COLUMNS, LINKS, SITE } from '../content/site';
+import { FOOTER_COLUMNS, HOST, HOST_TRUST, LINKS, SITE } from '../content/site';
 import { ROUTES } from '../routes';
 
 @Component({
@@ -45,17 +45,69 @@ import { ROUTES } from '../routes';
           }
         </div>
 
+        <section class="site-footer__trust" aria-labelledby="footer-trust-title">
+          <div class="site-footer__trust-text">
+            <h4 id="footer-trust-title">
+              <ea-icon name="shield" [size]="16" /> Hébergement certifié
+            </h4>
+            <p>
+              Le service est hébergé en France par {{ host.short }}, sur une infrastructure 100 %
+              européenne, hors de portée du <span lang="en">US CLOUD Act</span>.
+              Les certifications affichées sont celles de l’hébergeur ; nos propres engagements
+              figurent dans notre accord de traitement des données.
+            </p>
+            <p class="site-footer__trust-links">
+              <a [routerLink]="trust.dpa">
+                Accord de traitement des données (DPA) <ea-icon name="arrow-right" [size]="13" />
+              </a>
+              <a [href]="trust.center" rel="noopener">
+                <span lang="en">Trust Center</span> Scaleway <ea-icon name="external" [size]="13" />
+              </a>
+            </p>
+          </div>
+
+          <ul class="trust-badges" aria-label="Certifications de l’hébergeur">
+            @for (badge of trust.badges; track badge.label) {
+              <li>
+                <a
+                  class="trust-badge"
+                  [href]="badge.href"
+                  rel="noopener"
+                  [attr.aria-label]="badge.label + ' — ' + badge.detail + ' (Trust Center Scaleway)'"
+                >
+                  <span class="trust-badge__logo" [class.trust-badge__logo--pending]="!badge.src">
+                    @if (badge.src) {
+                      <img
+                        [src]="badge.src"
+                        alt=""
+                        [width]="badge.width"
+                        [height]="badge.height"
+                        loading="lazy"
+                        decoding="async"
+                      />
+                    } @else {
+                      <ea-icon name="clock" [size]="22" />
+                      <span>en cours</span>
+                    }
+                  </span>
+                  <span class="trust-badge__label">{{ badge.label }}</span>
+                  <span class="trust-badge__detail">{{ badge.detail }}</span>
+                </a>
+              </li>
+            }
+          </ul>
+        </section>
+
         <div class="site-footer__bottom">
           <a
             class="license-badge"
-            [href]="links.code"
-            rel="noopener"
-            aria-label="Code source sur GitHub, sous licence GNU GPL v3"
+            [routerLink]="ROUTES.licence"
+            aria-label="Lire la licence GNU GPL v3 du code source"
           >
             <img src="/licence/gplv3.png" alt="" width="127" height="51" loading="lazy" decoding="async" />
             <span>
               Logiciel libre sous <abbr title="GNU General Public License, version 3">GPLv3</abbr><br />
-              <span class="license-badge__cta">Code source <ea-icon name="external" [size]="12" /></span>
+              <span class="license-badge__cta">Lire la licence</span>
             </span>
           </a>
           <p class="site-footer__copy">
@@ -77,6 +129,8 @@ import { ROUTES } from '../routes';
 export class SiteFooter {
   protected readonly site = SITE;
   protected readonly links = LINKS;
+  protected readonly trust = HOST_TRUST;
+  protected readonly host = { short: HOST.name.replace(/ SAS$/, '') };
   protected readonly ROUTES = ROUTES;
   protected readonly year = 2026;
   protected readonly columns = FOOTER_COLUMNS.map((column) => ({
