@@ -96,9 +96,10 @@ export const routeMeta: RouteMeta = {
               Il ne lit que ce que vous avez <em>anonymisé</em>.
             </h2>
             <p class="lede">
-              L’assistant passe par le plugin Claudian et Claude Code, avec votre abonnement Claude.
-              Ce qu’il lit part chez son fournisseur : c’est pourquoi alex-app.fr ne lui ouvre, par
-              défaut, que le bac à sable anonymisé et la documentation du cabinet.
+              L’assistant travaille avec le modèle d’IA que vous avez choisi : Mistral Large 4, que
+              nous recommandons, ou un autre. Ce qu’il lit part chez le fournisseur du modèle :
+              c’est pourquoi alex-app.fr ne lui ouvre, par défaut, que le bac à sable anonymisé et
+              la documentation du cabinet.
             </p>
             <ul class="feature__points">
               <li>
@@ -127,8 +128,8 @@ export const routeMeta: RouteMeta = {
                   <h4>Permissions écrites</h4>
                   <p>
                     L’application écrit les règles qui interdisent à l’assistant les vrais dossiers.
-                    Vous pouvez les lire dans le dossier <span class="path">.claude/</span> du
-                    coffre.
+                    Elles sont écrites en clair dans le coffre, et vous pouvez les lire (dossiers
+                    <span class="path">.opencode/</span> et <span class="path">.claude/</span>).
                   </p>
                 </div>
               </li>

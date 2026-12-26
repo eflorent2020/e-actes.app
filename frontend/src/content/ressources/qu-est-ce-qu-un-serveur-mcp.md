@@ -1,7 +1,7 @@
 ---
-title: "Qu’est-ce qu’un serveur MCP ?"
+title: 'Qu’est-ce qu’un serveur MCP ?'
 slug: qu-est-ce-qu-un-serveur-mcp
-description: "Le protocole qui permet à un assistant IA d’aller lire le droit au lieu de l’inventer. Ce que mcp.alex-app.fr lui ouvre, et comment il s’en sert sur un dossier anonymisé, sans qu’aucun nom de client ne quitte le cabinet."
+description: 'Le protocole qui permet à un assistant IA d’aller lire le droit au lieu de l’inventer. Ce que mcp.alex-app.fr lui ouvre, et comment il s’en sert sur un dossier anonymisé, sans qu’aucun nom de client ne quitte le cabinet.'
 categorie: Guide
 date: 2026-12-21
 lecture: 9 min
@@ -18,7 +18,7 @@ lui-même, un article de code ou une décision de justice avant de répondre.
 
 ## MCP, en une phrase
 
-**MCP** signifie *Model Context Protocol*, « protocole de contexte pour les modèles ». C’est un standard
+**MCP** signifie _Model Context Protocol_, « protocole de contexte pour les modèles ». C’est un standard
 ouvert, publié par Anthropic fin 2024 et adopté depuis par de nombreux assistants, qui décrit comment un
 assistant IA se branche sur des sources et des outils extérieurs.
 
@@ -30,10 +30,10 @@ serveur MCP. Le serveur n’a pas à être écrit pour un assistant particulier.
 
 Trois acteurs, toujours les mêmes :
 
-| Acteur | Rôle |
-|---|---|
-| **Vous** | vous posez une question, en français, à votre assistant |
-| **L’assistant** | il comprend la question et décide de quelles sources il a besoin |
+| Acteur             | Rôle                                                                                    |
+| ------------------ | --------------------------------------------------------------------------------------- |
+| **Vous**           | vous posez une question, en français, à votre assistant                                 |
+| **L’assistant**    | il comprend la question et décide de quelles sources il a besoin                        |
 | **Le serveur MCP** | il annonce ses outils, les exécute quand l’assistant les appelle et renvoie le résultat |
 
 Chaque outil est décrit par un nom, une phrase qui dit à quoi il sert, et les informations qu’il attend : par
@@ -53,15 +53,15 @@ administrative (DILA), et les décisions de justice de Judilibre, la base de la 
 
 Ce qu’il permet à votre assistant :
 
-| L’assistant peut… | Par exemple |
-|---|---|
-| chercher dans Légifrance **par mots-clés** | les textes sur la prestation compensatoire, quand la référence n’est pas connue |
-| lire un texte dans sa version **à une date donnée** | l’article 271 du Code civil tel qu’il était au jour des conclusions |
-| chercher des décisions avec les filtres officiels | chambre, formation, solution, période, publication au Bulletin |
-| lire le texte intégral d’une décision | dans sa version pseudonymisée, telle que publiée |
-| trouver les décisions **qui visent un article** | les arrêts rendus au visa de l’article 271, les plus récents d’abord |
-| sur une question de droit, réunir la jurisprudence **pertinente et récente** | deux listes, dédupliquées, pour ne pas manquer un revirement |
-| connaître les valeurs possibles d’un filtre | la liste des chambres, des solutions, des cours d’appel |
+| L’assistant peut…                                                            | Par exemple                                                                     |
+| ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| chercher dans Légifrance **par mots-clés**                                   | les textes sur la prestation compensatoire, quand la référence n’est pas connue |
+| lire un texte dans sa version **à une date donnée**                          | l’article 271 du Code civil tel qu’il était au jour des conclusions             |
+| chercher des décisions avec les filtres officiels                            | chambre, formation, solution, période, publication au Bulletin                  |
+| lire le texte intégral d’une décision                                        | dans sa version pseudonymisée, telle que publiée                                |
+| trouver les décisions **qui visent un article**                              | les arrêts rendus au visa de l’article 271, les plus récents d’abord            |
+| sur une question de droit, réunir la jurisprudence **pertinente et récente** | deux listes, dédupliquées, pour ne pas manquer un revirement                    |
+| connaître les valeurs possibles d’un filtre                                  | la liste des chambres, des solutions, des cours d’appel                         |
 
 Chaque réponse commence par une ligne de référence : identifiant du texte, état, date d’entrée en vigueur ; pour
 une décision, juridiction, chambre, date, numéro de pourvoi. C’est cette ligne qui voyage jusqu’à la réponse de
@@ -84,12 +84,12 @@ lisibles.
 
 **3. L’assistant lit la copie**, puis interroge mcp.alex-app.fr :
 
-| Ce qu’il cherche | Ce qui part vers mcp.alex-app.fr |
-|---|---|
-| le texte invoqué, à la bonne date | « article 271, Code civil, version au 18 décembre 2026 » |
-| la jurisprudence qui l’applique | « décisions au visa de l’article 271 du Code civil » |
-| l’état du droit sur la question | « prestation compensatoire, durée du mariage, disparité, critères » |
-| une décision citée par l’adversaire | le numéro de pourvoi cité dans les conclusions |
+| Ce qu’il cherche                    | Ce qui part vers mcp.alex-app.fr                                    |
+| ----------------------------------- | ------------------------------------------------------------------- |
+| le texte invoqué, à la bonne date   | « article 271, Code civil, version au 18 décembre 2026 »            |
+| la jurisprudence qui l’applique     | « décisions au visa de l’article 271 du Code civil »                |
+| l’état du droit sur la question     | « prestation compensatoire, durée du mariage, disparité, critères » |
+| une décision citée par l’adversaire | le numéro de pourvoi cité dans les conclusions                      |
 
 **4. Il rédige une note de critique** dans la copie : les moyens faibles, les références à corriger, la
 jurisprudence plus récente ou contraire, chaque décision citée avec sa juridiction, sa date et son numéro.
@@ -103,11 +103,11 @@ quelle version du texte lire.
 
 ## Ce qui part, ce qui ne part pas
 
-| Part vers mcp.alex-app.fr | Ne part jamais vers mcp.alex-app.fr |
-|---|---|
-| des références : un article, un code, un numéro de décision | le texte des conclusions ou des pièces |
-| des questions de droit, en notions | les noms des parties, même sous forme de jeton |
-| des filtres : chambre, solution, période | le dossier, ses faits, sa correspondance |
+| Part vers mcp.alex-app.fr                                   | Ne part jamais vers mcp.alex-app.fr            |
+| ----------------------------------------------------------- | ---------------------------------------------- |
+| des références : un article, un code, un numéro de décision | le texte des conclusions ou des pièces         |
+| des questions de droit, en notions                          | les noms des parties, même sous forme de jeton |
+| des filtres : chambre, solution, période                    | le dossier, ses faits, sa correspondance       |
 
 Deux garde-fous se cumulent. D’abord une **règle écrite** : `AGENTS.md`, que l’assistant lit avant toute
 chose, lui interdit de mettre un nom ou un fait du dossier dans une recherche. C’est une consigne, pas une
@@ -142,7 +142,7 @@ que la vérification soit possible, pas pour qu’elle devienne facultative.
 
 ## Pour l’utiliser
 
-1. Installez Obsidian, Claudian et alex-app.fr : la marche à suivre est sur la page [Démarrer](/demarrer).
+1. Installez Obsidian et le coffre de départ (alex-app.fr et l’interface de travail avec l’assistant IA) : la marche à suivre est sur la page [Démarrer](/demarrer).
 2. Connectez votre compte alex-app.fr, qui ouvre l’accès à mcp.alex-app.fr.
 3. Anonymisez un dossier et posez votre question à l’assistant. Le détail du parcours est sur la page
    [Workflow assistant IA](/assistant-ia).

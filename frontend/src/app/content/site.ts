@@ -14,15 +14,15 @@ export const SITE = {
 
 export const LINKS = {
   release: 'https://github.com/eflorent2020/e-actes-obsidian-plugin/releases/latest',
-  /** Coffre de départ (alex-app.fr, Templater et Claudian déjà installés), construit à chaque release. */
+  /** Coffre de départ (alex-app.fr, Templater et Copilot, l’interface de l’assistant IA, déjà installés), construit à chaque release. */
   starterVault:
     'https://github.com/eflorent2020/e-actes-obsidian-plugin/releases/latest/download/alex-coffre.zip',
   obsidianDownload: 'https://obsidian.md/download',
   claudeCode: 'https://code.claude.com/docs/en/setup',
-  claudePricing: 'https://claude.com/pricing',
+  mistralConsole: 'https://console.mistral.ai',
   code: 'https://github.com/eflorent2020/e-actes-obsidian-plugin',
   obsidian: 'https://obsidian.md',
-  claudian: 'https://github.com/YishenTu/claudian',
+  copilot: 'https://github.com/logancyang/obsidian-copilot',
   stella: 'https://github.com/stella/anonymize',
   mcp: 'https://mcp.alex-app.fr',
   mail: {
@@ -86,7 +86,7 @@ export const FOOTER_COLUMNS = [
     links: [
       { label: 'Serveur MCP du droit', path: LINKS.mcp, external: true },
       { label: 'Obsidian', path: LINKS.obsidian, external: true },
-      { label: 'Claudian', path: LINKS.claudian, external: true },
+      { label: 'Copilot', path: LINKS.copilot, external: true },
     ],
   },
 ] as const;

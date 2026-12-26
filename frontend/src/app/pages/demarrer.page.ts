@@ -16,7 +16,7 @@ export const routeMeta: RouteMeta = {
     {
       name: 'description',
       content:
-        'Installer alex-app.fr en une vingtaine de minutes : Obsidian, le coffre de départ à télécharger (alex-app.fr, Templater et Claudian déjà installés), où le ranger, la configuration du cabinet, et Claude Code pour l’assistant facultatif.',
+        'Installer alex-app.fr en une vingtaine de minutes : Obsidian, le coffre de départ à télécharger (alex-app.fr et ses compléments déjà installés), où le ranger, la configuration du cabinet, et l’assistant IA facultatif, avec le modèle de votre choix.',
     },
   ],
 };
@@ -76,8 +76,8 @@ export const routeMeta: RouteMeta = {
                     Le « coffre » est le dossier du cabinet : vos dossiers, vos pièces, votre
                     agenda. Celui-ci contient déjà alex-app.fr et les deux modules dont il a besoin
                     :
-                    <strong>Templater</strong> pour les modèles d’actes,
-                    <strong>Claudian</strong> pour l’assistant.
+                    <strong>Templater</strong> pour les modèles d’actes, <strong>Copilot</strong>,
+                    l’interface de travail avec l’assistant IA.
                   </p>
                   <p style="margin-top: 1rem">
                     <a class="btn btn--primary" [href]="links.starterVault" rel="noopener">
@@ -156,14 +156,28 @@ export const routeMeta: RouteMeta = {
               </li>
               <li>
                 <div>
-                  <h3>L’assistant IA, facultatif : Claude Code</h3>
+                  <h3>L’assistant IA, facultatif : apportez votre agent</h3>
                   <p>
-                    L’assistant Claudian, déjà dans le coffre, aide à rédiger et à rechercher
-                    (Légifrance, Judilibre). Il s’appuie sur <strong>Claude Code</strong>,
-                    d’Anthropic, à installer à part. <strong>Claude Desktop</strong> ne suffit pas
-                    et n’est pas nécessaire. Il faut un
-                    <a [href]="links.claudePricing" rel="noopener">abonnement Claude</a> (Pro, Max,
-                    Team ou Enterprise).
+                    L’interface de travail avec l’assistant IA, déjà dans le coffre, l’aide à
+                    rédiger et à rechercher (Légifrance, Judilibre). alex-app.fr ne fournit pas d’IA
+                    : vous choisissez le modèle et son fournisseur.
+                    <a [routerLink]="ROUTES.ressources + '/apportez-votre-ia'">Pourquoi ce choix</a
+                    >.
+                  </p>
+                  <p style="margin-top: 1rem">
+                    <strong>Recommandé : Mistral Large 4</strong>, réglage par défaut du coffre.
+                    Créez une clé d’accès pour le cabinet sur la
+                    <a [href]="links.mistralConsole" rel="noopener">console de Mistral AI</a>, puis,
+                    à l’étape « Assistant IA » de la configuration, suivez la liste de vérification
+                    : clé collée dans les réglages de l’assistant, modèle Mistral Large, connexion
+                    aux outils juridiques. À la première ouverture, l’assistant propose d’installer
+                    un complément : acceptez. Tout autre fournisseur compatible (un hébergeur
+                    européen, par exemple) se règle de la même façon, avec son adresse et sa clé.
+                  </p>
+                  <p style="margin-top: 1rem">
+                    <strong>Ou Claude</strong>, d’Anthropic, avec votre compte Claude (abonnement
+                    Pro ou Max). Choisissez « Claude » à l’étape « Assistant IA », puis installez le
+                    programme de Claude :
                   </p>
                   @for (c of claudeInstall; track c.os) {
                     <figure class="code" style="margin-top: 1rem">
@@ -174,10 +188,12 @@ export const routeMeta: RouteMeta = {
                     </figure>
                   }
                   <p style="margin-top: 1rem">
-                    Puis, dans la même fenêtre, tapez <span class="cmd">claude</span> et Entrée :
-                    votre navigateur s’ouvre pour vous connecter à votre compte Claude. Redémarrez
-                    ensuite Obsidian ; l’assistant s’ouvre par l’icône du robot.
+                    Redémarrez ensuite Obsidian et connectez votre compte Claude depuis les réglages
+                    de l’assistant (Réglages → Copilot → Agents → Claude).
                     <a [href]="links.claudeCode" rel="noopener">Documentation de Claude Code</a>.
+                  </p>
+                  <p style="margin-top: 1rem">
+                    Dans les deux cas, l’assistant s’ouvre par l’icône du robot.
                   </p>
                   <div class="callout" style="margin-top: 1rem">
                     <ea-icon name="lock" [size]="18" />
@@ -222,12 +238,13 @@ export const routeMeta: RouteMeta = {
             <article class="card">
               <h3>Mises à jour</h3>
               <p>
-                Templater et Claudian : Réglages → Plugins communautaires → Vérifier les mises à
-                jour. alex-app.fr n’est pas encore dans le catalogue d’Obsidian : téléchargez
+                Les compléments du coffre (Templater, Copilot) : Réglages → Plugins communautaires →
+                Vérifier les mises à jour. alex-app.fr n’est pas encore dans le catalogue d’Obsidian
+                : téléchargez
                 <span class="path">alex-plugin-X.Y.Z.zip</span> sur la
                 <a [href]="links.release" rel="noopener">dernière version</a>, fermez Obsidian, et
-                remplacez le dossier <span class="path">.obsidian/plugins/alex</span> du coffre.
-                Vos dossiers et réglages ne sont pas touchés.
+                remplacez le dossier <span class="path">.obsidian/plugins/alex</span> du coffre. Vos
+                dossiers et réglages ne sont pas touchés.
               </p>
             </article>
             <article class="card">
@@ -325,7 +342,7 @@ export default class DemarrerPage {
   protected readonly trouble = [
     {
       title: 'Les plugins ne démarrent pas',
-      text: 'Réglages → Plugins communautaires → désactivez le mode restreint, puis activez alex-app.fr, Templater et Claudian.',
+      text: 'Réglages → Plugins communautaires → désactivez le mode restreint, puis activez alex-app.fr, Templater et Copilot.',
     },
     {
       title: 'La sauvegarde refuse de s’activer',
@@ -333,7 +350,7 @@ export default class DemarrerPage {
     },
     {
       title: 'L’assistant ne répond pas',
-      text: 'Claude Code n’est pas installé ou pas connecté : tapez « claude » dans PowerShell ou le Terminal.',
+      text: 'Réglages → alex-app.fr → Assistant : la liste de vérification indique ce qui manque (clé du modèle, connexion aux outils juridiques), avec un bouton pour chaque chose à faire.',
     },
   ];
 
@@ -365,7 +382,7 @@ export default class DemarrerPage {
     {
       who: 'Assistant IA',
       title: 'Demander une critique',
-      text: 'Dans Claudian, sur la copie : critique de conclusions, recherche de jurisprudence.',
+      text: 'Dans le volet de l’assistant, sur la copie : critique de conclusions, recherche de jurisprudence.',
       ai: true,
     },
   ];
