@@ -851,17 +851,24 @@
   object-fit: contain;
 }
 
-/* Certification non obtenue : pas de logo officiel, une vignette en pointillés. */
+/* Qualification non obtenue (SecNumCloud) : le logo officiel reste sur pastille blanche,
+   avec une étiquette « en cours » sombre, bien visible sous le logo. */
 .trust-badge__logo--pending {
   display: grid;
   justify-items: center;
-  gap: 0.15rem;
   align-content: center;
-  background: transparent;
-  border: 1px dashed var(--night-line);
-  color: var(--night-mute);
-  font-size: var(--fs-100);
-  font-weight: 600;
+  gap: 0.2rem;
+  color: #5b5470;
+}
+
+.trust-badge__logo--pending img {
+  height: 2.5rem;
+  width: auto;
+}
+
+.trust-badge__tag {
+  font-size: 0.55rem;
+  font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }

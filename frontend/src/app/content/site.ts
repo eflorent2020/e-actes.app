@@ -54,8 +54,8 @@ export const HOST = {
 /**
  * Les garanties de l'hébergeur, affichées dans le pied de page. Ce sont celles de Scaleway, pas
  * celles du service : le libellé le dit. Logos servis par le site (aucun CDN tiers), chacun lié à
- * sa preuve sur le Trust Center de Scaleway. SecNumCloud n'est pas obtenu : pas de sceau ANSSI,
- * une vignette texte « en cours ».
+ * sa preuve sur le Trust Center de Scaleway. SecNumCloud n'est pas obtenu : le logo officiel est
+ * affiché avec une étiquette « en cours » bien visible (décision du mainteneur).
  */
 const TRUST = 'https://security.scaleway.com/';
 export const HOST_TRUST = {
@@ -66,6 +66,7 @@ export const HOST_TRUST = {
     {
       label: 'RGPD',
       detail: 'Règlement (UE) 2016/679',
+      pending: false,
       src: '/hebergement/gdpr.svg',
       width: 79,
       height: 100,
@@ -74,6 +75,7 @@ export const HOST_TRUST = {
     {
       label: 'ISO/IEC 27001',
       detail: 'Sécurité de l’information',
+      pending: false,
       src: '/hebergement/iso.png',
       width: 128,
       height: 128,
@@ -82,6 +84,7 @@ export const HOST_TRUST = {
     {
       label: 'HDS',
       detail: 'Données de santé',
+      pending: false,
       src: '/hebergement/hds_france.png',
       width: 128,
       height: 128,
@@ -90,9 +93,10 @@ export const HOST_TRUST = {
     {
       label: 'SecNumCloud',
       detail: 'Qualification ANSSI en cours',
-      src: null,
-      width: 0,
-      height: 0,
+      pending: true,
+      src: '/hebergement/secnumcloud.png',
+      width: 256,
+      height: 124,
       href: `${TRUST}?itemUid=4e7b2935-9412-42e1-a523-fe4f3eb9db3a&source=click`,
     },
   ],
