@@ -50,6 +50,7 @@ export const RESSOURCES = [
   'sauvegarde-chiffree-secret-professionnel',
   'apportez-votre-ia',
   'accord-de-traitement-des-donnees',
+  'qu-est-ce-que-la-licence-gplv3',
 ] as const;
 
 export const PRERENDER_ROUTES: string[] = [
