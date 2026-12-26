@@ -11,6 +11,8 @@ export interface RessourceAttrs {
   lecture?: string;
   /** Ordre de lecture conseillé : 1 d'abord. */
   ordre?: number;
+  /** Fiche contractuelle : pas de chapô, pas de temps de lecture, pas de boutons de navigation bas de page. */
+  contrat?: boolean;
 }
 
 const MONTHS = [
