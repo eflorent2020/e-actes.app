@@ -4,17 +4,16 @@ import type { RouteMeta } from '@analogjs/router';
 
 import { PageHero } from '../ui/page-hero';
 import { EDITOR, LINKS } from '../content/site';
+import { pageMeta } from '../content/page-meta';
 import { ROUTES } from '../routes';
 
+const TITLE = 'Politique de confidentialité · alex-app.fr';
+const DESCRIPTION =
+  'Les données personnelles traitées par le site www.alex-app.fr et par l’application alex-app.fr.';
+
 export const routeMeta: RouteMeta = {
-  title: 'Politique de confidentialité · alex-app.fr',
-  meta: [
-    {
-      name: 'description',
-      content:
-        'Les données personnelles traitées par le site www.alex-app.fr et par l’application alex-app.fr.',
-    },
-  ],
+  title: TITLE,
+  meta: pageMeta(TITLE, DESCRIPTION, ROUTES.confidentialite),
 };
 
 @Component({

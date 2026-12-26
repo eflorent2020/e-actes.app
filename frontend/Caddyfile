@@ -12,6 +12,20 @@
 	root * /srv
 	encode zstd gzip
 
+	# URLs canoniques : sans slash final (sauf /) et sans /index.html.
+	# ?{query} préserve la query string quand elle existe (Caddy retire le « ? » sinon) ;
+	# /api/* (proxy) n'est pas concerné.
+	@trailingSlash {
+		path_regexp trailing ^/(.+)/$
+		not path /api/*
+	}
+	redir @trailingSlash /{re.trailing.1}?{query} 301
+
+	@rootIndex path /index.html
+	redir @rootIndex /?{query} 301
+	@subIndex path_regexp subindex ^/(.+)/index\.html$
+	redir @subIndex /{re.subindex.1}?{query} 301
+
 	handle /healthz {
 		respond "ok"
 	}

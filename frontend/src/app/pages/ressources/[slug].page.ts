@@ -1,5 +1,5 @@
 import { AsyncPipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, DOCUMENT, Renderer2 } from '@angular/core';
 import { Meta, Title } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
 import { injectContent, injectContentFiles } from '@analogjs/content';
@@ -7,8 +7,8 @@ import { injectParams, type RouteMeta } from '@analogjs/router';
 import { tap } from 'rxjs';
 
 import { EaIcon } from '../../ui/icon';
-import { byReadingOrder, formatDate, type RessourceAttrs } from '../../content/ressources';
-import { ROUTES } from '../../routes';
+import { byReadingOrder, formatDate, guideJsonLd, type RessourceAttrs } from '../../content/ressources';
+import { ROUTES, SITE_URL } from '../../routes';
 
 export const routeMeta: RouteMeta = {
   title: 'Ressource · alex-app.fr',
@@ -97,6 +97,8 @@ export default class RessourcePage {
 
   private readonly title = inject(Title);
   private readonly meta = inject(Meta);
+  private readonly doc = inject(DOCUMENT);
+  private readonly renderer = inject(Renderer2);
 
   /** Le titre et la description de la page viennent du frontmatter de la fiche. */
   protected readonly file$ = injectContent<RessourceAttrs>(
@@ -104,13 +106,33 @@ export default class RessourcePage {
     'Contenu indisponible.',
   ).pipe(
     tap((file) => {
-      if (!file.attributes.title) return;
-      this.title.setTitle(`${file.attributes.title} · alex-app.fr`);
+      if (!file.attributes.title || !file.slug) return;
+      const pageTitle = `${file.attributes.title} · alex-app.fr`;
+      this.title.setTitle(pageTitle);
+      const url = `${SITE_URL}${ROUTES.ressources}/${file.slug}`;
+      this.meta.updateTag({ property: 'og:title', content: pageTitle });
+      this.meta.updateTag({ property: 'og:url', content: url });
+      this.meta.updateTag({ name: 'twitter:title', content: pageTitle });
       if (file.attributes.description) {
         this.meta.updateTag({ name: 'description', content: file.attributes.description });
+        this.meta.updateTag({ property: 'og:description', content: file.attributes.description });
+        this.meta.updateTag({ name: 'twitter:description', content: file.attributes.description });
       }
+      this.setJsonLd(file.attributes, file.slug);
     }),
   );
+
+  /** Article + BreadcrumbList dans la page pré-rendue ; réécrit (pas dupliqué) côté client. */
+  private setJsonLd(attrs: RessourceAttrs, slug: string): void {
+    let script = this.doc.querySelector('script[data-guide-json-ld]');
+    if (!script) {
+      script = this.renderer.createElement('script');
+      script.setAttribute('type', 'application/ld+json');
+      script.setAttribute('data-guide-json-ld', '');
+      this.renderer.appendChild(this.doc.head, script);
+    }
+    script.textContent = JSON.stringify(guideJsonLd(attrs, slug));
+  }
 
   private readonly all = [
     ...injectContentFiles<RessourceAttrs>((f) => f.filename.includes('/ressources/')),
