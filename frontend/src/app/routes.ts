@@ -47,6 +47,7 @@ export const RESSOURCES = [
   'qu-est-ce-qu-un-serveur-mcp',
   'sauvegarde-chiffree-secret-professionnel',
   'apportez-votre-ia',
+  'accord-de-traitement-des-donnees',
 ] as const;
 
 export const PRERENDER_ROUTES: string[] = [

@@ -85,6 +85,18 @@ export const routeMeta: RouteMeta = {
       </section>
 
       <section>
+        <h2>Accord de traitement des données</h2>
+        <p>
+          Pour la sauvegarde chiffrée, l’OCR et le serveur MCP, alex-app.fr agit comme sous-traitant
+          du cabinet au sens de l’article 28 du RGPD. Les engagements correspondants et la liste de
+          nos sous-traitants figurent dans
+          <a [routerLink]="[ROUTES.ressources, 'accord-de-traitement-des-donnees']"
+            >l’accord de traitement des données (DPA)</a
+          >.
+        </p>
+      </section>
+
+      <section>
         <h2>Vos droits</h2>
         <p>
           Accès, rectification, effacement, limitation, opposition et portabilité :
