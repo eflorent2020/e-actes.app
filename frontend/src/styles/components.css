@@ -687,6 +687,53 @@
   max-width: 46ch;
 }
 
+/* bas de page : licence, copyright, liens légaux */
+.site-footer ul.site-footer__legal {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.25rem;
+  margin: 0;
+}
+
+.site-footer__copy {
+  flex: 1 1 32ch;
+  margin: 0;
+  line-height: 1.55;
+}
+
+.site-footer a.license-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  color: var(--night-mute);
+  line-height: 1.45;
+}
+
+.site-footer a.license-badge:hover {
+  text-decoration: none;
+}
+
+/* le logo officiel est dessiné pour un fond clair */
+.license-badge img {
+  height: 2.1rem;
+  width: auto;
+  padding: 0.25rem 0.4rem;
+  border-radius: 6px;
+  background: #fff;
+}
+
+.license-badge__cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  color: var(--night-text);
+}
+
+.site-footer a.license-badge:hover .license-badge__cta {
+  color: var(--brand-strong);
+  text-decoration: underline;
+}
+
 /* --- maquette « console » --------------------------------------------------- */
 
 .console {

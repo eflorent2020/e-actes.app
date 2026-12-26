@@ -311,6 +311,31 @@ h2 em,
   color: var(--ok);
 }
 
+/* Boucle lente Original ↔ Copie anonymisée (ui/anon-demo.ts) : fondu doux de 650 ms,
+   7 s par version. La légende chiffrée reste dans le flux (opacity + visibility) pour
+   ne jamais décaler la mise en page ; prefers-reduced-motion coupe tout (base.css). */
+.anon__text {
+  transition: opacity 0.65s ease-in-out;
+}
+
+.anon__text.is-fading {
+  opacity: 0;
+}
+
+.anon__dict {
+  transition:
+    opacity 0.65s ease-in-out,
+    visibility 0s;
+}
+
+.anon__dict.is-off {
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.65s ease-in-out,
+    visibility 0s 0.65s;
+}
+
 /* --- workflow assistant IA ---------------------------------------------------- */
 
 .flow {
