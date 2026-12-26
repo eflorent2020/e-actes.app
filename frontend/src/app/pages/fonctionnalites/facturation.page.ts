@@ -5,17 +5,16 @@ import type { RouteMeta } from '@analogjs/router';
 import { InvoiceMock, TimeMock } from '../../ui/billing-mocks';
 import { EaIcon } from '../../ui/icon';
 import { PageHero, SectionHead } from '../../ui/page-hero';
+import { pageMeta } from '../../content/page-meta';
 import { ROUTES } from '../../routes';
 
+const TITLE = 'Temps passé, facturation électronique et règlements · alex-app.fr';
+const DESCRIPTION =
+  'Temps passé, factures Factur-X numérotées sans trou et inaltérables, avoirs, provisions, règlements, relances et livre des recettes, dans le dossier.';
+
 export const routeMeta: RouteMeta = {
-  title: 'Temps passé, facturation électronique et règlements · alex-app.fr',
-  meta: [
-    {
-      name: 'description',
-      content:
-        'Saisie du temps passé, factures numérotées sans trou et inaltérables, Factur-X (EN 16931), avoirs, provisions, règlements, relances et livre des recettes, dans le dossier Obsidian du cabinet.',
-    },
-  ],
+  title: TITLE,
+  meta: pageMeta(TITLE, DESCRIPTION, ROUTES.facturation),
 };
 
 interface Point {

@@ -1,6 +1,6 @@
 {
   "name": "alex-web",
-  "version": "1.10.7",
+  "version": "1.10.8",
   "type": "module",
   "private": true,
   "engines": {
@@ -11,6 +11,7 @@
     "dev": "vite",
     "start": "vite",
     "build": "vite build",
+    "postbuild": "node scripts/generate-sitemap.ts",
     "watch": "vite build --watch",
     "test": "vitest",
     "format": "prettier --write \"src/**/*.{ts,html,css,md}\""

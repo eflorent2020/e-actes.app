@@ -5,17 +5,16 @@ import type { RouteMeta } from '@analogjs/router';
 import { EaIcon } from '../ui/icon';
 import { PageHero, SectionHead } from '../ui/page-hero';
 import { LINKS } from '../content/site';
+import { pageMeta } from '../content/page-meta';
 import { ROUTES } from '../routes';
 
+const TITLE = 'Sécurité et secret professionnel · alex-app.fr';
+const DESCRIPTION =
+  'Ce qui sort de votre poste, ce qui n’en sort jamais, et où sont rangés vos secrets : la sécurité d’alex-app.fr expliquée aux avocats, limites comprises.';
+
 export const routeMeta: RouteMeta = {
-  title: 'Sécurité et secret professionnel · alex-app.fr',
-  meta: [
-    {
-      name: 'description',
-      content:
-        'Ce qui sort de votre poste, ce qui n’en sort jamais, et où sont rangés vos secrets : la sécurité de l’application alex-app.fr expliquée aux avocats, limites comprises.',
-    },
-  ],
+  title: TITLE,
+  meta: pageMeta(TITLE, DESCRIPTION, ROUTES.securite),
 };
 
 @Component({

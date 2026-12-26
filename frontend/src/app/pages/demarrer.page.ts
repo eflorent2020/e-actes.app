@@ -5,20 +5,19 @@ import { EaIcon } from '../ui/icon';
 import { PageHero, SectionHead } from '../ui/page-hero';
 import { LINKS } from '../content/site';
 import { RouterLink } from '@angular/router';
+import { pageMeta } from '../content/page-meta';
 import { ROUTES } from '../routes';
 
 /**
  * Installation pas à pas : la référence (INSTALL.md du dépôt du plugin renvoie ici, sans contenu propre).
  */
+const TITLE = 'Installer alex-app.fr · alex-app.fr';
+const DESCRIPTION =
+  'Installer alex-app.fr en une vingtaine de minutes : Obsidian, le coffre de départ à télécharger, où le ranger, la configuration du cabinet et l’assistant IA.';
+
 export const routeMeta: RouteMeta = {
-  title: 'Installer alex-app.fr · alex-app.fr',
-  meta: [
-    {
-      name: 'description',
-      content:
-        'Installer alex-app.fr en une vingtaine de minutes : Obsidian, le coffre de départ à télécharger (alex-app.fr et ses compléments déjà installés), où le ranger, la configuration du cabinet, et l’assistant IA facultatif, avec le modèle de votre choix.',
-    },
-  ],
+  title: TITLE,
+  meta: pageMeta(TITLE, DESCRIPTION, ROUTES.demarrer),
 };
 
 @Component({

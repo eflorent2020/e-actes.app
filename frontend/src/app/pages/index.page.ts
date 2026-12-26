@@ -7,30 +7,46 @@ import { EaIcon } from '../ui/icon';
 import { SectionHead } from '../ui/page-hero';
 import { VaultMock } from '../ui/vault-mock';
 import { LINKS, SITE } from '../content/site';
-import { ROUTES } from '../routes';
+import { pageMeta } from '../content/page-meta';
+import { ROUTES, SITE_URL } from '../routes';
 
+const TITLE = 'alex-app.fr · L’IA au cabinet, sans lever le secret';
 const DESCRIPTION =
-  'Plugin Obsidian pour avocats : dossiers, pièces, délais et audiences en Markdown sur votre disque, et un assistant IA qui ne voit que des copies anonymisées. Vos dossiers restent sur votre poste, sans télémétrie.';
+  'Plugin Obsidian pour avocats : dossiers, pièces, délais et audiences en Markdown sur votre disque, et un assistant IA qui ne voit que des copies anonymisées.';
 
 export const routeMeta: RouteMeta = {
-  title: 'alex-app.fr · L’IA au cabinet, sans lever le secret professionnel',
-  meta: [
-    { name: 'description', content: DESCRIPTION },
-    { property: 'og:title', content: 'alex-app.fr · L’IA au cabinet, sans lever le secret' },
-    { property: 'og:description', content: DESCRIPTION },
-    { property: 'og:url', content: 'https://www.alex-app.fr/' },
+  title: TITLE,
+  meta: pageMeta(TITLE, DESCRIPTION, ROUTES.accueil),
+  jsonLd: [
+    {
+      '@context': 'https://schema.org',
+      '@type': 'SoftwareApplication',
+      name: 'alex-app.fr',
+      applicationCategory: 'BusinessApplication',
+      operatingSystem: 'Windows, macOS, Linux (Obsidian desktop)',
+      url: SITE_URL,
+      description: SITE.description,
+      license: 'https://www.gnu.org/licenses/gpl-3.0.html',
+      inLanguage: 'fr',
+      downloadUrl: LINKS.release,
+      screenshot: `${SITE_URL}/brand/og-image.png`,
+    },
+    {
+      '@context': 'https://schema.org',
+      '@type': 'Organization',
+      name: 'alex-app.fr',
+      url: SITE_URL,
+      logo: `${SITE_URL}/brand/icon-512.png`,
+      email: LINKS.mail.contact,
+    },
+    {
+      '@context': 'https://schema.org',
+      '@type': 'WebSite',
+      name: 'alex-app.fr',
+      url: SITE_URL,
+      inLanguage: 'fr',
+    },
   ],
-  jsonLd: {
-    '@context': 'https://schema.org',
-    '@type': 'SoftwareApplication',
-    name: 'alex-app.fr',
-    applicationCategory: 'BusinessApplication',
-    operatingSystem: 'Windows, macOS, Linux (Obsidian desktop)',
-    url: 'https://www.alex-app.fr',
-    description: SITE.description,
-    license: 'https://www.gnu.org/licenses/gpl-3.0.html',
-    inLanguage: 'fr',
-  },
 };
 
 @Component({

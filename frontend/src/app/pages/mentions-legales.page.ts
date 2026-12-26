@@ -3,12 +3,15 @@ import type { RouteMeta } from '@analogjs/router';
 
 import { PageHero } from '../ui/page-hero';
 import { EDITOR, HOST, LINKS } from '../content/site';
+import { pageMeta } from '../content/page-meta';
+import { ROUTES } from '../routes';
+
+const TITLE = 'Mentions légales · alex-app.fr';
+const DESCRIPTION = 'Éditeur, hébergeur et licence du site www.alex-app.fr.';
 
 export const routeMeta: RouteMeta = {
-  title: 'Mentions légales · alex-app.fr',
-  meta: [
-    { name: 'description', content: 'Éditeur, hébergeur et licence du site www.alex-app.fr.' },
-  ],
+  title: TITLE,
+  meta: pageMeta(TITLE, DESCRIPTION, ROUTES.mentionsLegales),
 };
 
 @Component({
