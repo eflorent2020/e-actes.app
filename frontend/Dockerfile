@@ -12,7 +12,6 @@ RUN --mount=type=cache,target=/root/.npm npm run build \
 
 FROM caddy:2.11.9-alpine
 COPY Caddyfile /etc/caddy/Caddyfile
-COPY auth.caddy /etc/caddy/auth.caddy
 COPY --from=build /src/dist/analog/public /srv
 EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=3s --retries=3 CMD wget -qO- http://127.0.0.1:8080/healthz || exit 1
