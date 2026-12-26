@@ -44,20 +44,21 @@ export const routeMeta: RouteMeta = {
             </nav>
             <p class="res__meta">
               <span class="chip chip--sm chip--brand">{{ file.attributes.categorie }}</span>
-              @if (file.attributes.lecture) {
+              @if (file.attributes.lecture && !file.attributes.contrat) {
                 <span>{{ file.attributes.lecture }} de lecture</span>
               }
               <span aria-hidden="true">·</span>
               <span>{{ formatDate(file.attributes.date) }}</span>
             </p>
             <h1>{{ file.attributes.title }}</h1>
-            @if (file.attributes.description) {
+            @if (file.attributes.description && !file.attributes.contrat) {
               <p class="lede">{{ file.attributes.description }}</p>
             }
           </header>
 
           <div class="prose" [innerHTML]="html(file.content)"></div>
 
+          @if (!file.attributes.contrat) {
           <footer class="article__foot">
             @if (next(); as n) {
               <a class="article__next" [routerLink]="[ROUTES.ressources, n.slug]">
@@ -74,6 +75,7 @@ export const routeMeta: RouteMeta = {
               >
             </div>
           </footer>
+          }
         </article>
       } @else {
         <div class="wrap section">

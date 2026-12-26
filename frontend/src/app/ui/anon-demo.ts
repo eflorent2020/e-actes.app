@@ -44,8 +44,10 @@ const NOTE: Segment[] = [
  * Rythme de la boucle automatique, pensé pour ne pas capturer l’attention de force :
  * 7 s par version (le temps de lire le paragraphe), fondu doux de 650 ms plutôt qu’un
  * remplacement sec, et aucun mouvement peripheral. La boucle ne tourne que si la figure
- * est visible à l’écran et l’onglet actif ; elle se met en pause au survol ou au focus,
- * et s’arrête définitivement dès que l’utilisateur clique : il garde la main.
+ * est visible à l’écran et l’onglet actif ; elle se met en pause au focus clavier et
+ * s’arrête définitivement dès que l’utilisateur clique : il garde la main. Le survol
+ * ne met PAS en pause : on observe la démo en la survolant, une pause au survol la
+ * ferait passer pour cassée.
  * `prefers-reduced-motion` désactive la boucle et les fondus (règle globale base.css).
  */
 const DWELL_MS = 7000;
@@ -59,8 +61,6 @@ const FADE_MS = 650;
     <figure
       class="console"
       aria-label="Démonstration : une note avant et après anonymisation"
-      (mouseenter)="hovered.set(true)"
-      (mouseleave)="hovered.set(false)"
       (focusin)="focused.set(true)"
       (focusout)="focused.set(false)"
     >
@@ -129,7 +129,6 @@ export class AnonDemo {
   protected readonly anonymised = signal(true);
   protected readonly fading = signal(false);
   protected readonly autoPlaying = signal(false);
-  protected readonly hovered = signal(false);
   protected readonly focused = signal(false);
 
   private readonly inView = signal(false);
@@ -141,7 +140,6 @@ export class AnonDemo {
       this.autoPlaying() &&
       this.inView() &&
       this.docVisible() &&
-      !this.hovered() &&
       !this.focused() &&
       !this.reducedMotion(),
   );

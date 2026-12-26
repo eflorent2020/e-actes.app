@@ -41,7 +41,7 @@ export const routeMeta: RouteMeta = {
             <ol class="steps">
               <li>
                 <div>
-                  <h3>Créer votre compte alex-app.fr</h3>
+                  <h2>Créer votre compte alex-app.fr</h2>
                   <p>
                     Il donne accès à la lecture des pièces scannées, aux outils juridiques de
                     l’assistant et à la sauvegarde chiffrée, qui relie vos postes. Vos dossiers,
@@ -59,7 +59,7 @@ export const routeMeta: RouteMeta = {
               </li>
               <li>
                 <div>
-                  <h3>Installer Obsidian</h3>
+                  <h2>Installer Obsidian</h2>
                   <p>
                     Le logiciel dans lequel fonctionne alex-app.fr, gratuit. Téléchargez-le sur
                     <a [href]="links.obsidianDownload" rel="noopener">obsidian.md</a> et
@@ -70,7 +70,7 @@ export const routeMeta: RouteMeta = {
               </li>
               <li>
                 <div>
-                  <h3>Télécharger le coffre de départ</h3>
+                  <h2>Télécharger le coffre de départ</h2>
                   <p>
                     Le « coffre » est le dossier du cabinet : vos dossiers, vos pièces, votre
                     agenda. Celui-ci contient déjà alex-app.fr et les deux modules dont il a besoin
@@ -91,7 +91,7 @@ export const routeMeta: RouteMeta = {
               </li>
               <li>
                 <div>
-                  <h3>Le ranger au bon endroit</h3>
+                  <h2>Le ranger au bon endroit</h2>
                   <p>
                     <strong>Pas dans un dossier synchronisé</strong> par OneDrive, Dropbox, iCloud
                     ou Google Drive : deux synchronisations sur le même dossier abîment les
@@ -124,7 +124,7 @@ export const routeMeta: RouteMeta = {
               </li>
               <li>
                 <div>
-                  <h3>L’ouvrir dans Obsidian</h3>
+                  <h2>L’ouvrir dans Obsidian</h2>
                   <p>
                     <span class="cmd">Ouvrir un dossier comme coffre</span>, choisissez le dossier,
                     puis <span class="cmd">Faire confiance à l’auteur et activer les plugins</span>.
@@ -135,7 +135,7 @@ export const routeMeta: RouteMeta = {
               </li>
               <li>
                 <div>
-                  <h3>Configurer le cabinet</h3>
+                  <h2>Configurer le cabinet</h2>
                   <p>
                     La fenêtre <span class="cmd">Configuration du cabinet</span> vous guide ; chaque
                     étape peut être faite plus tard (Ctrl+P, ou Cmd+P sur Mac →
@@ -155,7 +155,7 @@ export const routeMeta: RouteMeta = {
               </li>
               <li>
                 <div>
-                  <h3>L’assistant IA, facultatif : apportez votre agent</h3>
+                  <h2>L’assistant IA, facultatif : apportez votre agent</h2>
                   <p>
                     L’interface de travail avec l’assistant IA, déjà dans le coffre, l’aide à
                     rédiger et à rechercher (Légifrance, Judilibre). alex-app.fr ne fournit pas d’IA
@@ -286,7 +286,7 @@ export const routeMeta: RouteMeta = {
           @for (s of firstHour; track s.title) {
             <li [class.is-ai]="s.ai">
               <span class="who">{{ s.who }}</span>
-              <h4>{{ s.title }}</h4>
+              <h3>{{ s.title }}</h3>
               <p>{{ s.text }}</p>
             </li>
           }

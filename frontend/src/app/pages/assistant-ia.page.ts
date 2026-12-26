@@ -69,7 +69,7 @@ export const routeMeta: RouteMeta = {
               <li>
                 <ea-icon name="contract" [size]="20" />
                 <div>
-                  <h4>AGENTS.md et CLAUDE.md</h4>
+                  <h3>AGENTS.md et CLAUDE.md</h3>
                   <p>
                     Les règles du cabinet, l’arborescence des dossiers, le schéma des propriétés.
                     L’assistant sait dès le premier message où trouver un bordereau et ce qu’il n’a
@@ -80,7 +80,7 @@ export const routeMeta: RouteMeta = {
               <li>
                 <ea-icon name="layers" [size]="20" />
                 <div>
-                  <h4>Tout est une note typée</h4>
+                  <h3>Tout est une note typée</h3>
                   <p>
                     Dossier, procédure, acte, pièce, délai, audience, personne : des propriétés
                     contrôlées par un schéma. L’assistant lit une structure, pas un amas de PDF.
@@ -90,7 +90,7 @@ export const routeMeta: RouteMeta = {
               <li>
                 <ea-icon name="scan" [size]="20" />
                 <div>
-                  <h4>Des pièces lisibles</h4>
+                  <h3>Des pièces lisibles</h3>
                   <p>
                     L’OCR transforme les scans en texte Markdown dans la note de la pièce :
                     cherchable par vous, lisible par l’assistant.
@@ -128,7 +128,7 @@ export const routeMeta: RouteMeta = {
               <li>
                 <ea-icon name="tag" [size]="20" />
                 <div>
-                  <h4>Des jetons stables</h4>
+                  <h3>Des jetons stables</h3>
                   <p>
                     Jean DUPONT devient <code>JDU_1</code>, partout dans le dossier. L’assistant
                     suit qui fait quoi sans savoir qui est qui.
@@ -138,7 +138,7 @@ export const routeMeta: RouteMeta = {
               <li>
                 <ea-icon name="scales" [size]="20" />
                 <div>
-                  <h4>Le droit reste lisible</h4>
+                  <h3>Le droit reste lisible</h3>
                   <p>
                     Dates, juridictions, montants et numéro de dossier sont conservés : sans eux,
                     pas de calcul de délai ni d’analyse.
@@ -148,7 +148,7 @@ export const routeMeta: RouteMeta = {
               <li>
                 <ea-icon name="refresh" [size]="20" />
                 <div>
-                  <h4>Désanonymiser, sous contrôle</h4>
+                  <h3>Désanonymiser, sous contrôle</h3>
                   <p>
                     Le travail revient dans le dossier réel après votre confirmation, et seulement
                     si l’original n’a pas changé entre-temps.

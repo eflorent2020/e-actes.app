@@ -37,7 +37,7 @@ export const routeMeta: RouteMeta = {
           @for (p of principles; track p.title) {
             <article class="card card--accent">
               <div class="card__icon"><ea-icon [name]="p.icon" [size]="22" /></div>
-              <h3>{{ p.title }}</h3>
+              <h2>{{ p.title }}</h2>
               <p>{{ p.text }}</p>
             </article>
           }
@@ -104,7 +104,7 @@ export const routeMeta: RouteMeta = {
               <li>
                 <ea-icon name="mask" [size]="20" />
                 <div>
-                  <h4>Anonymisation locale</h4>
+                  <h3>Anonymisation locale</h3>
                   <p>
                     Moteur stella compilé en WebAssembly, embarqué dans l’application. Rien à
                     installer, aucun appel réseau, même résultat sous Windows, macOS et Linux.
@@ -114,7 +114,7 @@ export const routeMeta: RouteMeta = {
               <li>
                 <ea-icon name="lock" [size]="20" />
                 <div>
-                  <h4>Dictionnaire chiffré</h4>
+                  <h3>Dictionnaire chiffré</h3>
                   <p>
                     La table qui relie chaque jeton à un nom est chiffrée par un mot de passe et
                     rangée avec la copie.
@@ -124,7 +124,7 @@ export const routeMeta: RouteMeta = {
               <li>
                 <ea-icon name="shield" [size]="20" />
                 <div>
-                  <h4>Permissions écrites</h4>
+                  <h3>Permissions écrites</h3>
                   <p>
                     L’application écrit les règles qui interdisent à l’assistant les vrais dossiers.
                     Elles sont écrites en clair dans le coffre, et vous pouvez les lire (dossiers

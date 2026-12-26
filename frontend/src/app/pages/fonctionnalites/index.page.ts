@@ -143,7 +143,7 @@ interface Group {
                 <li>
                   <ea-icon [name]="f.icon" [size]="20" />
                   <div>
-                    <h4>{{ f.title }}</h4>
+                    <h3>{{ f.title }}</h3>
                     <p [innerHTML]="f.text"></p>
                   </div>
                 </li>
@@ -166,7 +166,7 @@ interface Group {
                 <li>
                   <ea-icon [name]="f.icon" [size]="20" />
                   <div>
-                    <h4>{{ f.title }}</h4>
+                    <h3>{{ f.title }}</h3>
                     <p [innerHTML]="f.text"></p>
                   </div>
                 </li>
@@ -197,7 +197,7 @@ interface Group {
                 <li>
                   <ea-icon [name]="f.icon" [size]="20" />
                   <div>
-                    <h4>{{ f.title }}</h4>
+                    <h3>{{ f.title }}</h3>
                     <p [innerHTML]="f.text"></p>
                   </div>
                 </li>
@@ -243,7 +243,7 @@ interface Group {
                 <li>
                   <ea-icon [name]="f.icon" [size]="20" />
                   <div>
-                    <h4>{{ f.title }}</h4>
+                    <h3>{{ f.title }}</h3>
                     <p [innerHTML]="f.text"></p>
                   </div>
                 </li>
@@ -267,7 +267,7 @@ interface Group {
                 <li>
                   <ea-icon [name]="f.icon" [size]="20" />
                   <div>
-                    <h4>{{ f.title }}</h4>
+                    <h3>{{ f.title }}</h3>
                     <p [innerHTML]="f.text"></p>
                   </div>
                 </li>
@@ -291,7 +291,7 @@ interface Group {
                 <li>
                   <ea-icon [name]="f.icon" [size]="20" />
                   <div>
-                    <h4>{{ f.title }}</h4>
+                    <h3>{{ f.title }}</h3>
                     <p [innerHTML]="f.text"></p>
                   </div>
                 </li>
