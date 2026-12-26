@@ -27,7 +27,7 @@ import { ROUTES } from '../routes';
 
           @for (column of columns; track column.title) {
             <div>
-              <h4>{{ column.title }}</h4>
+              <h2>{{ column.title }}</h2>
               <ul>
                 @for (link of column.links; track link.label) {
                   <li>
@@ -47,9 +47,9 @@ import { ROUTES } from '../routes';
 
         <section class="site-footer__trust" aria-labelledby="footer-trust-title">
           <div class="site-footer__trust-text">
-            <h4 id="footer-trust-title">
+            <h2 id="footer-trust-title">
               <ea-icon name="shield" [size]="16" /> Hébergement certifié
-            </h4>
+            </h2>
             <p>
               Le service est hébergé en France par {{ host.short }}, sur une infrastructure 100 %
               européenne. Les certifications affichées sont celles de l’hébergeur ; nos propres

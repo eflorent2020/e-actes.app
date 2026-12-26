@@ -383,7 +383,7 @@ h2 em,
   border-color: color-mix(in oklab, var(--ok) 32%, transparent);
 }
 
-.flow h4 {
+.flow h3 {
   font-family: var(--font-sans);
   font-size: var(--fs-400);
   font-weight: 650;
@@ -602,7 +602,8 @@ h2 em,
   font-size: var(--fs-300);
 }
 
-.steps h3 {
+.steps h3,
+.steps h2 {
   font-family: var(--font-sans);
   font-size: var(--fs-500);
   margin-block: 0.35rem 0.4rem;

@@ -14,6 +14,30 @@ const TITLE = 'alex-app.fr · L’IA au cabinet, sans lever le secret';
 const DESCRIPTION =
   'Plugin Obsidian pour avocats : dossiers, pièces, délais et audiences en Markdown sur votre disque, et un assistant IA qui ne voit que des copies anonymisées.';
 
+/** Questions visibles de la page : le JSON-LD FAQPage doit refléter exactement ce contenu. */
+const FAQ = [
+  {
+    q: 'L’assistant IA voit-il les noms de mes clients ?',
+    a: 'Pas par défaut. Il ne lit que le bac à sable, où chaque nom de personne est remplacé par un jeton stable (Jean DUPONT devient JDU_1 dans tout le dossier). Les dates, adresses, juridictions et montants restent lisibles : relisez la copie avant de la confier à l’assistant si ces éléments suffisent à identifier votre client.',
+  },
+  {
+    q: 'Où sont stockés mes dossiers ?',
+    a: 'Dans votre coffre Obsidian, sur votre disque, en fichiers Markdown. Il n’y a ni base de données, ni format propriétaire, ni serveur Alex. Vous pouvez lire vos dossiers sans l’application et sans Obsidian.',
+  },
+  {
+    q: 'Quel assistant IA est utilisé ?',
+    a: 'Celui que vous choisissez : alex-app.fr ne vend pas d’IA, vous apportez la vôtre. L’application vous fournit l’interface de travail avec l’assistant, dans Obsidian ; vous y branchez le modèle de votre choix. Nous recommandons Mistral Large 4, avec la clé d’accès du cabinet ; Claude, avec votre compte Claude, est aussi possible. alex-app.fr lui prépare le contexte (règles du cabinet, organisation des dossiers, compétences) et limite ce qu’il peut lire et écrire.',
+  },
+  {
+    q: 'Faut-il créer un compte Alex ?',
+    a: 'Oui, pour la reconnaissance de texte (OCR) des pièces, les outils juridiques de l’assistant (Légifrance et Judilibre, par le serveur MCP du droit) et la sauvegarde chiffrée. Le compte sert seulement à réguler l’accès à ces services : la sauvegarde est chiffrée sur votre poste, Alex ne peut pas la lire. La gestion du cabinet, l’anonymisation et le courrier fonctionnent sur votre poste.',
+  },
+  {
+    q: 'Sur quels systèmes fonctionne l’application ?',
+    a: 'Obsidian pour ordinateur, sous Windows, macOS et Linux. La synchronisation avec Outlook est réservée à Windows ; l’agenda .ics fonctionne partout.',
+  },
+];
+
 export const routeMeta: RouteMeta = {
   title: TITLE,
   meta: pageMeta(TITLE, DESCRIPTION, ROUTES.accueil),
@@ -30,6 +54,7 @@ export const routeMeta: RouteMeta = {
       inLanguage: 'fr',
       downloadUrl: LINKS.release,
       screenshot: `${SITE_URL}/brand/og-image.png`,
+      isAccessibleForFree: true,
     },
     {
       '@context': 'https://schema.org',
@@ -38,6 +63,7 @@ export const routeMeta: RouteMeta = {
       url: SITE_URL,
       logo: `${SITE_URL}/brand/icon-512.png`,
       email: LINKS.mail.contact,
+      sameAs: [LINKS.code],
     },
     {
       '@context': 'https://schema.org',
@@ -45,6 +71,15 @@ export const routeMeta: RouteMeta = {
       name: 'alex-app.fr',
       url: SITE_URL,
       inLanguage: 'fr',
+    },
+    {
+      '@context': 'https://schema.org',
+      '@type': 'FAQPage',
+      mainEntity: FAQ.map((item) => ({
+        '@type': 'Question',
+        name: item.q,
+        acceptedAnswer: { '@type': 'Answer', text: item.a },
+      })),
     },
   ],
 };
@@ -149,7 +184,7 @@ export const routeMeta: RouteMeta = {
           @for (s of flow; track s.title) {
             <li [class.is-ai]="s.kind === 'ai'" [class.is-human]="s.kind === 'human'">
               <span class="who">{{ s.who }}</span>
-              <h4>{{ s.title }}</h4>
+              <h3>{{ s.title }}</h3>
               <p>{{ s.text }}</p>
             </li>
           }
@@ -201,7 +236,7 @@ export const routeMeta: RouteMeta = {
                 <li>
                   <ea-icon [name]="f.icon" [size]="20" />
                   <div>
-                    <h4>{{ f.title }}</h4>
+                    <h3>{{ f.title }}</h3>
                     <p>{{ f.text }}</p>
                   </div>
                 </li>
@@ -437,26 +472,5 @@ export default class HomePage {
     },
   ];
 
-  protected readonly faq = [
-    {
-      q: 'L’assistant IA voit-il les noms de mes clients ?',
-      a: 'Pas par défaut. Il ne lit que le bac à sable, où chaque nom de personne est remplacé par un jeton stable (Jean DUPONT devient JDU_1 dans tout le dossier). Les dates, adresses, juridictions et montants restent lisibles : relisez la copie avant de la confier à l’assistant si ces éléments suffisent à identifier votre client.',
-    },
-    {
-      q: 'Où sont stockés mes dossiers ?',
-      a: 'Dans votre coffre Obsidian, sur votre disque, en fichiers Markdown. Il n’y a ni base de données, ni format propriétaire, ni serveur Alex. Vous pouvez lire vos dossiers sans l’application et sans Obsidian.',
-    },
-    {
-      q: 'Quel assistant IA est utilisé ?',
-      a: 'Celui que vous choisissez : alex-app.fr ne vend pas d’IA, vous apportez la vôtre. L’application vous fournit l’interface de travail avec l’assistant, dans Obsidian ; vous y branchez le modèle de votre choix. Nous recommandons Mistral Large 4, avec la clé d’accès du cabinet ; Claude, avec votre compte Claude, est aussi possible. alex-app.fr lui prépare le contexte (règles du cabinet, organisation des dossiers, compétences) et limite ce qu’il peut lire et écrire.',
-    },
-    {
-      q: 'Faut-il créer un compte Alex ?',
-      a: 'Oui, pour la reconnaissance de texte (OCR) des pièces, les outils juridiques de l’assistant (Légifrance et Judilibre, par le serveur MCP du droit) et la sauvegarde chiffrée. Le compte sert seulement à réguler l’accès à ces services : la sauvegarde est chiffrée sur votre poste, Alex ne peut pas la lire. La gestion du cabinet, l’anonymisation et le courrier fonctionnent sur votre poste.',
-    },
-    {
-      q: 'Sur quels systèmes fonctionne l’application ?',
-      a: 'Obsidian pour ordinateur, sous Windows, macOS et Linux. La synchronisation avec Outlook est réservée à Windows ; l’agenda .ics fonctionne partout.',
-    },
-  ];
+  protected readonly faq = FAQ;
 }

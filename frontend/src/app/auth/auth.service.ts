@@ -37,18 +37,33 @@ export class AuthService {
   /** true une fois la sonde initiale terminée (succès ou 401). */
   readonly checked = signal(false);
 
+  /**
+   * Indice de session côté client (le cookie est HttpOnly, illisible). Sans indice, le visiteur
+   * est anonyme : on n'émet pas GET /api/account — un 401 par page vue polluait la console
+   * (Lighthouse best-practices) et coûtait une requête pour rien. L'indice est posé à la
+   * connexion, effacé à la déconnexion ou sur 401.
+   */
+  private static readonly SESSION_HINT = 'alex-session';
+
   private csrf$: Observable<string> | null = null;
 
   constructor() {
-    if (isPlatformBrowser(this.platformId)) this.refresh().subscribe();
+    if (isPlatformBrowser(this.platformId)) {
+      if (this.hasSessionHint()) this.refresh().subscribe();
+      else this.checked.set(true);
+    }
   }
 
   /** Relit la session courante (GET /api/account) ; 401 ou réseau coupé → null, sans bruit. */
   refresh(): Observable<Account | null> {
     return this.http.get<Account>('/api/account').pipe(
-      tap((account) => this.account.set(account)),
+      tap((account) => {
+        this.account.set(account);
+        this.setSessionHint(true);
+      }),
       catchError(() => {
         this.account.set(null);
+        this.setSessionHint(false);
         return of(null);
       }),
       tap(() => this.checked.set(true)),
@@ -57,7 +72,12 @@ export class AuthService {
 
   login(email: string, password: string): Observable<Account> {
     const body: LoginRequest = { email, password };
-    return this.post<Account>('/api/auth/login', body).pipe(tap((a) => this.account.set(a)));
+    return this.post<Account>('/api/auth/login', body).pipe(
+      tap((a) => {
+        this.account.set(a);
+        this.setSessionHint(true);
+      }),
+    );
   }
 
   register(email: string, password: string, acceptTerms: true): Observable<unknown> {
@@ -78,7 +98,10 @@ export class AuthService {
   /** Consomme le lien de confirmation et ouvre la session (200 + Account). */
   verifyEmail(token: string): Observable<Account> {
     return this.post<Account>('/api/auth/verify-email', { token }).pipe(
-      tap((a) => this.account.set(a)),
+      tap((a) => {
+        this.account.set(a);
+        this.setSessionHint(true);
+      }),
     );
   }
 
@@ -148,12 +171,33 @@ export class AuthService {
   /** Idempotent côté API ; même en cas d'échec réseau, la session locale est fermée. */
   logout(): Observable<void> {
     return this.post<void>('/api/auth/logout', {}).pipe(
-      tap(() => this.account.set(null)),
+      tap(() => {
+        this.account.set(null);
+        this.setSessionHint(false);
+      }),
       catchError(() => {
         this.account.set(null);
+        this.setSessionHint(false);
         return of(undefined);
       }),
     );
+  }
+
+  private hasSessionHint(): boolean {
+    try {
+      return localStorage.getItem(AuthService.SESSION_HINT) === '1';
+    } catch {
+      return false;
+    }
+  }
+
+  private setSessionHint(on: boolean): void {
+    try {
+      if (on) localStorage.setItem(AuthService.SESSION_HINT, '1');
+      else localStorage.removeItem(AuthService.SESSION_HINT);
+    } catch {
+      /* stockage indisponible (navigation privée stricte) : la sonde repartira au prochain login */
+    }
   }
 
   private post<T>(url: string, body: unknown): Observable<T> {

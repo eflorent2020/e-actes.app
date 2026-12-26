@@ -60,7 +60,10 @@ export function guideJsonLd(attrs: RessourceAttrs, slug: string): Record<string,
       image: `${SITE_URL}/brand/og-image.png`,
       mainEntityOfPage: url,
       author: organization,
-      publisher: organization,
+      publisher: {
+        ...organization,
+        logo: { '@type': 'ImageObject', url: `${SITE_URL}/brand/icon-512.png` },
+      },
     },
     {
       '@context': 'https://schema.org',
