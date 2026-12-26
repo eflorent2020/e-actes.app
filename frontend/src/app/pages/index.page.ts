@@ -74,8 +74,8 @@ export const routeMeta: RouteMeta = {
             <li>
               <ea-icon name="check" [size]="18" />
               <span
-                ><strong>Aucun serveur Alex pour vos dossiers, aucune télémétrie.</strong> Le
-                compte ne sert qu’à l’accès à l’OCR et au MCP.</span
+                ><strong>Aucun serveur Alex pour vos dossiers, aucune télémétrie.</strong> Le compte
+                ne sert qu’à l’accès à l’OCR et au MCP.</span
               >
             </li>
             <li>
@@ -432,7 +432,7 @@ export default class HomePage {
     },
     {
       q: 'Quel assistant IA est utilisé ?',
-      a: 'Celui du plugin Claudian, l’assistant IA dans Obsidian, qui s’appuie sur Claude Code avec votre abonnement Claude. alex-app.fr lui prépare le contexte (règles du cabinet, organisation des dossiers, compétences) et limite ce qu’il peut lire et écrire.',
+      a: 'Celui que vous choisissez : alex-app.fr ne vend pas d’IA, vous apportez la vôtre. L’application vous fournit l’interface de travail avec l’assistant, dans Obsidian ; vous y branchez le modèle de votre choix. Nous recommandons Mistral Large 4, avec la clé d’accès du cabinet ; Claude, avec votre compte Claude, est aussi possible. alex-app.fr lui prépare le contexte (règles du cabinet, organisation des dossiers, compétences) et limite ce qu’il peut lire et écrire.',
     },
     {
       q: 'Faut-il créer un compte Alex ?',

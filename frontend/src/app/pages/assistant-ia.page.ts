@@ -339,7 +339,7 @@ Bac à sable/         copies anonymisées
     },
     {
       title: 'Lancer la compétence',
-      text: 'Dans Claudian, demandez la critique des conclusions. L’assistant lit l’acte, le bordereau et les délais de la copie, interroge Légifrance et Judilibre.',
+      text: 'Dans le volet de l’assistant, demandez la critique des conclusions. L’assistant lit l’acte, le bordereau et les délais de la copie, interroge Légifrance et Judilibre.',
     },
     {
       title: 'Lire le rapport',
