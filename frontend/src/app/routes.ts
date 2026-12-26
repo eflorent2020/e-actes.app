@@ -46,6 +46,7 @@ export const RESSOURCES = [
   'qu-est-ce-qu-obsidian',
   'qu-est-ce-qu-un-serveur-mcp',
   'sauvegarde-chiffree-secret-professionnel',
+  'apportez-votre-ia',
 ] as const;
 
 export const PRERENDER_ROUTES: string[] = [

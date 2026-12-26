@@ -145,8 +145,9 @@ elle lit les notes.
 
 Obsidian s’enrichit de **modules complémentaires** (_plugins_). Certains sont intégrés à l’application ;
 d’autres, dits **communautaires**, sont écrits par des développeurs indépendants. alex-app.fr est un module
-communautaire ; il s’appuie sur **Claudian**, qui intègre un assistant IA dans Obsidian avec votre propre
-clé d’API, et sur **Templater**, pour les modèles.
+communautaire ; il s’appuie sur **Templater**, pour les modèles d’actes, et sur **Copilot**, qui
+lui sert d’interface de travail avec l’assistant d’intelligence artificielle. C’est vous qui choisissez le
+modèle d’IA qui répond (voir [Apportez votre agent](/ressources/apportez-votre-ia)).
 
 > Un module communautaire s’exécute sur votre ordinateur avec les mêmes droits qu’Obsidian : il peut lire
 > les fichiers du coffre et se connecter à Internet. N’installez que des modules dont vous connaissez
