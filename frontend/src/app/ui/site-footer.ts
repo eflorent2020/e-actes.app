@@ -4,7 +4,7 @@ import { RouterLink } from '@angular/router';
 import { BrandLogo } from './brand-logo';
 import { EaIcon } from './icon';
 import { parseLink } from './link';
-import { FOOTER_COLUMNS, LINKS, SITE } from '../content/site';
+import { FOOTER_COLUMNS, HOST, HOST_TRUST, LINKS, SITE } from '../content/site';
 import { ROUTES } from '../routes';
 
 @Component({
@@ -45,72 +45,58 @@ import { ROUTES } from '../routes';
           }
         </div>
 
-        <div class="site-footer__trust">
+        <section class="site-footer__trust" aria-labelledby="footer-trust-title">
           <div class="site-footer__trust-text">
-            <p class="site-footer__trust-title">
-              Hébergé en France chez
-              <a href="https://www.scaleway.com/fr/" rel="noopener">Scaleway</a>
-            </p>
+            <h4 id="footer-trust-title">
+              <ea-icon name="shield" [size]="16" /> Hébergement certifié
+            </h4>
             <p>
-              Infrastructure 100 % européenne, hors portée du US CLOUD Act, conforme au RGPD
-              (UE 2016/679). Certifications ISO/IEC 27001:2022 et HDS ; qualification
-              SecNumCloud en cours auprès de l’ANSSI.
+              Le service est hébergé en France par {{ host.short }}, sur une infrastructure 100 %
+              européenne, hors de portée du <span lang="en">US CLOUD Act</span>.
+              Les certifications ci-contre sont celles de l’hébergeur ; nos propres engagements
+              figurent dans notre accord de traitement des données.
             </p>
             <p class="site-footer__trust-links">
-              <a
-                href="https://www-uploads.scaleway.com/DPA_2024_FR_0230ccdb42.pdf"
-                rel="noopener"
-                title="Accord sur le traitement des données (DPA), PDF en français"
-              >
-                Accord de traitement des données (DPA)
-                <ea-icon name="external" [size]="12" />
+              <a [routerLink]="trust.dpa">
+                Accord de traitement des données (DPA) <ea-icon name="arrow-right" [size]="13" />
               </a>
-              <a href="https://security.scaleway.com/" rel="noopener">
-                Centre de confiance Scaleway
-                <ea-icon name="external" [size]="12" />
+              <a [href]="trust.center" rel="noopener">
+                <span lang="en">Trust Center</span> Scaleway <ea-icon name="external" [size]="13" />
               </a>
             </p>
           </div>
-          <ul class="site-footer__badges" aria-label="Conformité et certifications de l’hébergeur">
-            <li>
-              <a
-                href="https://security.scaleway.com/"
-                rel="noopener"
-                title="Conformité RGPD — infrastructure 100 % européenne"
-              >
-                <img src="/hebergement/gdpr.svg" alt="RGPD" width="79" height="100" loading="lazy" decoding="async" />
-              </a>
-            </li>
-            <li>
-              <a
-                href="https://security.scaleway.com/"
-                rel="noopener"
-                title="Certification ISO/IEC 27001:2022"
-              >
-                <img src="/hebergement/iso.png" alt="ISO/IEC 27001" width="128" height="128" loading="lazy" decoding="async" />
-              </a>
-            </li>
-            <li>
-              <a
-                href="https://security.scaleway.com/"
-                rel="noopener"
-                title="HDS — Hébergement de Données de Santé"
-              >
-                <img src="/hebergement/hds_france.png" alt="HDS" width="128" height="128" loading="lazy" decoding="async" />
-              </a>
-            </li>
-            <li>
-              <a
-                href="https://security.scaleway.com/"
-                rel="noopener"
-                title="SecNumCloud — qualification en cours auprès de l’ANSSI"
-              >
-                <img src="/hebergement/secnumcloud.png" alt="SecNumCloud" width="256" height="124" loading="lazy" decoding="async" />
-                <span class="site-footer__badge-tag">en qualification</span>
-              </a>
-            </li>
+
+          <ul class="trust-badges" aria-label="Certifications de l’hébergeur">
+            @for (badge of trust.badges; track badge.label) {
+              <li>
+                <a
+                  class="trust-badge"
+                  [href]="badge.href"
+                  rel="noopener"
+                  [attr.aria-label]="badge.label + ' — ' + badge.detail + ' (Trust Center Scaleway)'"
+                >
+                  <span class="trust-badge__logo" [class.trust-badge__logo--pending]="!badge.src">
+                    @if (badge.src) {
+                      <img
+                        [src]="badge.src"
+                        alt=""
+                        [width]="badge.width"
+                        [height]="badge.height"
+                        loading="lazy"
+                        decoding="async"
+                      />
+                    } @else {
+                      <ea-icon name="clock" [size]="22" />
+                      <span>en cours</span>
+                    }
+                  </span>
+                  <span class="trust-badge__label">{{ badge.label }}</span>
+                  <span class="trust-badge__detail">{{ badge.detail }}</span>
+                </a>
+              </li>
+            }
           </ul>
-        </div>
+        </section>
 
         <div class="site-footer__bottom">
           <a
@@ -143,6 +129,8 @@ import { ROUTES } from '../routes';
 export class SiteFooter {
   protected readonly site = SITE;
   protected readonly links = LINKS;
+  protected readonly trust = HOST_TRUST;
+  protected readonly host = { short: HOST.name.replace(/ SAS$/, '') };
   protected readonly ROUTES = ROUTES;
   protected readonly year = 2026;
   protected readonly columns = FOOTER_COLUMNS.map((column) => ({

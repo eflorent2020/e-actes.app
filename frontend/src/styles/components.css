@@ -737,33 +737,44 @@
 /* --- bandeau confiance hébergement (footer) -------------------------------- */
 
 .site-footer__trust {
-  margin-block-start: clamp(2.25rem, 4vw, 3rem);
-  padding-block-start: 1.5rem;
-  border-top: 1px solid var(--night-line);
-  display: flex;
-  flex-wrap: wrap;
-  gap: 1.25rem 2.5rem;
+  display: grid;
+  gap: 1.5rem 2.5rem;
   align-items: center;
-  justify-content: space-between;
+  margin-block-start: clamp(2.25rem, 4vw, 3rem);
+  padding: clamp(1.25rem, 3vw, 1.75rem);
+  border: 1px solid var(--night-line);
+  border-radius: var(--r-lg);
+  background: rgba(168, 130, 255, 0.04);
 }
 
-.site-footer__trust-text {
-  display: grid;
-  gap: 0.45rem;
-  max-width: 56ch;
+@media (min-width: 960px) {
+  .site-footer__trust {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+}
+
+.site-footer__trust h4 {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-block-end: 0.6rem;
+}
+
+.site-footer__trust h4 ea-icon {
+  color: var(--brand);
+}
+
+.site-footer__trust-text p {
+  max-width: 60ch;
   font-size: var(--fs-200);
   line-height: 1.6;
-}
-
-.site-footer__trust-title {
-  color: var(--night-text);
-  font-weight: 650;
 }
 
 .site-footer__trust-links {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.3rem 1.4rem;
+  gap: 0.4rem 1.4rem;
+  margin-block-start: 0.75rem;
 }
 
 .site-footer__trust-links a {
@@ -773,43 +784,99 @@
 }
 
 /* .site-footer ul est display:grid : même spécificité que le fix .site-footer__legal. */
-.site-footer ul.site-footer__badges {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: stretch;
-  gap: 0.6rem;
+.site-footer ul.trust-badges {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
 }
 
-/* Les logos officiels sont dessinés pour fond clair : pastille blanche, comme le badge GPLv3. */
-.site-footer__badges a {
-  display: inline-flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
+@media (min-width: 560px) {
+  .site-footer ul.trust-badges {
+    grid-template-columns: repeat(4, minmax(0, 8.5rem));
+  }
+}
+
+.site-footer a.trust-badge {
+  display: grid;
+  justify-items: center;
+  align-content: start;
   gap: 0.2rem;
-  padding: 0.4rem 0.6rem;
-  border-radius: 8px;
-  background: #fff;
+  height: 100%;
+  padding: 0.6rem 0.5rem 0.75rem;
+  border: 1px solid var(--night-line);
+  border-radius: var(--r-md);
+  background: rgba(255, 255, 255, 0.02);
+  text-align: center;
+  opacity: 1; /* les liens du pied sont à 0.82 : la pastille blanche virerait au gris */
+  transition:
+    border-color 0.15s ease,
+    transform 0.15s ease;
 }
 
-.site-footer__badges a:hover {
+.site-footer a.trust-badge:hover {
   text-decoration: none;
+  border-color: var(--brand-soft-2);
+  transform: translateY(-2px);
+}
+
+.site-footer a.trust-badge:focus-visible {
   outline: 2px solid var(--brand);
   outline-offset: 2px;
 }
 
-.site-footer__badges img {
-  height: 2.1rem;
-  width: auto;
-  display: block;
+@media (prefers-reduced-motion: reduce) {
+  .site-footer a.trust-badge,
+  .site-footer a.trust-badge:hover {
+    transition: none;
+    transform: none;
+  }
 }
 
-.site-footer__badge-tag {
-  font-size: 0.55rem;
-  font-weight: 700;
-  letter-spacing: 0.03em;
+/* Les logos officiels sont dessinés pour un fond clair : on leur en donne un. */
+.trust-badge__logo {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  height: 4.25rem;
+  margin-block-end: 0.35rem;
+  padding: 0.45rem;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.trust-badge__logo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* Certification non obtenue : pas de logo officiel, une vignette en pointillés. */
+.trust-badge__logo--pending {
+  display: grid;
+  justify-items: center;
+  gap: 0.15rem;
+  align-content: center;
+  background: transparent;
+  border: 1px dashed var(--night-line);
+  color: var(--night-mute);
+  font-size: var(--fs-100);
+  font-weight: 600;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: #5b5470;
+}
+
+.trust-badge__label {
+  color: var(--night-text);
+  font-weight: 600;
+  font-size: var(--fs-200);
+  line-height: 1.3;
+}
+
+.trust-badge__detail {
+  color: var(--night-mute);
+  font-size: var(--fs-100);
+  line-height: 1.35;
 }
 
 /* --- page licence ----------------------------------------------------------- */
@@ -818,14 +885,13 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   font-family: var(--font-mono);
-  font-size: 0.72rem;
-  line-height: 1.75;
-  color: var(--night-text);
+  font-size: 0.8125rem;
+  line-height: 1.65;
+  color: var(--ink-2);
   background: var(--paper-2);
   border: 1px solid var(--line);
   border-radius: var(--r-md);
-  padding: 1.25rem 1.4rem;
-  max-width: 80ch;
+  padding: clamp(1rem, 3vw, 1.5rem) clamp(1rem, 3vw, 1.75rem);
 }
 
 /* --- maquette « console » --------------------------------------------------- */
