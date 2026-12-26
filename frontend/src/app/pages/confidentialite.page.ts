@@ -30,8 +30,16 @@ export const routeMeta: RouteMeta = {
       <section>
         <h2>Ce site</h2>
         <p>
-          www.alex-app.fr est un site statique. Il ne dépose aucun cookie de mesure d’audience ou de
-          publicité et n’appelle aucun service tiers : les polices sont servies depuis nos serveurs.
+          www.alex-app.fr est un site statique. Il ne dépose aucun cookie, ne diffuse aucune
+          publicité et auto-héberge ses polices.
+        </p>
+        <p>
+          La mesure d’audience utilise
+          <a href="https://simpleanalytics.com/privacy-policy" rel="noopener">Simple Analytics</a>,
+          un service respectueux de la vie privée : il compte les pages consultées et leur
+          provenance, sans cookie, sans identifiant et sans données personnelles — l’adresse IP
+          n’est pas conservée, et les paramètres d’URL autres que UTM et <code>ref</code> sont
+          ignorés (les jetons des liens de compte ne sont jamais collectés).
         </p>
         <p>Le serveur ne tient aucun journal des visites : ni adresse IP, ni page consultée.</p>
       </section>

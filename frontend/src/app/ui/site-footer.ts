@@ -19,8 +19,9 @@ import { ROUTES } from '../routes';
             <ea-brand-logo />
             <p>{{ site.description }}</p>
             <p class="footer-note">
-              Aucune télémétrie, aucune publicité, aucun cookie de suivi : ni sur ce site, ni dans
-              l’application.
+              Aucune publicité, aucun cookie de suivi, aucune télémétrie dans l’application.
+              L’audience de ce site est mesurée sans cookie ni données personnelles
+              (Simple Analytics).
             </p>
           </div>
 
@@ -45,11 +46,23 @@ import { ROUTES } from '../routes';
         </div>
 
         <div class="site-footer__bottom">
-          <p>
+          <a
+            class="license-badge"
+            [href]="links.code"
+            rel="noopener"
+            aria-label="Code source sur GitHub, sous licence GNU GPL v3"
+          >
+            <img src="/licence/gplv3.png" alt="" width="127" height="51" loading="lazy" decoding="async" />
+            <span>
+              Logiciel libre sous <abbr title="GNU General Public License, version 3">GPLv3</abbr><br />
+              <span class="license-badge__cta">Code source <ea-icon name="external" [size]="12" /></span>
+            </span>
+          </a>
+          <p class="site-footer__copy">
             © {{ year }} Alex · {{ site.domain }}. Obsidian est une marque de Dynalist Inc., sans
             lien avec Alex.
           </p>
-          <ul class="cluster" style="list-style: none; padding: 0; margin: 0">
+          <ul class="site-footer__legal">
             <li><a [routerLink]="ROUTES.mentionsLegales">Mentions légales</a></li>
             <li><a [routerLink]="ROUTES.confidentialite">Confidentialité</a></li>
             <li>

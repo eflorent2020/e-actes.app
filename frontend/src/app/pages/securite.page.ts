@@ -203,8 +203,8 @@ export default class SecuritePage {
     },
     {
       icon: 'eye',
-      title: 'Aucune télémétrie',
-      text: 'Ni mesure d’audience, ni publicité, ni rapport d’erreur automatique. Ce site non plus : aucun cookie de suivi, polices auto-hébergées.',
+      title: 'Aucune télémétrie dans l’application',
+      text: 'Ni mesure d’audience, ni publicité, ni rapport d’erreur automatique côté application. Ce site mesure son audience sans cookie ni données personnelles (Simple Analytics) ; aucune publicité, polices auto-hébergées.',
     },
   ];
 

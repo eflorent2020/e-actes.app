@@ -1,6 +1,6 @@
 {
   "name": "alex-web",
-  "version": "1.10.8",
+  "version": "1.10.9",
   "type": "module",
   "private": true,
   "engines": {
