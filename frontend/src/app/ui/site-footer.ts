@@ -52,9 +52,8 @@ import { ROUTES } from '../routes';
             </h4>
             <p>
               Le service est hébergé en France par {{ host.short }}, sur une infrastructure 100 %
-              européenne, hors de portée du <span lang="en">US CLOUD Act</span>.
-              Les certifications affichées sont celles de l’hébergeur ; nos propres engagements
-              figurent dans notre accord de traitement des données.
+              européenne. Les certifications affichées sont celles de l’hébergeur ; nos propres
+              engagements figurent dans notre accord de traitement des données.
             </p>
             <p class="site-footer__trust-links">
               <a [routerLink]="trust.dpa">
