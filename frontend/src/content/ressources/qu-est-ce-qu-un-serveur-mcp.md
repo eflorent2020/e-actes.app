@@ -1,7 +1,7 @@
 ---
 title: 'Qu’est-ce qu’un serveur MCP ?'
 slug: qu-est-ce-qu-un-serveur-mcp
-description: 'Le protocole qui permet à un assistant IA d’aller lire le droit au lieu de l’inventer. Ce que mcp.alex-app.fr lui ouvre, et comment il s’en sert sur un dossier anonymisé, sans qu’aucun nom de client ne quitte le cabinet.'
+description: 'Le protocole qui permet à un assistant IA de lire le droit au lieu de l’inventer : ce que mcp.alex-app.fr lui ouvre, sur un dossier anonymisé.'
 categorie: Guide
 date: 2026-12-21
 lecture: 9 min

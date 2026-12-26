@@ -1,7 +1,7 @@
 ---
-title: 'Sauvegarder un cabinet sans livrer le secret professionnel'
+title: 'Sauvegarder un cabinet sans livrer le secret'
 slug: sauvegarde-chiffree-secret-professionnel
-description: 'Comment fonctionne la sauvegarde chiffrée d’alex-app.fr : les contraintes juridiques, les risques de sécurité que nous avons pris au sérieux, et les choix techniques qui y répondent, sans jargon.'
+description: 'La sauvegarde chiffrée d’alex-app.fr : contraintes juridiques, risques de sécurité pris au sérieux et choix techniques qui y répondent, sans jargon.'
 categorie: Sécurité
 date: 2026-12-24
 lecture: 16 min

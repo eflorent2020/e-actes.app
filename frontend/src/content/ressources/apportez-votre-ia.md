@@ -1,7 +1,7 @@
 ---
-title: 'Apportez votre agent : pourquoi nous ne vous vendons pas d’IA'
+title: 'Apportez votre agent : nous ne vendons pas d’IA'
 slug: apportez-votre-ia
-description: 'alex-app.fr ne fournit pas d’intelligence artificielle : vous apportez votre agent et votre modèle, avec la clé d’accès du cabinet. Nous recommandons Mistral Large 4. Pourquoi ce choix protège votre liberté, la qualité des réponses et le secret professionnel.'
+description: 'Vous apportez votre agent et votre modèle, avec la clé du cabinet. Pourquoi ce choix protège votre liberté, la qualité des réponses et le secret professionnel.'
 categorie: Nos choix
 date: 2026-12-26
 lecture: 10 min

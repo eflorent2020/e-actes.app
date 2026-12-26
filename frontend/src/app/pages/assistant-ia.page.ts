@@ -6,17 +6,16 @@ import { AnonDemo } from '../ui/anon-demo';
 import { EaIcon } from '../ui/icon';
 import { PageHero, SectionHead } from '../ui/page-hero';
 import { LINKS } from '../content/site';
+import { pageMeta } from '../content/page-meta';
 import { ROUTES } from '../routes';
 
+const TITLE = 'Assistant IA : contexte, anonymisation, garde-fous · alex-app.fr';
+const DESCRIPTION =
+  'Comment alex-app.fr prépare le contexte de l’assistant IA (AGENTS.md, MCP Légifrance/Judilibre), anonymise le dossier en local et le cantonne au bac à sable.';
+
 export const routeMeta: RouteMeta = {
-  title: 'Workflow assistant IA : contexte, anonymisation, garde-fous · alex-app.fr',
-  meta: [
-    {
-      name: 'description',
-      content:
-        'Comment alex-app.fr prépare le contexte de l’assistant IA (AGENTS.md, compétences, serveur MCP mcp.alex-app.fr), anonymise le dossier en local et le cantonne au bac à sable.',
-    },
-  ],
+  title: TITLE,
+  meta: pageMeta(TITLE, DESCRIPTION, ROUTES.assistant),
 };
 
 @Component({

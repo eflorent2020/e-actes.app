@@ -27,3 +27,10 @@ api.alex-app.fr {
 	rewrite @unprefixed /api{uri}
 	reverse_proxy alex-api:8080
 }
+
+# Redirection de l'apex : le record A `@` de la zone Gandi doit pointer vers ce host
+# (51.159.71.181, comme www) avant le reload — Caddy demande le certificat Let's Encrypt
+# dès qu'il lit le nom, et l'émission échoue tant que le DNS pointe vers le parking Gandi.
+alex-app.fr {
+	redir https://www.alex-app.fr{uri} permanent
+}

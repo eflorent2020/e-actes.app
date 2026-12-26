@@ -7,17 +7,16 @@ import { EaIcon } from '../../ui/icon';
 import { PageHero } from '../../ui/page-hero';
 import { LINKS } from '../../content/site';
 import { byReadingOrder, formatDate, type RessourceAttrs } from '../../content/ressources';
+import { pageMeta } from '../../content/page-meta';
 import { ROUTES } from '../../routes';
 
+const TITLE = 'Ressources : comprendre Obsidian et alex-app.fr · alex-app.fr';
+const DESCRIPTION =
+  'Guides pour les avocats qui découvrent Obsidian et alex-app.fr : ce qu’est Obsidian, comment le cabinet s’y organise, comment travailler avec l’assistant IA.';
+
 export const routeMeta: RouteMeta = {
-  title: 'Ressources : comprendre Obsidian et alex-app.fr · alex-app.fr',
-  meta: [
-    {
-      name: 'description',
-      content:
-        'Guides pour les avocats qui découvrent Obsidian et alex-app.fr : ce qu’est Obsidian, comment le cabinet s’y organise, comment travailler avec l’assistant IA.',
-    },
-  ],
+  title: TITLE,
+  meta: pageMeta(TITLE, DESCRIPTION, ROUTES.ressources),
 };
 
 @Component({

@@ -8,18 +8,16 @@ import { ActeMock } from '../../ui/acte-mock';
 import { DocMock } from '../../ui/doc-mock';
 import { BordereauMock, ClasserMock, MailMock } from '../../ui/pieces-mocks';
 import { VaultMock } from '../../ui/vault-mock';
+import { pageMeta } from '../../content/page-meta';
 import { ROUTES } from '../../routes';
 
+const TITLE = 'Fonctionnalités : pièces, bordereaux, actes, délais · alex-app.fr';
+const DESCRIPTION =
+  'Pièces et bordereaux, courriels, modèles d’actes Word et PDF, délais CPC 641-642, audiences, rappels et agenda : la gestion du cabinet dans Obsidian.';
+
 export const routeMeta: RouteMeta = {
-  title:
-    'Fonctionnalités : pièces, bordereaux, courriels, modèles d’actes, Word et PDF · alex-app.fr',
-  meta: [
-    {
-      name: 'description',
-      content:
-        'Dossiers et procédures, pièces versées depuis la messagerie ou le bureau, bordereaux numérotés, délais des articles 641 et 642 du CPC, audiences, rappels, agenda, Outlook, correspondance IMAP, OCR, génération d’actes depuis vos modèles et mise en page avec le modèle Word du cabinet.',
-    },
-  ],
+  title: TITLE,
+  meta: pageMeta(TITLE, DESCRIPTION, ROUTES.fonctionnalites),
 };
 
 interface Group {
