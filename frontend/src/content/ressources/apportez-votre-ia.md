@@ -112,10 +112,13 @@ ceux qui ont les œillères décrites plus haut. Leur confier l’analyse d’un
 conclusions, c’est accepter un raisonnement plus court et des erreurs plus fréquentes, sur les sujets où
 l’avocat en tolère le moins.
 
-Pour un éditeur qui sert quelques centaines de cabinets, il n’y a que deux issues. Ou bien il répercute ce coût
-dans votre abonnement, et l’assistant devient un produit de luxe. Ou bien, ce qui est le plus fréquent, il se
-rabat sur un **modèle plus petit**, moins cher à faire tourner, et vous vend sous son nom un assistant moins
-capable que celui que vous auriez pu avoir directement.
+Pour un éditeur qui sert quelques centaines de cabinets, il n’y a que trois issues. Ou bien il répercute ce
+coût dans votre abonnement, et l’assistant devient un produit de luxe. Ou bien il se rabat sur un **modèle plus
+petit**, moins cher à faire tourner, et vous vend sous son nom un assistant moins capable que celui que vous auriez
+pu avoir directement. Ou bien encore il s’adresse lui-même à l’un des grands fournisseurs et vous propose, sous
+sa propre marque, **un grand modèle qui n’est pas le sien**, sans toujours préciser lequel. Le service peut être
+de qualité ; mais vous rémunérez un intermédiaire, et vous ne savez plus avec certitude chez qui partent les
+textes de vos dossiers.
 
 Les fournisseurs de modèles, eux, répartissent ce coût sur des millions d’utilisateurs. Avec la clé d’accès du
 cabinet, vous ne payez que ce que vous consommez, au prix de la grande série, et vous profitez du meilleur modèle
