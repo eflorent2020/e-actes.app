@@ -113,26 +113,6 @@ changes them, clients refresh). Audiences `https://ocr.alex-app.fr` (scope `ocr:
 `alg`=ES256 and `typ`=at+jwt, signature by `kid` from the JWKS, `iss`, `aud` = itself, `exp`, and the DPoP proof
 bound by `cnf.jkt`.
 
-### Temporary private site (password gate)
-
-Locked while the site is being designed: `docker-compose.prod.yml` defaults `SITE_AUTH` to
-`/etc/caddy/auth.caddy`, the `basic_auth` snippet baked into the web image from `frontend/auth.caddy`
-(bcrypt, **test / test**). Those are mcp.alex-app.fr's own credentials — the hashed line is identical in the
-two repositories, so one password opens both gates.
-
-```bash
-cd /opt/alex/alex_app
-echo 'SITE_AUTH=/dev/null' >> .env && docker compose up -d web    # open it, at launch
-sed -i '/^SITE_AUTH=/d' .env && docker compose up -d web           # locked again (the default)
-```
-
-Only the pages are gated (`/healthz` stays open for the healthcheck, `/api/*` is routed by the edge and stays
-public), so the API, `install.sh` and the e2e workflow still pass: both send `test:test` as soon as they see a
-401. The repository is public and names those credentials — a design-phase keep-out, not a secret. Change the
-password: `docker run --rm caddy:2.11.9-alpine caddy hash-password --plaintext '<pw>' --algorithm bcrypt
---bcrypt-cost 10`, put the hash in `frontend/auth.caddy`, the plaintext in `deploy/install.sh` and
-`.github/workflows/e2e.yaml`, rebuild.
-
 ### Automatic deploy (systemd timer)
 
 `deploy/autodeploy.sh` is installed as `/usr/local/sbin/alex-app-autodeploy` by step 7 of `deploy/install.sh`,
