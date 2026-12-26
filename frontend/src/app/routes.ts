@@ -10,6 +10,7 @@
  *   /fonctionnalites/facturation   Temps passé, facturation électronique, règlements
  *   /ressources          Guides (Markdown de src/content/ressources), un par fiche
  *   /demarrer            Prérequis et installation
+ *   /licence             Licence GPLv3 du code source : texte intégral + LICENSE.md téléchargeable
  *   /mentions-legales /confidentialite
  *   /compte/connexion    Login (cookie de session, API same-origin /api)
  *   /compte              Mon compte : identité de facturation (raison sociale, adresse, SIREN, SIRET, TVA)
@@ -30,6 +31,7 @@ export const ROUTES = {
   facturation: '/fonctionnalites/facturation',
   ressources: '/ressources',
   demarrer: '/demarrer',
+  licence: '/licence',
   mentionsLegales: '/mentions-legales',
   confidentialite: '/confidentialite',
   compte: '/compte',

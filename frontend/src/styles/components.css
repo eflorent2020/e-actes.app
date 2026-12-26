@@ -734,6 +734,100 @@
   text-decoration: underline;
 }
 
+/* --- bandeau confiance hébergement (footer) -------------------------------- */
+
+.site-footer__trust {
+  margin-block-start: clamp(2.25rem, 4vw, 3rem);
+  padding-block-start: 1.5rem;
+  border-top: 1px solid var(--night-line);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.25rem 2.5rem;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.site-footer__trust-text {
+  display: grid;
+  gap: 0.45rem;
+  max-width: 56ch;
+  font-size: var(--fs-200);
+  line-height: 1.6;
+}
+
+.site-footer__trust-title {
+  color: var(--night-text);
+  font-weight: 650;
+}
+
+.site-footer__trust-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 1.4rem;
+}
+
+.site-footer__trust-links a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+/* .site-footer ul est display:grid : même spécificité que le fix .site-footer__legal. */
+.site-footer ul.site-footer__badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 0.6rem;
+}
+
+/* Les logos officiels sont dessinés pour fond clair : pastille blanche, comme le badge GPLv3. */
+.site-footer__badges a {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.2rem;
+  padding: 0.4rem 0.6rem;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.site-footer__badges a:hover {
+  text-decoration: none;
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+.site-footer__badges img {
+  height: 2.1rem;
+  width: auto;
+  display: block;
+}
+
+.site-footer__badge-tag {
+  font-size: 0.55rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: #5b5470;
+}
+
+/* --- page licence ----------------------------------------------------------- */
+
+.licence__text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  line-height: 1.75;
+  color: var(--night-text);
+  background: var(--paper-2);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  padding: 1.25rem 1.4rem;
+  max-width: 80ch;
+}
+
 /* --- maquette « console » --------------------------------------------------- */
 
 .console {
