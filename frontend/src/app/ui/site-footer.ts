@@ -53,7 +53,7 @@ import { ROUTES } from '../routes';
             <p>
               Le service est hébergé en France par {{ host.short }}, sur une infrastructure 100 %
               européenne, hors de portée du <span lang="en">US CLOUD Act</span>.
-              Les certifications ci-contre sont celles de l’hébergeur ; nos propres engagements
+              Les certifications affichées sont celles de l’hébergeur ; nos propres engagements
               figurent dans notre accord de traitement des données.
             </p>
             <p class="site-footer__trust-links">
