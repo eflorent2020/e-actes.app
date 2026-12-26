@@ -16,6 +16,10 @@ describe('guideJsonLd', () => {
     expect(article['headline']).toBe('Titre du guide');
     expect(article['mainEntityOfPage']).toBe('https://www.alex-app.fr/ressources/mon-guide');
     expect(article['inLanguage']).toBe('fr');
+    const publisher = article['publisher'] as Record<string, unknown>;
+    expect((publisher['logo'] as Record<string, unknown>)['url']).toBe(
+      'https://www.alex-app.fr/brand/icon-512.png',
+    );
   });
 
   it('datePublished au format ISO, que la date YAML soit Date ou string', () => {

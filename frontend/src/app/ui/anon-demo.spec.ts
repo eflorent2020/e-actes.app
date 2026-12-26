@@ -88,17 +88,28 @@ describe('AnonDemo — boucle lente', () => {
     expect(anonymised(fixture)).toBe(false);
   });
 
-  it('pause au survol, reprise au départ de la souris', async () => {
+  it('le survol ne met pas la boucle en pause : on observe la démo en la survolant', async () => {
     const fixture = await setup();
     const figure = fixture.nativeElement.querySelector('figure');
     figure.dispatchEvent(new Event('mouseenter'));
+    fixture.detectChanges();
+
+    await vi.advanceTimersByTimeAsync(7000);
+    fixture.detectChanges();
+    expect(anonymised(fixture)).toBe(false);
+  });
+
+  it('pause au focus clavier, reprise quand le focus sort', async () => {
+    const fixture = await setup();
+    const figure = fixture.nativeElement.querySelector('figure');
+    figure.dispatchEvent(new Event('focusin'));
     fixture.detectChanges();
 
     await vi.advanceTimersByTimeAsync(30000);
     fixture.detectChanges();
     expect(anonymised(fixture)).toBe(true);
 
-    figure.dispatchEvent(new Event('mouseleave'));
+    figure.dispatchEvent(new Event('focusout'));
     fixture.detectChanges();
     await vi.advanceTimersByTimeAsync(7000);
     fixture.detectChanges();

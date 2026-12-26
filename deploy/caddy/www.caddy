@@ -10,6 +10,12 @@
 www.alex-app.fr {
 	encode zstd gzip
 
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+	}
+
 	handle /api/* {
 		reverse_proxy alex-api:8080
 	}
@@ -22,6 +28,12 @@ www.alex-app.fr {
 api.alex-app.fr {
 	encode zstd gzip
 
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+	}
+
 	# Already-prefixed paths (/api/...) pass unchanged, so links built for www also work here.
 	@unprefixed not path /api /api/*
 	rewrite @unprefixed /api{uri}
@@ -32,5 +44,6 @@ api.alex-app.fr {
 # (51.159.71.181, comme www) avant le reload — Caddy demande le certificat Let's Encrypt
 # dès qu'il lit le nom, et l'émission échoue tant que le DNS pointe vers le parking Gandi.
 alex-app.fr {
+	header Strict-Transport-Security "max-age=31536000; includeSubDomains"
 	redir https://www.alex-app.fr{uri} permanent
 }

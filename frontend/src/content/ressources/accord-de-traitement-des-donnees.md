@@ -6,17 +6,8 @@ categorie: Sécurité
 date: 2026-12-26
 lecture: 12 min
 ordre: 5
+contrat: true
 ---
-
-Un cabinet qui confie des données personnelles à un prestataire doit le faire par un contrat qui fixe ce que le
-prestataire a le droit d’en faire (article 28 du RGPD). Ce contrat s’appelle un **accord de traitement des
-données**, ou *Data Processing Agreement* (DPA). Le voici, pour alex-app.fr.
-
-Il est court parce qu’alex-app.fr traite peu de choses pour vous. L’application s’exécute dans Obsidian, sur votre
-ordinateur : **vos dossiers ne passent par aucun serveur d’alex-app.fr**, et pour l’essentiel de votre travail
-nous ne sommes pas votre sous-traitant, seulement l’éditeur d’un logiciel que vous utilisez chez vous. Le présent
-accord ne couvre que les trois services en ligne qui reçoivent quelque chose de votre poste : la sauvegarde
-chiffrée, la reconnaissance de texte (OCR) et le serveur juridique MCP.
 
 ## 1. Les parties
 

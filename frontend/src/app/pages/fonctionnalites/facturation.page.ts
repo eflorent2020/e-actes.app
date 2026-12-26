@@ -61,7 +61,7 @@ interface Point {
                 <li>
                   <ea-icon [name]="f.icon" [size]="20" />
                   <div>
-                    <h4>{{ f.title }}</h4>
+                    <h3>{{ f.title }}</h3>
                     <p [innerHTML]="f.text"></p>
                   </div>
                 </li>
@@ -88,7 +88,7 @@ interface Point {
           @for (s of cycle; track s.title) {
             <li [class.is-ai]="s.kind === 'key'" [class.is-human]="s.kind === 'ok'">
               <span class="who">{{ s.who }}</span>
-              <h4>{{ s.title }}</h4>
+              <h3>{{ s.title }}</h3>
               <p>{{ s.text }}</p>
             </li>
           }
@@ -101,7 +101,7 @@ interface Point {
                 <li>
                   <ea-icon [name]="f.icon" [size]="20" />
                   <div>
-                    <h4>{{ f.title }}</h4>
+                    <h3>{{ f.title }}</h3>
                     <p [innerHTML]="f.text"></p>
                   </div>
                 </li>

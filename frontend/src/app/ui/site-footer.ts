@@ -27,7 +27,7 @@ import { ROUTES } from '../routes';
 
           @for (column of columns; track column.title) {
             <div>
-              <h4>{{ column.title }}</h4>
+              <h2>{{ column.title }}</h2>
               <ul>
                 @for (link of column.links; track link.label) {
                   <li>
@@ -47,14 +47,13 @@ import { ROUTES } from '../routes';
 
         <section class="site-footer__trust" aria-labelledby="footer-trust-title">
           <div class="site-footer__trust-text">
-            <h4 id="footer-trust-title">
+            <h2 id="footer-trust-title">
               <ea-icon name="shield" [size]="16" /> Hébergement certifié
-            </h4>
+            </h2>
             <p>
               Le service est hébergé en France par {{ host.short }}, sur une infrastructure 100 %
-              européenne, hors de portée du <span lang="en">US CLOUD Act</span>.
-              Les certifications affichées sont celles de l’hébergeur ; nos propres engagements
-              figurent dans notre accord de traitement des données.
+              européenne. Les certifications affichées sont celles de l’hébergeur ; nos propres
+              engagements figurent dans notre accord de traitement des données.
             </p>
             <p class="site-footer__trust-links">
               <a [routerLink]="trust.dpa">
@@ -75,7 +74,7 @@ import { ROUTES } from '../routes';
                   rel="noopener"
                   [attr.aria-label]="badge.label + ' — ' + badge.detail + ' (Trust Center Scaleway)'"
                 >
-                  <span class="trust-badge__logo" [class.trust-badge__logo--pending]="!badge.src">
+                  <span class="trust-badge__logo" [class.trust-badge__logo--pending]="badge.pending">
                     @if (badge.src) {
                       <img
                         [src]="badge.src"
@@ -87,7 +86,9 @@ import { ROUTES } from '../routes';
                       />
                     } @else {
                       <ea-icon name="clock" [size]="22" />
-                      <span>en cours</span>
+                    }
+                    @if (badge.pending) {
+                      <span class="trust-badge__tag">en cours</span>
                     }
                   </span>
                   <span class="trust-badge__label">{{ badge.label }}</span>
