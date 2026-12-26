@@ -112,13 +112,20 @@ ceux qui ont les œillères décrites plus haut. Leur confier l’analyse d’un
 conclusions, c’est accepter un raisonnement plus court et des erreurs plus fréquentes, sur les sujets où
 l’avocat en tolère le moins.
 
-Pour un éditeur qui sert quelques centaines de cabinets, il n’y a que trois issues. Ou bien il répercute ce
-coût dans votre abonnement, et l’assistant devient un produit de luxe. Ou bien il se rabat sur un **modèle plus
+Pour un éditeur qui sert quelques centaines de cabinets, il n’y a que deux issues. Ou bien il répercute ce coût
+dans votre abonnement, et l’assistant devient un produit de luxe. Ou bien il se rabat sur un **modèle plus
 petit**, moins cher à faire tourner, et vous vend sous son nom un assistant moins capable que celui que vous auriez
-pu avoir directement. Ou bien encore il s’adresse lui-même à l’un des grands fournisseurs et vous propose, sous
-sa propre marque, **un grand modèle qui n’est pas le sien**, sans toujours préciser lequel. Le service peut être
-de qualité ; mais vous rémunérez un intermédiaire, et vous ne savez plus avec certitude chez qui partent les
-textes de vos dossiers.
+pu avoir directement.
+
+En pratique, la seconde voie mène souvent à une troisième. Les limites du petit modèle apparaissent à l’usage :
+raisonnements courts, erreurs sur les questions difficiles. L’éditeur se tourne alors vers un grand fournisseur,
+Mistral par exemple, et lui confie les demandes que son modèle ne sait pas traiter. Vous utilisez donc, sous sa
+marque, **un grand modèle qui n’est pas le sien**, sans toujours le savoir ni savoir lequel. Le service peut être
+de qualité, mais il a un double coût. Un coût financier : l’intermédiaire prend sa marge sur un service que vous
+auriez pu payer directement. Et un coût en sécurité : vos textes passent par une étape de plus, le système de
+l’éditeur, avant d’arriver chez le fournisseur du modèle. Chaque intermédiaire est un endroit de plus où une
+erreur de réglage, une fuite ou une intrusion peut se produire, et vous ne savez plus avec certitude où partent
+les textes de vos dossiers.
 
 Les fournisseurs de modèles, eux, répartissent ce coût sur des millions d’utilisateurs. Avec la clé d’accès du
 cabinet, vous ne payez que ce que vous consommez, au prix de la grande série, et vous profitez du meilleur modèle
