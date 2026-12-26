@@ -62,6 +62,7 @@ describe('sitemap', () => {
     expect(routes).toContain('/');
     expect(routes).toContain(ROUTES.securite);
     expect(routes).toContain(ROUTES.facturation);
+    expect(routes).toContain(ROUTES.licence);
     expect(routes).toContain(`${ROUTES.ressources}/apportez-votre-ia`);
     expect(routes.length).toBe(PRERENDER_ROUTES.length - NOINDEX_ROUTES.length);
   });

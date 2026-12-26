@@ -51,6 +51,53 @@ export const HOST = {
   address: '8, rue de la Ville-l’Évêque, 75008 Paris, France',
 } as const;
 
+/**
+ * Les garanties de l'hébergeur, affichées dans le pied de page. Ce sont celles de Scaleway, pas
+ * celles du service : le libellé le dit. Logos servis par le site (aucun CDN tiers), chacun lié à
+ * sa preuve sur le Trust Center de Scaleway. SecNumCloud n'est pas obtenu : pas de sceau ANSSI,
+ * une vignette texte « en cours ».
+ */
+const TRUST = 'https://security.scaleway.com/';
+export const HOST_TRUST = {
+  center: TRUST,
+  /** Notre accord de traitement : il renvoie lui-même au DPA de Scaleway. */
+  dpa: `${ROUTES.ressources}/accord-de-traitement-des-donnees`,
+  badges: [
+    {
+      label: 'RGPD',
+      detail: 'Règlement (UE) 2016/679',
+      src: '/hebergement/gdpr.svg',
+      width: 79,
+      height: 100,
+      href: `${TRUST}?itemUid=45220873-6e51-4dbb-b1b1-37d66ee9ef95&source=click`,
+    },
+    {
+      label: 'ISO/IEC 27001',
+      detail: 'Sécurité de l’information',
+      src: '/hebergement/iso.png',
+      width: 128,
+      height: 128,
+      href: `${TRUST}?itemUid=1fed9faa-4a87-427c-9a95-96b4d6bf66b7&source=click`,
+    },
+    {
+      label: 'HDS',
+      detail: 'Données de santé',
+      src: '/hebergement/hds_france.png',
+      width: 128,
+      height: 128,
+      href: `${TRUST}?itemUid=6ed037bc-4346-4495-9926-ea21b4c194f7&source=click`,
+    },
+    {
+      label: 'SecNumCloud',
+      detail: 'Qualification ANSSI en cours',
+      src: null,
+      width: 0,
+      height: 0,
+      href: `${TRUST}?itemUid=4e7b2935-9412-42e1-a523-fe4f3eb9db3a&source=click`,
+    },
+  ],
+} as const;
+
 export const NAV = [
   { label: 'Sécurité', path: ROUTES.securite },
   { label: 'Assistant\u00A0IA', path: ROUTES.assistant },
@@ -78,6 +125,7 @@ export const FOOTER_COLUMNS = [
     links: [
       { label: 'Ce qui sort du poste', path: `${ROUTES.securite}#sorties` },
       { label: 'Anonymisation', path: `${ROUTES.assistant}#anonymisation` },
+      { label: 'Accord de traitement (DPA)', path: `${ROUTES.ressources}/accord-de-traitement-des-donnees` },
       { label: 'Code source (GPL-3.0)', path: LINKS.code, external: true },
     ],
   },
