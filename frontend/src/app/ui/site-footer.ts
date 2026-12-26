@@ -19,8 +19,9 @@ import { ROUTES } from '../routes';
             <ea-brand-logo />
             <p>{{ site.description }}</p>
             <p class="footer-note">
-              Aucune télémétrie, aucune publicité, aucun cookie de suivi : ni sur ce site, ni dans
-              l’application.
+              Aucune publicité, aucun cookie de suivi, aucune télémétrie dans l’application.
+              L’audience de ce site est mesurée sans cookie ni données personnelles
+              (Simple Analytics).
             </p>
           </div>
 
