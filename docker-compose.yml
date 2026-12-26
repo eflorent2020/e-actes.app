@@ -109,8 +109,6 @@ services:
     environment:
       # Locally the web container forwards /api/* to the api service (no edge Caddy here).
       API_UPSTREAM: api:8080
-      # Temporary password gate: SITE_AUTH=/etc/caddy/auth.caddy makes every page private (DEPLOY.md).
-      SITE_AUTH: ${SITE_AUTH:-/dev/null}
     ports:
       - "127.0.0.1:${ALEX_WEB_PORT:-8085}:8080"
 
