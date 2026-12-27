@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, signal } from '@angular/core';
 
+import { autoLoop } from './auto-loop';
 import { EaIcon } from './icon';
 
 /**
@@ -82,20 +83,31 @@ interface Row {
     <figure
       class="console"
       aria-label="Communiquer des pièces : le bordereau d’un acte (données fictives)"
+      (focusin)="loop.onFocusIn()"
+      (focusout)="loop.focused.set(false)"
     >
       <div class="console__bar">
         <span class="console__dots" aria-hidden="true"><i></i><i></i><i></i></span>
         <span class="console__url">Conclusions n°2/Bordereau des pièces.md</span>
-        <span class="anon__switch" role="group" aria-label="Étape affichée">
-          <button type="button" [attr.aria-pressed]="!done()" (click)="done.set(false)">
+        <span
+          class="anon__switch"
+          role="group"
+          aria-label="Étape affichée — alternance automatique ; cliquez pour choisir, la boucle reprend après 25 secondes"
+        >
+          <button type="button" [attr.aria-pressed]="!done()" (click)="loop.choose(false)">
             Choisir
           </button>
-          <button type="button" [attr.aria-pressed]="done()" (click)="done.set(true)">
+          <button type="button" [attr.aria-pressed]="done()" (click)="loop.choose(true)">
             Bordereau
           </button>
         </span>
       </div>
 
+      <div
+        class="mock-fade"
+        [class.is-fading]="loop.fading()"
+        [attr.aria-live]="loop.looping() ? 'off' : 'polite'"
+      >
       @if (!done()) {
         <div class="dialog">
           <p class="dialog__title">Communiquer des pièces…</p>
@@ -148,6 +160,7 @@ interface Row {
           </table>
         </div>
       }
+      </div>
 
       <figcaption class="anon__dict">
         <ea-icon name="shield" [size]="14" />
@@ -161,6 +174,7 @@ interface Row {
 })
 export class BordereauMock {
   protected readonly done = signal(false);
+  protected readonly loop = autoLoop(this.done);
   protected readonly rows: Row[] = [
     { num: 1, name: 'Livret de famille', locked: true },
     { num: 2, name: 'Jugement de divorce du 12 mars 2025', locked: true },

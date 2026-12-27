@@ -63,13 +63,13 @@ export const routeMeta: RouteMeta = {
             </h2>
             <p class="lede">
               Un assistant générique ignore vos conventions. L’application tient à jour, à la racine
-              du coffre, deux fichiers que l’assistant lit avant toute chose.
+              du coffre, un fichier d’instructions que l’assistant lira avant toute chose. (AGENTS.md)
             </p>
             <ul class="feature__points">
               <li>
                 <ea-icon name="contract" [size]="20" />
                 <div>
-                  <h3>AGENTS.md et CLAUDE.md</h3>
+                  <h3>AGENTS.md</h3>
                   <p>
                     Les règles du cabinet, l’arborescence des dossiers, le schéma des propriétés.
                     L’assistant sait dès le premier message où trouver un bordereau et ce qu’il n’a

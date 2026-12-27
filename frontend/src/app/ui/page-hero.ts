@@ -1,6 +1,8 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
+import { linkifyBrand } from './link';
+
 /** En-tête des pages intérieures. Le titre accepte un `<em>` projeté pour l’accent serif. */
 @Component({
   selector: 'ea-page-hero',
@@ -46,7 +48,11 @@ export class PageHero {
     }
     <h2 [id]="headingId()"><ng-content /></h2>
     @if (text()) {
-      <p>{{ text() }}</p>
+      @if (linkify()) {
+        <p [innerHTML]="linkifyBrand(text())"></p>
+      } @else {
+        <p>{{ text() }}</p>
+      }
     }
   `,
 })
@@ -55,4 +61,7 @@ export class SectionHead {
   readonly text = input('');
   readonly headingId = input<string | null>(null);
   readonly center = input(false);
+  /** true : les mentions alex-app.fr / mcp.alex-app.fr du chapô deviennent des liens. */
+  readonly linkify = input(false);
+  protected readonly linkifyBrand = linkifyBrand;
 }
