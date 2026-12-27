@@ -52,6 +52,7 @@ export const routeMeta: RouteMeta = {
           headingId="sorties-h"
           eyebrow="Frontière réseau"
           text="L’application s’exécute dans Obsidian, sur votre ordinateur. Il n’existe pas de serveur Alex par lequel transiteraient vos dossiers."
+          [linkify]="true"
         >
           Ce qui reste, <em>ce qui sort</em>
         </ea-section-head>

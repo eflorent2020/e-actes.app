@@ -32,4 +32,16 @@ describe('linkifyBrand', () => {
   it('sans mention, le texte est inchangé (hors échappement)', () => {
     expect(linkifyBrand('Rien à lier ici.')).toBe('Rien à lier ici.');
   });
+
+  it('Obsidian devient un lien vers le site officiel français', () => {
+    expect(linkifyBrand('L’application s’exécute dans Obsidian, sur votre ordinateur.')).toBe(
+      'L’application s’exécute dans <a href="https://obsidian.md/fr/" rel="noopener">Obsidian</a>, sur votre ordinateur.',
+    );
+  });
+
+  it('marque et Obsidian cohabitent dans le même texte', () => {
+    const out = linkifyBrand('alex-app.fr fournit l’interface dans Obsidian.');
+    expect(out).toContain('<a href="/">alex-app.fr</a>');
+    expect(out).toContain('<a href="https://obsidian.md/fr/" rel="noopener">Obsidian</a>');
+  });
 });
