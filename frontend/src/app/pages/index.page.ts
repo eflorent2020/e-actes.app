@@ -441,7 +441,7 @@ export default class HomePage {
     {
       icon: 'database',
       title: 'Temps passé, factures, règlements',
-      text: 'Temps saisi au dixième d’heure, factures Factur-X numérotées sans trou et figées à l’émission, règlements imputés et relances.',
+      text: 'Temps saisi au dixième d’heure, factures électroniques (Factur-X) numérotées sans trou et figées à l’émission, règlements imputés et relances.',
     },
     {
       icon: 'bell',
