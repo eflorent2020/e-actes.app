@@ -4,6 +4,7 @@ import type { RouteMeta } from '@analogjs/router';
 
 import { EaIcon } from '../ui/icon';
 import { PageHero, SectionHead } from '../ui/page-hero';
+import { linkifyBrand } from '../ui/link';
 import { LINKS } from '../content/site';
 import { pageMeta } from '../content/page-meta';
 import { ROUTES } from '../routes';
@@ -38,7 +39,7 @@ export const routeMeta: RouteMeta = {
             <article class="card card--accent">
               <div class="card__icon"><ea-icon [name]="p.icon" [size]="22" /></div>
               <h2>{{ p.title }}</h2>
-              <p>{{ p.text }}</p>
+              <p [innerHTML]="linkifyBrand(p.text)"></p>
             </article>
           }
         </div>
@@ -75,9 +76,10 @@ export const routeMeta: RouteMeta = {
               @for (e of egress; track e.service) {
                 <li>
                   <b
-                    >{{ e.service }}<small>{{ e.when }}</small></b
+                    ><span [innerHTML]="linkifyBrand(e.service)"></span
+                    ><small [innerHTML]="linkifyBrand(e.when)"></small></b
                   >
-                  <span>{{ e.what }}</span>
+                  <span [innerHTML]="linkifyBrand(e.what)"></span>
                 </li>
               }
             </ul>
@@ -190,6 +192,7 @@ export const routeMeta: RouteMeta = {
 export default class SecuritePage {
   protected readonly ROUTES = ROUTES;
   protected readonly links = LINKS;
+  protected readonly linkifyBrand = linkifyBrand;
 
   protected readonly principles = [
     {
