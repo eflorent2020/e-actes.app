@@ -30,7 +30,7 @@ const FAQ = [
   },
   {
     q: 'Faut-il créer un compte Alex ?',
-    a: 'Oui, pour la reconnaissance de texte (OCR) des pièces, les outils juridiques de l’assistant (Légifrance et Judilibre, par le serveur MCP du droit) et la sauvegarde chiffrée. Le compte sert seulement à réguler l’accès à ces services : la sauvegarde est chiffrée sur votre poste, Alex ne peut pas la lire. La gestion du cabinet, l’anonymisation et le courrier fonctionnent sur votre poste.',
+    a: 'Oui, pour la reconnaissance d’écriture sur les PDF et images, l’accès aux bases Légifrance et Judilibre pour l’assistant, et la sauvegarde chiffrée. Le compte sert seulement à réguler l’accès à ces services : la sauvegarde est chiffrée sur votre poste, Alex ne peut pas la lire. La gestion du cabinet, l’anonymisation et le courrier fonctionnent sur votre poste.',
   },
   {
     q: 'Sur quels systèmes fonctionne l’application ?',
@@ -126,7 +126,8 @@ export const routeMeta: RouteMeta = {
               <ea-icon name="check" [size]="18" />
               <span
                 ><strong>Aucun serveur Alex pour vos dossiers, aucune télémétrie.</strong> Le compte
-                ne sert qu’à l’accès à l’OCR et au MCP.</span
+                ne sert qu’à la reconnaissance d’écriture sur les PDF et images et à l’accès aux
+                bases Légifrance et Judilibre.</span
               >
             </li>
             <li>
@@ -268,7 +269,7 @@ export const routeMeta: RouteMeta = {
         <ea-section-head
           headingId="sorties"
           eyebrow="Transparence"
-          text="L’application n’a pas de serveur central : vos dossiers restent sur votre poste. Les données n’en sortent que pour quatre usages, chacun vers le service qui le traite. Un compte alex-app.fr régule seulement l’accès à l’OCR et au MCP."
+          text="L’application n’a pas de serveur central : vos dossiers restent sur votre poste. Les données n’en sortent que pour quatre usages, chacun vers le service qui le traite. Un compte alex-app.fr régule seulement la reconnaissance d’écriture sur les PDF et images et l’accès aux bases Légifrance et Judilibre."
         >
           Ce qui sort de votre poste, <em>et rien d’autre</em>
         </ea-section-head>
@@ -353,7 +354,7 @@ export default class HomePage {
     {
       tag: 'Confidentialité',
       title: 'Vos fichiers, votre disque',
-      text: 'Aucun serveur Alex ne reçoit vos dossiers. Pas de télémétrie, pas de format propriétaire. Le compte alex-app.fr ne sert qu’à ouvrir l’OCR et le MCP.',
+      text: 'Aucun serveur Alex ne reçoit vos dossiers. Pas de télémétrie, pas de format propriétaire. Le compte alex-app.fr ne sert qu’à la reconnaissance d’écriture sur les PDF et images et à l’accès aux bases Légifrance et Judilibre.',
       more: 'Ce qui sort du poste',
       route: ROUTES.securite,
       fragment: 'sorties',
@@ -457,8 +458,8 @@ export default class HomePage {
     },
     {
       icon: 'scan',
-      title: 'OCR',
-      text: 'Le seul document que vous choisissez de numériser part vers ocr.alex-app.fr.',
+      title: 'Reconnaissance d’écriture',
+      text: 'Le seul PDF ou la seule image que vous choisissez de numériser part vers ocr.alex-app.fr.',
     },
     {
       icon: 'mail',
