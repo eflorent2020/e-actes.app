@@ -12,7 +12,7 @@ import { ROUTES, SITE_URL } from '../routes';
 
 const TITLE = 'alex-app.fr · L’IA au cabinet, sans lever le secret';
 const DESCRIPTION =
-  'Plugin Obsidian pour avocats : dossiers, pièces, délais et audiences en Markdown sur votre disque, et un assistant IA qui ne voit que des copies anonymisées.';
+  'Application pour avocats : gestion du cabinet sur votre disque, assistant IA sur copies anonymisées. Le secret professionnel, par construction.';
 
 /** Questions visibles de la page : le JSON-LD FAQPage doit refléter exactement ce contenu. */
 const FAQ = [
