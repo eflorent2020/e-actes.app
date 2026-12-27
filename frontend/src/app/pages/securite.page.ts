@@ -109,7 +109,7 @@ export const routeMeta: RouteMeta = {
                 <div>
                   <h3>Anonymisation locale</h3>
                   <p>
-                    Moteur stella compilé en WebAssembly, embarqué dans l’application. Rien à
+                    Moteur <a href="https://stll.app/fr/product/anonymization/" rel="noopener">stella</a> compilé en WebAssembly, embarqué dans l’application. Rien à
                     installer, aucun appel réseau, même résultat sous Windows, macOS et Linux.
                   </p>
                 </div>
