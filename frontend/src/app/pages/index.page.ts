@@ -194,7 +194,7 @@ export const routeMeta: RouteMeta = {
         <p class="perimeter">
           <ea-icon name="shield" [size]="16" />
           L’assistant ne peut lire et écrire que dans
-          <span class="path">15 Bac à sable/</span> et <span class="path">60 Documentation/</span>.
+          <span class="path">Bac à sable/</span> et <span class="path">Documentation/</span>.
           Les règles de permission sont écrites par l’application.
         </p>
         <p style="margin-top: 1.75rem">
