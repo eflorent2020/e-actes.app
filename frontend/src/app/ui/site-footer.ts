@@ -21,7 +21,7 @@ import { ROUTES } from '../routes';
             <p class="footer-note">
               Aucune publicité, aucun cookie de suivi, aucune télémétrie dans l’application.
               L’audience de ce site est mesurée sans cookie ni données personnelles
-              (Simple Analytics).
+              (<a href="https://www.simpleanalytics.com/gdpr-compliance" rel="noopener">Simple Analytics</a>).
             </p>
           </div>
 

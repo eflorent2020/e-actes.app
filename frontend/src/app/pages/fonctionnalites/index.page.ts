@@ -420,7 +420,7 @@ export default class FonctionnalitesPage {
     {
       icon: 'mail',
       title: 'Par la messagerie',
-      text: 'Glissez les courriels dans le dossier <span class="path">a_classer</span> de votre messagerie. Un clic sur <span class="path">A classer</span> les importe : le message, l’original <code>.eml</code> ou <code>.msg</code> et toutes les pièces jointes. Jamais deux fois le même.',
+      text: 'Glissez les courriels dans le dossier <span class="path">a_classer</span> de votre messagerie. Un clic sur <span class="path">A classer</span> les importe : le message, l’original et toutes les pièces jointes. Jamais deux fois le même.',
     },
     {
       icon: 'inbox',
@@ -580,7 +580,7 @@ export default class FonctionnalitesPage {
     {
       icon: 'file',
       title: 'Word en un clic',
-      text: 'Icône Word sur la note d’acte : choix de la présentation, la dernière utilisée en tête. « Sans modèle » donne une page simple (A4, Times 12). Une variable encore vide est signalée avant l’export.',
+      text: 'Icône Word sur la note d’acte : choix de la présentation, la dernière utilisée en tête. « Sans modèle » donne une page simple (A4). Une variable encore vide est signalée avant l’export.',
     },
     {
       icon: 'shield',
@@ -617,7 +617,7 @@ export default class FonctionnalitesPage {
         },
         {
           icon: 'scan',
-          title: 'OCR des pièces',
+          title: 'Reconnaissance de texte dans les pièces',
           text: 'Clic droit sur une pièce, ou « Numériser toutes les pièces » du dossier. Le texte reconnu devient du Markdown cherchable, lisible par l’assistant. Les courriels sont convertis sur le poste.',
         },
         {
@@ -640,7 +640,7 @@ export default class FonctionnalitesPage {
         {
           icon: 'calendar',
           title: 'agenda.ics',
-          text: 'Régénéré à chaque changement (RFC 5545), avec une alarme par rappel. À importer ou à suivre dans n’importe quel agenda, jusque sur votre téléphone.',
+          text: 'Régénéré à chaque changement, avec une alarme par rappel. À importer ou à suivre dans n’importe quel agenda, jusque sur votre téléphone.',
         },
         {
           icon: 'briefcase',

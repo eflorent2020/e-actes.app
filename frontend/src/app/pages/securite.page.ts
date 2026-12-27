@@ -4,6 +4,7 @@ import type { RouteMeta } from '@analogjs/router';
 
 import { EaIcon } from '../ui/icon';
 import { PageHero, SectionHead } from '../ui/page-hero';
+import { linkifyBrand } from '../ui/link';
 import { LINKS } from '../content/site';
 import { pageMeta } from '../content/page-meta';
 import { ROUTES } from '../routes';
@@ -38,7 +39,7 @@ export const routeMeta: RouteMeta = {
             <article class="card card--accent">
               <div class="card__icon"><ea-icon [name]="p.icon" [size]="22" /></div>
               <h2>{{ p.title }}</h2>
-              <p>{{ p.text }}</p>
+              <p [innerHTML]="linkifyBrand(p.text)"></p>
             </article>
           }
         </div>
@@ -52,6 +53,7 @@ export const routeMeta: RouteMeta = {
           headingId="sorties-h"
           eyebrow="Frontière réseau"
           text="L’application s’exécute dans Obsidian, sur votre ordinateur. Il n’existe pas de serveur Alex par lequel transiteraient vos dossiers."
+          [linkify]="true"
         >
           Ce qui reste, <em>ce qui sort</em>
         </ea-section-head>
@@ -74,9 +76,10 @@ export const routeMeta: RouteMeta = {
               @for (e of egress; track e.service) {
                 <li>
                   <b
-                    >{{ e.service }}<small>{{ e.when }}</small></b
+                    ><span [innerHTML]="linkifyBrand(e.service)"></span
+                    ><small [innerHTML]="linkifyBrand(e.when)"></small></b
                   >
-                  <span>{{ e.what }}</span>
+                  <span [innerHTML]="linkifyBrand(e.what)"></span>
                 </li>
               }
             </ul>
@@ -106,7 +109,7 @@ export const routeMeta: RouteMeta = {
                 <div>
                   <h3>Anonymisation locale</h3>
                   <p>
-                    Moteur stella compilé en WebAssembly, embarqué dans l’application. Rien à
+                    Moteur <a href="https://stll.app/fr/product/anonymization/" rel="noopener">stella</a> compilé en WebAssembly, embarqué dans l’application. Rien à
                     installer, aucun appel réseau, même résultat sous Windows, macOS et Linux.
                   </p>
                 </div>
@@ -189,17 +192,18 @@ export const routeMeta: RouteMeta = {
 export default class SecuritePage {
   protected readonly ROUTES = ROUTES;
   protected readonly links = LINKS;
+  protected readonly linkifyBrand = linkifyBrand;
 
   protected readonly principles = [
     {
       icon: 'file',
       title: 'Vos fichiers, sur votre disque',
-      text: 'Chaque dossier est du Markdown ordinaire, lisible sans l’application et sans Obsidian. Pas de base de données, pas de format propriétaire, pas d’enfermement.',
+      text: 'Chaque dossier est du texte ordinaire, lisible sans l’application et sans Obsidian. Pas de base de données, pas de format propriétaire, pas d’enfermement.',
     },
     {
       icon: 'cloud-off',
       title: 'Aucun serveur Alex',
-      text: 'Vos dossiers ne passent par aucun serveur à nous, aucune synchronisation chez nous. Un compte alex-app.fr est nécessaire pour l’OCR et le serveur MCP : il ne sert qu’à en réguler l’accès.',
+      text: 'Vos dossiers ne passent par aucun serveur à nous, aucune synchronisation chez nous. Un compte alex-app.fr est nécessaire pour la reconnaissance d’écriture sur les PDF et images et l’accès aux bases Légifrance et Judilibre : il ne sert qu’à en réguler l’accès.',
     },
     {
       icon: 'eye',
@@ -223,7 +227,7 @@ export default class SecuritePage {
     },
     {
       service: 'Compte alex-app.fr',
-      when: 'accès à l’OCR et au MCP',
+      when: 'accès à la reconnaissance d’écriture et aux bases Légifrance et Judilibre',
       what: 'Votre identification, pour autoriser l’accès à ces deux services. L’autorisation est liée à votre appareil et révocable. Aucun contenu de dossier.',
     },
     {

@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
 
+import { autoLoop } from './auto-loop';
 import { EaIcon } from './icon';
 
 /** Texte du modèle, ou variable `{{…}}` avec sa valeur tirée des fiches (absente : reste en place). */
@@ -58,6 +59,8 @@ const MODELE: Segment[] = [
     <figure
       class="console"
       aria-label="Démonstration : un modèle d’acte et l’acte généré (données fictives)"
+      (focusin)="loop.onFocusIn()"
+      (focusout)="loop.focused.set(false)"
     >
       <div class="console__bar">
         <span class="console__dots" aria-hidden="true"><i></i><i></i><i></i></span>
@@ -68,18 +71,26 @@ const MODELE: Segment[] = [
               : 'Documentation/Modèles/Actes/Assignation en divorce.md'
           }}
         </span>
-        <span class="anon__switch" role="group" aria-label="Version affichée">
-          <button type="button" [attr.aria-pressed]="!generated()" (click)="generated.set(false)">
+        <span
+          class="anon__switch"
+          role="group"
+          aria-label="Version affichée — alternance automatique ; cliquez pour choisir, la boucle reprend après 25 secondes"
+        >
+          <button type="button" [attr.aria-pressed]="!generated()" (click)="loop.choose(false)">
             Modèle
           </button>
-          <button type="button" [attr.aria-pressed]="generated()" (click)="generated.set(true)">
+          <button type="button" [attr.aria-pressed]="generated()" (click)="loop.choose(true)">
             Acte généré
           </button>
         </span>
       </div>
 
       <!-- Texte courant dans un ng-container : Angular retire alors les blancs du gabarit. -->
-      <p class="acte__text" aria-live="polite">
+      <p
+        class="acte__text"
+        [class.is-fading]="loop.fading()"
+        [attr.aria-live]="loop.looping() ? 'off' : 'polite'"
+      >
         @for (seg of modele; track $index) {
           @if ('name' in seg) {
             @if (generated() && seg.value) {
@@ -113,6 +124,7 @@ const MODELE: Segment[] = [
 export class ActeMock {
   protected readonly modele = MODELE;
   protected readonly generated = signal(true);
+  protected readonly loop = autoLoop(this.generated);
   protected brace(name: string): string {
     return `{{${name}}}`;
   }

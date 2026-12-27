@@ -6,6 +6,7 @@ import { AnonDemo } from '../ui/anon-demo';
 import { EaIcon } from '../ui/icon';
 import { SectionHead } from '../ui/page-hero';
 import { VaultMock } from '../ui/vault-mock';
+import { linkifyBrand } from '../ui/link';
 import { LINKS, SITE } from '../content/site';
 import { pageMeta } from '../content/page-meta';
 import { ROUTES, SITE_URL } from '../routes';
@@ -30,7 +31,7 @@ const FAQ = [
   },
   {
     q: 'Faut-il créer un compte Alex ?',
-    a: 'Oui, pour la reconnaissance de texte (OCR) des pièces, les outils juridiques de l’assistant (Légifrance et Judilibre, par le serveur MCP du droit) et la sauvegarde chiffrée. Le compte sert seulement à réguler l’accès à ces services : la sauvegarde est chiffrée sur votre poste, Alex ne peut pas la lire. La gestion du cabinet, l’anonymisation et le courrier fonctionnent sur votre poste.',
+    a: 'Oui, pour la reconnaissance d’écriture sur les PDF et images, l’accès aux bases Légifrance et Judilibre pour l’assistant, et la sauvegarde chiffrée. Le compte sert seulement à réguler l’accès à ces services : la sauvegarde est chiffrée sur votre poste, Alex ne peut pas la lire. La gestion du cabinet, l’anonymisation et le courrier fonctionnent sur votre poste.',
   },
   {
     q: 'Sur quels systèmes fonctionne l’application ?',
@@ -126,7 +127,8 @@ export const routeMeta: RouteMeta = {
               <ea-icon name="check" [size]="18" />
               <span
                 ><strong>Aucun serveur Alex pour vos dossiers, aucune télémétrie.</strong> Le compte
-                ne sert qu’à l’accès à l’OCR et au MCP.</span
+                ne sert qu’à la reconnaissance d’écriture sur les PDF et images et à l’accès aux
+                bases Légifrance et Judilibre.</span
               >
             </li>
             <li>
@@ -150,6 +152,7 @@ export const routeMeta: RouteMeta = {
           headingId="piliers"
           eyebrow="Conçu pour la déontologie"
           text="Un assistant IA lit tout ce qu’on lui donne. alex-app.fr choisit ce qu’il reçoit, ce qu’il a le droit de toucher et les règles qu’il suit."
+          [linkify]="true"
         >
           Quatre garanties, <em>par construction</em>
         </ea-section-head>
@@ -159,7 +162,7 @@ export const routeMeta: RouteMeta = {
             <article class="pillar">
               <span class="pillar__num">0{{ i + 1 }} · {{ p.tag }}</span>
               <h3>{{ p.title }}</h3>
-              <p>{{ p.text }}</p>
+              <p [innerHTML]="linkifyBrand(p.text)"></p>
               <a class="textlink" [routerLink]="p.route" [fragment]="p.fragment">
                 {{ p.more }} <ea-icon name="arrow-right" [size]="15" />
               </a>
@@ -193,7 +196,7 @@ export const routeMeta: RouteMeta = {
         <p class="perimeter">
           <ea-icon name="shield" [size]="16" />
           L’assistant ne peut lire et écrire que dans
-          <span class="path">15 Bac à sable/</span> et <span class="path">60 Documentation/</span>.
+          <span class="path">Bac à sable/</span> et <span class="path">Documentation/</span>.
           Les règles de permission sont écrites par l’application.
         </p>
         <p style="margin-top: 1.75rem">
@@ -209,11 +212,11 @@ export const routeMeta: RouteMeta = {
       <div class="wrap">
         <figure class="maxim">
           <blockquote>
-            « Ne jamais modifier un acte déposé. Ne jamais renuméroter une pièce. Ne jamais inventer
-            une jurisprudence. Respecter le secret professionnel. »
+            « Ne jamais modifier un acte déposé. Ne jamais inventer une jurisprudence. Respecter le
+            secret professionnel. »
           </blockquote>
           <figcaption>
-            <cite>Les règles du cabinet, écrites pour l’assistant dans AGENTS.md</cite>
+            <cite>Les règles du cabinet, écrites pour l’assistant</cite>
           </figcaption>
         </figure>
       </div>
@@ -225,7 +228,7 @@ export const routeMeta: RouteMeta = {
         <div class="feature">
           <div>
             <p class="eyebrow">Gestion du cabinet</p>
-            <h2 class="feature__title" id="cabinet">Tout le dossier est <em>une note</em>.</h2>
+            <h2 class="feature__title" id="cabinet">Tout le dossier est <em>un ensemble de notes</em>.</h2>
             <p class="lede">
               Dossiers, procédures, actes, pièces, délais, audiences, courriels et personnes sont
               des notes Markdown aux propriétés typées. Rien n’est caché dans une base de données :
@@ -268,7 +271,8 @@ export const routeMeta: RouteMeta = {
         <ea-section-head
           headingId="sorties"
           eyebrow="Transparence"
-          text="L’application n’a pas de serveur central : vos dossiers restent sur votre poste. Les données n’en sortent que pour quatre usages, chacun vers le service qui le traite. Un compte alex-app.fr régule seulement l’accès à l’OCR et au MCP."
+          text="L’application n’a pas de serveur central : vos dossiers restent sur votre poste. Les données n’en sortent que pour quatre usages, chacun vers le service qui le traite. Un compte alex-app.fr régule seulement la reconnaissance d’écriture sur les PDF et images et l’accès aux bases Légifrance et Judilibre."
+          [linkify]="true"
         >
           Ce qui sort de votre poste, <em>et rien d’autre</em>
         </ea-section-head>
@@ -278,7 +282,7 @@ export const routeMeta: RouteMeta = {
             <article class="card">
               <div class="card__icon"><ea-icon [name]="e.icon" [size]="22" /></div>
               <h3>{{ e.title }}</h3>
-              <p>{{ e.text }}</p>
+              <p [innerHTML]="linkifyBrand(e.text)"></p>
             </article>
           }
         </div>
@@ -304,7 +308,7 @@ export const routeMeta: RouteMeta = {
                 <span class="sign"><ea-icon name="plus" [size]="14" /></span>
               </summary>
               <div class="faq__body">
-                <p>{{ q.a }}</p>
+                <p [innerHTML]="linkifyBrand(q.a)"></p>
               </div>
             </details>
           }
@@ -353,7 +357,7 @@ export default class HomePage {
     {
       tag: 'Confidentialité',
       title: 'Vos fichiers, votre disque',
-      text: 'Aucun serveur Alex ne reçoit vos dossiers. Pas de télémétrie, pas de format propriétaire. Le compte alex-app.fr ne sert qu’à ouvrir l’OCR et le MCP.',
+      text: 'Aucun serveur Alex ne reçoit vos dossiers. Pas de télémétrie, pas de format propriétaire. Le compte alex-app.fr ne sert qu’à la reconnaissance d’écriture sur les PDF et images et à l’accès aux bases Légifrance et Judilibre.',
       more: 'Ce qui sort du poste',
       route: ROUTES.securite,
       fragment: 'sorties',
@@ -361,7 +365,7 @@ export default class HomePage {
     {
       tag: 'Contexte',
       title: 'Un assistant qui connaît le cabinet',
-      text: 'AGENTS.md et CLAUDE.md décrivent vos règles, vos dossiers et vos propriétés. L’assistant les suit dès le premier message.',
+      text: 'Dès son démarrage, l’assistant IA sait comment vous organisez vos données et vos dossiers.',
       more: 'L’ingénierie de contexte',
       route: ROUTES.assistant,
       fragment: 'contexte',
@@ -425,7 +429,7 @@ export default class HomePage {
     {
       icon: 'clock',
       title: 'Délais calculés, jamais présumés',
-      text: 'Articles 641 et 642 du CPC, jours fériés. Chaque date calculée reste « à vérifier » jusqu’à la confirmation d’un avocat.',
+      text: 'Articles 641 et 642 du CPC, jours fériés. Chaque date calculée reste « à vérifier » jusqu’à la confirmation.',
     },
     {
       icon: 'hash',
@@ -440,7 +444,7 @@ export default class HomePage {
     {
       icon: 'database',
       title: 'Temps passé, factures, règlements',
-      text: 'Temps saisi au dixième d’heure, factures Factur-X numérotées sans trou et figées à l’émission, règlements imputés et relances.',
+      text: 'Temps saisi au dixième d’heure, factures électroniques (Factur-X) numérotées sans trou et figées à l’émission, règlements imputés et relances.',
     },
     {
       icon: 'bell',
@@ -457,8 +461,8 @@ export default class HomePage {
     },
     {
       icon: 'scan',
-      title: 'OCR',
-      text: 'Le seul document que vous choisissez de numériser part vers ocr.alex-app.fr.',
+      title: 'Reconnaissance d’écriture',
+      text: 'Le seul PDF ou la seule image que vous choisissez de numériser part vers ocr.alex-app.fr.',
     },
     {
       icon: 'mail',
@@ -473,4 +477,5 @@ export default class HomePage {
   ];
 
   protected readonly faq = FAQ;
+  protected readonly linkifyBrand = linkifyBrand;
 }

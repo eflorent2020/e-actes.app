@@ -41,10 +41,6 @@ import { ROUTES } from '../routes';
             } @else {
               <a class="btn btn--ghost btn--sm" [routerLink]="ROUTES.connexion">Connexion</a>
             }
-            <a class="btn btn--primary btn--sm" [routerLink]="ROUTES.demarrer">
-              Installer l’application
-              <ea-icon name="arrow-right" [size]="15" />
-            </a>
           </div>
 
           <button
@@ -83,9 +79,6 @@ import { ROUTES } from '../routes';
                   >Connexion</a
                 >
               }
-              <a class="btn btn--primary btn--block" [routerLink]="ROUTES.demarrer"
-                >Installer l’application</a
-              >
             </div>
           </nav>
         }

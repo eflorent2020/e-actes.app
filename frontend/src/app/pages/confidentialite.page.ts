@@ -39,7 +39,8 @@ export const routeMeta: RouteMeta = {
           un service respectueux de la vie privée : il compte les pages consultées et leur
           provenance, sans cookie, sans identifiant et sans données personnelles — l’adresse IP
           n’est pas conservée, et les paramètres d’URL autres que UTM et <code>ref</code> sont
-          ignorés (les jetons des liens de compte ne sont jamais collectés).
+          ignorés (les jetons des liens de compte ne sont jamais collectés). L’éditeur documente
+          sa <a href="https://www.simpleanalytics.com/gdpr-compliance" rel="noopener">conformité RGPD</a>.
         </p>
         <p>Le serveur ne tient aucun journal des visites : ni adresse IP, ni page consultée.</p>
       </section>

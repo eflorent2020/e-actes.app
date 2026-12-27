@@ -322,6 +322,23 @@ h2 em,
   opacity: 0;
 }
 
+/* Mêmes fondus doux pour les maquettes acte (Modèle/Acte généré) et bordereau (Choisir/Bordereau). */
+.acte__text {
+  transition: opacity 0.65s ease-in-out;
+}
+
+.acte__text.is-fading {
+  opacity: 0;
+}
+
+.mock-fade {
+  transition: opacity 0.65s ease-in-out;
+}
+
+.mock-fade.is-fading {
+  opacity: 0;
+}
+
 .anon__dict {
   transition:
     opacity 0.65s ease-in-out,
