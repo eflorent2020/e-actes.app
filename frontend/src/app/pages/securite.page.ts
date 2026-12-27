@@ -194,7 +194,7 @@ export default class SecuritePage {
     {
       icon: 'file',
       title: 'Vos fichiers, sur votre disque',
-      text: 'Chaque dossier est du Markdown ordinaire, lisible sans l’application et sans Obsidian. Pas de base de données, pas de format propriétaire, pas d’enfermement.',
+      text: 'Chaque dossier est du texte ordinaire, lisible sans l’application et sans Obsidian. Pas de base de données, pas de format propriétaire, pas d’enfermement.',
     },
     {
       icon: 'cloud-off',
