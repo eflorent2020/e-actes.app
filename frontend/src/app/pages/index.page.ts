@@ -214,7 +214,7 @@ export const routeMeta: RouteMeta = {
             secret professionnel. »
           </blockquote>
           <figcaption>
-            <cite>Les règles du cabinet, écrites pour l’assistant dans AGENTS.md</cite>
+            <cite>Les règles du cabinet, écrites pour l’assistant</cite>
           </figcaption>
         </figure>
       </div>
