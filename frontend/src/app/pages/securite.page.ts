@@ -199,7 +199,7 @@ export default class SecuritePage {
     {
       icon: 'cloud-off',
       title: 'Aucun serveur Alex',
-      text: 'Vos dossiers ne passent par aucun serveur à nous, aucune synchronisation chez nous. Un compte alex-app.fr est nécessaire pour l’OCR et le serveur MCP : il ne sert qu’à en réguler l’accès.',
+      text: 'Vos dossiers ne passent par aucun serveur à nous, aucune synchronisation chez nous. Un compte alex-app.fr est nécessaire pour la reconnaissance d’écriture sur les PDF et images et l’accès aux bases Légifrance et Judilibre : il ne sert qu’à en réguler l’accès.',
     },
     {
       icon: 'eye',
@@ -223,7 +223,7 @@ export default class SecuritePage {
     },
     {
       service: 'Compte alex-app.fr',
-      when: 'accès à l’OCR et au MCP',
+      when: 'accès à la reconnaissance d’écriture et aux bases Légifrance et Judilibre',
       what: 'Votre identification, pour autoriser l’accès à ces deux services. L’autorisation est liée à votre appareil et révocable. Aucun contenu de dossier.',
     },
     {
