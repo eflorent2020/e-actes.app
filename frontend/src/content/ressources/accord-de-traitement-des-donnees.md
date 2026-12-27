@@ -11,7 +11,7 @@ contrat: true
 
 ## 1. Les parties
 
-**Le responsable du traitement** est le cabinet, ou l’avocat, titulaire du compte alex-app.fr (ci-après « le
+**Le responsable du traitement** est le cabinet, ou l’avocat, titulaire du compte alex-app.fr, VOUS (ci-après « le
 cabinet »). C’est lui qui décide pourquoi et comment les données de ses clients sont traitées.
 
 **Le sous-traitant** est l’éditeur d’alex-app.fr : Maître Isabelle Rostaing-Tayard, avocat au Barreau de Lyon,
