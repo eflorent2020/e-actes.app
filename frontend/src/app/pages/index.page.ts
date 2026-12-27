@@ -210,8 +210,8 @@ export const routeMeta: RouteMeta = {
       <div class="wrap">
         <figure class="maxim">
           <blockquote>
-            « Ne jamais modifier un acte déposé. Ne jamais renuméroter une pièce. Ne jamais inventer
-            une jurisprudence. Respecter le secret professionnel. »
+            « Ne jamais modifier un acte déposé. Ne jamais inventer une jurisprudence. Respecter le
+            secret professionnel. »
           </blockquote>
           <figcaption>
             <cite>Les règles du cabinet, écrites pour l’assistant dans AGENTS.md</cite>
