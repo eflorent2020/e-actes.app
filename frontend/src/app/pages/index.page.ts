@@ -226,7 +226,7 @@ export const routeMeta: RouteMeta = {
         <div class="feature">
           <div>
             <p class="eyebrow">Gestion du cabinet</p>
-            <h2 class="feature__title" id="cabinet">Tout le dossier est <em>une note</em>.</h2>
+            <h2 class="feature__title" id="cabinet">Tout le dossier est <em>un ensemble de notes</em>.</h2>
             <p class="lede">
               Dossiers, procédures, actes, pièces, délais, audiences, courriels et personnes sont
               des notes Markdown aux propriétés typées. Rien n’est caché dans une base de données :
