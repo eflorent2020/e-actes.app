@@ -44,14 +44,17 @@ const NOTE: Segment[] = [
  * Rythme de la boucle automatique, pensé pour ne pas capturer l’attention de force :
  * 7 s par version (le temps de lire le paragraphe), fondu doux de 650 ms plutôt qu’un
  * remplacement sec, et aucun mouvement peripheral. La boucle ne tourne que si la figure
- * est visible à l’écran et l’onglet actif ; elle se met en pause au focus clavier et
- * s’arrête définitivement dès que l’utilisateur clique : il garde la main. Le survol
- * ne met PAS en pause : on observe la démo en la survolant, une pause au survol la
- * ferait passer pour cassée.
+ * est visible à l’écran et l’onglet actif ; elle se met en pause au focus clavier (Tab)
+ * — pas au focus souris, qui resterait sur le bouton cliqué — et cède la main à
+ * l’utilisateur qui clique : bascule immédiate, puis la boucle reprend
+ * après 25 s sans interaction (un arrêt définitif ferait passer la démo pour cassée).
+ * Le survol ne met PAS en pause : on observe la démo en la survolant.
  * `prefers-reduced-motion` désactive la boucle et les fondus (règle globale base.css).
  */
 const DWELL_MS = 7000;
 const FADE_MS = 650;
+/** Après un clic utilisateur, la boucle reprend après ce délai sans interaction. */
+const RESUME_MS = 25000;
 
 @Component({
   selector: 'ea-anon-demo',
@@ -61,7 +64,7 @@ const FADE_MS = 650;
     <figure
       class="console"
       aria-label="Démonstration : une note avant et après anonymisation"
-      (focusin)="focused.set(true)"
+      (focusin)="onFocusIn()"
       (focusout)="focused.set(false)"
     >
       <div class="console__bar">
@@ -73,7 +76,11 @@ const FADE_MS = 650;
               : '2026-014 Martin c. Dupont/Conclusions.md'
           }}
         </span>
-        <span class="anon__switch" role="group" aria-label="Version affichée">
+        <span
+          class="anon__switch"
+          role="group"
+          aria-label="Version affichée — alternance automatique ; cliquez pour choisir, la boucle reprend après 25 secondes"
+        >
           <button type="button" [attr.aria-pressed]="!anonymised()" (click)="choose(false)">
             Original
           </button>
@@ -88,7 +95,7 @@ const FADE_MS = 650;
       <p
         class="anon__text"
         [class.is-fading]="fading()"
-        [attr.aria-live]="autoPlaying() ? 'off' : 'polite'"
+        [attr.aria-live]="looping() ? 'off' : 'polite'"
       >
         @for (seg of note; track $index) {
           @if ('real' in seg) {
@@ -130,10 +137,14 @@ export class AnonDemo {
   protected readonly fading = signal(false);
   protected readonly autoPlaying = signal(false);
   protected readonly focused = signal(false);
+  /** true quand la boucle tourne réellement (sert à aria-live : off pendant la boucle, polite sinon). */
+  protected readonly looping = computed(() => this.canPlay());
 
   private readonly inView = signal(false);
   private readonly docVisible = signal(true);
   private readonly reducedMotion = signal(false);
+  /** Pause temporaire après un clic utilisateur ; la boucle reprend à expiration. */
+  private readonly held = signal(false);
 
   private readonly canPlay = computed(
     () =>
@@ -141,17 +152,24 @@ export class AnonDemo {
       this.inView() &&
       this.docVisible() &&
       !this.focused() &&
-      !this.reducedMotion(),
+      !this.reducedMotion() &&
+      !this.held(),
   );
 
   private timer: ReturnType<typeof setTimeout> | undefined;
+  private holdTimer: ReturnType<typeof setTimeout> | undefined;
+  /** true après une touche Tab, false après un clic/tap : le focus souris ne doit pas mettre en pause. */
+  private keyboardMode = false;
   private readonly el = inject(ElementRef);
   private readonly destroyRef = inject(DestroyRef);
 
   constructor() {
     // afterNextRender ne s’exécute jamais côté serveur : le pré-rendu reste statique.
     afterNextRender(() => this.start());
-    this.destroyRef.onDestroy(() => this.clearTimer());
+    this.destroyRef.onDestroy(() => {
+      this.clearTimer();
+      if (this.holdTimer !== undefined) clearTimeout(this.holdTimer);
+    });
     effect(() => {
       if (this.canPlay()) {
         this.schedule(DWELL_MS - FADE_MS);
@@ -162,12 +180,22 @@ export class AnonDemo {
     });
   }
 
-  /** Clic utilisateur : bascule immédiate et arrêt définitif de la boucle, l’utilisateur garde la main. */
+  /**
+   * Clic utilisateur : bascule immédiate, la boucle cède la main puis reprend après
+   * RESUME_MS sans interaction — la démo reste vivante au lieu de paraître cassée.
+   */
   protected choose(value: boolean): void {
-    this.autoPlaying.set(false);
     this.clearTimer();
     this.fading.set(false);
     this.anonymised.set(value);
+    this.held.set(true);
+    if (this.holdTimer !== undefined) clearTimeout(this.holdTimer);
+    this.holdTimer = setTimeout(() => this.held.set(false), RESUME_MS);
+  }
+
+  /** Pause uniquement au focus clavier : un clic souris laisse le focus sur le bouton, la boucle doit reprendre. */
+  protected onFocusIn(): void {
+    this.focused.set(this.keyboardMode);
   }
 
   private start(): void {
@@ -180,6 +208,16 @@ export class AnonDemo {
     const onVisibility = () => this.docVisible.set(!document.hidden);
     document.addEventListener('visibilitychange', onVisibility);
 
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Tab') this.keyboardMode = true;
+    };
+    const onPointerDown = () => {
+      this.keyboardMode = false;
+    };
+    document.addEventListener('keydown', onKeyDown);
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('touchstart', onPointerDown);
+
     const observer = new IntersectionObserver(
       ([entry]) => this.inView.set(entry.isIntersecting),
       { threshold: 0.25 },
@@ -191,6 +229,9 @@ export class AnonDemo {
     this.destroyRef.onDestroy(() => {
       media.removeEventListener('change', onMedia);
       document.removeEventListener('visibilitychange', onVisibility);
+      document.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('touchstart', onPointerDown);
       observer.disconnect();
     });
   }
