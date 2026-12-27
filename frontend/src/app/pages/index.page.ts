@@ -362,7 +362,7 @@ export default class HomePage {
     {
       tag: 'Contexte',
       title: 'Un assistant qui connaît le cabinet',
-      text: 'AGENTS.md et CLAUDE.md décrivent vos règles, vos dossiers et vos propriétés. L’assistant les suit dès le premier message.',
+      text: 'Dès son démarrage, l’assistant IA sait comment vous organisez vos données et vos dossiers.',
       more: 'L’ingénierie de contexte',
       route: ROUTES.assistant,
       fragment: 'contexte',
