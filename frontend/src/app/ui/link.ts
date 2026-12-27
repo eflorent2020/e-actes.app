@@ -28,3 +28,20 @@ export function parseLink(path: string): ParsedLink {
     queryParams: Object.keys(params).length ? params : undefined,
   };
 }
+
+/**
+ * Mentions de marque en liens : « alex-app.fr » → accueil, « mcp.alex-app.fr » → site MCP.
+ * Le texte est d'abord échappé (rendu via [innerHTML], sanitizé par Angular) ; les hostnames
+ * techniques (ocr.alex-app.fr, www.alex-app.fr) restent du texte : ce sont des adresses de
+ * service, pas des mentions de marque. Les données JSON-LD/title ne passent pas par ici.
+ */
+export function linkifyBrand(text: string): string {
+  const escaped = text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  return escaped.replace(/(mcp\.|ocr\.|www\.)?alex-app\.fr/g, (match, prefix?: string) => {
+    if (prefix === 'mcp.') {
+      return '<a href="https://mcp.alex-app.fr/" rel="noopener">mcp.alex-app.fr</a>';
+    }
+    if (prefix) return match;
+    return '<a href="/">alex-app.fr</a>';
+  });
+}

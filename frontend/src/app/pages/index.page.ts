@@ -6,6 +6,7 @@ import { AnonDemo } from '../ui/anon-demo';
 import { EaIcon } from '../ui/icon';
 import { SectionHead } from '../ui/page-hero';
 import { VaultMock } from '../ui/vault-mock';
+import { linkifyBrand } from '../ui/link';
 import { LINKS, SITE } from '../content/site';
 import { pageMeta } from '../content/page-meta';
 import { ROUTES, SITE_URL } from '../routes';
@@ -151,6 +152,7 @@ export const routeMeta: RouteMeta = {
           headingId="piliers"
           eyebrow="Conçu pour la déontologie"
           text="Un assistant IA lit tout ce qu’on lui donne. alex-app.fr choisit ce qu’il reçoit, ce qu’il a le droit de toucher et les règles qu’il suit."
+          [linkify]="true"
         >
           Quatre garanties, <em>par construction</em>
         </ea-section-head>
@@ -160,7 +162,7 @@ export const routeMeta: RouteMeta = {
             <article class="pillar">
               <span class="pillar__num">0{{ i + 1 }} · {{ p.tag }}</span>
               <h3>{{ p.title }}</h3>
-              <p>{{ p.text }}</p>
+              <p [innerHTML]="linkifyBrand(p.text)"></p>
               <a class="textlink" [routerLink]="p.route" [fragment]="p.fragment">
                 {{ p.more }} <ea-icon name="arrow-right" [size]="15" />
               </a>
@@ -270,6 +272,7 @@ export const routeMeta: RouteMeta = {
           headingId="sorties"
           eyebrow="Transparence"
           text="L’application n’a pas de serveur central : vos dossiers restent sur votre poste. Les données n’en sortent que pour quatre usages, chacun vers le service qui le traite. Un compte alex-app.fr régule seulement la reconnaissance d’écriture sur les PDF et images et l’accès aux bases Légifrance et Judilibre."
+          [linkify]="true"
         >
           Ce qui sort de votre poste, <em>et rien d’autre</em>
         </ea-section-head>
@@ -279,7 +282,7 @@ export const routeMeta: RouteMeta = {
             <article class="card">
               <div class="card__icon"><ea-icon [name]="e.icon" [size]="22" /></div>
               <h3>{{ e.title }}</h3>
-              <p>{{ e.text }}</p>
+              <p [innerHTML]="linkifyBrand(e.text)"></p>
             </article>
           }
         </div>
@@ -305,7 +308,7 @@ export const routeMeta: RouteMeta = {
                 <span class="sign"><ea-icon name="plus" [size]="14" /></span>
               </summary>
               <div class="faq__body">
-                <p>{{ q.a }}</p>
+                <p [innerHTML]="linkifyBrand(q.a)"></p>
               </div>
             </details>
           }
@@ -474,4 +477,5 @@ export default class HomePage {
   ];
 
   protected readonly faq = FAQ;
+  protected readonly linkifyBrand = linkifyBrand;
 }
