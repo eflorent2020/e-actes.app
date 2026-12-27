@@ -426,7 +426,7 @@ export default class HomePage {
     {
       icon: 'clock',
       title: 'Délais calculés, jamais présumés',
-      text: 'Articles 641 et 642 du CPC, jours fériés. Chaque date calculée reste « à vérifier » jusqu’à la confirmation d’un avocat.',
+      text: 'Articles 641 et 642 du CPC, jours fériés. Chaque date calculée reste « à vérifier » jusqu’à la confirmation.',
     },
     {
       icon: 'hash',
