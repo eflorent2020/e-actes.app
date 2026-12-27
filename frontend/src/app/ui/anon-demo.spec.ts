@@ -76,16 +76,22 @@ describe('AnonDemo — boucle lente', () => {
     expect(fixture.nativeElement.querySelector('mark').textContent).toContain('CMA_1');
   });
 
-  it('le clic rend la main : bascule immédiate et arrêt définitif de la boucle', async () => {
+  it('le clic rend la main : bascule immédiate, puis la boucle reprend après 25 s', async () => {
     const fixture = await setup();
     const [original] = fixture.nativeElement.querySelectorAll('.anon__switch button');
     original.click();
     fixture.detectChanges();
     expect(anonymised(fixture)).toBe(false);
 
-    await vi.advanceTimersByTimeAsync(60000);
+    // pendant la pause de 25 s, rien ne bouge
+    await vi.advanceTimersByTimeAsync(20000);
     fixture.detectChanges();
     expect(anonymised(fixture)).toBe(false);
+
+    // la pause expire à 25 s, la boucle repart (bascule ~6,4 s plus tard, + marge)
+    await vi.advanceTimersByTimeAsync(13000);
+    fixture.detectChanges();
+    expect(anonymised(fixture)).toBe(true);
   });
 
   it('le survol ne met pas la boucle en pause : on observe la démo en la survolant', async () => {
@@ -102,6 +108,7 @@ describe('AnonDemo — boucle lente', () => {
   it('pause au focus clavier, reprise quand le focus sort', async () => {
     const fixture = await setup();
     const figure = fixture.nativeElement.querySelector('figure');
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab' }));
     figure.dispatchEvent(new Event('focusin'));
     fixture.detectChanges();
 
@@ -114,6 +121,22 @@ describe('AnonDemo — boucle lente', () => {
     await vi.advanceTimersByTimeAsync(7000);
     fixture.detectChanges();
     expect(anonymised(fixture)).toBe(false);
+  });
+
+  it('le focus souris (clic) ne met pas en pause : seul le délai de reprise s’applique', async () => {
+    const fixture = await setup();
+    const figure = fixture.nativeElement.querySelector('figure');
+    const [original] = fixture.nativeElement.querySelectorAll('.anon__switch button');
+    document.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+    original.click();
+    figure.dispatchEvent(new Event('focusin'));
+    fixture.detectChanges();
+    expect(anonymised(fixture)).toBe(false);
+
+    // focus souris : pas de pause focus ; la boucle reprend après les 25 s de courtoisie
+    await vi.advanceTimersByTimeAsync(33000);
+    fixture.detectChanges();
+    expect(anonymised(fixture)).toBe(true);
   });
 
   it('prefers-reduced-motion : aucune boucle, la copie anonymisée reste affichée', async () => {
