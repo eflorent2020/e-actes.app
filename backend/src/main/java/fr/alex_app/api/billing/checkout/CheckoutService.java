@@ -128,7 +128,8 @@ public class CheckoutService {
         buyer.put("termsVersion", BillingTerms.VERSION);
         buyer.put("termsAcceptedAt", clock.instant().toString());
         invoices.seller(clock.instant()).orElseThrow(InvoiceService::notConfigured);
-        PaymentProvider provider = payments.provider();
+        // the account's channel: test for the billing testers, live for the others
+        PaymentProvider provider = payments.provider(roles);
         String customer = customers.ensure(provider, userId);
         if (product.kind() == BillingProduct.Kind.SUBSCRIPTION) {
             var s = subscriptions.checkout(provider, customer, userId, product, price, Boolean.TRUE.equals(r.trial()), buyer);
@@ -149,7 +150,7 @@ public class CheckoutService {
         UUID orderId = orders.insert(userId, product.id(), price.id(), provider.code(), price.amountHtCents(),
                 price.vatCents(), snapshot, buyer, now);
         String site = properties.publicUrl().toString().replaceAll("/+$", "");
-        PaymentProvider.Checkout c = provider.createCheckout(orderId.toString(), customer, price.externalPriceRef(),
+        PaymentProvider.Checkout c = provider.createCheckout(orderId.toString(), customer, price.ref(provider.live()),
                 price.amountHtCents() + price.vatCents(), product.displayName(),
                 site + "/compte/achats?commande=" + orderId, site + "/compte/achats?commande=" + orderId + "&annule=1");
         Instant expiry = now.plus(settings.duration(BillingSettings.CHECKOUT_EXPIRY));
@@ -222,7 +223,8 @@ public class CheckoutService {
             }
             case PAYMENT_FAILED -> {
                 orders.status(o.id(), next, now);
-                mail.send(o.userId(), Template.BILLING_PAYMENT_FAILED, "/compte/achats", Map.of("product", name(o)));
+                mail.send(o.userId(), Template.BILLING_PAYMENT_FAILED, "/compte/achats", Map.of("product", name(o)),
+                        o.livemode());
             }
             case CHECKOUT_EXPIRED -> orders.status(o.id(), next, now);
             case REFUNDED -> {
@@ -234,7 +236,7 @@ public class CheckoutService {
                 orders.refunded(o.id(), o.refundedCents() + delta, next, now);
                 creditNote(o, delta, "remboursement");
                 mail.send(o.userId(), Template.BILLING_REFUND_ISSUED, "/compte/factures",
-                        Map.of("amount", euros(delta), "product", name(o)));
+                        Map.of("amount", euros(delta), "product", name(o)), o.livemode());
             }
             case DISPUTE_OPENED -> {
                 fulfillments.of(product).forEach(f -> f.onDispute(fulfillmentOrder(o, product), Fulfillment.DisputeState.OPENED));
@@ -275,9 +277,10 @@ public class CheckoutService {
         fulfillments.of(product).forEach(f -> f.onOrderPaid(fulfillmentOrder(paid, product)));
         int rate = ((Number) o.productSnapshot().getOrDefault("vatRateBp", 2000)).intValue();
         InvoiceService.InvoiceRow invoice = invoices.issue(new InvoiceService.Request(o.userId(), o.id(), null,
-                o.buyerSnapshot(), List.of(new FacturX.Line(name(o), 1, o.amountHtCents(), rate)), now, null, null));
+                o.buyerSnapshot(), List.of(new FacturX.Line(name(o), 1, o.amountHtCents(), rate)), now, null, null,
+                o.livemode()));
         mail.send(o.userId(), Template.BILLING_ORDER_PAID, "/compte/factures",
-                Map.of("product", name(o), "number", invoice.number(), "amount", euros(o.totalCents())));
+                Map.of("product", name(o), "number", invoice.number(), "amount", euros(o.totalCents())), o.livemode());
         return Outcome.PROCESSED;
     }
 
@@ -333,9 +336,26 @@ public class CheckoutService {
         orders.expire(clock.instant());
     }
 
+    /** Purge of the test data: what the test channel's orders gave (AI credits) is taken back, as by a full refund. */
+    @Transactional
+    public int neutralizeTestOrders() {
+        Instant now = clock.instant();
+        int n = 0;
+        for (Order o : orders.paidTest()) {
+            BillingProduct product = products.product(o.productId()).orElseThrow();
+            int remaining = o.totalCents() - o.refundedCents();
+            if (remaining > 0) {
+                fulfillments.of(product).forEach(f -> f.onOrderRefunded(fulfillmentOrder(o, product), remaining, true));
+            }
+            orders.refunded(o.id(), o.totalCents(), Status.REFUNDED, now);
+            n++;
+        }
+        return n;
+    }
+
     static Fulfillment.Order fulfillmentOrder(Order o, BillingProduct product) {
         return new Fulfillment.Order(o.id(), o.userId(), product, o.productSnapshot(), o.amountHtCents(), o.totalCents(),
-                o.refundedCents(), o.paidAt());
+                o.refundedCents(), o.paidAt(), o.livemode());
     }
 
     private static String name(Order o) {

@@ -14,6 +14,8 @@ import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
+import fr.alex_app.api.billing.BillingProperties;
+
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -29,6 +31,11 @@ public class OrderRepository {
             int amountHtCents, int vatCents, int totalCents, String currency, Map<String, Object> productSnapshot,
             Map<String, Object> buyerSnapshot, String externalCheckoutId, String externalPaymentId,
             Instant checkoutExpiresAt, int refundedCents, boolean refundForce, Instant createdAt, Instant paidAt) {
+
+        /** Bought on the live channel (else on the test one, by a billing tester). */
+        public boolean livemode() {
+            return !BillingProperties.testCode(provider);
+        }
     }
 
     private static final TypeReference<Map<String, Object>> MAP = new TypeReference<>() {
@@ -77,6 +84,12 @@ public class OrderRepository {
     public Optional<Order> lockByPayment(String paymentId) {
         return jdbc.sql("SELECT * FROM billing_order WHERE external_payment_id = :p FOR UPDATE").param("p", paymentId)
                 .query(this::map).optional();
+    }
+
+    /** The paid orders of the test channel whose rights may still run (purge of the test data). */
+    public List<Order> paidTest() {
+        return jdbc.sql("SELECT * FROM billing_order WHERE NOT livemode AND status IN ('PAID', 'PARTIALLY_REFUNDED', 'DISPUTED')")
+                .query(this::map).list();
     }
 
     public List<Order> forUser(UUID userId) {

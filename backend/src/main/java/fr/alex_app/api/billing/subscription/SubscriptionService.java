@@ -121,7 +121,7 @@ public class SubscriptionService {
             if (price.trialDays() <= 0) {
                 throw ApiException.validation("trial", "NO_TRIAL", "This offer has no trial.");
             }
-            if (subscriptions.trialUsed(String.valueOf(buyer.get("siren")), product.family())) {
+            if (subscriptions.trialUsed(String.valueOf(buyer.get("siren")), product.family(), provider.live())) {
                 throw new ApiException(HttpStatus.CONFLICT, "TRIAL_ALREADY_USED",
                         "This firm already had its trial: the offer can be subscribed without one.");
             }
@@ -131,7 +131,7 @@ public class SubscriptionService {
         UUID id = subscriptions.insert(userId, product.id(), price.id(), product.family(), provider.code(), buyer, now);
         String site = properties.publicUrl().toString().replaceAll("/+$", "");
         PaymentProvider.Checkout c = provider.createSubscriptionCheckout(id.toString(), userId.toString(), customer,
-                price.id().toString(), price.externalPriceRef(), price.amountHtCents() + price.vatCents(), trialDays,
+                price.id().toString(), price.ref(provider.live()), price.amountHtCents() + price.vatCents(), trialDays,
                 price.trialRequiresPaymentMethod(), site + "/compte/abonnement?abonnement=" + id,
                 site + "/compte/abonnement?annule=1");
         subscriptions.checkoutOpened(id, c.checkoutId());
@@ -188,22 +188,22 @@ public class SubscriptionService {
             // during the trial: immediate, without proration, the trial goes on until its date
             Subscription changed = apply(s, fromProduct, toProduct, to.id(), now);
             subscriptions.save(changed, now);
-            provider.changeSubscription(s.externalId(), to.id().toString(), to.externalPriceRef(), toTtc, false);
+            provider.changeSubscription(s.externalId(), to.id().toString(), to.ref(provider.live()), toTtc, false);
             return new Change("NOW", now);
         }
         if (toProduct.tier() > fromProduct.tier()) {
             if (s.pendingPriceId() != null) {
                 provider.scheduleChange(s.externalId(), null, null, 0, null);
-                subscriptions.save(with(s, null, null), now);
+                subscriptions.save(s.withPending(null, null), now);
             }
-            provider.changeSubscription(s.externalId(), to.id().toString(), to.externalPriceRef(), toTtc, true);
+            provider.changeSubscription(s.externalId(), to.id().toString(), to.ref(provider.live()), toTtc, true);
             return new Change("NOW", now);
         }
         Instant at = s.currentPeriodEnd();
-        provider.scheduleChange(s.externalId(), to.id().toString(), to.externalPriceRef(), toTtc, at);
-        subscriptions.save(with(s, to.id(), at), now);
+        provider.scheduleChange(s.externalId(), to.id().toString(), to.ref(provider.live()), toTtc, at);
+        subscriptions.save(s.withPending(to.id(), at), now);
         mail.send(userId, Template.BILLING_PLAN_CHANGE_SCHEDULED, "/compte/abonnement",
-                Map.of("product", toProduct.displayName(), "date", DAY.format(at)));
+                Map.of("product", toProduct.displayName(), "date", DAY.format(at)), s.livemode());
         return new Change("PERIOD_END", at);
     }
 
@@ -215,13 +215,15 @@ public class SubscriptionService {
         }
         provider(s).scheduleChange(s.externalId(), null, null, 0, null);
         Instant now = clock.instant();
-        subscriptions.save(with(s, null, null), now);
+        subscriptions.save(s.withPending(null, null), now);
         return view(subscriptions.find(s.id()).orElseThrow());
     }
 
     @Transactional
-    public String portal(UUID userId) {
-        PaymentProvider provider = payments.provider();
+    public String portal(UUID userId, List<String> roles) {
+        // the channel of the running subscription (a client made tester keeps managing a real one), else the account's
+        PaymentProvider provider = subscriptions.liveOfUser(userId).stream().filter(s -> s.externalId() != null)
+                .findFirst().flatMap(s -> payments.byCode(s.provider())).orElseGet(() -> payments.provider(roles));
         String customer = customers.ensure(provider, userId);
         return provider.portalUrl(customer, properties.publicUrl().resolve("/compte/abonnement").toString());
     }
@@ -259,11 +261,11 @@ public class SubscriptionService {
                 if (!s.status().live() || s.cancelAtPeriodEnd() == scheduled) {
                     yield Outcome.ignored("cancellation already " + (scheduled ? "scheduled" : "withdrawn"));
                 }
-                subscriptions.save(cancelling(s, scheduled), now);
+                subscriptions.save(s.withCancelAtPeriodEnd(scheduled), now);
                 Instant end = s.status() == Status.TRIALING && s.trialEnd() != null ? s.trialEnd() : s.currentPeriodEnd();
                 mail.send(s.userId(), scheduled ? Template.BILLING_SUBSCRIPTION_CANCEL_SCHEDULED
                         : Template.BILLING_SUBSCRIPTION_CANCEL_REVOKED, "/compte/abonnement",
-                        Map.of("product", product.displayName(), "date", end == null ? "" : DAY.format(end)));
+                        Map.of("product", product.displayName(), "date", end == null ? "" : DAY.format(end)), s.livemode());
                 yield Outcome.PROCESSED;
             }
             case PAYMENT_ACTION_REQUIRED -> {
@@ -272,14 +274,14 @@ public class SubscriptionService {
                 }
                 mail.send(s.userId(), Template.BILLING_PAYMENT_ACTION_REQUIRED, null,
                         Map.of("link", e.link() == null ? properties.publicUrl().resolve("/compte/abonnement").toString()
-                                : e.link(), "product", product.displayName()));
+                                : e.link(), "product", product.displayName()), s.livemode());
                 yield Outcome.PROCESSED;
             }
             case PAYMENT_PROCESSING, CHECKOUT_COMPLETED -> {
                 if (!s.status().live()) {
                     yield Outcome.ignored("subscription not alive");
                 }
-                subscriptions.save(processing(s, true), now);
+                subscriptions.save(s.withProcessing(true), now);
                 yield Outcome.PROCESSED;
             }
             default -> Outcome.ignored("not a subscription event");
@@ -296,14 +298,13 @@ public class SubscriptionService {
             return Outcome.ignored("a second live subscription of the family");
         }
         Instant trialEnd = e.trialEnd();
-        Subscription t = new Subscription(s.id(), s.userId(), s.productId(), s.priceId(), s.family(), s.provider(),
-                s.externalCheckoutId(), e.subscriptionId(), Status.TRIALING, trialEnd, null, now, trialEnd, false, null,
-                null, false, null, s.buyerSnapshot(), s.createdAt());
+        Subscription t = s.trialStarted(e.subscriptionId(), trialEnd, now);
         subscriptions.save(t, now);
-        subscriptions.recordTrial(String.valueOf(s.buyerSnapshot().get("siren")), s.family(), s.userId(), s.id(), now);
+        subscriptions.recordTrial(String.valueOf(s.buyerSnapshot().get("siren")), s.family(), s.userId(), s.id(), now,
+                s.livemode());
         fulfillments.of(product).forEach(f -> f.onTrialStarted(fs(t, product)));
         mail.send(s.userId(), Template.BILLING_TRIAL_STARTED, "/compte/abonnement",
-                Map.of("product", product.displayName(), "date", DAY.format(trialEnd)));
+                Map.of("product", product.displayName(), "date", DAY.format(trialEnd)), s.livemode());
         return Outcome.PROCESSED;
     }
 
@@ -322,12 +323,12 @@ public class SubscriptionService {
             return anomaly(s, price, e, now);
         }
         boolean conversion = s.trialEnd() != null;
-        Subscription a = period(s, e.subscriptionId(), Status.ACTIVE, e.periodStart(), e.periodEnd());
+        Subscription a = s.withPeriod(e.subscriptionId(), Status.ACTIVE, e.periodStart(), e.periodEnd());
         subscriptions.save(a, now);
         fulfillments.of(product).forEach(f -> f.onSubscriptionStarted(fs(a, product)));
         invoicePeriod(a, product, price, now);
         mail.send(s.userId(), conversion ? Template.BILLING_TRIAL_CONVERTED : Template.BILLING_SUBSCRIPTION_STARTED,
-                "/compte/abonnement", Map.of("product", product.displayName(), "date", DAY.format(a.currentPeriodEnd())));
+                "/compte/abonnement", Map.of("product", product.displayName(), "date", DAY.format(a.currentPeriodEnd())), s.livemode());
         return Outcome.PROCESSED;
     }
 
@@ -355,13 +356,13 @@ public class SubscriptionService {
         if (!amountMatches(price, e)) {
             return anomaly(s, price, e, now);
         }
-        Subscription r = period(current, current.externalId(), Status.ACTIVE, e.periodStart(), e.periodEnd());
+        Subscription r = current.withPeriod(current.externalId(), Status.ACTIVE, e.periodStart(), e.periodEnd());
         subscriptions.save(r, now);
         BillingProduct p = currentProduct;
         fulfillments.of(p).forEach(f -> f.onSubscriptionRenewed(fs(r, p)));
         invoicePeriod(r, p, price, now);
         mail.send(s.userId(), Template.BILLING_SUBSCRIPTION_RENEWED, "/compte/factures",
-                Map.of("product", p.displayName(), "date", DAY.format(r.currentPeriodEnd())));
+                Map.of("product", p.displayName(), "date", DAY.format(r.currentPeriodEnd())), s.livemode());
         return Outcome.PROCESSED;
     }
 
@@ -390,7 +391,7 @@ public class SubscriptionService {
             invoices.issue(new InvoiceService.Request(s.userId(), null, s.id(), s.buyerSnapshot(),
                     List.of(new FacturX.Line(toProduct.displayName() + " — régularisation au prorata jusqu'au "
                             + DAY.format(s.currentPeriodEnd().minusSeconds(1)), 1, ht, to.vatRateBp())),
-                    now, now, s.currentPeriodEnd()));
+                    now, now, s.currentPeriodEnd(), s.livemode()));
         }
         return Outcome.PROCESSED;
     }
@@ -398,35 +399,29 @@ public class SubscriptionService {
     private Outcome pastDue(Subscription s, BillingProduct product, Instant now) {
         if (s.status() == Status.PAST_DUE) {
             mail.send(s.userId(), Template.BILLING_PAYMENT_FAILED, "/compte/abonnement",
-                    Map.of("product", product.displayName()));
+                    Map.of("product", product.displayName()), s.livemode());
             return Outcome.PROCESSED;
         }
         if (s.status() != Status.ACTIVE && s.status() != Status.TRIALING) {
             return Outcome.ignored("past due in state " + s.status());
         }
         Instant grace = now.plus(settings.duration(BillingSettings.GRACE));
-        Subscription p = new Subscription(s.id(), s.userId(), s.productId(), s.priceId(), s.family(), s.provider(),
-                s.externalCheckoutId(), s.externalId(), Status.PAST_DUE, s.trialEnd(), s.trialRemindedAt(),
-                s.currentPeriodStart(), s.currentPeriodEnd(), s.cancelAtPeriodEnd(), s.pendingPriceId(),
-                s.pendingChangeAt(), false, grace, s.buyerSnapshot(), s.createdAt());
+        Subscription p = s.pastDue(grace);
         subscriptions.save(p, now);
         mail.send(s.userId(), Template.BILLING_SUBSCRIPTION_PAST_DUE, "/compte/abonnement",
-                Map.of("product", product.displayName(), "date", DAY.format(grace)));
+                Map.of("product", product.displayName(), "date", DAY.format(grace)), s.livemode());
         return Outcome.PROCESSED;
     }
 
     /** The end: rights go (onSubscriptionEnded), the row stays for the accounts. */
     private void end(Subscription s, BillingProduct product, Instant now) {
         Status before = s.status();
-        Subscription c = new Subscription(s.id(), s.userId(), s.productId(), s.priceId(), s.family(), s.provider(),
-                s.externalCheckoutId(), s.externalId(), Status.CANCELED, s.trialEnd(), s.trialRemindedAt(),
-                s.currentPeriodStart(), s.currentPeriodEnd(), s.cancelAtPeriodEnd(), null, null, false, null,
-                s.buyerSnapshot(), s.createdAt());
+        Subscription c = s.canceled();
         subscriptions.save(c, now);
         if (before.live() && s.userId() != null) {
             fulfillments.of(product).forEach(f -> f.onSubscriptionEnded(fs(c, product)));
             mail.send(s.userId(), Template.BILLING_SUBSCRIPTION_ENDED, "/compte/abonnement",
-                    Map.of("product", product.displayName()));
+                    Map.of("product", product.displayName()), s.livemode());
         }
     }
 
@@ -440,10 +435,7 @@ public class SubscriptionService {
         Instant now = clock.instant();
         provider(s).cancelSubscription(s.externalId(), atEnd);
         if (atEnd) {
-            subscriptions.save(new Subscription(s.id(), s.userId(), s.productId(), s.priceId(), s.family(), s.provider(),
-                    s.externalCheckoutId(), s.externalId(), s.status(), s.trialEnd(), s.trialRemindedAt(),
-                    s.currentPeriodStart(), s.currentPeriodEnd(), true, s.pendingPriceId(), s.pendingChangeAt(),
-                    s.paymentProcessing(), s.graceUntil(), s.buyerSnapshot(), s.createdAt()), now);
+            subscriptions.save(s.withCancelAtPeriodEnd(true), now);
         }
         events.record(admin, "subscription:" + id, "SUBSCRIPTION_CANCELED", Map.of("atPeriodEnd", atEnd), now);
         return view(subscriptions.find(id).orElseThrow());
@@ -459,10 +451,7 @@ public class SubscriptionService {
         Instant now = clock.instant();
         Instant end = s.trialEnd().plus(Duration.ofDays(r.days()));
         provider(s).extendTrial(s.externalId(), end);
-        subscriptions.save(new Subscription(s.id(), s.userId(), s.productId(), s.priceId(), s.family(), s.provider(),
-                s.externalCheckoutId(), s.externalId(), s.status(), end, null, s.currentPeriodStart(), end,
-                s.cancelAtPeriodEnd(), s.pendingPriceId(), s.pendingChangeAt(), s.paymentProcessing(), s.graceUntil(),
-                s.buyerSnapshot(), s.createdAt()), now);
+        subscriptions.save(s.withTrialEnd(end), now);
         events.record(admin, "subscription:" + id, "TRIAL_EXTENDED", Map.of("days", r.days(), "trialEnd", end.toString()), now);
         return view(subscriptions.find(id).orElseThrow());
     }
@@ -481,12 +470,13 @@ public class SubscriptionService {
                 continue;
             }
             Instant at = s.currentPeriodEnd() != null ? s.currentPeriodEnd() : s.trialEnd();
-            provider(s).scheduleChange(s.externalId(), to.id().toString(), to.externalPriceRef(),
+            PaymentProvider channel = provider(s);
+            channel.scheduleChange(s.externalId(), to.id().toString(), to.ref(channel.live()),
                     to.amountHtCents() + to.vatCents(), at);
-            subscriptions.save(with(subscriptions.lock(s.id()).orElseThrow(), to.id(), at), now);
+            subscriptions.save(subscriptions.lock(s.id()).orElseThrow().withPending(to.id(), at), now);
             mail.send(s.userId(), Template.BILLING_SUBSCRIPTION_PRICE_CHANGE, "/compte/abonnement",
                     Map.of("product", product.displayName(), "date", DAY.format(at),
-                            "amount", euros(to.amountHtCents() + to.vatCents())));
+                            "amount", euros(to.amountHtCents() + to.vatCents())), s.livemode());
             moved++;
         }
         events.record(admin, "product:" + productId, "SUBSCRIBERS_MIGRATED", Map.of("toPriceId", to.id().toString(),
@@ -505,11 +495,8 @@ public class SubscriptionService {
         for (Subscription s : subscriptions.trialsEndingBefore(now.plus(Duration.ofDays(days)))) {
             BillingProduct p = products.product(s.productId()).orElseThrow();
             mail.send(s.userId(), Template.BILLING_TRIAL_ENDING, "/compte/abonnement",
-                    Map.of("product", p.displayName(), "date", DAY.format(s.trialEnd())));
-            subscriptions.save(new Subscription(s.id(), s.userId(), s.productId(), s.priceId(), s.family(), s.provider(),
-                    s.externalCheckoutId(), s.externalId(), s.status(), s.trialEnd(), now, s.currentPeriodStart(),
-                    s.currentPeriodEnd(), s.cancelAtPeriodEnd(), s.pendingPriceId(), s.pendingChangeAt(),
-                    s.paymentProcessing(), s.graceUntil(), s.buyerSnapshot(), s.createdAt()), now);
+                    Map.of("product", p.displayName(), "date", DAY.format(s.trialEnd())), s.livemode());
+            subscriptions.save(s.withTrialReminded(now), now);
         }
     }
 
@@ -528,6 +515,26 @@ public class SubscriptionService {
         }
     }
 
+    /** Purge of the test data: the test channel's running subscriptions end now, here and at the provider. */
+    @Transactional
+    public int endTestSubscriptions() {
+        Instant now = clock.instant();
+        int n = 0;
+        for (Subscription s : subscriptions.liveTest()) {
+            Subscription locked = subscriptions.lock(s.id()).orElseThrow();
+            if (s.externalId() != null) {
+                try {
+                    payments.byCode(s.provider()).ifPresent(p -> p.cancelSubscription(s.externalId(), false));
+                } catch (RuntimeException e) {
+                    // already gone at the provider: it ends here all the same
+                }
+            }
+            end(locked, products.product(s.productId()).orElseThrow(), now);
+            n++;
+        }
+        return n;
+    }
+
     /** Account deletion: every live subscription ends now at the provider; the rows stay, anonymised (SET NULL). */
     @EventListener
     public void onAccountDeleting(AccountDeleting e) {
@@ -536,10 +543,7 @@ public class SubscriptionService {
             if (s.externalId() != null) {
                 payments.byCode(s.provider()).ifPresent(p -> p.cancelSubscription(s.externalId(), false));
             }
-            subscriptions.save(new Subscription(s.id(), s.userId(), s.productId(), s.priceId(), s.family(), s.provider(),
-                    s.externalCheckoutId(), s.externalId(), Status.CANCELED, s.trialEnd(), s.trialRemindedAt(),
-                    s.currentPeriodStart(), s.currentPeriodEnd(), s.cancelAtPeriodEnd(), null, null, false, null,
-                    s.buyerSnapshot(), s.createdAt()), now);
+            subscriptions.save(s.canceled(), now);
         }
     }
 
@@ -547,10 +551,7 @@ public class SubscriptionService {
 
     /** The product changes (fulfillments on the union of both), the period stays. */
     private Subscription apply(Subscription s, BillingProduct from, BillingProduct to, UUID priceId, Instant now) {
-        Subscription c = new Subscription(s.id(), s.userId(), to.id(), priceId, s.family(), s.provider(),
-                s.externalCheckoutId(), s.externalId(), s.status(), s.trialEnd(), s.trialRemindedAt(),
-                s.currentPeriodStart(), s.currentPeriodEnd(), s.cancelAtPeriodEnd(), null, null, s.paymentProcessing(),
-                s.graceUntil(), s.buyerSnapshot(), s.createdAt());
+        Subscription c = s.changedTo(to.id(), priceId);
         subscriptions.save(c, now);
         fulfillments.union(from, to).forEach(f -> f.onSubscriptionChanged(fs(c, to), from, to));
         return c;
@@ -560,7 +561,7 @@ public class SubscriptionService {
         String label = product.displayName() + " — " + MONTH.format(s.currentPeriodStart());
         invoices.issue(new InvoiceService.Request(s.userId(), null, s.id(), s.buyerSnapshot(),
                 List.of(new FacturX.Line(label, 1, price.amountHtCents(), price.vatRateBp())), now,
-                s.currentPeriodStart(), s.currentPeriodEnd()));
+                s.currentPeriodStart(), s.currentPeriodEnd(), s.livemode()));
     }
 
     private Outcome anomaly(Subscription s, BillingPrice price, PaymentEvent e, Instant now) {
@@ -575,33 +576,9 @@ public class SubscriptionService {
                 && "EUR".equalsIgnoreCase(e.currency());
     }
 
-    private static Subscription period(Subscription s, String externalId, Status status, Instant start, Instant end) {
-        return new Subscription(s.id(), s.userId(), s.productId(), s.priceId(), s.family(), s.provider(),
-                s.externalCheckoutId(), externalId, status, s.trialEnd(), s.trialRemindedAt(), start, end,
-                s.cancelAtPeriodEnd(), s.pendingPriceId(), s.pendingChangeAt(), false, null, s.buyerSnapshot(),
-                s.createdAt());
-    }
 
-    private static Subscription with(Subscription s, UUID pendingPrice, Instant at) {
-        return new Subscription(s.id(), s.userId(), s.productId(), s.priceId(), s.family(), s.provider(),
-                s.externalCheckoutId(), s.externalId(), s.status(), s.trialEnd(), s.trialRemindedAt(),
-                s.currentPeriodStart(), s.currentPeriodEnd(), s.cancelAtPeriodEnd(), pendingPrice, at,
-                s.paymentProcessing(), s.graceUntil(), s.buyerSnapshot(), s.createdAt());
-    }
 
-    private static Subscription cancelling(Subscription s, boolean atPeriodEnd) {
-        return new Subscription(s.id(), s.userId(), s.productId(), s.priceId(), s.family(), s.provider(),
-                s.externalCheckoutId(), s.externalId(), s.status(), s.trialEnd(), s.trialRemindedAt(),
-                s.currentPeriodStart(), s.currentPeriodEnd(), atPeriodEnd, s.pendingPriceId(), s.pendingChangeAt(),
-                s.paymentProcessing(), s.graceUntil(), s.buyerSnapshot(), s.createdAt());
-    }
 
-    private static Subscription processing(Subscription s, boolean processing) {
-        return new Subscription(s.id(), s.userId(), s.productId(), s.priceId(), s.family(), s.provider(),
-                s.externalCheckoutId(), s.externalId(), s.status(), s.trialEnd(), s.trialRemindedAt(),
-                s.currentPeriodStart(), s.currentPeriodEnd(), s.cancelAtPeriodEnd(), s.pendingPriceId(),
-                s.pendingChangeAt(), processing, s.graceUntil(), s.buyerSnapshot(), s.createdAt());
-    }
 
     static Fulfillment.Subscription fs(Subscription s, BillingProduct product) {
         return new Fulfillment.Subscription(s.id(), s.userId(), product, s.priceId(), s.currentPeriodStart(),

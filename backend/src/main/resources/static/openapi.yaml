@@ -1395,18 +1395,34 @@ paths:
       security: []  # public
       summary: Whether payments are open (sales page, no session)
       description: |
-        `paymentsOpen` is false while no payment provider is configured: subscribing or buying would answer
-        503 `BILLING_DISABLED`, so the sales page offers to be told when it opens instead.
+        `paymentsOpen` is false while the live payment channel is off: subscribing or buying would answer
+        503 `BILLING_DISABLED`, so the sales page offers to be told when it opens instead. `testMode` is always false
+        here (see `GET /account/billing/status` for a billing tester).
       responses:
         '200':
           description: Done.
           content:
             application/json:
-              schema:
-                type: object
-                required: [paymentsOpen]
-                properties:
-                  paymentsOpen: { type: boolean }
+              schema: { $ref: '#/components/schemas/BillingStatus' }
+
+  /account/billing/status:
+    get:
+      tags: [Billing]
+      operationId: accountBillingStatus
+      summary: Whether this account may pay now, and on which channel
+      description: |
+        A billing tester (roles ADMIN, BILLING_TESTER) always pays on the test channel (MODOP-Stripe.md): test cards
+        only, invoices numbered `TEST-F…`, emails marked « [TEST] ». `paymentsOpen` is whether the account's channel
+        is on; `testMode` whether it is the test one.
+      security:
+        - session: []
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BillingStatus' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
 
   /billing/catalog:
     get:
@@ -3301,7 +3317,7 @@ paths:
     post:
       tags: [Billing — admin]
       operationId: adminPaymentProviderTest
-      summary: 'The payment provider''s health check'
+      summary: 'The payment channels'' health checks: `live`, `test` (each when on) and `ok` (all fine)'
       security:
         - session: []
       responses:
@@ -3319,7 +3335,7 @@ paths:
     post:
       tags: [Billing — admin]
       operationId: adminCheckPrice
-      summary: 'Our price against the provider''s'
+      summary: 'Our price against the provider''s, per channel (`live`, `test`: ref, provider, differences)'
       security:
         - session: []
       parameters:
@@ -3334,6 +3350,46 @@ paths:
         '401': { $ref: '#/components/responses/OtpProblem' }
         '403': { $ref: '#/components/responses/OtpProblem' }
         '404': { description: Not found. }
+
+  /admin/billing/catalog/reconcile:
+    post:
+      tags: [Billing — admin]
+      operationId: adminReconcileCatalog
+      summary: 'The providers'' catalogues brought in step with ours'
+      description: |
+        For each active price and each channel that is on: its provider price created where missing (product
+        identifier = our code, amount VAT included, lookup key `alex-<price id>`), then compared with ours. One line
+        per price and channel. Sensitive action (fresh second factor).
+      security:
+        - session: []
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: array, items: { type: object, additionalProperties: true } }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+
+  /admin/billing/test-data/purge:
+    post:
+      tags: [Billing — admin]
+      operationId: adminPurgeTestData
+      summary: 'Purge of the test channel''s data'
+      description: |
+        The test channel's running subscriptions end (rights withdrawn), what its orders gave is taken back, its
+        invoices (`TEST-F…`, `TEST-AV…`) and their numbering, trials, customers and events are deleted; the orders and
+        subscriptions stay as history. The live channel is never touched. Sensitive action (fresh second factor).
+      security:
+        - session: []
+      responses:
+        '200':
+          description: The counts.
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
 
   /admin/billing/dashboard:
     get:
@@ -5055,7 +5111,7 @@ components:
         to the email address. Stored as an Argon2id hash.
     Role:
       type: string
-      enum: [USER, ADMIN, CUSTOMER, FREEBIE, BACKUP_BETA, LLM_ROUTER]
+      enum: [USER, ADMIN, CUSTOMER, FREEBIE, BACKUP_BETA, LLM_ROUTER, BILLING_TESTER]
       description: |
         Every account has USER. ADMIN administers users. CUSTOMER is a paying customer; FREEBIE is free access
         granted by an admin. BACKUP_BETA opens the backup (closed beta). LLM_ROUTER opens the model router.
@@ -5367,13 +5423,20 @@ components:
         purchasable: { type: boolean }
         active: { type: boolean }
         sortOrder: { type: integer }
+    BillingStatus:
+      type: object
+      required: [paymentsOpen, testMode]
+      properties:
+        paymentsOpen: { type: boolean }
+        testMode: { type: boolean, description: 'The account pays on the test channel (billing tester).' }
     PriceRequest:
       type: object
       properties:
         amountHtCents: { type: integer, minimum: 0 }
         vatRateBp: { type: integer, minimum: 0, maximum: 10000, default: 2000 }
         billingInterval: { type: string, enum: [NONE, MONTH, YEAR] }
-        externalPriceRef: { type: string }
+        externalPriceRef: { type: string, description: 'The live channel''s provider price (else created by the API).' }
+        externalPriceRefTest: { type: string, description: 'The test channel''s provider price (else created by the API).' }
         trialDays: { type: integer, minimum: 0, maximum: 365 }
         trialRequiresPaymentMethod: { type: boolean, default: true }
         active: { type: boolean }

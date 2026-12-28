@@ -9,19 +9,23 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import fr.alex_app.api.security.AuthUser;
+import fr.alex_app.api.billing.payments.Payments;
 
 /** The catalogue for the site: public for the sales page, per account once logged in (§F15). */
 @RestController
 class CatalogController {
 
-    /** Whether the sales page may offer to subscribe (false while payments are closed: 503 BILLING_DISABLED). */
-    record BillingStatus(boolean paymentsOpen) {
+    /**
+     * Whether the page may offer to subscribe (false while that channel is closed: 503 BILLING_DISABLED), and
+     * whether it is the test channel (the account is a billing tester: test cards only, test invoices).
+     */
+    record BillingStatus(boolean paymentsOpen, boolean testMode) {
     }
 
     private final CatalogService catalog;
-    private final fr.alex_app.api.billing.payments.Payments payments;
+    private final Payments payments;
 
-    CatalogController(CatalogService catalog, fr.alex_app.api.billing.payments.Payments payments) {
+    CatalogController(CatalogService catalog, Payments payments) {
         this.catalog = catalog;
         this.payments = payments;
     }
@@ -29,7 +33,14 @@ class CatalogController {
     @GetMapping("/billing/status")
     ResponseEntity<BillingStatus> status() {
         return ResponseEntity.ok().cacheControl(CacheControl.maxAge(java.time.Duration.ofMinutes(1)).cachePublic())
-                .body(new BillingStatus(payments.optional().isPresent()));
+                .body(new BillingStatus(payments.live().isPresent(), false));
+    }
+
+    /** The same for this account: a billing tester pays on the test channel. */
+    @GetMapping("/account/billing/status")
+    BillingStatus accountStatus(@AuthenticationPrincipal AuthUser user) {
+        boolean tester = Payments.tester(user.roles());
+        return new BillingStatus(payments.forRoles(user.roles()).isPresent(), tester && payments.test().isPresent());
     }
 
     @GetMapping("/billing/catalog")

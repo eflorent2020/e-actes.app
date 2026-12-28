@@ -78,11 +78,14 @@ services:
       # Payments (CONCEPTION-facturation.md §F8): the fake provider locally (no money, signed local events).
       ALEX_PAYMENT_PROVIDER: ${ALEX_PAYMENT_PROVIDER:-fake}
       ALEX_PAYMENT_WEBHOOK_SECRET: ${ALEX_PAYMENT_WEBHOOK_SECRET:-local-dev-only-webhook-secret}
-      # Stripe en mode test (DEPLOY.md, « Test mode end to end ») : ALEX_PAYMENT_PROVIDER=stripe, une clé de test, et le
-      # whsec_ du relais `stripe listen` comme ALEX_PAYMENT_WEBHOOK_SECRET.
       ALEX_PAYMENT_SECRET_KEY: ${ALEX_PAYMENT_SECRET_KEY:-}
-      ALEX_PAYMENT_MODE: ${ALEX_PAYMENT_MODE:-test}
       ALEX_STRIPE_PORTAL_CONFIGURATION: ${ALEX_STRIPE_PORTAL_CONFIGURATION:-}
+      # Canal de test (MODOP-Stripe.md) : `fake` par défaut ; `stripe` avec une clé de test et le whsec_ du relais
+      # `stripe listen --forward-to localhost:8095/api/payments/webhook/stripe-test`.
+      ALEX_PAYMENT_TEST_PROVIDER: ${ALEX_PAYMENT_TEST_PROVIDER:-fake}
+      ALEX_PAYMENT_TEST_SECRET_KEY: ${ALEX_PAYMENT_TEST_SECRET_KEY:-}
+      ALEX_PAYMENT_TEST_WEBHOOK_SECRET: ${ALEX_PAYMENT_TEST_WEBHOOK_SECRET:-local-dev-only-test-webhook-secret}
+      ALEX_STRIPE_TEST_PORTAL_CONFIGURATION: ${ALEX_STRIPE_TEST_PORTAL_CONFIGURATION:-}
       ALEX_STRIPE_TERMS_CONSENT: ${ALEX_STRIPE_TERMS_CONSENT:-false}
       ALEX_STRIPE_PAYMENT_METHODS: ${ALEX_STRIPE_PAYMENT_METHODS:-card,sepa_debit}
       ALEX_BILLING_MASTER_KEY: ${ALEX_BILLING_MASTER_KEY:-bG9jYWwtZGV2LW9ubHktYmlsbGluZy1tYXN0ZXItMzI=}

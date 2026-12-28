@@ -37,7 +37,8 @@ public class BillingDashboard implements DeferredRevenueSource {
                 SELECT COALESCE(sum(i.total_ht_cents * EXTRACT(EPOCH FROM (i.period_end - :at))
                                     / NULLIF(EXTRACT(EPOCH FROM (i.period_end - i.period_start)), 0)), 0)::bigint
                 FROM invoice i
-                WHERE i.kind = 'INVOICE' AND i.subscription_id IS NOT NULL AND i.period_start <= :at AND i.period_end > :at""")
+                WHERE i.livemode AND i.kind = 'INVOICE' AND i.subscription_id IS NOT NULL AND i.period_start <= :at
+                  AND i.period_end > :at""")
                 .param("at", ts(at)).query(Long.class).single();
     }
 
@@ -54,15 +55,15 @@ public class BillingDashboard implements DeferredRevenueSource {
                 LEFT JOIN billing_order o ON o.id = i.order_id
                 LEFT JOIN billing_subscription s ON s.id = i.subscription_id
                 JOIN billing_product p ON p.id = COALESCE(o.product_id, s.product_id)
-                WHERE i.issued_at >= :from AND i.issued_at < :to
+                WHERE i.livemode AND i.issued_at >= :from AND i.issued_at < :to
                 GROUP BY 1, 2 ORDER BY 2, 1""").param("from", ts(from)).param("to", ts(to)).query().listOfRows());
         out.put("subscribersByProduct", jdbc.sql("""
                 SELECT p.code AS product, s.status, count(*) AS subscriptions
                 FROM billing_subscription s JOIN billing_product p ON p.id = s.product_id
-                WHERE s.status IN ('TRIALING', 'ACTIVE', 'PAST_DUE') GROUP BY 1, 2 ORDER BY 1, 2""").query().listOfRows());
-        out.put("pastDue", jdbc.sql("SELECT count(*) FROM billing_subscription WHERE status = 'PAST_DUE'")
+                WHERE s.livemode AND s.status IN ('TRIALING', 'ACTIVE', 'PAST_DUE') GROUP BY 1, 2 ORDER BY 1, 2""").query().listOfRows());
+        out.put("pastDue", jdbc.sql("SELECT count(*) FROM billing_subscription WHERE livemode AND status = 'PAST_DUE'")
                 .query(Long.class).single());
-        out.put("disputes", jdbc.sql("SELECT count(*) FROM billing_order WHERE status = 'DISPUTED'")
+        out.put("disputes", jdbc.sql("SELECT count(*) FROM billing_order WHERE livemode AND status = 'DISPUTED'")
                 .query(Long.class).single());
         out.put("failedEvents", jdbc.sql("SELECT count(*) FROM payment_event WHERE status = 'FAILED'")
                 .query(Long.class).single());

@@ -27,7 +27,8 @@ import tools.jackson.databind.json.JsonMapper;
 /**
  * A payment provider without money (CONCEPTION-facturation.md §F8): development and tests. It keeps its
  * checkouts, subscriptions and payments in memory and sends the same kind of signed events a real provider would,
- * through the same webhook processing (signature checked, idempotence, state machine). Never in live mode.
+ * through the same webhook processing (signature checked, idempotence, state machine). On either channel
+ * (development, tests): its events carry the channel's `livemode`.
  */
 public class FakeProvider implements PaymentProvider {
 
@@ -52,18 +53,16 @@ public class FakeProvider implements PaymentProvider {
     private final Map<String, SubscriptionState> subscriptions = new ConcurrentHashMap<>();
     private final Map<String, PaymentState> payments = new ConcurrentHashMap<>();
     private final Map<String, String> events = new ConcurrentHashMap<>();
-    private final BillingProperties properties;
+    private final BillingProperties.Channel channel;
+    private final Map<String, String> prices = new ConcurrentHashMap<>();
     private final ObjectProvider<PaymentEventProcessor> processor;
     private final JsonMapper json;
     private final Clock clock;
     private final String publicApi;
 
-    public FakeProvider(BillingProperties properties, ObjectProvider<PaymentEventProcessor> processor, JsonMapper json,
-            Clock clock, String publicApi) {
-        if (properties.live()) {
-            throw new IllegalStateException("the fake payment provider never runs in live mode");
-        }
-        this.properties = properties;
+    public FakeProvider(BillingProperties.Channel channel, ObjectProvider<PaymentEventProcessor> processor,
+            JsonMapper json, Clock clock, String publicApi) {
+        this.channel = channel;
         this.processor = processor;
         this.json = json;
         this.clock = clock;
@@ -77,7 +76,27 @@ public class FakeProvider implements PaymentProvider {
 
     @Override
     public String code() {
-        return "FAKE";
+        return channel.code();
+    }
+
+    @Override
+    public boolean live() {
+        return channel.live();
+    }
+
+    /** Whether this fake holds that checkout, subscription or payment (two fakes: one per channel). */
+    public boolean owns(String id) {
+        return checkouts.containsKey(id) || subscriptions.containsKey(id) || payments.containsKey(id);
+    }
+
+    @Override
+    public String ensurePrice(PriceSpec spec) {
+        return prices.computeIfAbsent(spec.priceId(), k -> (channel.live() ? "fprice_" : "fprice_test_") + k);
+    }
+
+    @Override
+    public void archivePrice(String externalPriceRef) {
+        prices.values().remove(externalPriceRef);
     }
 
     @Override
@@ -198,7 +217,7 @@ public class FakeProvider implements PaymentProvider {
 
     @Override
     public Map<String, Object> healthCheck() {
-        return Map.of("ok", true, "provider", "FAKE", "mode", "test");
+        return Map.of("ok", true, "provider", code(), "mode", channel.live() ? "live" : "test");
     }
 
     // --- the fake's own page and test commands (FakeProviderController)
@@ -314,7 +333,7 @@ public class FakeProvider implements PaymentProvider {
         Map<String, Object> event = new LinkedHashMap<>();
         event.put("id", id);
         event.put("type", type);
-        event.put("livemode", false);
+        event.put("livemode", channel.live());
         event.put("data", data);
         String body = json.writeValueAsString(event);
         events.put(id, body);
@@ -325,8 +344,8 @@ public class FakeProvider implements PaymentProvider {
     public String sign(String body) {
         try {
             Mac mac = Mac.getInstance("HmacSHA256");
-            String secret = properties.webhookSecret() == null || properties.webhookSecret().isBlank() ? "fake-dev-secret"
-                    : properties.webhookSecret();
+            String secret = channel.webhookSecret() == null || channel.webhookSecret().isBlank() ? "fake-dev-secret"
+                    : channel.webhookSecret();
             mac.init(new SecretKeySpec(secret.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
             return HexFormat.of().formatHex(mac.doFinal(body.getBytes(StandardCharsets.UTF_8)));
         } catch (GeneralSecurityException e) {

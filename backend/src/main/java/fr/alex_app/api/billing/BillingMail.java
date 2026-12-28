@@ -36,6 +36,17 @@ public class BillingMail {
     private static final Set<Template> CONFIRMATIONS = EnumSet.of(Template.BILLING_ORDER_PAID,
             Template.BILLING_TRIAL_STARTED, Template.BILLING_SUBSCRIPTION_STARTED);
 
+    /** As {@link #send(UUID, Template, String, Map)}, about a purchase: marked « [TEST] » when not `livemode`. */
+    public void send(UUID userId, Template template, String page, Map<String, String> params, boolean livemode) {
+        if (livemode) {
+            send(userId, template, page, params);
+            return;
+        }
+        Map<String, String> marked = new java.util.HashMap<>(params);
+        marked.put("testMode", "1");
+        send(userId, template, page, marked);
+    }
+
     /** `page` is a path of the site (the button), or null; never a public link to a document. */
     public void send(UUID userId, Template template, String page, Map<String, String> params) {
         if (userId == null) {

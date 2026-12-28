@@ -69,22 +69,25 @@ public class CustomerSync {
 
     @Scheduled(fixedDelayString = "PT30S", initialDelayString = "PT30S")
     public void drain() {
-        PaymentProvider provider = payments.optional().orElse(null);
-        if (provider == null) {
+        List<PaymentProvider> channels = payments.all();
+        if (channels.isEmpty()) {
             return;
         }
         List<UUID> due = jdbc.sql("SELECT user_id FROM customer_sync_queue WHERE attempts < 10 ORDER BY requested_at LIMIT 50")
                 .query(UUID.class).list();
         for (UUID userId : due) {
             try {
-                String existing = jdbc.sql("SELECT external_id FROM payment_customer WHERE user_id = :u AND provider = :p")
-                        .param("u", userId).param("p", provider.code()).query(String.class).optional().orElse(null);
-                if (existing != null) {
-                    provider.upsertCustomer(existing, email(userId), billing(userId));
+                // the account's customer on each channel it has bought on (live, test)
+                for (PaymentProvider provider : channels) {
+                    String existing = jdbc.sql("SELECT external_id FROM payment_customer WHERE user_id = :u AND provider = :p")
+                            .param("u", userId).param("p", provider.code()).query(String.class).optional().orElse(null);
+                    if (existing != null) {
+                        provider.upsertCustomer(existing, email(userId), billing(userId));
+                    }
                 }
                 tx.executeWithoutResult(s -> {
-                    jdbc.sql("UPDATE payment_customer SET billing_synced_at = :now WHERE user_id = :u AND provider = :p")
-                            .param("u", userId).param("p", provider.code()).param("now", ts(clock.instant())).update();
+                    jdbc.sql("UPDATE payment_customer SET billing_synced_at = :now WHERE user_id = :u")
+                            .param("u", userId).param("now", ts(clock.instant())).update();
                     jdbc.sql("DELETE FROM customer_sync_queue WHERE user_id = :u").param("u", userId).update();
                 });
             } catch (RuntimeException ex) {

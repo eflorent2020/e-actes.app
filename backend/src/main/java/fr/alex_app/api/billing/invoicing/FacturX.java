@@ -62,7 +62,7 @@ public final class FacturX {
     public record Document(String number, boolean creditNote, String corrects, Instant issuedAt, Party seller,
             Party buyer, List<Line> lines, Vat vat, String vatMention, int totalHtCents, int totalVatCents,
             int totalTtcCents, Instant paidAt, Instant periodStart, Instant periodEnd, List<String> mentions,
-            boolean specimen) {
+            String watermark) {
     }
 
     private static final ZoneId PARIS = ZoneId.of("Europe/Paris");
@@ -219,8 +219,8 @@ public final class FacturX {
         y = text(c, font, 16, 50, y, (d.creditNote() ? "AVOIR " : "FACTURE ") + d.number());
         y = text(c, font, 10, 50, y, "Date : " + HUMAN.format(d.issuedAt())
                 + (d.corrects() != null ? "   —   Avoir sur la facture " + d.corrects() : ""));
-        if (d.specimen()) {
-            y = text(c, font, 14, 50, y - 4, "SPÉCIMEN — sans valeur");
+        if (d.watermark() != null) {
+            y = text(c, font, 14, 50, y - 4, d.watermark());
         }
         y -= 10;
         float top = y;

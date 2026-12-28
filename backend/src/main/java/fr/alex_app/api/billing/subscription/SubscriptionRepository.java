@@ -14,6 +14,8 @@ import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
+import fr.alex_app.api.billing.BillingProperties;
+
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -34,6 +36,78 @@ public class SubscriptionRepository {
             Instant currentPeriodStart, Instant currentPeriodEnd, boolean cancelAtPeriodEnd, UUID pendingPriceId,
             Instant pendingChangeAt, boolean paymentProcessing, Instant graceUntil, Map<String, Object> buyerSnapshot,
             Instant createdAt) {
+
+        /** Subscribed on the live channel (else on the test one, by a billing tester). */
+        public boolean livemode() {
+            return !BillingProperties.testCode(provider);
+        }
+
+        /** The provider's trial has started: no period paid yet, the trial is the period. */
+        public Subscription trialStarted(String externalId, Instant trialEnd, Instant now) {
+            return new Subscription(id, userId, productId, priceId, family, provider, externalCheckoutId, externalId,
+                    Status.TRIALING, trialEnd, null, now, trialEnd, false, null, null, false, null, buyerSnapshot,
+                    createdAt);
+        }
+
+        /** A period paid: its dates, out of any processing payment and grace. */
+        public Subscription withPeriod(String externalId, Status status, Instant start, Instant end) {
+            return new Subscription(id, userId, productId, priceId, family, provider, externalCheckoutId, externalId,
+                    status, trialEnd, trialRemindedAt, start, end, cancelAtPeriodEnd, pendingPriceId, pendingChangeAt,
+                    false, null, buyerSnapshot, createdAt);
+        }
+
+        /** Unpaid: rights kept until `grace`. */
+        public Subscription pastDue(Instant grace) {
+            return new Subscription(id, userId, productId, priceId, family, provider, externalCheckoutId, externalId,
+                    Status.PAST_DUE, trialEnd, trialRemindedAt, currentPeriodStart, currentPeriodEnd, cancelAtPeriodEnd,
+                    pendingPriceId, pendingChangeAt, false, grace, buyerSnapshot, createdAt);
+        }
+
+        /** Ended: nothing pending any more. */
+        public Subscription canceled() {
+            return new Subscription(id, userId, productId, priceId, family, provider, externalCheckoutId, externalId,
+                    Status.CANCELED, trialEnd, trialRemindedAt, currentPeriodStart, currentPeriodEnd, cancelAtPeriodEnd,
+                    null, null, false, null, buyerSnapshot, createdAt);
+        }
+
+        /** Another offer of the family, the period unchanged; a scheduled change is spent. */
+        public Subscription changedTo(UUID newProductId, UUID newPriceId) {
+            return new Subscription(id, userId, newProductId, newPriceId, family, provider, externalCheckoutId,
+                    externalId, status, trialEnd, trialRemindedAt, currentPeriodStart, currentPeriodEnd,
+                    cancelAtPeriodEnd, null, null, paymentProcessing, graceUntil, buyerSnapshot, createdAt);
+        }
+
+        /** A change of offer at `at` (null, null: none). */
+        public Subscription withPending(UUID pendingPrice, Instant at) {
+            return new Subscription(id, userId, productId, priceId, family, provider, externalCheckoutId, externalId,
+                    status, trialEnd, trialRemindedAt, currentPeriodStart, currentPeriodEnd, cancelAtPeriodEnd,
+                    pendingPrice, at, paymentProcessing, graceUntil, buyerSnapshot, createdAt);
+        }
+
+        public Subscription withCancelAtPeriodEnd(boolean atPeriodEnd) {
+            return new Subscription(id, userId, productId, priceId, family, provider, externalCheckoutId, externalId,
+                    status, trialEnd, trialRemindedAt, currentPeriodStart, currentPeriodEnd, atPeriodEnd,
+                    pendingPriceId, pendingChangeAt, paymentProcessing, graceUntil, buyerSnapshot, createdAt);
+        }
+
+        public Subscription withProcessing(boolean processing) {
+            return new Subscription(id, userId, productId, priceId, family, provider, externalCheckoutId, externalId,
+                    status, trialEnd, trialRemindedAt, currentPeriodStart, currentPeriodEnd, cancelAtPeriodEnd,
+                    pendingPriceId, pendingChangeAt, processing, graceUntil, buyerSnapshot, createdAt);
+        }
+
+        /** The trial ends later: its period too, and its reminder is due again. */
+        public Subscription withTrialEnd(Instant end) {
+            return new Subscription(id, userId, productId, priceId, family, provider, externalCheckoutId, externalId,
+                    status, end, null, currentPeriodStart, end, cancelAtPeriodEnd, pendingPriceId, pendingChangeAt,
+                    paymentProcessing, graceUntil, buyerSnapshot, createdAt);
+        }
+
+        public Subscription withTrialReminded(Instant at) {
+            return new Subscription(id, userId, productId, priceId, family, provider, externalCheckoutId, externalId,
+                    status, trialEnd, at, currentPeriodStart, currentPeriodEnd, cancelAtPeriodEnd, pendingPriceId,
+                    pendingChangeAt, paymentProcessing, graceUntil, buyerSnapshot, createdAt);
+        }
     }
 
     public record Trial(UUID id, String siren, String family, UUID userId, UUID subscriptionId, Instant startedAt,
@@ -150,6 +224,12 @@ public class SubscriptionRepository {
                   AND trial_end <= :b""").param("b", ts(before)).query(this::map).list();
     }
 
+    /** The subscriptions of the test channel that still run (purge of the test data). */
+    public List<Subscription> liveTest() {
+        return jdbc.sql("SELECT * FROM billing_subscription WHERE NOT livemode AND status IN ('TRIALING', 'ACTIVE', 'PAST_DUE')")
+                .query(this::map).list();
+    }
+
     public List<Subscription> graceOver(Instant now) {
         return jdbc.sql("SELECT * FROM billing_subscription WHERE status = 'PAST_DUE' AND grace_until <= :now")
                 .param("now", ts(now)).query(this::map).list();
@@ -157,17 +237,20 @@ public class SubscriptionRepository {
 
     // --- trials, one per SIREN and family
 
-    public boolean trialUsed(String siren, String family) {
-        return jdbc.sql("SELECT count(*) FROM trial_usage WHERE siren = :s AND family = :f AND reset_at IS NULL")
-                .param("s", siren).param("f", family).query(Integer.class).single() > 0;
+    /** On a channel: a trial of the test channel does not use up the firm's real one. */
+    public boolean trialUsed(String siren, String family, boolean live) {
+        return jdbc.sql("""
+                SELECT count(*) FROM trial_usage WHERE siren = :s AND family = :f AND livemode = :live
+                  AND reset_at IS NULL""")
+                .param("s", siren).param("f", family).param("live", live).query(Integer.class).single() > 0;
     }
 
-    public void recordTrial(String siren, String family, UUID userId, UUID subscriptionId, Instant now) {
+    public void recordTrial(String siren, String family, UUID userId, UUID subscriptionId, Instant now, boolean live) {
         jdbc.sql("""
-                INSERT INTO trial_usage (siren, family, user_id, subscription_id, started_at)
-                VALUES (:s, :f, :u, :sub, :now) ON CONFLICT DO NOTHING""")
+                INSERT INTO trial_usage (siren, family, user_id, subscription_id, started_at, livemode)
+                VALUES (:s, :f, :u, :sub, :now, :live) ON CONFLICT DO NOTHING""")
                 .param("s", siren).param("f", family).param("u", userId).param("sub", subscriptionId)
-                .param("now", ts(now)).update();
+                .param("now", ts(now)).param("live", live).update();
     }
 
     public List<Trial> trials(String siren) {

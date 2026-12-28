@@ -1,265 +1,111 @@
 # MODOP Stripe — alex-app.fr
 
-Mode opératoire des paiements : le site en production branché sur le compte Stripe de **test**, la bascule
-vers le compte Stripe de **production** (live), la modification d'un prix, et une piste d'alignement automatique
-du catalogue Stripe sur la base. Le détail technique de chaque réglage est dans `DEPLOY.md` (section Stripe) ;
-les règles de facturation dans `backend/CONCEPTION-facturation.md`.
+Exploitation des paiements Stripe. Test et live cohabitent sur le même site et dans la même base ; le catalogue de
+la base est la seule source des produits et prix, Stripe en est le reflet. Réglages détaillés : `DEPLOY.md`
+(section Stripe) ; règles de facturation : `backend/CONCEPTION-facturation.md`.
 
-Repères :
+> **État au 28/12/2026** : cohabitation test / live et alignement du catalogue développés (§5) ; en production,
+> paiements fermés jusqu'à la mise en service du §2.
 
-| | Test (actuel) | Production (live) |
+## 1. Repères
+
+| | Test | Live |
 | --- | --- | --- |
 | Compte Stripe | « environnement de test EI Isabelle Rostaing-Tayard Avocat » (`acct_1UrO3tC1jy6aMT24`) | compte live de l'EI |
-| Version d'API | `2026-12-16.endive` (`StripeProvider.API_VERSION`) | la même, imposée au webhook |
-| Clé | `sk_test_…` (à remplacer par une clé restreinte `rk_test_…`) | clé **restreinte** `rk_live_…` |
-| `ALEX_PAYMENT_MODE` | `test` | `live` |
-| Cartes acceptées | cartes de test Stripe uniquement (`4242…`) | vraies cartes, vrais prélèvements |
+| Qui paie | les comptes au rôle `BILLING_TESTER` | tous les autres |
+| Clé (`.env`) | `ALEX_PAYMENT_TEST_SECRET_KEY=rk_test_…` | `ALEX_PAYMENT_SECRET_KEY=rk_live_…` |
+| Webhook | `https://api.alex-app.fr/payments/webhook/stripe-test` | `https://api.alex-app.fr/payments/webhook/stripe` |
+| Secret du webhook | `ALEX_PAYMENT_TEST_WEBHOOK_SECRET` | `ALEX_PAYMENT_WEBHOOK_SECRET` |
+| Portail client | `ALEX_STRIPE_TEST_PORTAL_CONFIGURATION` | `ALEX_STRIPE_PORTAL_CONFIGURATION` |
+| Factures | `TEST-F2027-000001`, filigrane, jamais transmises | `F2027-000001`, série légale |
 
-Serveur : `poney.pianoml.org`, pile `/opt/alex/alex_app`, secrets dans `/opt/alex/alex_app/.env` (chmod 600, jamais
-commité). Base : schéma `alex` de l'instance Postgres de mcp (`docker exec -i alex_mcp-db-1 psql -U legi -d legi`).
+Communs aux deux comptes : version d'API `2026-12-16.endive` (`StripeProvider.API_VERSION`, imposée aux deux
+webhooks) ; moyens de paiement `ALEX_STRIPE_PAYMENT_METHODS=card,sepa_debit` ; `ALEX_STRIPE_TERMS_CONSENT=true`
+une fois l'URL des CGUV renseignée dans le compte.
 
----
+Serveur : `poney.pianoml.org`, pile `/opt/alex/alex_app`, secrets dans `/opt/alex/alex_app/.env` (chmod 600,
+jamais commités), puis `docker compose up -d api`.
 
-## 1. Le site en production avec le compte Stripe de test
+**Clé restreinte** (test comme live) : Développeurs → Clés API → Créer une clé restreinte, avec **écriture** :
+Products, Prices, Customers, Checkout Sessions, Subscriptions, Subscription schedules, Refunds, Customer portal ;
+**lecture** : Events, Webhook endpoints. Elle va directement dans le `.env`, jamais dans un message.
 
-État visé : www.alex-app.fr ouvre les souscriptions (`GET /api/billing/status` → `{"paymentsOpen":true}`), mais
-Stripe est en mode test : seules les cartes de test passent, aucun argent ne circule.
+**Événements des deux webhooks** : `checkout.session.completed`, `checkout.session.expired`,
+`checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`,
+`customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.paid`,
+`invoice.payment_failed`, `invoice.payment_action_required`, `charge.refunded`, `charge.dispute.created`,
+`charge.dispute.closed`, `payment_intent.processing`.
 
-### 1.1 Objets Stripe (compte de test)
+## 2. Mise en service sur le compte de test
 
-| Objet | Identifiant | Rôle |
-| --- | --- | --- |
-| Prix `cabinet-byok` | `price_1UrlYPC1jy6aMT24XcItFjwJ` | 22,80 € TTC / mois |
-| Prix `cabinet-ia-essentiel` | `price_1UrlYPC1jy6aMT24JsngQSPU` | 58,80 € TTC / mois |
-| Prix `credits-ia-50` | `price_1UrlYQC1jy6aMT24YNpThY5f` | 60,00 € TTC, paiement unique |
-| Portail client | `bpc_1UrljfC1jy6aMT24r1I87az1` | carte, résiliation en fin de période, historique Stripe masqué |
-| Webhook | `https://api.alex-app.fr/payments/webhook/stripe`, version `2026-12-16.endive` | événements de `StripeEvents.REQUIRED` |
+1. Dans le compte de test : clé restreinte, portail client (carte, résiliation en fin de période, historique
+   Stripe masqué), webhook `…/stripe-test`.
+2. `.env` : les trois variables `…TEST…` du §1, `ALEX_PAYMENT_PROVIDER=stripe`.
+3. Administration : `POST /admin/billing/catalog/reconcile` crée ou retrouve dans Stripe les produits et prix du
+   catalogue ; `POST /admin/billing/provider/test` → `ok` pour le mode test.
+4. Donner `BILLING_TESTER` aux comptes de l'éditeur.
+5. Vérifier avec un testeur et la carte `4242 4242 4242 4242` : bandeau « Paiements de test », page Stripe
+   « Environnement de test », offre active, facture `TEST-F…`, e-mail avec le lien des CGUV.
 
-Les produits Stripe portent l'identifiant du code de notre catalogue (`cabinet-byok`…) ; chaque prix porte en
-métadonnées `code`, `amount_ht_cents`, `vat_rate_bp`. Prix TTC, `tax_behavior=inclusive`, sans Stripe Tax.
+Les autres visiteurs voient toujours « Être prévenu de l'ouverture » (`/billing/status` → `paymentsOpen: false`).
 
-### 1.2 `.env` du serveur (mode test)
+Cartes de test : `4242…` (payé), `4000 0027 6000 3184` (3-D Secure), `4000 0000 0000 0341` (refusée après
+enregistrement) ; IBAN SEPA de test : `FR1420041010050500013M02606`.
 
-```
-ALEX_PAYMENT_PROVIDER=stripe
-ALEX_PAYMENT_MODE=test
-ALEX_PAYMENT_SECRET_KEY=sk_test_…            # clé du compte de test
-ALEX_PAYMENT_WEBHOOK_SECRET=whsec_…          # secret de signature du webhook de test
-ALEX_STRIPE_PORTAL_CONFIGURATION=bpc_1UrljfC1jy6aMT24r1I87az1
-# ALEX_STRIPE_PAYMENT_METHODS=card,sepa_debit   (valeur par défaut)
-# ALEX_STRIPE_TERMS_CONSENT=false               (true une fois l'URL des CGUV renseignée dans Stripe)
-```
+## 3. Ouverture live
 
-Puis `cd /opt/alex/alex_app && docker compose up -d api`. L'API refuse de démarrer si la clé et le mode ne
-concordent pas (`sk_test_`/`rk_test_` ↔ `test`).
+1. **Compte live activé** : identité de l'EI, SIREN, IBAN de versement, vérification terminée.
+2. **Informations publiques** : nom « ALEX-APP.FR », libellé bancaire `ALEX-APP.FR`, `support@alex-app.fr`,
+   téléphone du cabinet, conditions `https://www.alex-app.fr/conditions-generales`, confidentialité
+   `https://www.alex-app.fr/confidentialite`.
+3. **Réglages** : carte et prélèvement SEPA activés ; e-mails clients de Stripe désactivés (reçus, factures) ;
+   relances Smart Retries dans le délai de grâce de 14 jours, puis annulation de l'abonnement ; e-mails 3-D Secure
+   de Stripe désactivés ; version d'API par défaut `2026-12-16.endive`.
+4. Clé restreinte live, portail client live, webhook live `…/stripe` (§1).
+5. `.env` : les trois variables live du §1, `ALEX_STRIPE_TERMS_CONSENT=true`.
+6. Administration : `catalog/reconcile` (crée les produits et prix live), `provider/test` → `ok` pour les deux
+   modes.
+7. **Premier paiement réel** : une recharge de crédits (60 €) par un compte de l'éditeur **sans** le rôle
+   testeur ; vérifier commande, facture `F2027-000001`, e-mail ; la rembourser
+   (`POST /admin/billing/orders/{id}/refund`) et vérifier l'avoir.
 
-### 1.3 Catalogue de la base
+## 4. Modifier un prix
 
-Chaque prix actif référence son prix Stripe :
+Un prix n'est jamais modifié : il est remplacé, dans la base comme chez Stripe.
 
-```sql
-UPDATE alex.billing_price pr SET external_price_ref = v.ref
-FROM alex.billing_product p, (VALUES
-  ('cabinet-byok',         'price_1UrlYPC1jy6aMT24XcItFjwJ'),
-  ('cabinet-ia-essentiel', 'price_1UrlYPC1jy6aMT24JsngQSPU'),
-  ('credits-ia-50',        'price_1UrlYQC1jy6aMT24YNpThY5f')) AS v(code, ref)
-WHERE p.id = pr.product_id AND p.code = v.code AND pr.active;
-```
+1. Administration : `POST /admin/billing/products/{productId}/prices` avec le nouveau montant HT, inactif. L'API
+   crée les prix Stripe correspondants (TTC, TVA incluse) dans les deux comptes.
+2. Le tester en production avec un compte testeur.
+3. `PATCH /admin/billing/prices/{ancien}` `{"active": false}` puis `PATCH …/{nouveau}` `{"active": true}` : les
+   nouveaux acheteurs paient le nouveau prix ; l'ancien prix Stripe est archivé quand plus aucun abonnement ne
+   l'utilise.
+4. Abonnés en cours : `POST /admin/billing/products/{productId}/migrate-subscribers`
+   `{"toPriceId": "<nouveau>", "effective": "NEXT_PERIOD"}` (e-mail « Nouveau tarif »). Une hausse se lance au
+   moins **30 jours** avant l'échéance visée (CGUV art. 5.5) ; une baisse peut s'appliquer sans délai.
+5. Textes : `CATALOG_SNAPSHOT` (`frontend/src/app/content/offres.ts`, prix affichés avant le chargement du
+   catalogue) ; CGUV art. 3.2 (`frontend/src/content/conditions-generales.md`) : nouvelle version datée, avec
+   `version:`, `BillingTerms.VERSION` et `TERMS_VERSION` identiques (vérifié par les tests), notifiée 30 jours
+   avant (art. 14) ; FAQ de `/offres` et ressources qui citent un prix.
 
-### 1.4 Ce qu'il faut savoir en mode test
+## 5. Fonctionnement
 
-- **Les factures émises sont de vraies factures de la base** : numérotées dans la série légale (`F2026-…`,
-  `F2027-…`) et **immuables** (trigger `invoice_immutable`). Elles devront être purgées avant l'ouverture réelle
-  (§2.6). Aucune plateforme de facturation électronique n'est active : rien n'est transmis.
-- Les e-mails partent pour de vrai (Resend) vers les adresses des comptes utilisés.
-- Les clients Stripe créés (`cus_…` de test) sont mémorisés dans `alex.payment_customer` : à purger aussi (§2.6),
-  sinon le compte live ne les connaîtra pas.
-- Cartes de test : `4242 4242 4242 4242` (payé), `4000 0027 6000 3184` (3-D Secure), `4000 0000 0000 0341` (refusée
-  après enregistrement) ; IBAN de test SEPA : `FR1420041010050500013M02606` (paiement confirmé en différé).
+- **Canal** : un compte ADMIN ou BILLING_TESTER paie toujours en test, les autres en live
+  (`GET /account/billing/status` → `testMode`). Le rôle se donne par `PUT /admin/users/{id}/roles`.
+- **En base**, le canal se lit au code du prestataire (`STRIPE` / `STRIPE_TEST`) des commandes, abonnements,
+  clients et événements, et à la colonne `livemode` des commandes, abonnements, factures et essais. Un essai de
+  test ne consomme pas l'essai réel du SIREN.
+- **Factures de test** : séries `TF` / `TAV`, numéros `TEST-F2027-000001`, mention « DOCUMENT DE TEST » sur le
+  PDF ; hors du contrôle de numérotation, de l'export comptable et des tableaux de bord ; supprimables.
+- **E-mails** d'un achat de test : objet « [TEST] » et mention en tête.
+- **Catalogue** : chaque prix porte `external_price_ref` (live) et `external_price_ref_test` ; un prix ajouté par
+  l'administration est créé chez Stripe sur les deux canaux après validation (produit d'identifiant = code, prix
+  TTC `inclusive`, `lookup_key` `alex-<id du prix>`) ; désactivé, il est archivé. `POST
+  /admin/billing/catalog/reconcile` rattrape ce qu'une panne aurait laissé et compare.
+- **Suppression des données de test** : `POST /admin/billing/test-data/purge` (second facteur) termine les
+  abonnements de test (accès retirés), reprend les crédits des recharges de test, supprime les factures de test et
+  leur numérotation, les essais, clients et événements de test. Le live n'est jamais touché.
 
-### 1.5 Vérifications
-
-1. `curl -s https://www.alex-app.fr/api/billing/status` → `{"paymentsOpen":true}`.
-2. Administration (second facteur) : `POST /api/admin/billing/provider/test` → `ok: true` (clé valide, webhook
-   déclaré, activé, bonne version, aucun événement manquant) ; `POST /api/admin/billing/prices/{id}/check` pour
-   chacun des trois prix.
-3. Un parcours complet avec un compte réel et la carte `4242…` : page Stripe « Environnement de test », retour sur
-   `/compte/abonnement`, offre active, facture, e-mail avec le lien des CGUV.
-4. Dans Stripe (Développeurs → Webhooks) : les livraisons en `200`.
-
----
-
-## 2. Bascule du compte de test vers la production (live)
-
-À faire **une seule fois**, à l'ouverture commerciale. Durée : une heure environ, paiements fermés pendant
-l'opération.
-
-### 2.1 Prérequis du compte live
-
-- Compte Stripe activé : identité de l'EI, SIREN, IBAN de versement, vérification terminée.
-- **Paramètres publics** (Paramètres → Entreprise → Informations publiques) : nom affiché « ALEX-APP.FR », libellé
-  bancaire `ALEX-APP.FR`, e-mail `support@alex-app.fr`, téléphone du cabinet, URL des conditions
-  `https://www.alex-app.fr/conditions-generales`, URL de confidentialité `https://www.alex-app.fr/confidentialite`.
-- **Moyens de paiement** : carte et prélèvement SEPA activés (le reste peut rester activé : le checkout n'offre
-  que `ALEX_STRIPE_PAYMENT_METHODS`).
-- **E-mails clients de Stripe désactivés** : reçus de paiement et de remboursement, e-mails de factures (alex-app.fr
-  émet les siennes).
-- **Relances** (Revenue recovery) : Smart Retries dans le délai de grâce de 14 jours, « annuler l'abonnement »
-  après la dernière tentative ; e-mails 3-D Secure de Stripe désactivés.
-- Version d'API par défaut du compte : `2026-12-16.endive` (Workbench → Overview), ou plus récente de la même
-  famille.
-
-### 2.2 Objets Stripe live
-
-À créer dans le compte live, à l'identique du test (§1.1) : trois produits (identifiants `cabinet-byok`,
-`cabinet-ia-essentiel`, `credits-ia-50`), trois prix TTC `inclusive`, le portail client, puis le webhook :
-
-- URL `https://api.alex-app.fr/payments/webhook/stripe`, **version `2026-12-16.endive`** ;
-- événements : `checkout.session.completed`, `checkout.session.expired`,
-  `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`,
-  `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`,
-  `invoice.paid`, `invoice.payment_failed`, `invoice.payment_action_required`, `charge.refunded`,
-  `charge.dispute.created`, `charge.dispute.closed`, `payment_intent.processing`.
-
-Noter les trois `price_…`, le `bpc_…` et le `whsec_…` live.
-
-### 2.3 Clé restreinte live
-
-Développeurs → Clés API → Créer une clé restreinte, `rk_live_…`, avec **écriture** : Customers, Checkout Sessions,
-Subscriptions, Subscription schedules, Refunds, Customer portal ; **lecture** : Prices, Events, Webhook endpoints.
-Rien d'autre. Elle va directement dans le `.env` du serveur, jamais dans un message ni un ticket.
-
-### 2.4 Fermer les paiements
-
-```
-ssh root@poney.pianoml.org
-cd /opt/alex/alex_app
-sed -i 's/^ALEX_PAYMENT_PROVIDER=.*/ALEX_PAYMENT_PROVIDER=disabled/' .env && docker compose up -d api
-```
-
-### 2.5 Sauvegarde de la base
-
-`pg_dump` du schéma `alex` avant toute purge (procédure de sauvegarde de `DEPLOY.md`).
-
-### 2.6 Purge des données de test
-
-Rien de réel n'a été vendu : les commandes, abonnements, factures et clients Stripe de la période de test sont
-supprimés, et la numérotation des factures repart de zéro. **Vérifier d'abord** qu'aucun paiement live n'existe
-(`SELECT provider, count(*) FROM alex.billing_order GROUP BY 1` et l'historique Stripe live vide).
-
-```sql
-BEGIN;
-ALTER TABLE alex.invoice DISABLE TRIGGER invoice_immutable;
-ALTER TABLE alex.llm_credit_movement DISABLE TRIGGER llm_credit_movement_append_only;
--- l'ordre suit les clés étrangères (V6, V7) ; relire \d+ de chaque table le jour J, une migration a pu en ajouter
-DELETE FROM alex.invoice;                                   -- factures et avoirs de test
-DELETE FROM alex.invoice_sequence;                          -- la numérotation repart de 1
-DELETE FROM alex.llm_credit_movement
-  WHERE order_id IS NOT NULL OR lot_id IN (SELECT id FROM alex.llm_credit_lot WHERE source = 'PURCHASE');
-DELETE FROM alex.llm_credit_lot WHERE source = 'PURCHASE';  -- crédits achetés en test
-DELETE FROM alex.entitlement WHERE subscription_id IS NOT NULL;
-DELETE FROM alex.trial_usage;                               -- les SIREN réels pourront refaire un essai
-DELETE FROM alex.billing_order;
-DELETE FROM alex.billing_subscription;
-DELETE FROM alex.payment_event;
-DELETE FROM alex.payment_customer WHERE provider = 'STRIPE';
-DELETE FROM alex.customer_sync_queue;
-ALTER TABLE alex.llm_credit_movement ENABLE TRIGGER llm_credit_movement_append_only;
-ALTER TABLE alex.invoice ENABLE TRIGGER invoice_immutable;
-COMMIT;
-```
-
-Puis, pour les comptes utilisés pendant les tests : retirer les rôles accordés par les achats (`CUSTOMER`,
-`LLM_ROUTER`) et les périodes de crédits inclus (`llm_usage_period`, source `SUBSCRIPTION`), ou plus simplement
-supprimer ces comptes. Le plus sûr : tester avec des comptes dédiés, supprimés avant la purge.
-
-### 2.7 Catalogue live
-
-Même requête qu'au §1.3 avec les trois `price_…` live.
-
-### 2.8 `.env` live
-
-```
-ALEX_PAYMENT_PROVIDER=stripe
-ALEX_PAYMENT_MODE=live
-ALEX_PAYMENT_SECRET_KEY=rk_live_…
-ALEX_PAYMENT_WEBHOOK_SECRET=whsec_…          # celui du webhook live
-ALEX_STRIPE_PORTAL_CONFIGURATION=bpc_…       # celui du portail live
-ALEX_STRIPE_TERMS_CONSENT=true               # l'URL des CGUV est renseignée (§2.1)
-```
-
-`docker compose up -d api`, puis les vérifications du §1.5 (`provider/test`, `prices/check` des trois prix).
-
-### 2.9 Premier paiement réel
-
-Avec une vraie carte : une recharge de crédits (60 €) sur un compte de l'éditeur, vérifier commande, facture
-`F2027-000001`, e-mail ; puis la rembourser depuis l'administration (`POST /admin/billing/orders/{id}/refund`) et
-vérifier l'avoir. Révoquer enfin les clés de test qui ont circulé (Stripe → Développeurs → Clés API → « Renouveler »).
-
----
-
-## 3. Modifier un prix
-
-Principe : **un prix n'est jamais modifié, il est remplacé**, chez Stripe (les prix y sont immuables) comme dans
-la base (un prix utilisé est figé). Tant qu'aucun client n'est abonné, seules les étapes 1 à 4 et 7 comptent.
-
-1. **Stripe** : sur le produit existant (`cabinet-byok`…), créer un nouveau prix **TTC** (`inclusive`), même
-   intervalle, métadonnées `code`, `amount_ht_cents`, `vat_rate_bp`. Noter son `price_…`.
-2. **Base** (administration, second facteur) : `POST /admin/billing/products/{productId}/prices` avec
-   `{"amountHtCents": …, "vatRateBp": 2000, "billingInterval": "MONTH", "externalPriceRef": "price_…",
-   "trialDays": 90, "trialRequiresPaymentMethod": true, "active": false}`.
-3. **Contrôle** : `POST /admin/billing/prices/{id}/check` → montant TTC, devise, intervalle identiques.
-4. **Bascule** : `PATCH /admin/billing/prices/{ancien}` `{"active": false}`, puis
-   `PATCH /admin/billing/prices/{nouveau}` `{"active": true}` (un seul prix actif par produit et intervalle).
-   Les nouveaux acheteurs paient le nouveau prix ; la page `/offres` le lit dans le catalogue.
-5. **Abonnés existants** : ils gardent l'ancien prix jusqu'à `POST /admin/billing/products/{productId}/migrate-subscribers`
-   `{"toPriceId": "<nouveau>", "effective": "NEXT_PERIOD"}`, qui envoie l'e-mail « Nouveau tarif ». Les CGUV
-   (art. 5.5) promettent **30 jours de préavis** pour une hausse : le code ne l'impose pas, l'opérateur lance la
-   migration au moins 30 jours avant l'échéance visée (sinon la hausse ne s'applique qu'à l'échéance suivante).
-   Une baisse peut s'appliquer sans délai.
-6. **Stripe** : archiver l'ancien prix une fois plus aucun abonnement dessus.
-7. **Textes du site** :
-   - `frontend/src/app/content/offres.ts` (`CATALOG_SNAPSHOT`, la copie pré-rendue affichée avant le chargement
-     du catalogue) ;
-   - les CGUV (`frontend/src/content/conditions-generales.md`, art. 3.2, tableau des prix) : nouvelle version
-     datée, `version:` du frontmatter, `BillingTerms.VERSION` (backend) et `TERMS_VERSION` (frontend), tous trois
-     identiques (les tests le vérifient) ; une modification substantielle est notifiée 30 jours avant (art. 14) ;
-   - la page `/offres` (FAQ) et les ressources qui citent un prix.
-
----
-
-## 4. Piste : aligner automatiquement les produits Stripe sur la base
-
-Aujourd'hui le catalogue de la base est la référence pour le site et les factures, mais les produits et prix
-Stripe sont créés à la main et reliés par `external_price_ref` ; `prices/check` détecte un écart sans le corriger.
-Proposition : faire de la base la **seule source**, Stripe en étant le reflet.
-
-### 4.1 Comportement visé
-
-- **Création d'un produit** (`POST /admin/billing/products`) : l'API crée le produit Stripe d'identifiant
-  `code`, nom `displayName`, métadonnées `code`.
-- **Création d'un prix** (`POST …/prices`, sans `externalPriceRef`) : l'API crée le prix Stripe (TTC calculé,
-  `inclusive`, intervalle, `lookup_key` = `code-interval`, métadonnées HT / TVA) et enregistre son identifiant.
-  Un `externalPriceRef` fourni reste possible (reprise d'un prix existant), vérifié comme aujourd'hui.
-- **Désactivation d'un prix** : le prix Stripe est archivé (`active=false`) quand plus aucun abonnement ne
-  l'utilise ; sinon il reste actif chez Stripe et seule la vente est fermée.
-- **Changement de nom d'un produit** : répercuté sur le produit Stripe.
-- **Réconciliation** : `POST /admin/billing/catalog/reconcile` compare base et Stripe (produits, prix, montants,
-  actifs), corrige ce qui peut l'être côté Stripe et liste le reste ; appelé aussi par `provider/test`.
-- **Idempotence** : clé d'idempotence `price-<id>` sur chaque création ; une création Stripe réussie mais non
-  enregistrée en base est retrouvée par `lookup_key` au passage suivant.
-
-### 4.2 Conséquences
-
-- La clé restreinte gagne l'**écriture** sur Products et Prices.
-- Le passage test → live (§2.2) se réduit à : webhook, portail, clé ; les prix live sont créés par l'API au
-  premier `reconcile`.
-- Le §3 se réduit aux étapes 2, 4, 5 et 7.
-- Les prix existants (créés à la main, métadonnées et identifiants de produit déjà conformes) sont repris tels
-  quels.
-
-### 4.3 Travail
-
-Interface `PaymentProvider` : `upsertProduct`, `createPrice`, `archivePrice`, `listCatalog` ; implémentation
-Stripe et fausse implémentation ; appels depuis `CatalogService` dans la transaction (avec reprise par
-`reconcile` en cas d'échec réseau) ; tests de bout en bout comme `StripeFlowTests`. Estimation : une journée.
+Les trois prix créés à la main dans le compte de test (`price_1UrlYPC1jy6aMT24XcItFjwJ`,
+`price_1UrlYPC1jy6aMT24JsngQSPU`, `price_1UrlYQC1jy6aMT24YNpThY5f`) ne sont pas repris : `reconcile` crée ceux du
+catalogue ; ces trois-là sont à archiver dans Stripe. Le portail `bpc_1UrljfC1jy6aMT24r1I87az1` sert au canal de
+test ; le webhook `we_1Urm7cC1jy6aMT24CcH03JTM` est à repointer vers `…/payments/webhook/stripe-test`.

@@ -24,8 +24,18 @@ final class MailTemplates {
     static Rendered render(Template template, String locale, Map<String, String> params) {
         Copy copy = fill("en".equals(locale) ? english(template) : french(template), params);
         String link = params.get("link");
-        StringBuilder text = new StringBuilder(copy.intro()).append("\n\n");
-        StringBuilder html = new StringBuilder("<p>").append(HtmlUtils.htmlEscape(copy.intro())).append("</p>");
+        StringBuilder text = new StringBuilder();
+        StringBuilder html = new StringBuilder();
+        if (params.containsKey("testMode")) {
+            // a purchase of the test channel (billing testers): nothing real was paid
+            String notice = "en".equals(locale) ? "Test operation: no real payment, no real invoice."
+                    : "Opération de test : aucun paiement réel, aucune facture réelle.";
+            copy = new Copy("[TEST] " + copy.subject(), copy.intro(), copy.action(), copy.outro());
+            text.append(notice).append("\n\n");
+            html.append("<p style=\"color:#a15c00;font-weight:bold\">").append(HtmlUtils.htmlEscape(notice)).append("</p>");
+        }
+        text.append(copy.intro()).append("\n\n");
+        html.append("<p>").append(HtmlUtils.htmlEscape(copy.intro())).append("</p>");
         if (link != null) {
             text.append(copy.action()).append("en".equals(locale) ? ":\n" : " :\n").append(link).append("\n\n");
             String href = HtmlUtils.htmlEscape(link);

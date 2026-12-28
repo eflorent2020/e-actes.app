@@ -927,10 +927,33 @@ export interface paths {
     };
     /**
      * Whether payments are open (sales page, no session)
-     * @description `paymentsOpen` is false while no payment provider is configured: subscribing or buying would answer
-     *     503 `BILLING_DISABLED`, so the sales page offers to be told when it opens instead.
+     * @description `paymentsOpen` is false while the live payment channel is off: subscribing or buying would answer
+     *     503 `BILLING_DISABLED`, so the sales page offers to be told when it opens instead. `testMode` is always false
+     *     here (see `GET /account/billing/status` for a billing tester).
      */
     get: operations['billingStatus'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/account/billing/status': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Whether this account may pay now, and on which channel
+     * @description A billing tester (roles ADMIN, BILLING_TESTER) always pays on the test channel (MODOP-Stripe.md): test cards
+     *     only, invoices numbered `TEST-F…`, emails marked « [TEST] ». `paymentsOpen` is whether the account's channel
+     *     is on; `testMode` whether it is the test one.
+     */
+    get: operations['accountBillingStatus'];
     put?: never;
     post?: never;
     delete?: never;
@@ -2450,7 +2473,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** The payment provider's health check */
+    /** The payment channels' health checks: `live`, `test` (each when on) and `ok` (all fine) */
     post: operations['adminPaymentProviderTest'];
     delete?: never;
     options?: never;
@@ -2467,8 +2490,52 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** Our price against the provider's */
+    /** Our price against the provider's, per channel (`live`, `test`: ref, provider, differences) */
     post: operations['adminCheckPrice'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/billing/catalog/reconcile': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * The providers' catalogues brought in step with ours
+     * @description For each active price and each channel that is on: its provider price created where missing (product
+     *     identifier = our code, amount VAT included, lookup key `alex-<price id>`), then compared with ours. One line
+     *     per price and channel. Sensitive action (fresh second factor).
+     */
+    post: operations['adminReconcileCatalog'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/billing/test-data/purge': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Purge of the test channel's data
+     * @description The test channel's running subscriptions end (rights withdrawn), what its orders gave is taken back, its
+     *     invoices (`TEST-F…`, `TEST-AV…`) and their numbering, trials, customers and events are deleted; the orders and
+     *     subscriptions stay as history. The live channel is never touched. Sensitive action (fresh second factor).
+     */
+    post: operations['adminPurgeTestData'];
     delete?: never;
     options?: never;
     head?: never;
@@ -3530,7 +3597,8 @@ export interface components {
      *     together.
      * @enum {string}
      */
-    Role: 'USER' | 'ADMIN' | 'CUSTOMER' | 'FREEBIE' | 'BACKUP_BETA' | 'LLM_ROUTER';
+    Role:
+      'USER' | 'ADMIN' | 'CUSTOMER' | 'FREEBIE' | 'BACKUP_BETA' | 'LLM_ROUTER' | 'BILLING_TESTER';
     /**
      * @description Language of the emails sent to this user.
      * @default fr
@@ -3842,13 +3910,21 @@ export interface components {
       active?: boolean;
       sortOrder?: number;
     };
+    BillingStatus: {
+      paymentsOpen: boolean;
+      /** @description The account pays on the test channel (billing tester). */
+      testMode: boolean;
+    };
     PriceRequest: {
       amountHtCents?: number;
       /** @default 2000 */
       vatRateBp: number;
       /** @enum {string} */
       billingInterval?: 'NONE' | 'MONTH' | 'YEAR';
+      /** @description The live channel's provider price (else created by the API). */
       externalPriceRef?: string;
+      /** @description The test channel's provider price (else created by the API). */
+      externalPriceRefTest?: string;
       trialDays?: number;
       /** @default true */
       trialRequiresPaymentMethod: boolean;
@@ -6809,11 +6885,30 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/json': {
-            paymentsOpen: boolean;
-          };
+          'application/json': components['schemas']['BillingStatus'];
         };
       };
+    };
+  };
+  accountBillingStatus: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Done. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['BillingStatus'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
     };
   };
   publicCatalog: {
@@ -9666,6 +9761,54 @@ export interface operations {
         };
         content?: never;
       };
+    };
+  };
+  adminReconcileCatalog: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Done. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            [key: string]: unknown;
+          }[];
+        };
+      };
+      401: components['responses']['OtpProblem'];
+      403: components['responses']['OtpProblem'];
+    };
+  };
+  adminPurgeTestData: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The counts. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            [key: string]: unknown;
+          };
+        };
+      };
+      401: components['responses']['OtpProblem'];
+      403: components['responses']['OtpProblem'];
     };
   };
   adminBillingDashboard: {

@@ -24,7 +24,8 @@ public class CatalogService {
 
     private static final Pattern CODE = Pattern.compile("^[a-z0-9][a-z0-9-]{1,63}$");
     private static final Pattern FAMILY = Pattern.compile("^[A-Z][A-Z0-9_]{1,31}$");
-    private static final Set<String> ROLES = Set.of("USER", "ADMIN", "CUSTOMER", "FREEBIE", "BACKUP_BETA", "LLM_ROUTER");
+    private static final Set<String> ROLES = Set.of("USER", "ADMIN", "CUSTOMER", "FREEBIE", "BACKUP_BETA", "LLM_ROUTER",
+            "BILLING_TESTER");
 
     public record ProductRequest(String code, String displayName, String description, BillingProduct.Kind kind,
             String family, Integer tier, List<String> fulfillments, List<String> grantsRoles,
@@ -33,7 +34,8 @@ public class CatalogService {
     }
 
     public record PriceRequest(Integer amountHtCents, Integer vatRateBp, BillingPrice.Interval billingInterval,
-            String externalPriceRef, Integer trialDays, Boolean trialRequiresPaymentMethod, Boolean active) {
+            String externalPriceRef, String externalPriceRefTest, Integer trialDays, Boolean trialRequiresPaymentMethod,
+            Boolean active) {
     }
 
     /** What the sales page shows: no internal field (no config, no reference at the payment provider). */
@@ -52,13 +54,15 @@ public class CatalogService {
     }
 
     private final ProductRepository products;
+    private final CatalogSync sync;
     private final FulfillmentRegistry fulfillments;
     private final AdminEvents events;
     private final Clock clock;
 
-    public CatalogService(ProductRepository products, FulfillmentRegistry fulfillments, AdminEvents events,
-            Clock clock) {
+    public CatalogService(ProductRepository products, CatalogSync sync, FulfillmentRegistry fulfillments,
+            AdminEvents events, Clock clock) {
         this.products = products;
+        this.sync = sync;
         this.fulfillments = fulfillments;
         this.events = events;
         this.clock = clock;
@@ -144,8 +148,8 @@ public class CatalogService {
         BillingPrice.Interval interval = r.billingInterval() != null ? r.billingInterval()
                 : p.kind() == BillingProduct.Kind.ONE_OFF ? BillingPrice.Interval.NONE : BillingPrice.Interval.MONTH;
         BillingPrice price = new BillingPrice(null, productId, or(r.amountHtCents(), -1), or(r.vatRateBp(), 2000), "EUR",
-                interval, r.externalPriceRef(), or(r.trialDays(), 0), or(r.trialRequiresPaymentMethod(), true), false,
-                null);
+                interval, r.externalPriceRef(), r.externalPriceRefTest(), or(r.trialDays(), 0),
+                or(r.trialRequiresPaymentMethod(), true), false, null);
         List<ApiException.FieldError> errors = new ArrayList<>();
         if (price.amountHtCents() < 0) {
             errors.add(new ApiException.FieldError("amountHtCents", "REQUIRED", "Amount excluding VAT, in cents, ≥ 0."));
@@ -171,6 +175,8 @@ public class CatalogService {
         }
         events.record(admin, "product:" + productId, "PRICE_ADDED",
                 Map.of("price", priceId.toString(), "amountHtCents", price.amountHtCents()), now);
+        // its price at the provider, on each channel, once committed (a failure is caught up by reconcile)
+        sync.afterCommit(() -> sync.price(priceId));
         return adminGet(productId);
     }
 
@@ -185,10 +191,19 @@ public class CatalogService {
                     "A price does not change: add a new price and activate it.");
         }
         if (r.externalPriceRef() != null) {
-            products.setExternalRef(priceId, r.externalPriceRef().strip());
+            products.setExternalRef(priceId, r.externalPriceRef().strip(), true);
+        }
+        if (r.externalPriceRefTest() != null) {
+            products.setExternalRef(priceId, r.externalPriceRefTest().strip(), false);
         }
         if (r.active() != null) {
+            List<BillingPrice> before = products.activePrices().stream()
+                    .filter(x -> x.productId().equals(price.productId())
+                            && x.billingInterval() == price.billingInterval() && !x.id().equals(priceId)).toList();
             products.setPriceActive(price, r.active());
+            // no longer sold: archived at the provider (its subscriptions go on)
+            List<BillingPrice> retired = r.active() ? before : List.of(price);
+            sync.afterCommit(() -> retired.forEach(sync::archive));
         }
         events.record(admin, "product:" + price.productId(), "PRICE_UPDATED",
                 Map.of("price", priceId.toString(), "active", String.valueOf(r.active())), clock.instant());

@@ -38,7 +38,7 @@ class InvoiceRulesTests {
         FacturX.Document d = new FacturX.Document("AV2027-000001", true, "F2027-000001", Instant.parse("2027-01-15T10:00:00Z"),
                 seller, buyer, List.of(new FacturX.Line("Avoir", 1, 1000, 2000)), FacturX.Vat.S, null, 1000, 200, 1200,
                 Instant.parse("2027-01-15T10:00:00Z"), null, null, List.of("Catégorie d'opération : prestation de services."),
-                false);
+                null);
         String xml = FacturX.xml(d);
         DocumentBuilderFactory f = DocumentBuilderFactory.newInstance();
         f.setNamespaceAware(true);
@@ -60,7 +60,7 @@ class InvoiceRulesTests {
         FacturX.Document d = new FacturX.Document("F2027-000002", false, null, Instant.parse("2027-02-01T10:00:00Z"), p, p,
                 List.of(new FacturX.Line("Offre", 1, 1900, 2000)), FacturX.Vat.E, "TVA non applicable, art. 293 B du CGI.",
                 1900, 0, 1900, null, Instant.parse("2027-01-31T23:00:00Z"), Instant.parse("2027-02-28T23:00:00Z"), List.of(),
-                false);
+                null);
         String xml = FacturX.xml(d);
         assertThat(xml).contains("<ram:CategoryCode>E</ram:CategoryCode>")
                 .contains("<ram:ExemptionReason>TVA non applicable, art. 293 B du CGI.</ram:ExemptionReason>")

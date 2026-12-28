@@ -1,21 +1,19 @@
-package fr.alex_app.api.billing.admin;
+package fr.alex_app.api.billing.catalog;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
-import fr.alex_app.api.billing.catalog.BillingPrice;
-
 /** Our price against the provider's (§F13 `POST /admin/billing/prices/{id}/check`). (pure, tested) */
-final class PriceCheck {
+public final class PriceCheck {
 
     private PriceCheck() {
     }
 
     /** The differences found; empty when everything the provider told matches (a field it did not give is not compared). */
-    static List<String> differences(BillingPrice price, Map<String, Object> remote) {
+    public static List<String> differences(BillingPrice price, String ref, Map<String, Object> remote) {
         List<String> out = new ArrayList<>();
-        if (price.externalPriceRef() == null) {
+        if (ref == null) {
             out.add("externalPriceRef: none");
             return out;
         }
