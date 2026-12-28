@@ -1,23 +1,23 @@
-import { HttpErrorResponse } from '@angular/common/http';
 import { FormGroup } from '@angular/forms';
 
+import { TIMEOUT, toApiError } from '../api/api-error';
 import type { FieldError, Problem } from './api';
 
 /**
  * Les erreurs du backend sont des problem details RFC 9457 avec un `code` stable
  * (openapi.yaml, schema Problem). On les traduit en français, sans jamais révéler
- * si une adresse a un compte (le backend ne le révèle pas non plus).
+ * si une adresse a un compte (le backend ne le révèle pas non plus). Table de SPEC-00-socle.md §3.4.
  */
 
+/** Le problème d'une erreur d'appel (ApiError, ou HttpErrorResponse brute), ou null. */
 export function problemOf(err: unknown): Problem | null {
-  if (err instanceof HttpErrorResponse && err.error && typeof err.error === 'object') {
-    const body = err.error as Record<string, unknown>;
-    if (typeof body['code'] === 'string') return body as unknown as Problem;
-  }
-  return null;
+  return toApiError(err).problem;
 }
 
+const GENERIC = 'Une erreur est survenue. Réessayez.';
+
 const PROBLEM_MESSAGES: Record<string, string> = {
+  // Compte et session
   INVALID_CREDENTIALS: 'Email ou mot de passe incorrect.',
   EMAIL_NOT_VERIFIED: 'Cette adresse n’est pas encore confirmée.',
   INVALID_TOKEN: 'Ce lien est invalide ou a expiré.',
@@ -27,30 +27,66 @@ const PROBLEM_MESSAGES: Record<string, string> = {
   CSRF_FAILED: 'Votre session a expiré. Rechargez la page et réessayez.',
   RATE_LIMITED: 'Trop de tentatives. Patientez un moment avant de réessayer.',
   VALIDATION_FAILED: 'Certains champs ne sont pas valides.',
+  NOT_FOUND: 'Cet élément n’existe pas ou plus.',
   INTERNAL_ERROR: 'Le service rencontre un problème. Réessayez dans un instant.',
   INVALID_AUTHORIZATION_REQUEST:
     'Ce lien d’autorisation n’est pas valide ou a expiré. Relancez la connexion depuis l’application.',
   RESOURCE_NOT_ALLOWED: 'Votre compte n’a pas accès à ces services : un abonnement est nécessaire.',
+  SELF_REVOKE: 'Vous ne pouvez pas retirer l’appareil depuis lequel vous agissez.',
+  // Second facteur des administrateurs (CONCEPTION-admin-otp.md)
+  MFA_REQUIRED: 'Confirmez votre identité avec le code de votre application.',
+  MFA_ENROLLMENT_REQUIRED: 'Activez d’abord la double authentification de votre compte.',
+  STEP_UP_REQUIRED: 'Cette action demande un code de votre application.',
+  INVALID_OTP: 'Code incorrect, expiré ou déjà utilisé. Saisissez le code affiché maintenant.',
+  ENROLLMENT_EXPIRED: 'L’activation a expiré (10 minutes). Recommencez.',
+  OTP_LOCKED:
+    'Trop de codes erronés : la saisie est bloquée 15 minutes. Un autre administrateur peut vous débloquer.',
+  OTP_ALREADY_ENROLLED:
+    'La double authentification est déjà active : confirmez d’abord avec un code pour la remplacer.',
+  OTP_NOT_ENROLLED: 'La double authentification n’est pas encore activée.',
+  OTP_NOT_CONFIGURED: 'La double authentification n’est pas disponible sur ce serveur.',
+  CANNOT_RESET_SELF: 'Un autre administrateur doit réinitialiser votre second facteur.',
+  CANNOT_DEMOTE_SELF: 'Vous ne pouvez pas retirer votre propre rôle d’administrateur.',
+  // Facturation et assistant IA
+  BILLING_PROFILE_REQUIRED:
+    'Renseignez d’abord l’identité de facturation (raison sociale, adresse, SIREN).',
+  BILLING_NOT_CONFIGURED: 'Les souscriptions ouvrent bientôt.',
+  BILLING_DISABLED: 'Les souscriptions ouvrent bientôt.',
+  ALREADY_SUBSCRIBED: 'Vous avez déjà une offre : changez de niveau depuis votre abonnement.',
+  TRIAL_ALREADY_USED:
+    'Votre cabinet a déjà bénéficié de l’essai ; vous pouvez souscrire directement.',
+  NOT_ELIGIBLE: 'Cette recharge demande l’offre avec IA.',
+  AI_PLAN_REQUIRED: 'Cette recharge demande l’offre avec IA.',
+  TOP_UP_NOT_ALLOWED: 'Cette recharge demande l’offre avec IA.',
+  TOO_MANY_PENDING: 'Plusieurs paiements sont déjà en attente : terminez-les ou patientez 24 h.',
+  LLM_ACCESS_REQUIRED: 'L’assistant IA n’est pas inclus dans votre offre.',
+  LLM_NOT_CONFIGURED: 'L’assistant IA n’est pas encore disponible.',
+  TOO_MANY_KEYS: 'Vous avez atteint le nombre maximal de clés : révoquez-en une d’abord.',
+  // Administration
+  MANAGED_ROLE: 'Ce rôle dépend d’un produit : accordez le produit (onglet Droits).',
+  IN_USE: 'Utilisé : désactivez-le plutôt que de le supprimer.',
 };
 
-function retryAfterSeconds(err: unknown): number | null {
-  if (!(err instanceof HttpErrorResponse)) return null;
-  const value = Number(err.headers.get('Retry-After'));
-  return Number.isFinite(value) && value > 0 ? value : null;
+/** « 45 s », « 2 min » : le délai d'un Retry-After, en secondes sous la minute. */
+export function waitText(seconds: number): string {
+  return seconds < 60 ? `${Math.ceil(seconds)} s` : `${Math.ceil(seconds / 60)} min`;
 }
 
-/** Le message à montrer en bandeau pour n'importe quelle erreur d'un appel d'authentification. */
+/** Le message à montrer en bandeau pour n'importe quelle erreur d'appel à l'API. */
 export function authErrorMessage(err: unknown): string {
-  if (err instanceof HttpErrorResponse && err.status === 0) {
-    return 'Impossible de joindre le serveur. Vérifiez votre connexion.';
+  const error = toApiError(err);
+  if (error.code === TIMEOUT) return 'Le serveur met trop de temps à répondre. Réessayez.';
+  if (error.unreachable) return 'Impossible de joindre le serveur. Vérifiez votre connexion.';
+  if (!error.problem) return error.serverFault ? PROBLEM_MESSAGES['INTERNAL_ERROR'] : GENERIC;
+  if (error.code === 'RATE_LIMITED' && error.retryAfter) {
+    return `Trop de tentatives. Réessayez dans ${waitText(error.retryAfter)}.`;
   }
-  const problem = problemOf(err);
-  if (!problem) return 'Une erreur est survenue. Réessayez.';
-  if (problem.code === 'RATE_LIMITED') {
-    const seconds = retryAfterSeconds(err);
-    if (seconds) return `Trop de tentatives. Réessayez dans ${Math.ceil(seconds / 60)} min.`;
-  }
-  return PROBLEM_MESSAGES[problem.code] ?? 'Une erreur est survenue. Réessayez.';
+  return PROBLEM_MESSAGES[error.code] ?? GENERIC;
+}
+
+/** true si l'erreur est un ApiError (ou une réponse HTTP) portant ce code. */
+export function hasCode(err: unknown, code: string): boolean {
+  return toApiError(err).code === code;
 }
 
 const FIELD_CODE_MESSAGES: Record<string, string> = {

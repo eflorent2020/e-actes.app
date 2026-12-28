@@ -14,7 +14,8 @@
     "postbuild": "node scripts/generate-sitemap.ts",
     "watch": "vite build --watch",
     "test": "vitest",
-    "format": "prettier --write \"src/**/*.{ts,html,css,md}\""
+    "format": "prettier --write \"src/**/*.{ts,html,css,md}\"",
+    "api:types": "openapi-typescript ../backend/src/main/resources/static/openapi.yaml -o src/app/api/types/openapi.d.ts && prettier --write src/app/api/types/openapi.d.ts"
   },
   "dependencies": {
     "@analogjs/content": "^3.2.0",
@@ -46,6 +47,7 @@
     "@angular/cli": "^22.0.0",
     "@angular/compiler-cli": "^22.0.0",
     "jsdom": "^22.0.0",
+    "openapi-typescript": "7.13.0",
     "prettier": "^3.8.1",
     "typescript": "~6.0.0",
     "vite": "^8.0.0",
@@ -53,7 +55,10 @@
     "vitest": "^5.0.0"
   },
   "overrides": {
-    "vite": "$vite"
+    "vite": "$vite",
+    "openapi-typescript": {
+      "typescript": "$typescript"
+    }
   },
   "packageManager": "npm@11.20.0"
 }

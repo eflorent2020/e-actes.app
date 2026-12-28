@@ -101,7 +101,16 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
 
       - run: npm ci --no-audit --no-fund
-      # Tests only where AGENT.md asks for them (cognitive complexity > 5, or a regex): none yet.
+      # The API types are generated from the backend's openapi.yaml: the committed file must be up to date.
+      - name: API types up to date (npm run api:types)
+        run: |
+          npm run api:types
+          if [ -n "$(git status --porcelain -- src/app/api/types)" ]; then
+            git diff -- src/app/api/types | head -50
+            echo "::error::src/app/api/types is stale: run 'npm run api:types' in frontend/ and commit it"
+            exit 1
+          fi
+      # Tests only where AGENT.md asks for them (cognitive complexity > 5, or a regex).
       - run: npx vitest run --passWithNoTests
       - run: npm run build
 

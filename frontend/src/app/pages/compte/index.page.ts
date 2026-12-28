@@ -191,10 +191,10 @@ export const routeMeta: RouteMeta = {
                     {{ busy() ? 'Enregistrement…' : 'Enregistrer' }}
                   </button>
 
-                  @if (account.billing; as billing) {
+                  @if (account.billing?.updatedAt; as updatedAt) {
                     <p class="field__hint">
                       <ea-icon name="info" [size]="14" />
-                      Dernière modification le {{ stamp(billing.updatedAt) }}. Ces informations
+                      Dernière modification le {{ stamp(updatedAt) }}. Ces informations
                       restent dans votre compte : elles ne sont jamais transmises à un tiers.
                     </p>
                   }
@@ -237,7 +237,7 @@ export default class ComptePage {
     siren: new FormControl('', { nonNullable: true, validators: [sirenValidator] }),
     siret: new FormControl('', {
       nonNullable: true,
-      validators: [siretValidator(() => this.form.controls.siren.value)],
+      validators: [siretValidator((): string => this.form.controls.siren.value)],
     }),
     vatNumber: new FormControl('', { nonNullable: true, validators: [vatValidator] }),
   });
@@ -289,7 +289,7 @@ export default class ComptePage {
       .subscribe({
         next: (billing) => {
           this.busy.set(false);
-          this.savedAt.set(textStamp(billing.updatedAt));
+          this.savedAt.set(textStamp(billing.updatedAt ?? new Date().toISOString()));
         },
         error: (err) => {
           this.busy.set(false);
@@ -298,7 +298,7 @@ export default class ComptePage {
       });
   }
 
-  private fill(billing: BillingProfile | null): void {
+  private fill(billing: BillingProfile | null | undefined): void {
     if (!billing) return;
     this.form.patchValue({
       company: billing.company,
