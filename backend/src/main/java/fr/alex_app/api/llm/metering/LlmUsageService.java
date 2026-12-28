@@ -32,7 +32,13 @@ public class LlmUsageService {
     private final AlexProperties properties;
     private final Clock clock;
 
-    public LlmUsageService(JdbcClient jdbc, AlexProperties properties, Clock clock) {
+    private final fr.alex_app.api.llm.credits.PeriodService periods;
+    private final fr.alex_app.api.llm.credits.Wallet wallet;
+
+    public LlmUsageService(JdbcClient jdbc, AlexProperties properties, fr.alex_app.api.llm.credits.PeriodService periods,
+            fr.alex_app.api.llm.credits.Wallet wallet, Clock clock) {
+        this.periods = periods;
+        this.wallet = wallet;
         this.jdbc = jdbc;
         this.properties = properties;
         this.clock = clock;
@@ -42,7 +48,10 @@ public class LlmUsageService {
     @Transactional(readOnly = true)
     public Map<String, Object> current(UUID userId, Policy policy, UUID keyId, Long keyBudget, String keyName,
             String keyPrefix) {
-        UsageMeter.Period p = UsageMeter.Period.calendar(clock.instant());
+        Instant now = clock.instant();
+        UsageMeter.Period p = periods.current(userId, now).map(x -> new UsageMeter.Period(x.start(), x.end()))
+                .orElse(UsageMeter.Period.calendar(now));
+        UsageMeter.Period keyMonth = UsageMeter.Period.calendar(now);
         Map<String, Object> row = jdbc.sql("""
                 SELECT allowance_micro_eur, spent_micro_eur, allowance_spent_micro_eur, reserved_micro_eur, input_tokens,
                        cached_input_tokens, output_tokens, reasoning_tokens FROM llm_usage_period
@@ -56,9 +65,11 @@ public class LlmUsageService {
         out.put("period", Map.of("start", p.start().toString(), "end", p.end().toString()));
         out.put("allowance", Map.of("budget_micro_eur", budget, "spent_micro_eur", allowanceSpent,
                 "reserved_micro_eur", reserved));
-        out.put("wallet", Map.of("available_micro_eur", 0, "reserved_micro_eur", 0));
+        Map<String, Object> w = wallet.view(userId);
+        out.put("wallet", w);
         out.put("spent_micro_eur", num(row, "spent_micro_eur"));
-        out.put("remaining_micro_eur", Math.max(0, budget - allowanceSpent - reserved));
+        out.put("remaining_micro_eur", Math.max(0, budget - allowanceSpent - reserved)
+                + ((Number) w.get("spendable_micro_eur")).longValue());
         out.put("topup_url", properties.publicUrl().resolve("/compte/assistant-ia").toString());
         out.put("alert_thresholds_percent", policy.plan().alertThresholds());
         out.put("limits", Map.of("requests_per_minute", policy.requestsPerMinute(),
@@ -72,7 +83,7 @@ public class LlmUsageService {
                 .listOfRows());
         if (keyBudget != null) {
             long keySpent = jdbc.sql("SELECT COALESCE(sum(spent_micro_eur), 0) FROM llm_key_usage_period WHERE api_key_id = :k AND period_start = :start")
-                    .param("k", keyId).param("start", ts(p.start())).query(Long.class).single();
+                    .param("k", keyId).param("start", ts(keyMonth.start())).query(Long.class).single();
             out.put("key", Map.of("name", keyName, "prefix", keyPrefix, "monthly_budget_micro_eur", keyBudget,
                     "spent_micro_eur", keySpent));
         }
@@ -82,7 +93,9 @@ public class LlmUsageService {
     /** The account's periods (12 last), and the current one by key and by route. */
     @Transactional(readOnly = true)
     public Map<String, Object> history(UUID userId) {
-        Instant start = UsageMeter.Period.calendar(clock.instant()).start();
+        Instant now = clock.instant();
+        Instant start = periods.current(userId, now).map(fr.alex_app.api.llm.credits.PeriodService.Period::start)
+                .orElse(UsageMeter.Period.calendar(now).start());
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("periods", jdbc.sql("""
                 SELECT period_start, period_end, source, allowance_micro_eur, spent_micro_eur, allowance_spent_micro_eur,
@@ -194,13 +207,21 @@ public class LlmUsageService {
                 FROM llm_usage WHERE kind = 'CLIENT' AND created_at >= :from""").param("from", ts(p.start())).query()
                 .singleRow());
         out.put("offered_cost_micro_eur", jdbc.sql("""
-                SELECT COALESCE(sum(up.cost_micro_eur), 0) FROM llm_usage_period up JOIN llm_plan pl ON pl.id = up.plan_id
-                WHERE up.period_start = :start AND pl.code = 'offert'""").param("start", ts(p.start())).query(Long.class)
+                SELECT COALESCE(sum(u.cost_micro_eur), 0) FROM llm_usage u
+                JOIN llm_usage_period up ON up.user_id = u.user_id AND up.period_start = u.period_start
+                JOIN llm_plan pl ON pl.id = up.plan_id
+                WHERE u.created_at >= :start AND pl.code = 'offert'""").param("start", ts(p.start())).query(Long.class)
                 .single());
         out.put("top_accounts", jdbc.sql("""
-                SELECT a.email, up.spent_micro_eur, up.cost_micro_eur, up.requests FROM llm_usage_period up
-                JOIN app_user a ON a.id = up.user_id WHERE up.period_start = :start ORDER BY up.spent_micro_eur DESC LIMIT 10""")
+                SELECT a.email, COALESCE(sum(u.billed_micro_eur), 0) AS spent_micro_eur,
+                       COALESCE(sum(u.cost_micro_eur), 0) AS cost_micro_eur, count(*) AS requests
+                FROM llm_usage u JOIN app_user a ON a.id = u.user_id
+                WHERE u.created_at >= :start AND u.kind = 'CLIENT'
+                GROUP BY a.email ORDER BY 2 DESC LIMIT 10""")
                 .param("start", ts(p.start())).query().listOfRows());
+        out.put("wallets", jdbc.sql("""
+                SELECT COALESCE(sum(available_micro_eur), 0) AS available_micro_eur,
+                       count(*) FILTER (WHERE available_micro_eur < 0) AS negative FROM llm_wallet""").query().singleRow());
         return out;
     }
 

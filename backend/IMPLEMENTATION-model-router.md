@@ -349,7 +349,7 @@ Critères d'acceptation : les tests d'intégration de la phase 5 repassent avec 
 | 2 — Droits, `LLM_ROUTER`, clés API | fait | #125 |
 | 3 — Routeur | fait | #126 |
 | 4 — Comptage, plafonds, alertes | fait | #127 |
-| 5 — Facturation du compte | fait | PR à venir |
-| 6 — Crédits IA | à faire | |
+| 5 — Facturation du compte | fait | #128 |
+| 6 — Crédits IA | fait | PR à venir |
 | 7 — Exploitation | à faire | |
 | 8 — Adaptateur Stripe | à faire | |

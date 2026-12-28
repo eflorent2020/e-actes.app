@@ -238,6 +238,22 @@ final class MailTemplates {
             case BACKUP_ERASED -> new Copy("Vos sauvegardes ont été effacées",
                     "Vos sauvegardes ont été effacées, 30 jours après la fin de votre abonnement. Votre compte est conservé.",
                     "Voir les offres", "Un nouvel abonnement repart d'une sauvegarde vide.");
+            case LLM_CREDITS_ADDED -> new Copy("{amount} de crédits IA ajoutés",
+                    "{amount} de crédits IA ont été ajoutés à votre compte ; ils sont valables jusqu'au {date}.",
+                    "Voir mes crédits", "Ils sont utilisés après les crédits inclus dans votre offre.");
+            case LLM_CREDITS_EXPIRING -> new Copy("{amount} de crédits IA expirent le {date}",
+                    "{amount} de crédits IA de votre compte expirent le {date}.", "Voir mes crédits",
+                    "Les crédits expirés ne sont pas remboursés.");
+            case LLM_WALLET_LOW -> new Copy("Crédits IA bientôt épuisés",
+                    "Il vous reste {remaining} de crédits IA achetés (sur {bought} lors du dernier achat).",
+                    "Acheter des crédits", "Vos crédits inclus se renouvellent au début de la période suivante.");
+            case LLM_ALLOWANCE_USED -> new Copy("Crédits IA inclus utilisés",
+                    "Les crédits inclus dans votre offre pour cette période ({budget} €) sont utilisés : la consommation "
+                            + "continue sur vos crédits achetés.", "Voir ma consommation",
+                    "Les crédits inclus se renouvellent au début de la période suivante.");
+            case LLM_ADMIN_LEDGER_MISMATCH -> new Copy("Administration : écart du grand livre des crédits IA",
+                    "Le contrôle nocturne du grand livre des crédits IA trouve {count} écart(s).", "",
+                    "Rien n'est corrigé automatiquement : voir GET /admin/llm/credits/check.");
         };
     }
 
@@ -414,6 +430,22 @@ final class MailTemplates {
             case BACKUP_ERASED -> new Copy("Your backups were erased",
                     "Your backups were erased, 30 days after the end of your subscription. Your account is kept.",
                     "See the offers", "A new subscription starts from an empty backup.");
+            case LLM_CREDITS_ADDED -> new Copy("{amount} of AI credits added",
+                    "{amount} of AI credits were added to your account; they are valid until {date}.",
+                    "See my credits", "They are used after the credits included in your offer.");
+            case LLM_CREDITS_EXPIRING -> new Copy("{amount} of AI credits expire on {date}",
+                    "{amount} of AI credits of your account expire on {date}.", "See my credits",
+                    "Expired credits are not refunded.");
+            case LLM_WALLET_LOW -> new Copy("AI credits running low",
+                    "{remaining} of bought AI credits are left (of {bought} at the last purchase).",
+                    "Buy credits", "Your included credits renew at the start of the next period.");
+            case LLM_ALLOWANCE_USED -> new Copy("Included AI credits used",
+                    "The credits included in your offer for this period ({budget} €) are used: consumption goes on "
+                            + "with your bought credits.", "See my usage",
+                    "The included credits renew at the start of the next period.");
+            case LLM_ADMIN_LEDGER_MISMATCH -> new Copy("Administration: AI credits ledger mismatch",
+                    "The nightly check of the AI credits ledger finds {count} mismatch(es).", "",
+                    "Nothing is corrected automatically: see GET /admin/llm/credits/check.");
         };
     }
 }

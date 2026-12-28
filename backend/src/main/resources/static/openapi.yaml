@@ -3260,6 +3260,130 @@ paths:
         '401': { $ref: '#/components/responses/OtpProblem' }
         '403': { $ref: '#/components/responses/OtpProblem' }
 
+  /account/llm/wallet:
+    get:
+      tags: [Model router — account]
+      operationId: llmWallet
+      summary: 'AI credits: balance, lots (origin, remainder, expiry), ledger page by page (query: cursor)'
+      security:
+        - session: []
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LlmWallet' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+
+  /admin/users/{userId}/llm-wallet:
+    get:
+      tags: [Model router — admin]
+      operationId: adminLlmWallet
+      summary: 'A user''s AI credits wallet (query: cursor)'
+      security:
+        - session: []
+      parameters:
+        - { name: userId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LlmWallet' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+        '404': { description: Not found. }
+
+  /admin/users/{userId}/llm-credits:
+    post:
+      tags: [Model router — admin]
+      operationId: adminGrantLlmCredits
+      summary: 'Give AI credits (a dated lot; not a sale: no invoice)'
+      description: |
+        Sensitive: needs a TOTP step-up of the last 5 minutes (403 `STEP_UP_REQUIRED`), recorded and announced to every administrator.
+      security:
+        - session: []
+      parameters:
+        - { name: userId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LlmCreditGrant' }
+      responses:
+        '201':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: object, properties: { lotId: { type: string, format: uuid }, expiresAt: { type: string, format: date-time } } }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+        '404': { description: Not found. }
+
+  /admin/users/{userId}/llm-credits/adjust:
+    post:
+      tags: [Model router — admin]
+      operationId: adminAdjustLlmCredits
+      summary: 'A signed correction of the wallet: negative from the lots by expiry (excess as a debt); positive only repays a debt'
+      description: |
+        Sensitive: needs a TOTP step-up of the last 5 minutes (403 `STEP_UP_REQUIRED`), recorded and announced to every administrator.
+      security:
+        - session: []
+      parameters:
+        - { name: userId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [amountMicroEur, reason], properties: { amountMicroEur: { type: integer, format: int64 }, reason: { type: string } } }
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LlmWallet' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+        '404': { description: Not found. }
+
+  /admin/llm/credits/liability:
+    get:
+      tags: [Model router — admin]
+      operationId: adminLlmCreditsLiability
+      summary: 'AI credits of a month (query: month=YYYY-MM): movements by kind and origin, remainder, deferred revenue'
+      security:
+        - session: []
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: object }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+
+  /admin/llm/credits/check:
+    get:
+      tags: [Model router — admin]
+      operationId: adminLlmCreditsCheck
+      summary: 'The ledger''s invariants (Σ movements = balance and remainders): the mismatches, empty when all is well'
+      security:
+        - session: []
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: array, items: { type: object } }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+
   /account/devices:
     get:
       tags: [Desktop app]
@@ -5405,6 +5529,45 @@ components:
         active: { type: boolean }
         lastTestAt: { type: string, format: date-time, nullable: true }
         lastTestResult: { type: string, nullable: true }
+    LlmWallet:
+      type: object
+      properties:
+        available_micro_eur: { type: integer, format: int64, description: 'Negative after a refund forced beyond what remained: consumption blocked.' }
+        reserved_micro_eur: { type: integer, format: int64 }
+        spendable_micro_eur: { type: integer, format: int64 }
+        lots:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: string, format: uuid }
+              source: { type: string, enum: [PURCHASE, ADMIN_GRANT, COMPENSATION] }
+              credits_micro_eur: { type: integer, format: int64 }
+              remaining_micro_eur: { type: integer, format: int64 }
+              frozen: { type: boolean, description: A dispute is open. }
+              expires_at: { type: string, format: date-time }
+              created_at: { type: string, format: date-time }
+        movements:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: integer, format: int64 }
+              lot_id: { type: string, format: uuid, nullable: true }
+              kind: { type: string, enum: [GRANT, CONSUME, EXPIRE, REFUND, DISPUTE_LOST, ADJUST] }
+              amount_micro_eur: { type: integer, format: int64 }
+              order_id: { type: string, format: uuid, nullable: true }
+              reason: { type: string, nullable: true }
+              created_at: { type: string, format: date-time }
+        next_cursor: { type: integer, format: int64, nullable: true }
+    LlmCreditGrant:
+      type: object
+      required: [amountMicroEur, reason]
+      properties:
+        amountMicroEur: { type: integer, format: int64, minimum: 1 }
+        validityDays: { type: integer, minimum: 1, maximum: 1095, description: 'Default: llm.credits.validity-default.' }
+        reason: { type: string }
+        source: { type: string, enum: [ADMIN_GRANT, COMPENSATION], default: ADMIN_GRANT }
     OtpCodeRequest:
       type: object
       description: The 6 digits of the app, or one recovery code (case, spaces and dashes ignored).

@@ -1471,7 +1471,9 @@ Ordre de consommation : **crédits inclus d'abord**, puis les lots par date d'ex
 - **Invariants vérifiés chaque nuit** : Σ mouvements = Σ restants = `available` ; restant ≥ 0. Écart → e-mail
   `LLM_ADMIN_LEDGER_MISMATCH`, aucune correction automatique.
 - **Expiration** : tâche quotidienne, `EXPIRE` du restant ; e-mail `LLM_CREDITS_EXPIRING` 30 jours avant.
-- Lots gelés non consommables ; portefeuille négatif (litige perdu) → consommation bloquée.
+- Lots gelés non consommables ; un litige perdu retire le **restant** du lot. Portefeuille négatif (remboursement
+  forcé au-delà du restant, ajustement admin) → consommation **sur le portefeuille** bloquée (les crédits inclus de
+  la période restent utilisables) ; un ajustement positif de l'admin ne sert qu'à solder la dette.
 
 ### 20.4 Recharges : fulfillment `LLM_CREDITS`
 

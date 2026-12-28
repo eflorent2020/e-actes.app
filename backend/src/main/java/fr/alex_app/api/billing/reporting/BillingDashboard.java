@@ -67,8 +67,11 @@ public class BillingDashboard implements DeferredRevenueSource {
         out.put("failedEvents", jdbc.sql("SELECT count(*) FROM payment_event WHERE status = 'FAILED'")
                 .query(Long.class).single());
         Map<String, Long> deferred = new LinkedHashMap<>();
+        deferred.put(label(), amountHtCents(now));
         for (DeferredRevenueSource s : sources.orderedStream().toList()) {
-            deferred.put(s.label(), s.amountHtCents(now));
+            if (!s.label().equals(label())) {
+                deferred.put(s.label(), s.amountHtCents(now));
+            }
         }
         out.put("deferredRevenueHtCents", deferred);
         return out;

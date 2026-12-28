@@ -17,7 +17,6 @@ import fr.alex_app.api.common.AdminEvents;
 import fr.alex_app.api.common.settings.AppSettings;
 import fr.alex_app.api.config.AlexProperties;
 import fr.alex_app.api.llm.LlmSettings;
-import fr.alex_app.api.llm.policy.Policy;
 import fr.alex_app.api.mail.Outbox;
 import fr.alex_app.api.mail.Outbox.Template;
 
@@ -65,9 +64,38 @@ public class LlmAlerts {
         }
     }
 
-    /** A request refused for lack of credits: the 100 % email, if not sent yet. */
-    public void refused(UUID user, Instant periodStart, Policy policy) {
-        send(user, periodStart, 100, policy.monthlyBudgetMicroEur(), policy.monthlyBudgetMicroEur());
+    /** Marker of llm_alert: included credits and wallet both used up (once per period). */
+    static final int ALL_USED = 1000;
+
+    /** A request refused for lack of credits (included and wallet): LLM_BUDGET_REACHED, once per period. */
+    public void refused(UUID user, Instant periodStart, long allowance) {
+        send(user, periodStart, ALL_USED, allowance, allowance);
+    }
+
+    /**
+     * After a debit on the wallet: LLM_WALLET_LOW when it goes under 10 % of the last purchase (once per lot), and
+     * LLM_BUDGET_REACHED once nothing is left to spend.
+     */
+    public void afterWallet(UUID user, Instant periodStart, long consumed, long spendableAfter, Instant now) {
+        if (consumed <= 0) {
+            return;
+        }
+        if (spendableAfter <= 0) {
+            send(user, periodStart, ALL_USED, 0, 0);
+            return;
+        }
+        jdbc.sql("""
+                SELECT id, credits_micro_eur FROM llm_credit_lot WHERE user_id = :u AND source = 'PURCHASE'
+                ORDER BY created_at DESC LIMIT 1""").param("u", user)
+                .query((rs, n) -> new Object[] {rs.getObject(1, UUID.class), rs.getLong(2)}).optional().ifPresent(l -> {
+                    long credits = (Long) l[1];
+                    if (spendableAfter * 10 < credits && jdbc.sql("""
+                            UPDATE llm_credit_lot SET low_notified_at = :now WHERE id = :id AND low_notified_at IS NULL""")
+                            .param("id", l[0]).param("now", ts(now)).update() > 0) {
+                        mail(user, Template.LLM_WALLET_LOW, Map.of("remaining", euros(spendableAfter),
+                                "bought", euros(credits)));
+                    }
+                });
     }
 
     /** Thresholds (percent) crossed from `before` to `after`. (pure, tested) */
@@ -90,21 +118,44 @@ public class LlmAlerts {
         if (inserted == 0) {
             return;
         }
+        Template template;
+        if (threshold == ALL_USED) {
+            template = Template.LLM_BUDGET_REACHED;
+        } else if (threshold >= 100) {
+            // the included credits are used up: consumption goes on with the wallet, if it has any
+            template = walletSpendable(user) > 0 ? Template.LLM_ALLOWANCE_USED : Template.LLM_BUDGET_REACHED;
+        } else {
+            template = Template.LLM_BUDGET_THRESHOLD;
+        }
+        mail(user, template, Map.of("percent", Integer.toString(Math.min(threshold, 100)), "used", euros(used),
+                "budget", euros(allowance)));
+    }
+
+    private long walletSpendable(UUID user) {
+        return jdbc.sql("""
+                SELECT GREATEST(0, LEAST(
+                    (SELECT COALESCE(sum(remaining_micro_eur), 0) FROM llm_credit_lot
+                     WHERE user_id = :u AND NOT frozen AND expires_at > :now),
+                    COALESCE((SELECT available_micro_eur FROM llm_wallet WHERE user_id = :u), 0))
+                  - COALESCE((SELECT reserved_micro_eur FROM llm_wallet WHERE user_id = :u), 0))""")
+                .param("u", user).param("now", ts(clock.instant())).query(Long.class).single();
+    }
+
+    void mail(UUID user, Template template, Map<String, String> params) {
         var who = jdbc.sql("SELECT email, locale FROM app_user WHERE id = :u").param("u", user)
                 .query((rs, n) -> new String[] {rs.getString(1), rs.getString(2)}).optional().orElse(null);
         if (who == null) {
             return;
         }
-        Template template = threshold >= 100 ? Template.LLM_BUDGET_REACHED : Template.LLM_BUDGET_THRESHOLD;
-        outbox.enqueue(user, who[0], template, who[1], Map.of("percent", Integer.toString(threshold),
-                "used", euros(used), "budget", euros(allowance),
-                "link", properties.publicUrl().resolve("/compte/assistant-ia").toString()), clock.instant());
+        Map<String, String> all = new java.util.HashMap<>(params);
+        all.put("link", properties.publicUrl().resolve("/compte/assistant-ia").toString());
+        outbox.enqueue(user, who[0], template, who[1], all, clock.instant());
     }
 
     private void spend(Instant now) {
         long step = settings.number(LlmSettings.ADMIN_SPEND_ALERT_EUR) * 1_000_000;
         var month = UsageMeter.Period.calendar(now);
-        long total = jdbc.sql("SELECT COALESCE(sum(cost_micro_eur), 0) FROM llm_usage_period WHERE period_start = :start")
+        long total = jdbc.sql("SELECT COALESCE(sum(cost_micro_eur), 0) FROM llm_usage WHERE created_at >= :start")
                 .param("start", ts(month.start())).query(Long.class).single();
         long level = total / step;
         if (level < 1) {
