@@ -1910,3 +1910,12 @@ a.admin__link:focus-visible {
 .account-page .stats {
   grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
 }
+
+/* Espace client : assez large pour les tableaux (factures, consommation), lisible pour les formulaires */
+.account-page .wrap--narrow {
+  max-width: 980px;
+}
+
+.data-table .docs__name {
+  white-space: nowrap;
+}
