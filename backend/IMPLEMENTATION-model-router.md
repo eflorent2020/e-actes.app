@@ -343,7 +343,7 @@ Critères d'acceptation : les tests d'intégration de la phase 5 repassent avec 
 
 | Phase | État | PR |
 |---|---|---|
-| 0 — Lecture et vérifications | à faire | — |
+| 0 — Lecture et vérifications | fait (rapport dans la conversation, sans PR) | — |
 | A — Double authentification des admins | fait | #123 |
 | 1 — Socle de configuration | fait | #124 |
 | 2 — Droits, `LLM_ROUTER`, clés API | fait | #125 |
@@ -351,5 +351,5 @@ Critères d'acceptation : les tests d'intégration de la phase 5 repassent avec 
 | 4 — Comptage, plafonds, alertes | fait | #127 |
 | 5 — Facturation du compte | fait | #128 |
 | 6 — Crédits IA | fait | #129 |
-| 7 — Exploitation | fait | #130 |
-| 8 — Adaptateur Stripe | fait (mode test Stripe à dérouler, DEPLOY.md) | #131 |
+| 7 — Exploitation | fait ; stream de 6 min vérifié sur la pile `docker compose` complète | #130 |
+| 8 — Adaptateur Stripe | fait ; reste le passage en mode test Stripe (clé de test + Stripe CLI, DEPLOY.md) | #131 |
