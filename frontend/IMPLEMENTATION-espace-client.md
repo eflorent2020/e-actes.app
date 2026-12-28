@@ -5,6 +5,7 @@ Prompt à donner à un agent de code (Claude Code ou autre), **une phase par ses
 autonome. Prérequis : le socle (lot F1, [`IMPLEMENTATION-socle.md`](IMPLEMENTATION-socle.md)), livré en 1.12.0.
 
 Références (elles font foi en cas de doute, dans cet ordre) :
+
 - `backend/src/main/resources/static/openapi.yaml` — le contrat de l'API ;
 - [`SPEC-10-espace-client.md`](SPEC-10-espace-client.md) — les écrans (« §1 » à « §11 » ci-dessous) ;
 - [`SPEC-00-socle.md`](SPEC-00-socle.md) — le socle (« §S3 », « §S5 »… pour le distinguer) ;
@@ -24,6 +25,7 @@ phase 2 livrée ; 8 et 9 aussi.
 ## Règles communes (à respecter dans chaque phase)
 
 **Avant d'écrire du code**
+
 1. Lire `AGENT.md`, `CONTRIBUTING.md`, `frontend/README.md`, `SPEC-10-espace-client.md` en entier, la partie de
    `SPEC-00-socle.md` citée par la phase, puis le code voisin : `src/app/api/` (`http.ts`, `api-error.ts`, services
    par domaine, `types/index.ts`), `src/app/state/`, `src/app/ui/` (`app-shell`, `route-tabs`, `states`,
@@ -35,6 +37,7 @@ phase 2 livrée ; 8 et 9 aussi.
    « passed »). Sinon, s'arrêter et le signaler.
 
 **Conventions du dépôt** (en place depuis le socle, à suivre)
+
 - Tout appel passe par un service de `src/app/api/` (jamais `HttpClient` ailleurs) ; types nommés tirés de
   `api/types/index.ts`, régénérés par `npm run api:types` quand le YAML change (contrôlé en CI).
 - Erreurs : `ApiError` (`code`, `status`, `retryAfter`) ; messages par `authErrorMessage` (table §S3.4, à compléter
@@ -54,11 +57,12 @@ phase 2 livrée ; 8 et 9 aussi.
 - Formulaires : `ea-field` (libellé associé) ; un `<select>` piloté par l'état utilise `[selected]` sur les
   options, pas `[value]` sur le select.
 - **Tests** : règle d'`AGENT.md` — toute fonction de complexité cognitive > 5 (`./bin/cccc frontend/src --format
-  table`) ou contenant une expression régulière ; logique d'écran extraite en fonctions pures dans un fichier
+table`) ou contenant une expression régulière ; logique d'écran extraite en fonctions pures dans un fichier
   voisin (`*.ts` + `*.spec.ts`) plutôt que testée à travers le composant. Tout `subscribe` d'un test qui peut
   échouer a son gestionnaire d'erreur.
 
 **Invariants à ne jamais casser**
+
 - **Aucune activation sur la foi du retour navigateur** (§3.4) : après un paiement, l'interface attend l'état du
   serveur (polling borné, §S3.3) et le dit ; elle n'affiche jamais « actif » avant lui.
 - **Clé `alx_…`** : affichée une seule fois (`ea-secret-once`), jamais dans l'URL, le stockage local, un journal ou
@@ -74,8 +78,9 @@ phase 2 livrée ; 8 et 9 aussi.
   désactivées avec la raison.
 
 **Fin de phase**
+
 1. `npx vitest run` (sortie lue en entier), `npm run build`, `npm run budget` verts ; `./bin/cccc` relu ; `npm run
-   format` limité aux fichiers touchés (ne pas reformater le reste du dépôt).
+format` limité aux fichiers touchés (ne pas reformater le reste du dépôt).
 2. Vérification manuelle contre la pile locale (`docker compose --profile localdb up -d`, Garage initialisé — voir
    `README.md` —, paiements `fake`, `npm start`) des parcours de la phase, clair et 375 px / 1280 px, captures dans
    la PR. Comptes de test : inscription par l'API, lien de confirmation lu dans `docker logs alex-api-1` ; l'API
@@ -128,6 +133,7 @@ But : que chaque écran F2 / F3 ait une API typée. Suit les règles de `backend
 `SpecContractTests`, aucune donnée interne exposée au client, Javadoc en anglais).
 
 À faire
+
 - **B8 — Sessions du compte** (§9) : `GET /account/sessions` (id, appareil / navigateur lisible, créée le, dernière
   activité, « cette session »), `DELETE /account/sessions/{id}`, `DELETE /account/sessions` (« se déconnecter
   partout » sauf la session courante). Jamais l'empreinte du cookie ni l'adresse IP complète.
@@ -142,6 +148,7 @@ But : que chaque écran F2 / F3 ait une API typée. Suit les règles de `backend
 - `cd frontend && npm run api:types` et committer `src/app/api/types/openapi.d.ts` dans la même PR.
 
 Critères d'acceptation
+
 - `./mvnw verify` vert ; chaque nouvelle route dans `openapi.yaml` et couverte par un test d'intégration.
 - « Se déconnecter partout » ferme les autres sessions, pas la courante.
 - `GET /account/llm/config` ne contient ni prix d'achat, ni marge, ni identifiant de fournisseur.
@@ -151,6 +158,7 @@ Critères d'acceptation
 But : services, état partagé et navigation dont toutes les phases suivantes dépendent.
 
 À faire
+
 - Services : `api/billing.api.ts` (produits, catalogue, checkout, commandes, abonnements, changement, changement
   prévu, portail, factures, droits) et `api/llm.api.ts` (consommation, journal, CSV, portefeuille, clés, alertes,
   config) ; `api/llm-key.api.ts` à part pour `GET /llm/v1/models` et `/llm/v1/usage` **avec la clé collée** (en-tête
@@ -169,6 +177,7 @@ But : services, état partagé et navigation dont toutes les phases suivantes d�
   quand l'onglet est masqué ; réutilisé par les phases 5 et 6.
 
 Critères d'acceptation
+
 - Les badges reflètent l'état réel (compte sans abonnement, en essai, impayé, sans profil).
 - Une action d'abonnement invalide le résumé : l'en-tête et les badges se mettent à jour sans recharger la page.
 
@@ -178,6 +187,7 @@ polling (fin par succès, par délai, par démontage).
 ## Phase 3 — Vue d'ensemble (§2)
 
 À faire
+
 - Bandeau d'actions (§2.1) par gravité, chacune avec son lien : paiement à valider, impayé avec « accès maintenu
   jusqu'au {graceUntil} », confirmation de sauvegarde, profil manquant, email non confirmé, crédits épuisés / < 10 %.
 - Quatre tuiles `ea-stat` : Offre (statut, échéance ou fin d'essai, montant TTC), Assistant IA (`ea-gauge` inclus +
@@ -193,6 +203,7 @@ la sienne ; aucun bandeau quand tout va bien.
 ## Phase 4 — Profil, Sécurité, Appareils, Sauvegardes (§6 à §9)
 
 À faire
+
 - **Profil** : textes du §8 (exigé avant tout achat, un essai par SIREN, s'applique aux prochaines factures) ;
   composant du formulaire extrait (`ui/billing-profile-form.ts`) pour être réutilisé **dans le flux d'achat**
   (phase 6) ; `?retour=` conservé.
@@ -210,6 +221,7 @@ la courante.
 ## Phase 5 — Factures et achats (§5)
 
 À faire
+
 - `/compte/factures` : `ea-data-table` (numéro, date, objet, période, HT · TVA · TTC, statut « Payée le … »,
   « Télécharger le PDF ») ; avoir avec badge et lien vers la facture corrigée ; filtres année, type, recherche par
   numéro (`ea-filter-bar`, état dans l'URL) ; **totaux de l'année** (HT, TVA, TTC) ; « Télécharger tout » (PDF de
@@ -228,6 +240,7 @@ Tests : totaux de l'année (avoirs déduits), regroupement par année, libellé 
 ## Phase 6 — Abonnement et parcours de souscription (§3)
 
 À faire
+
 - **Sans abonnement** (§3.1) : les deux offres BASE (`GET /account/billing/products`, `eligible` et sa raison
   traduite), « Essayer 90 jours » / « Souscrire », lien vers `/offres`.
 - **Avec abonnement** (§3.2) : offre et contenu, statut, période / essai avec compte à rebours, changement prévu +
@@ -254,6 +267,7 @@ Tests : texte d'effet d'un changement (montée, descente, essai), estimation du 
 ## Phase 7 — Page de vente `/offres` (§10)
 
 À faire
+
 - Données : copie statique versionnée du catalogue (décision de la phase 0) pour le pré-rendu, **rafraîchie au
   chargement** par `GET /billing/catalog` ; page indexée (retirer le `noindex` et l'entrée de `NOINDEX_ROUTES`
   posés par le socle), métadonnées et données structurées comme les autres pages publiques.
@@ -269,6 +283,7 @@ chargement ; paiements fermés → aucun bouton « Souscrire » actif.
 ## Phase 8 — Assistant IA : offre, consommation, alertes (§4.1, §4.2, §4.6)
 
 À faire
+
 - Sous-sections à ancres (`#consommation`, `#credits`, `#cles`, `#copilot`, `#alertes`), navigation interne.
 - **Sans offre IA** (§4.1) : mode « votre propre clé », lien `/ressources/apportez-votre-ia`, encadré de l'offre IA
   → changement de niveau ; cas `LLM_ACCESS_ENDED`.
@@ -288,6 +303,7 @@ Tests : phrase de synthèse de la jauge (inclus puis crédits achetés), agréga
 ## Phase 9 — Assistant IA : crédits, clés, Copilot (§4.3 à §4.5)
 
 À faire
+
 - **Crédits** (§4.3) : solde, réservé, prochaine expiration ; lots (origine, restant, expiration, gelé et pourquoi) ;
   mouvements paginés par curseur (montant signé) ; règle de consommation affichée ; **acheter des crédits** (famille
   `LLM_CREDITS`, parcours commande de la phase 5) ; bandeau de solde négatif.
@@ -313,6 +329,7 @@ valide, invalide, sans crédit), règle de consommation des lots.
 ## Phase 10 — Parcours e2e et accessibilité (§S8)
 
 À faire (Playwright existant, `e2e/`, contre la pile locale, prestataire `fake`)
+
 - Parcours : souscription avec essai (profil dans le flux, retour, bienvenue) ; changement de niveau ; achat d'une
   recharge et facture téléchargée ; création, copie et test d'une clé, puis régénération et révocation ; « se
   déconnecter partout ».
@@ -327,16 +344,18 @@ Critères d'acceptation : `npm run e2e` vert depuis une pile neuve ; aucune viol
 
 ## Suivi
 
-| Phase | État | PR |
-|---|---|---|
-| 0 — Lecture et vérifications | à faire | — |
-| 1 — Backend : B8, B9, typage du contrat | à faire | |
-| 2 — Socle de l'espace client | à faire | |
-| 3 — Vue d'ensemble | à faire | |
-| 4 — Profil, Sécurité, Appareils, Sauvegardes | à faire | |
-| 5 — Factures et achats | à faire | |
-| 6 — Abonnement et souscription | à faire | |
-| 7 — Page de vente `/offres` | à faire | |
-| 8 — Assistant IA : offre, consommation, alertes | à faire | |
-| 9 — Assistant IA : crédits, clés, Copilot | à faire | |
-| 10 — e2e et accessibilité | à faire | |
+Exécuté en une seule branche, `feat/front-espace-client`, un commit par phase (PR #139), à la demande.
+
+| Phase                                           | État                       | Écarts                                                                                                      |
+| ----------------------------------------------- | -------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| 0 — Lecture et vérifications                    | fait (constats dans la PR) | —                                                                                                           |
+| 1 — Backend : B8, B9, typage du contrat         | fait                       | + `by_day`, état des alertes, objet des factures, avoir → facture corrigée, `purgeAfter` des sauvegardes    |
+| 2 — Socle de l'espace client                    | fait                       | —                                                                                                           |
+| 3 — Vue d'ensemble                              | fait                       | —                                                                                                           |
+| 4 — Profil, Sécurité, Appareils, Sauvegardes    | fait                       | —                                                                                                           |
+| 5 — Factures et achats                          | fait                       | + `scripts/dev-seed-catalog.sql` (catalogue, plan d'essai, vendeur fictif) pour la pile locale              |
+| 6 — Abonnement et souscription                  | fait                       | estimation du prorata côté interface (indicative) ; historique dérivé des dates de l'abonnement             |
+| 7 — Page de vente `/offres`                     | fait                       | + `GET /billing/status` (public) : aucun autre moyen de savoir, sans session, que les paiements sont fermés |
+| 8 — Assistant IA : offre, consommation, alertes | fait                       | barres empilées en SVG (couleur + légende + tableau ; pas encore de motifs par série)                       |
+| 9 — Assistant IA : crédits, clés, Copilot       | fait                       | pas de captures de Copilot (à fournir) : pas-à-pas textuel                                                  |
+| 10 — e2e et accessibilité                       | fait                       | e2e locaux seulement (pas en CI, décision de déc. 2026)                                                     |
