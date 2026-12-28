@@ -113,6 +113,8 @@ jobs:
       # Tests only where AGENT.md asks for them (cognitive complexity > 5, or a regex).
       - run: npx vitest run --passWithNoTests
       - run: npm run build
+      # JS initial ≤ 150 ko gzip, et pas d'uPlot hors de /admin (SPEC-00-socle.md §8).
+      - run: npm run budget
 
   workflows:
     name: Workflow lint

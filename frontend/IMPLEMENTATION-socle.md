@@ -310,14 +310,16 @@ Critères d'acceptation
 
 ## Suivi
 
-| Phase | État | PR |
+Exécuté en une seule branche, `feat/front-socle`, un commit par phase (PR #136), à la demande.
+
+| Phase | État | Écarts |
 |---|---|---|
-| 0 — Lecture et vérifications | à faire | — |
-| 1 — Types générés et couche API | à faire | |
-| 2 — Coquille et routes du compte | à faire | |
-| 3 — Liens d'e-mails réparés | à faire | |
-| 4 — 2ᵉ facteur admin : connexion et inscription | à faire | |
-| 5 — Re-vérification ⚿ | à faire | |
-| 6 — Composants de données et formats | à faire | |
-| 7 — Graphiques | à faire | |
-| 8 — e2e, accessibilité, budget | à faire | |
+| 0 — Lecture et vérifications | fait (constats dans la PR) | — |
+| 1 — Types générés et couche API | fait | `openapi-typescript` : peer TypeScript 5 levé par `overrides` ; `Problem.code` typé `string` (énumération du contrat incomplète) |
+| 2 — Coquille et routes du compte | fait | sans redirection des anciens fragments (décision : pas de compatibilité) ; `state/account-summary` reporté au lot F2 (rien à résumer avant les abonnements) |
+| 3 — Liens d'e-mails réparés | fait | sans alias : le backend envoie les nouvelles routes ; `/offres` en `noindex` tant que c'est un écran d'attente |
+| 4 — 2ᵉ facteur admin : connexion et inscription | fait | — |
+| 5 — Re-vérification ⚿ | fait | la connexion par code vaut re-vérification 5 min (comportement serveur) : le bandeau le reflète |
+| 6 — Composants de données et formats | fait | export CSV : lien vers l'export de l'API (`exportHref`), pas de CSV généré dans le navigateur |
+| 7 — Graphiques | fait | `ea-chart-line` et `ea-chart-stack` réunis en `ea-time-chart` (`stacked`) |
+| 8 — e2e, accessibilité, budget | fait | axe limité à `main` (défauts antérieurs de l'en-tête et du pied) ; e2e hors CI pour l'instant (pile complète + Garage + navigateur), budget en CI |
