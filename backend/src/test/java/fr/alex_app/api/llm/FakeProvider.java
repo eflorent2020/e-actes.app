@@ -83,6 +83,7 @@ public final class FakeProvider implements AutoCloseable {
         ex.getResponseHeaders().set("Content-Type", s.contentType());
         ex.sendResponseHeaders(s.status(), 0);
         try (OutputStream out = ex.getResponseBody()) {
+            out.flush(); // headers now, as a real provider does before its first token
             for (String chunk : s.chunks()) {
                 if (s.delayMillis() > 0) {
                     Thread.sleep(s.delayMillis());

@@ -74,6 +74,11 @@ tags:
     description: Products, prices and rights granted by hand (role ADMIN with its second factor).
   - name: Model router — account
     description: The account's API keys for the model router (role LLM_ROUTER to create one).
+  - name: Model router (OpenAI-compatible)
+    description: |
+      The model router (CONCEPTION-model-router.md §4): base URL `https://api.alex-app.fr/llm/v1`, an `alx_` API key
+      in `Authorization: Bearer`. Errors in the OpenAI format (`{"error":{"message","type","param","code"}}`), not
+      RFC 9457, with `x-should-retry`.
   - name: Admin security
     description: |
       Second factor of the administrators: TOTP (RFC 6238, 6 digits, 30 s) from an authenticator app, recovery
@@ -1811,6 +1816,183 @@ paths:
         '404': { description: Not found. }
         '409': { $ref: '#/components/responses/Conflict' }
 
+  /llm/v1/models:
+    get:
+      tags: [Model router (OpenAI-compatible)]
+      operationId: llmModels
+      summary: 'Models (routes) this key may use, default first'
+      description: |
+        OpenAI format plus `alex_*` fields: provider, region, reasoning (recommended, allowed), limits, the account's price per million tokens (margin and plan factor applied). Never a purchase price nor a margin.
+      security:
+        - llmApiKey: []
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LlmModelList' }
+        '401': { $ref: '#/components/responses/OpenAiError' }
+        '403': { $ref: '#/components/responses/OpenAiError' }
+        '503': { $ref: '#/components/responses/OpenAiError' }
+
+  /llm/v1/models/{routeId}:
+    get:
+      tags: [Model router (OpenAI-compatible)]
+      operationId: llmModel
+      summary: One model
+      security:
+        - llmApiKey: []
+      parameters:
+        - { name: routeId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LlmModel' }
+        '404': { $ref: '#/components/responses/OpenAiError' }
+
+  /llm/v1/chat/completions:
+    post:
+      tags: [Model router (OpenAI-compatible)]
+      operationId: llmChatCompletions
+      summary: 'Chat Completions through the router'
+      description: |
+        `model`: a route id or `auto` (the default route). The body is whitelisted; `max_tokens` is capped; `reasoning_effort` must be one the route allows (else 400 `invalid_reasoning_effort`), the recommended one by default; usage is always requested upstream and relayed only if `stream_options.include_usage`. Failover before the first byte: next key on 401/403/429, next route on 5xx or no headers in time; header `x-alex-failover: off` refuses it. Answer headers: `x-request-id`, `x-alex-route`, `x-alex-failover-from`, `x-alex-attempts`, `x-alex-reasoning-effort`, `x-should-retry: false`. Streams carry `: keep-alive` comments while the provider is silent.
+      security:
+        - llmApiKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ChatCompletionRequest' }
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true, description: 'The provider''s answer, relayed (JSON), or an SSE stream (text/event-stream) when stream is true.' }
+        '400': { $ref: '#/components/responses/OpenAiError' }
+        '401': { $ref: '#/components/responses/OpenAiError' }
+        '403': { $ref: '#/components/responses/OpenAiError' }
+        '503': { $ref: '#/components/responses/OpenAiError' }
+        '404': { $ref: '#/components/responses/OpenAiError' }
+        '413': { $ref: '#/components/responses/OpenAiError' }
+        '502': { $ref: '#/components/responses/OpenAiError' }
+        '504': { $ref: '#/components/responses/OpenAiError' }
+
+  /admin/llm/models/{modelId}/test:
+    post:
+      tags: [Model router — admin]
+      operationId: llmTestRoute
+      summary: 'Real call of one route, without failover'
+      security:
+        - session: []
+      parameters:
+        - { name: modelId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, properties: { prompt: { type: string }, stream: { type: boolean }, reasoningEffort: { type: string } } }
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true, description: 'ok, httpStatus, latencyFirstByteMs, durationMs, usage, costMicroEur, billedMicroEur, reply (500 characters, never stored), error' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+        '404': { description: Not found. }
+
+  /admin/llm/models/test-all:
+    post:
+      tags: [Model router — admin]
+      operationId: llmTestAllRoutes
+      summary: 'The test above on every enabled route'
+      security:
+        - session: []
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: array, items: { type: object, additionalProperties: true } }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+
+  /admin/llm/routing/simulate:
+    post:
+      tags: [Model router — admin]
+      operationId: llmSimulateRouting
+      summary: 'Routes a request would try, in order, and why the others are left out (no call)'
+      security:
+        - session: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, properties: { userId: { type: string, format: uuid }, plan: { type: string }, model: { type: string }, inputTokens: { type: integer } } }
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+
+  /admin/llm/health:
+    get:
+      tags: [Model router — admin]
+      operationId: llmHealth
+      summary: 'State of every route and provider key (failures, quarantine, last error)'
+      security:
+        - session: []
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: array, items: { type: object, additionalProperties: true } }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+
+  /admin/llm/models/{modelId}/health/reset:
+    post:
+      tags: [Model router — admin]
+      operationId: llmResetRouteHealth
+      summary: 'Take a route out of quarantine'
+      security:
+        - session: []
+      parameters:
+        - { name: modelId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '204': { description: Done. }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+
+  /admin/llm/providers/{providerId}/keys/{keyId}/health/reset:
+    post:
+      tags: [Model router — admin]
+      operationId: llmResetKeyHealth
+      summary: 'Take a provider key out of quarantine'
+      security:
+        - session: []
+      parameters:
+        - { name: providerId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: keyId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '204': { description: Done. }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+
   /account/devices:
     get:
       tags: [Desktop app]
@@ -3144,6 +3326,10 @@ components:
       schema: { type: string }
 
   securitySchemes:
+    llmApiKey:
+      type: http
+      scheme: bearer
+      description: An API key of the model router (`alx_…`), personal or of a device; role LLM_ROUTER.
     backupDpop:
       type: http
       scheme: DPoP
@@ -3169,6 +3355,24 @@ components:
       schema: { type: string }
 
   responses:
+    OpenAiError:
+      description: |
+        OpenAI format: `invalid_api_key` (401), `llm_access_required`, `model_not_allowed`, `region_not_allowed`,
+        `account_suspended` (403), `model_not_found` (404), `invalid_request_error`, `invalid_reasoning_effort` (400),
+        `request_too_large` (413), `upstream_error` (502), `upstream_timeout` (504), `no_route_available`,
+        `router_disabled` (503).
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              error:
+                type: object
+                properties:
+                  message: { type: string }
+                  type: { type: string }
+                  param: { type: [string, 'null'] }
+                  code: { type: string }
     Conflict:
       description: 'A rule refused the change (`ALREADY_EXISTS`, `IN_USE`, `PROVIDER_HAS_NO_KEY`, `LAST_ACTIVE_KEY`, `PRIORITY_TAKEN`…).'
       content:
@@ -3763,6 +3967,45 @@ components:
         monthlyBudgetMicroEur: { type: [integer, 'null'] }
         reason: { type: string }
         grantedBy: { type: [string, 'null'], format: uuid }
+    ChatCompletionRequest:
+      type: object
+      required: [messages]
+      additionalProperties: true
+      properties:
+        model: { type: string, example: auto }
+        messages: { type: array, minItems: 1, items: { type: object, additionalProperties: true } }
+        stream: { type: boolean }
+        stream_options: { type: object, properties: { include_usage: { type: boolean } } }
+        max_tokens: { type: integer, minimum: 1 }
+        max_completion_tokens: { type: integer, minimum: 1 }
+        reasoning_effort: { type: string, enum: [none, minimal, low, medium, high, xhigh] }
+        tools: { type: array, items: { type: object, additionalProperties: true } }
+        tool_choice: {}
+        response_format: { type: object, additionalProperties: true }
+        temperature: { type: number }
+        top_p: { type: number }
+        stop: {}
+        seed: { type: integer }
+        n: { type: integer, enum: [1] }
+    LlmModel:
+      type: object
+      additionalProperties: true
+      properties:
+        id: { type: string }
+        object: { type: string, enum: [model] }
+        created: { type: integer }
+        owned_by: { type: string }
+        alex_default: { type: boolean }
+        alex_upstream_model: { type: string }
+        alex_provider: { type: string }
+        alex_region: { type: string }
+        alex_reasoning: { type: object, properties: { recommended: { type: [string, 'null'] }, allowed: { type: array, items: { type: string } } } }
+        alex_price_eur_per_mtok: { type: object, properties: { input: { type: number }, cached_input: { type: number }, output: { type: number } } }
+    LlmModelList:
+      type: object
+      properties:
+        object: { type: string, enum: [list] }
+        data: { type: array, items: { $ref: '#/components/schemas/LlmModel' } }
     OtpCodeRequest:
       type: object
       description: The 6 digits of the app, or one recovery code (case, spaces and dashes ignored).

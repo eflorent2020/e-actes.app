@@ -82,8 +82,8 @@ class LlmKeyTests extends IntegrationTest {
         assertThat(jdbc.queryForObject("SELECT count(*) FROM llm_api_key WHERE key_hash = sha256(convert_to(?, 'UTF8'))",
                 Integer.class, key)).isEqualTo(1);
 
-        // the router: authenticated (no route yet → 404), OpenAI errors otherwise
-        mvc.perform(get("/llm/v1/models").header("Authorization", "Bearer " + key)).andExpect(status().isNotFound());
+        // the router: authenticated, OpenAI errors otherwise
+        mvc.perform(get("/llm/v1/models").header("Authorization", "Bearer " + key)).andExpect(status().isOk());
         mvc.perform(get("/llm/v1/models")).andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.error.code").value("invalid_api_key"))
                 .andExpect(header().string("x-should-retry", "false"));
@@ -100,7 +100,7 @@ class LlmKeyTests extends IntegrationTest {
                 .andExpect(jsonPath("$.error.code").value("llm_access_required"));
         mvc.perform(postJson("/admin/users/" + user + "/entitlements",
                 "{\"productCode\":\"ia-offert\",\"reason\":\"retour\"}").cookie(admin)).andExpect(status().isCreated());
-        mvc.perform(get("/llm/v1/models").header("Authorization", "Bearer " + key)).andExpect(status().isNotFound());
+        mvc.perform(get("/llm/v1/models").header("Authorization", "Bearer " + key)).andExpect(status().isOk());
 
         // revoked: refused at once
         mvc.perform(delete("/account/llm/keys/" + keyId).cookie(site).with(csrf())).andExpect(status().isNoContent());
@@ -126,7 +126,7 @@ class LlmKeyTests extends IntegrationTest {
                 .andExpect(status().isCreated()).andReturn();
         String key2 = JsonPath.read(second.getResponse().getContentAsString(), "$.key");
         // rotation: the old key still works for the overlap, it expires within a day
-        mvc.perform(get("/llm/v1/models").header("Authorization", "Bearer " + key1)).andExpect(status().isNotFound());
+        mvc.perform(get("/llm/v1/models").header("Authorization", "Bearer " + key1)).andExpect(status().isOk());
         assertThat(jdbc.queryForObject("""
                 SELECT expires_at < now() + interval '25 hours' FROM llm_api_key
                 WHERE key_hash = sha256(convert_to(?, 'UTF8'))""", Boolean.class, key1)).isTrue();

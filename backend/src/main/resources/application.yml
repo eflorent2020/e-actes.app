@@ -6,6 +6,10 @@
 spring:
   application:
     name: alex-api
+  mvc:
+    async:
+      # Long reasoning streams of the model router (CONCEPTION-model-router.md §11.1): above llm.max-duration (10 min).
+      request-timeout: 11m
   threads:
     virtual:
       enabled: true
