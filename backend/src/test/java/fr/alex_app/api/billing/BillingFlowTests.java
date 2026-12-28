@@ -178,7 +178,7 @@ class BillingFlowTests extends IntegrationTest {
     }
 
     private MvcResult checkout(Cookie c, UUID price, boolean trial) throws Exception {
-        return mvc.perform(postJson("/account/billing/checkout", "{\"priceId\":\"" + price + "\",\"trial\":" + trial + "}")
+        return mvc.perform(postJson("/account/billing/checkout", "{\"termsVersion\":\"2027-01-01\",\"priceId\":\"" + price + "\",\"trial\":" + trial + "}")
                 .cookie(c)).andReturn();
     }
 
@@ -233,7 +233,7 @@ class BillingFlowTests extends IntegrationTest {
     void anOrderGoesFromCheckoutToInvoiceOnlyThroughTheSignedEvent() throws Exception {
         String email = uniqueEmail();
         Cookie bare = registeredUser(email);
-        mvc.perform(postJson("/account/billing/checkout", "{\"priceId\":\"" + topUpPrice + "\"}").cookie(bare))
+        mvc.perform(postJson("/account/billing/checkout", "{\"termsVersion\":\"2027-01-01\",\"priceId\":\"" + topUpPrice + "\"}").cookie(bare))
                 .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("BILLING_PROFILE_REQUIRED"));
         mvc.perform(put("/account/billing").cookie(bare).with(csrf()).contentType(MediaType.APPLICATION_JSON).content("""
                 {"company":"Cabinet Test","address":"2 rue du Palais\\n75004 Paris","siren":"%s"}""".formatted(siren())))
@@ -241,10 +241,20 @@ class BillingFlowTests extends IntegrationTest {
         assertThat(jdbc.queryForObject("SELECT count(*) FROM customer_sync_queue WHERE user_id = ?", Integer.class,
                 id(email))).isEqualTo(1);
 
+        // the general terms: accepted, in the version in force
+        mvc.perform(postJson("/account/billing/checkout", "{\"priceId\":\"" + topUpPrice + "\"}").cookie(bare))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors[0].code").value("TERMS_NOT_ACCEPTED"));
+        mvc.perform(postJson("/account/billing/checkout", "{\"termsVersion\":\"2020-01-01\",\"priceId\":\""
+                + topUpPrice + "\"}").cookie(bare)).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors[0].code").value("TERMS_OUTDATED"));
+
         MvcResult r = checkout(bare, topUpPrice, false);
         assertThat(r.getResponse().getStatus()).isEqualTo(201);
         String order = json(r, "$.orderId");
         assertThat(orderStatus(order)).isEqualTo("PENDING_PAYMENT");
+        assertThat(jdbc.queryForObject("SELECT buyer_snapshot->>'termsVersion' FROM billing_order WHERE id = ?::uuid",
+                String.class, order)).isEqualTo("2027-01-01");
 
         // the browser comes back without any event: nothing
         mvc.perform(get("/account/billing/orders/" + order).cookie(bare)).andExpect(status().isOk())
@@ -257,6 +267,10 @@ class BillingFlowTests extends IntegrationTest {
         assertThat(recorder.paid.get()).isEqualTo(before + 1);
         assertThat(invoices(email, "INVOICE")).isEqualTo(1);
         assertThat(emails(email, "BILLING_ORDER_PAID")).isEqualTo(1);
+        assertThat(jdbc.queryForObject("""
+                SELECT params->>'termsUrl' FROM email_outbox WHERE template = 'BILLING_ORDER_PAID'
+                    AND user_id = (SELECT id FROM app_user WHERE email = ?)""", String.class, email))
+                .endsWith("/conditions-generales");
         String invoice = json(paid, "$.invoiceId");
 
         // the PDF to its holder only, a Factur-X with its XML
@@ -456,7 +470,7 @@ class BillingFlowTests extends IntegrationTest {
         assertThat(emails(email, "BILLING_SUBSCRIPTION_STARTED")).isEqualTo(1);
 
         // one per family
-        mvc.perform(postJson("/account/billing/checkout", "{\"priceId\":\"" + offer3Price + "\"}").cookie(c))
+        mvc.perform(postJson("/account/billing/checkout", "{\"termsVersion\":\"2027-01-01\",\"priceId\":\"" + offer3Price + "\"}").cookie(c))
                 .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("ALREADY_SUBSCRIBED"));
 
         String ext = externalSub(sub);
@@ -504,7 +518,7 @@ class BillingFlowTests extends IntegrationTest {
 
         // the same firm with another account: no second trial, a subscription is still possible
         Cookie other = customer(uniqueEmail(), siren);
-        mvc.perform(postJson("/account/billing/checkout", "{\"priceId\":\"" + offer2Price + "\",\"trial\":true}")
+        mvc.perform(postJson("/account/billing/checkout", "{\"termsVersion\":\"2027-01-01\",\"priceId\":\"" + offer2Price + "\",\"trial\":true}")
                 .cookie(other)).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("TRIAL_ALREADY_USED"));
         assertThat(checkout(other, offer2Price, false).getResponse().getStatus()).isEqualTo(201);
 

@@ -18,7 +18,7 @@ final class StripeEvents {
     /** The event types the webhook endpoint must send (checked by the health check). */
     static final List<String> REQUIRED = List.of("checkout.session.completed", "checkout.session.expired",
             "checkout.session.async_payment_succeeded", "checkout.session.async_payment_failed",
-            "customer.subscription.created", "customer.subscription.deleted", "invoice.paid",
+            "customer.subscription.created", "customer.subscription.updated", "customer.subscription.deleted", "invoice.paid",
             "invoice.payment_failed", "invoice.payment_action_required", "charge.refunded",
             "charge.dispute.created", "charge.dispute.closed", "payment_intent.processing");
 
@@ -43,6 +43,7 @@ final class StripeEvents {
             case "customer.subscription.created" -> "trialing".equals(o.path("status").asString())
                     ? subscription(id, type, Kind.TRIAL_STARTED, live, o)
                     : ignored(id, type, live); // a paid start is its invoice.paid
+            case "customer.subscription.updated" -> cancellation(id, type, live, o, e.path("data").path("previous_attributes"));
             case "customer.subscription.deleted" -> subscription(id, type, Kind.CANCELED, live, o);
             case "invoice.paid" -> invoicePaid(id, type, live, o);
             case "invoice.payment_failed" -> invoice(id, type, Kind.PAST_DUE, live, o);
@@ -111,6 +112,19 @@ final class StripeEvents {
         return new PaymentEvent(id, type, kind, live, null, null, o.path("id").asString(), text(meta, "subscription_row"),
                 text(meta, "user_id"), text(meta, "price_id"), null, "EUR", epoch(item, "current_period_start"),
                 epoch(item, "current_period_end"), epoch(o, "trial_end"), null);
+    }
+
+    /**
+     * A cancellation asked (or withdrawn) in the customer portal: the subscription ends at the period's end. Only an
+     * update that changed `cancel_at_period_end` or `cancel_at` counts; the others are ignored.
+     */
+    private static PaymentEvent cancellation(String id, String type, boolean live, JsonNode o, JsonNode previous) {
+        if (!previous.has("cancel_at_period_end") && !previous.has("cancel_at")) {
+            return ignored(id, type, live);
+        }
+        boolean scheduled = o.path("cancel_at_period_end").asBoolean(false)
+                || (o.has("cancel_at") && !o.path("cancel_at").isNull());
+        return subscription(id, type, scheduled ? Kind.CANCEL_SCHEDULED : Kind.CANCEL_REVOKED, live, o);
     }
 
     private static PaymentEvent dispute(String id, String type, Kind kind, boolean live, JsonNode o) {

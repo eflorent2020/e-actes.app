@@ -231,7 +231,7 @@ public class SubscriptionService {
     public boolean handles(PaymentEvent e) {
         return switch (e.kind()) {
             case TRIAL_STARTED, SUBSCRIPTION_ACTIVATED, RENEWED, CHANGED, PAST_DUE, CANCELED,
-                    PAYMENT_ACTION_REQUIRED -> true;
+                    PAYMENT_ACTION_REQUIRED, CANCEL_SCHEDULED, CANCEL_REVOKED -> true;
             case PAYMENT_PROCESSING, CHECKOUT_COMPLETED -> e.subscriptionId() != null;
             default -> false;
         };
@@ -252,6 +252,18 @@ public class SubscriptionService {
                     yield Outcome.ignored("already ended");
                 }
                 end(s, product, now);
+                yield Outcome.PROCESSED;
+            }
+            case CANCEL_SCHEDULED, CANCEL_REVOKED -> {
+                boolean scheduled = e.kind() == PaymentEvent.Kind.CANCEL_SCHEDULED;
+                if (!s.status().live() || s.cancelAtPeriodEnd() == scheduled) {
+                    yield Outcome.ignored("cancellation already " + (scheduled ? "scheduled" : "withdrawn"));
+                }
+                subscriptions.save(cancelling(s, scheduled), now);
+                Instant end = s.status() == Status.TRIALING && s.trialEnd() != null ? s.trialEnd() : s.currentPeriodEnd();
+                mail.send(s.userId(), scheduled ? Template.BILLING_SUBSCRIPTION_CANCEL_SCHEDULED
+                        : Template.BILLING_SUBSCRIPTION_CANCEL_REVOKED, "/compte/abonnement",
+                        Map.of("product", product.displayName(), "date", end == null ? "" : DAY.format(end)));
                 yield Outcome.PROCESSED;
             }
             case PAYMENT_ACTION_REQUIRED -> {
@@ -574,6 +586,13 @@ public class SubscriptionService {
         return new Subscription(s.id(), s.userId(), s.productId(), s.priceId(), s.family(), s.provider(),
                 s.externalCheckoutId(), s.externalId(), s.status(), s.trialEnd(), s.trialRemindedAt(),
                 s.currentPeriodStart(), s.currentPeriodEnd(), s.cancelAtPeriodEnd(), pendingPrice, at,
+                s.paymentProcessing(), s.graceUntil(), s.buyerSnapshot(), s.createdAt());
+    }
+
+    private static Subscription cancelling(Subscription s, boolean atPeriodEnd) {
+        return new Subscription(s.id(), s.userId(), s.productId(), s.priceId(), s.family(), s.provider(),
+                s.externalCheckoutId(), s.externalId(), s.status(), s.trialEnd(), s.trialRemindedAt(),
+                s.currentPeriodStart(), s.currentPeriodEnd(), atPeriodEnd, s.pendingPriceId(), s.pendingChangeAt(),
                 s.paymentProcessing(), s.graceUntil(), s.buyerSnapshot(), s.createdAt());
     }
 

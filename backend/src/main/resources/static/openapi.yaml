@@ -5491,9 +5491,12 @@ components:
         data: { type: array, items: { $ref: '#/components/schemas/LlmModel' } }
     CheckoutRequest:
       type: object
-      required: [priceId]
+      required: [priceId, termsVersion]
       properties:
         priceId: { type: string, format: uuid }
+        termsVersion:
+          type: string
+          description: 'The version of the general terms of use and sale the buyer accepted (`2027-01-01`, page /conditions-generales). Missing: 422 `TERMS_NOT_ACCEPTED`; another version: 422 `TERMS_OUTDATED`. Kept with the order or the subscription.'
         trial: { type: boolean, description: 'Start with the price''s trial (payment method collected, nothing charged).' }
     CheckoutResponse:
       type: object
