@@ -918,6 +918,27 @@ export interface paths {
     patch: operations['updateSettings'];
     trace?: never;
   };
+  '/billing/status': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Whether payments are open (sales page, no session)
+     * @description `paymentsOpen` is false while no payment provider is configured: subscribing or buying would answer
+     *     503 `BILLING_DISABLED`, so the sales page offers to be told when it opens instead.
+     */
+    get: operations['billingStatus'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/billing/catalog': {
     parameters: {
       query?: never;
@@ -6769,6 +6790,28 @@ export interface operations {
       401: components['responses']['OtpProblem'];
       403: components['responses']['OtpProblem'];
       409: components['responses']['Conflict'];
+    };
+  };
+  billingStatus: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Done. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            paymentsOpen: boolean;
+          };
+        };
+      };
     };
   };
   publicCatalog: {

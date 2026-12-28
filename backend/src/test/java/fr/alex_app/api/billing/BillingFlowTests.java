@@ -378,6 +378,8 @@ class BillingFlowTests extends IntegrationTest {
         assertThat(recorder.refunded.get()).isEqualTo(refunded + 1000);
         assertThat(invoices(email, "CREDIT_NOTE")).isEqualTo(1);
         assertThat(emails(email, "BILLING_REFUND_ISSUED")).isEqualTo(1);
+        // the sales page knows payments are open (the fake provider here), without a session
+        mvc.perform(get("/billing/status")).andExpect(status().isOk()).andExpect(jsonPath("$.paymentsOpen").value(true));
         // the account's list: the credit note names the invoice it corrects, every document has its subject
         String corrected = jdbc.queryForObject("SELECT number FROM invoice WHERE order_id = ?::uuid AND kind = 'INVOICE'",
                 String.class, order);

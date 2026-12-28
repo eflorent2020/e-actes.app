@@ -1388,6 +1388,26 @@ paths:
         '403': { $ref: '#/components/responses/OtpProblem' }
         '409': { $ref: '#/components/responses/Conflict' }
 
+  /billing/status:
+    get:
+      tags: [Billing]
+      operationId: billingStatus
+      security: []  # public
+      summary: Whether payments are open (sales page, no session)
+      description: |
+        `paymentsOpen` is false while no payment provider is configured: subscribing or buying would answer
+        503 `BILLING_DISABLED`, so the sales page offers to be told when it opens instead.
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [paymentsOpen]
+                properties:
+                  paymentsOpen: { type: boolean }
+
   /billing/catalog:
     get:
       tags: [Billing]

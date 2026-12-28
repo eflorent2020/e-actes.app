@@ -112,7 +112,7 @@ export const routeMeta: RouteMeta = {
     @if (buying(); as offer) {
       <ea-checkout-flow
         [product]="offer"
-        [trial]="!subscription()"
+        [trial]="!subscription() && essai() !== '0'"
         (cancelled)="buying.set(null)"
       />
     } @else if (summary.subscriptions().value === null && !summary.subscriptions().failed) {
@@ -301,6 +301,9 @@ export default class AbonnementPage implements OnInit {
   /** ?abonnement=<id> : retour du prestataire après une souscription ; ?annule=1 : paiement interrompu. */
   readonly abonnement = input<string>('');
   readonly annule = input<string>('');
+  /** ?offre=<code>&essai=0|1 : l'offre choisie sur /offres, dont le parcours s'ouvre directement. */
+  readonly offre = input<string>('');
+  readonly essai = input<string>('');
 
   protected readonly summary = inject(AccountSummary);
   private readonly billing = inject(BillingApi);
@@ -391,7 +394,12 @@ export default class AbonnementPage implements OnInit {
   protected loadProducts(): void {
     this.productsError.set(null);
     this.billing.products().subscribe({
-      next: (list) => this.products.set(list),
+      next: (list) => {
+        this.products.set(list);
+        // Offre choisie sur /offres : son parcours s'ouvre, s'il n'y a pas déjà d'abonnement.
+        const chosen = list.find((p) => p.product?.code === this.offre() && p.eligible);
+        if (chosen && !this.subscription()) this.buying.set(chosen);
+      },
       error: (err) => {
         this.products.set([]);
         if (hasCode(err, 'BILLING_DISABLED') || hasCode(err, 'BILLING_NOT_CONFIGURED'))

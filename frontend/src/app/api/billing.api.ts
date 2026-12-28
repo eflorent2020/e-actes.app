@@ -31,6 +31,11 @@ export class BillingApi {
     return this.api.get<PublicProduct[]>('/billing/catalog');
   }
 
+  /** Les paiements sont-ils ouverts ? (page de vente, sans session ; faux : 503 BILLING_DISABLED au paiement) */
+  status(): Observable<{ paymentsOpen: boolean }> {
+    return this.api.get<{ paymentsOpen: boolean }>('/billing/status');
+  }
+
   /** Les produits, avec l'éligibilité du compte et la raison d'un refus. */
   products(): Observable<AccountProduct[]> {
     return this.api.get<AccountProduct[]>('/account/billing/products');
