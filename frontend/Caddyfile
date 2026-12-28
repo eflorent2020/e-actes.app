@@ -10,7 +10,9 @@
 
 :8080 {
 	root * /srv
-	encode zstd gzip
+	# Not the model router's server-sent events (backend/CONCEPTION-model-router.md §11.2), as at the edge.
+	@compressible not path /api/llm/*
+	encode @compressible zstd gzip
 
 	# URLs canoniques : sans slash final (sauf /) et sans /index.html.
 	# ?{query} préserve la query string quand elle existe (Caddy retire le « ? » sinon) ;
@@ -32,6 +34,21 @@
 
 	# /api/* belongs to the API. In production the edge Caddy routes it before it ever reaches this
 	# container; locally (docker compose, no edge) this hop makes http://localhost:8085 behave the same.
+	# The model router locally as in production: streamed at once, up to 11 minutes.
+	handle /api/llm/* {
+		request_body {
+			max_size 4MB
+		}
+		reverse_proxy {$API_UPSTREAM:api:8080} {
+			flush_interval -1
+			stream_close_delay 11m
+			transport http {
+				dial_timeout 5s
+				response_header_timeout 11m
+			}
+		}
+	}
+
 	handle /api/* {
 		reverse_proxy {$API_UPSTREAM:api:8080}
 	}

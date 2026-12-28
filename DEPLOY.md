@@ -105,6 +105,74 @@ docker exec alex_mcp-db-1 psql -U legi legi \
 ```
 Admins then grant `CUSTOMER` / `FREEBIE` through `PUT /admin/users/{id}/roles`.
 
+**Admins' second factor (TOTP).** Every `/admin/**` route needs the code of an authenticator app
+(`backend/CONCEPTION-admin-otp.md`). After the first login, an admin opens "Sécurité du compte" on the site, scans
+the QR code and keeps the 10 recovery codes. The secrets are encrypted with `ALEX_OTP_MASTER_KEY` (generated once
+in `.env` by `install.sh`; changing it forces every admin to enrol again). A lost phone without recovery codes:
+another admin resets it (`DELETE /admin/users/{id}/otp`). **Only one admin**, from the host:
+```bash
+docker exec alex_mcp-db-1 psql -U legi legi <<'SQL'
+BEGIN;
+DELETE FROM alex.user_otp_recovery_code WHERE user_id = (SELECT id FROM alex.app_user WHERE email = 'you@example.fr');
+DELETE FROM alex.user_otp WHERE user_id = (SELECT id FROM alex.app_user WHERE email = 'you@example.fr');
+DELETE FROM alex.user_session WHERE user_id = (SELECT id FROM alex.app_user WHERE email = 'you@example.fr');
+INSERT INTO alex.admin_event (admin_id, target, action, detail)
+SELECT id, 'user:' || id, 'OTP_RESET_FROM_HOST', '{"by":"host"}' FROM alex.app_user WHERE email = 'you@example.fr';
+COMMIT;
+SQL
+```
+then log in and enrol again.
+
+**Model router (configuration).** Admins configure providers, their API keys (2 or 3 per provider, write-only,
+encrypted with `ALEX_LLM_MASTER_KEY`, generated once in `.env`), routes, AI plans, exchange rates and runtime
+settings through `/admin/llm/**` and `/admin/settings` (`backend/CONCEPTION-model-router.md` §5.4). Rotating a
+provider key without downtime: add the new key, test it (`POST …/keys/{id}/test`), give it rank 1, then remove the
+old one. `/llm/v1/**` is open (metering deployed); `ALEX_LLM_ENABLED=false` closes it. Long streams, proxies and
+key rotation: see *Model router: long streams, proxies, keys* below.
+
+**Billing (account purchases).** Payments are off in production (`ALEX_PAYMENT_PROVIDER=disabled`) until Stripe is
+configured (below); locally `docker-compose.yml` runs the fake provider (`/api/payments/fake/checkout/…`: Pay / Refuse /
+Abandon, no money). Before opening sales: enter the seller's identity (`POST /admin/billing/seller`, check the specimen
+`POST /admin/billing/seller/preview`), the products and prices (`backend/CONCEPTION-facturation.md` §F19). Invoices are
+Factur-X, numbered without gaps, immutable (a credit note corrects them). `ALEX_BILLING_MASTER_KEY` (generated once in
+`.env`) encrypts the e-invoicing platform's credentials. Backups are open to `CUSTOMER` (subscribers) and kept 30 days
+after a subscription ends.
+
+**Stripe (payments, lot 8).** The adapter speaks Stripe's HTTP API directly (no SDK), API version pinned in the code
+(`StripeProvider.API_VERSION`, `2025-03-31.basil`); the webhook endpoint must use the same version. Stripe only
+collects: alex-app.fr issues the invoices (Factur-X).
+
+1. *Restricted key* (Developers → API keys → Create restricted key), `ALEX_PAYMENT_SECRET_KEY=rk_live_…`, with
+   **write**: Customers, Checkout Sessions, Subscriptions, Subscription schedules, Refunds, Customer portal;
+   **read**: Prices, Events, Webhook endpoints. Nothing else. The key's mode must match `ALEX_PAYMENT_MODE`
+   (`rk_test_` ↔ `test`, `rk_live_` ↔ `live`): the API refuses to start otherwise.
+2. *Products and prices*: one Stripe price per price of ours, **amount VAT included** (what is charged; Stripe Tax
+   off), recurring monthly for the subscriptions, then its id in `external_price_ref` (admin API) and
+   `POST /admin/billing/prices/{id}/check` (amount TTC, currency, interval, active). The trial is set by our checkout
+   (`trial_days`), not on the Stripe price. A top-up may have no Stripe price (an inline amount is sent).
+3. *Webhook endpoint* `https://api.alex-app.fr/payments/webhook/stripe`, API version as above, events:
+   `checkout.session.completed`, `checkout.session.expired`, `checkout.session.async_payment_succeeded`,
+   `checkout.session.async_payment_failed`, `customer.subscription.created`, `customer.subscription.deleted`,
+   `invoice.paid`, `invoice.payment_failed`, `invoice.payment_action_required`, `charge.refunded`,
+   `charge.dispute.created`, `charge.dispute.closed`, `payment_intent.processing`. Its signing secret is
+   `ALEX_PAYMENT_WEBHOOK_SECRET`. `POST /admin/billing/provider/test` checks the endpoint, its version and its events.
+4. *Stripe's own documents off*: Settings → Customer emails: no receipts for successful payments or refunds, no
+   invoice emails; Billing → Subscriptions: no "send invoices" emails. Customer portal configuration with **invoice
+   history disabled**, payment method update and cancellation (at period end) enabled; its id in
+   `ALEX_STRIPE_PORTAL_CONFIGURATION`.
+5. *Retries and SCA*: Billing → Revenue recovery: Smart Retries within the grace period
+   (`billing.subscription.grace-period`, 14 days), "cancel the subscription" after the last attempt; 3-D Secure emails
+   off (we send `BILLING_PAYMENT_ACTION_REQUIRED` with Stripe's hosted link). SEPA Debit enabled if wanted.
+6. `.env`: `ALEX_PAYMENT_PROVIDER=stripe`, `ALEX_PAYMENT_MODE=live`, then `docker compose up -d api`.
+
+*Test mode end to end* (before going live, and after changing the adapter): a test key (`rk_test_…`),
+`ALEX_PAYMENT_MODE=test`, and the Stripe CLI relaying the events to a local API:
+`stripe listen --api-version 2025-03-31.basil --forward-to localhost:8085/api/payments/webhook/stripe` (its `whsec_…`
+as `ALEX_PAYMENT_WEBHOOK_SECRET`). Then run the sales page's journeys with Stripe's test cards (`4242…` paid,
+`4000 0027 6000 3184` 3-D Secure, `4000 0000 0000 0341` declined after attach, SEPA `FR1420041010050500013M02606`),
+`stripe trigger` for disputes, and Test clocks to end a trial or renew a period; every step must show the same
+states, rights, invoices and emails as the fake provider's tests (`BillingFlowTests`).
+
 **Desktop app tokens (for ocr and mcp).** Issuer `https://api.alex-app.fr`; public keys at
 `https://api.alex-app.fr/.well-known/jwks.json` (ES256, rotated every 24 h, in memory only: an API restart
 changes them, clients refresh). Audiences `https://ocr.alex-app.fr` (scope `ocr:convert`) and
@@ -150,6 +218,83 @@ docker exec alex_mcp-db-1 pg_dump -U legi -d legi -n alex -Fc > alex-$(date +%F)
 
 Health: `https://api.alex-app.fr/healthz/readiness` (api + Postgres; also `www.alex-app.fr/api/healthz/readiness`),
 `/healthz/liveness` (process only; the container healthcheck uses `/api/healthz/liveness` inside the container).
+
+### Model router: long streams, proxies, keys
+
+Reasoning models may stay silent for minutes before answering; every hop must outlast the one it protects
+(`backend/CONCEPTION-model-router.md` §11):
+
+| Hop | Setting | Value |
+|---|---|---|
+| Provider → API | `llm_provider.timeout_*` (admin) | headers 20 s, first byte 300 s, idle 120 s |
+| A whole request | `llm.max-duration` (`/admin/settings`) | 10 min |
+| Keep-alive to the client | `llm.sse-keepalive` | `: keep-alive` every 15 s |
+| Spring MVC async | `spring.mvc.async.request-timeout` | 11 min |
+| Edge Caddy (`deploy/caddy/www.caddy`) | `/api/llm/*` on www and api | no compression, `flush_interval -1`, `response_header_timeout 11m`, `stream_close_delay 11m`, body ≤ 4 MB |
+| Graceful shutdown | `spring.lifecycle.timeout-per-shutdown-phase` / `stop_grace_period` | 2 min / 150 s |
+
+- **`caddy reload`** (install, autodeploy, any site of the host) keeps the streams in flight up to 11 minutes
+  (`stream_close_delay`); the old config's connections close when they end. Always `caddy validate` first.
+- **A deployment of the API** refuses new AI requests (503 `server_restarting`, retryable), lets the streams in
+  flight go on for 100 s, then ends those still open with a last `server_restarting` error event (billed as
+  estimated). Deploy outside busy hours when possible.
+- The edge's global options are PianoML's: there must be no `servers { timeouts { write … } }` under 11 minutes.
+- Locally, `frontend/Caddyfile` applies the same rules to its `/api/llm/*` hop, so `docker compose` behaves as
+  production.
+
+**nginx** (if a host or a customer puts one in front): its defaults (60 s read timeout, buffering, gzip) break long
+streams. Reference block:
+
+```nginx
+location /api/llm/ {
+    proxy_pass http://alex-api:8080;
+    proxy_http_version 1.1;
+    proxy_set_header Connection "";
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+
+    proxy_buffering off;          # SSE: relay each event at once (the API also sends X-Accel-Buffering: no)
+    proxy_cache off;
+    gzip off;                     # never compress the stream
+    chunked_transfer_encoding on;
+
+    proxy_connect_timeout 5s;
+    proxy_read_timeout 660s;      # ≥ the longest request (default: 60 s)
+    proxy_send_timeout 660s;
+    send_timeout 660s;
+
+    client_max_body_size 4m;
+}
+```
+
+**Environment** (`.env`; everything else is configured through the admin API):
+
+| Variable | Default | Role |
+|---|---|---|
+| `ALEX_LLM_ENABLED` | `true` | `false` closes `/llm/v1/**` (the rest of the API is unchanged) |
+| `ALEX_LLM_MASTER_KEY` | generated by `install.sh` | AES-256-GCM key of the providers' API keys |
+| `ALEX_OTP_MASTER_KEY` | generated by `install.sh` | AES-256-GCM key of the admins' TOTP secrets |
+| `ALEX_BILLING_MASTER_KEY` | generated by `install.sh` | AES-256-GCM key of the e-invoicing platform's credentials |
+| `ALEX_PAYMENT_PROVIDER` | `disabled` (prod), `fake` (local) | `fake`, `stripe` or `disabled` |
+| `ALEX_STRIPE_PORTAL_CONFIGURATION` | — | Stripe customer portal configuration (invoice history hidden) |
+| `ALEX_STRIPE_WEBHOOK_URL` | `https://api.alex-app.fr/payments/webhook/stripe` | checked by the provider's health check |
+| `ALEX_PAYMENT_SECRET_KEY` | — | the provider's secret key, **restricted rights** |
+| `ALEX_PAYMENT_WEBHOOK_SECRET` | — | the signing secret of `POST /api/payments/webhook/{provider}` |
+| `ALEX_PAYMENT_MODE` | `live` (prod) | `test` / `live`, checked against every event (`livemode`): an event of the other mode is ignored |
+
+**Rotating keys**
+
+- *A provider's API key* (no downtime): add the new key (`POST /admin/llm/providers/{id}/keys`, write-only), test it
+  (`POST …/keys/{keyId}/test`), give it rank 1, then remove the old one. Two or three keys per provider keep a spare.
+- *A customer's or a device's `alx_` key*: the customer revokes it from `/compte/assistant-ia` (shown once at
+  creation); a device key is rotated by the desktop app (`POST /desktop/llm/v1/key`) and revoked with the device.
+  An admin revokes from `/admin/users/{id}/llm-keys`.
+- *The payment webhook secret*: roll it at the provider (both secrets valid for a while), set the new one in `.env`,
+  `docker compose up -d api`; events refused meanwhile (400) are sent again by the provider.
+- *The master keys* (`ALEX_LLM_MASTER_KEY`, `ALEX_OTP_MASTER_KEY`, `ALEX_BILLING_MASTER_KEY`) are never changed in
+  place: the stored secrets would not decrypt. If one leaks: set a new key, then re-enter every secret it protected
+  (providers' API keys; the admins enrol their second factor again; the e-invoicing credentials).
 
 ### Database backup
 

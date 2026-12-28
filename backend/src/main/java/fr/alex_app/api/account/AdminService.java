@@ -22,11 +22,14 @@ public class AdminService {
 
     private final UserRepository users;
     private final GrantRepository grants;
+    private final org.springframework.jdbc.core.simple.JdbcClient jdbc;
     private final Clock clock;
 
-    public AdminService(UserRepository users, GrantRepository grants, Clock clock) {
+    public AdminService(UserRepository users, GrantRepository grants,
+            org.springframework.jdbc.core.simple.JdbcClient jdbc, Clock clock) {
         this.users = users;
         this.grants = grants;
+        this.jdbc = jdbc;
         this.clock = clock;
     }
 
@@ -50,6 +53,14 @@ public class AdminService {
         requested.forEach(r -> roles.add(r.name()));
         if (actorId.equals(userId) && !roles.contains(Role.ADMIN.name())) {
             throw new ApiException(HttpStatus.CONFLICT, "CANNOT_DEMOTE_SELF", "You cannot remove your own ADMIN role.");
+        }
+        // Managed roles (CUSTOMER, LLM_ROUTER) follow the account's rights (CONCEPTION-facturation.md §F4).
+        List<String> managed = jdbc.sql("SELECT role FROM managed_role").query(String.class).list();
+        for (String role : managed) {
+            if (roles.contains(role) != user.roles().contains(role)) {
+                throw ApiException.validation("roles", "MANAGED_ROLE",
+                        role + " follows the account's rights: grant or end a product instead.");
+            }
         }
         Instant now = clock.instant();
         users.setRoles(userId, List.copyOf(roles), now);

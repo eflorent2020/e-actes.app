@@ -52,7 +52,8 @@ public class SecurityConfig {
                         // XSRF-TOKEN cookie, so the next POST (e.g. /oauth/authorize after /oauth/authorize/check)
                         // would carry no token. The token outlives the requests of a session.
                         .sessionAuthenticationStrategy(new NullAuthenticatedSessionStrategy())
-                        .ignoringRequestMatchers("/oauth/token", "/oauth/revoke", "/backup/v1/**", "/desktop/v1/**"))
+                        .ignoringRequestMatchers("/oauth/token", "/oauth/revoke", "/backup/v1/**", "/desktop/v1/**",
+                                "/desktop/llm/v1/**", "/payments/webhook/**", "/payments/fake/**"))
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .httpBasic(AbstractHttpConfigurer::disable)
                 .formLogin(AbstractHttpConfigurer::disable)
@@ -65,7 +66,8 @@ public class SecurityConfig {
                         .requestMatchers("/admin/**").hasRole("ADMIN")
                         // the emailed deletion link may be opened on another device: the token is the proof
                         .requestMatchers("/account/deletion/confirm").permitAll()
-                        .requestMatchers("/account/**", "/auth/logout", "/oauth/authorize", "/oauth/authorize/check")
+                        .requestMatchers("/account/**", "/auth/logout", "/auth/otp/**", "/oauth/authorize",
+                                "/oauth/authorize/check")
                         .authenticated()
                         .anyRequest().permitAll())
                 .exceptionHandling(e -> e

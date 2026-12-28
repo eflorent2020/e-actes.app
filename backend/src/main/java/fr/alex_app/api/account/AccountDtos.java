@@ -19,7 +19,7 @@ public final class AccountDtos {
     private AccountDtos() {
     }
 
-    public enum Role { USER, ADMIN, CUSTOMER, FREEBIE, BACKUP_BETA }
+    public enum Role { USER, ADMIN, CUSTOMER, FREEBIE, BACKUP_BETA, LLM_ROUTER }
 
     public record RegisterRequest(
             @NotBlank @Email @Size(max = 254) String email,
@@ -69,12 +69,15 @@ public final class AccountDtos {
             Instant updatedAt) {
     }
 
+    /** `mfaRequired` only on the login answer: an administrator must now enter the code of their app. */
     public record Account(UUID id, String email, List<String> roles, String locale, boolean emailVerified,
-            Instant createdAt, Instant passwordChangedAt, Billing billing) {
+            Instant createdAt, Instant passwordChangedAt, Billing billing,
+            @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+            Boolean mfaRequired) {
 
         static Account of(UserRepository.User u, Billing billing) {
             return new Account(u.id(), u.email(), u.roles(), u.locale(), u.verified(), u.createdAt(),
-                    u.passwordChangedAt(), billing);
+                    u.passwordChangedAt(), billing, null);
         }
     }
 

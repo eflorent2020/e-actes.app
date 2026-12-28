@@ -167,7 +167,7 @@ class AccountFlowTests extends IntegrationTest {
     @Test
     void adminsManageRolesButCannotDemoteThemselves() throws Exception {
         String adminEmail = uniqueEmail();
-        Cookie admin = registeredUser(adminEmail, "USER", "ADMIN");
+        Cookie admin = adminSession(adminEmail);
         String email = uniqueEmail();
         Cookie user = registeredUser(email);
         String userId = jdbc.queryForObject("SELECT id::text FROM app_user WHERE email = ?", String.class, email);
@@ -176,11 +176,11 @@ class AccountFlowTests extends IntegrationTest {
         mvc.perform(get("/admin/users").cookie(user)).andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value("FORBIDDEN"));
         mvc.perform(put("/admin/users/" + userId + "/roles").cookie(admin).with(csrf())
-                .contentType(MediaType.APPLICATION_JSON).content("{\"roles\":[\"CUSTOMER\"]}"))
+                .contentType(MediaType.APPLICATION_JSON).content("{\"roles\":[\"FREEBIE\"]}"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.roles[0]").value("CUSTOMER"))
+                .andExpect(jsonPath("$.roles[0]").value("FREEBIE"))
                 .andExpect(jsonPath("$.roles[1]").value("USER"));
-        mvc.perform(get("/admin/users").param("role", "CUSTOMER").param("q", email.substring(0, 13)).cookie(admin))
+        mvc.perform(get("/admin/users").param("role", "FREEBIE").param("q", email.substring(0, 13)).cookie(admin))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.total").value(1))
                 .andExpect(jsonPath("$.items[0].email").value(email));
         mvc.perform(get("/admin/users").param("q", "%").cookie(admin))

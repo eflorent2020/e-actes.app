@@ -79,6 +79,17 @@
 			<version>${awssdk.version}</version>
 		</dependency>
 		<!-- Swagger UI over the hand-written contract (src/main/resources/static/openapi.yaml) -->
+		<!-- Factur-X invoices (CONCEPTION-facturation.md §F10): PDF/A-3 with the CII XML, Liberation Sans embedded -->
+		<dependency>
+			<groupId>org.apache.pdfbox</groupId>
+			<artifactId>pdfbox</artifactId>
+			<version>3.0.5</version>
+		</dependency>
+		<dependency>
+			<groupId>org.apache.pdfbox</groupId>
+			<artifactId>xmpbox</artifactId>
+			<version>3.0.5</version>
+		</dependency>
 		<dependency>
 			<groupId>org.springdoc</groupId>
 			<artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>

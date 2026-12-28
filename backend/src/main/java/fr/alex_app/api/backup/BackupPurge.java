@@ -28,6 +28,18 @@ public class BackupPurge {
         this.events = events;
     }
 
+    /**
+     * Erases every backup of an account that stays (end of the 30 days kept after a subscription, §F19): the S3
+     * prefix is queued, the rows deleted (the vault's children go with it). Inside a transaction.
+     */
+    public void purgeAccountBackups(UUID userId) {
+        beforeAccountDeletion(userId);
+        for (String table : new String[] {"backup_gc", "backup_usage", "backup_usage_daily", "backup_alert",
+                "backup_confirmation", "backup_vault"}) {
+            jdbc.sql("DELETE FROM " + table + " WHERE user_id = :user").param("user", userId).update();
+        }
+    }
+
     /** Call inside the deleting transaction, before the account row is deleted. */
     public void beforeAccountDeletion(UUID userId) {
         rls.bind(userId);

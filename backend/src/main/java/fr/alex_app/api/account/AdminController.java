@@ -43,6 +43,7 @@ class AdminController {
     }
 
     @PutMapping("/{userId}/roles")
+    @fr.alex_app.api.security.otp.SensitiveAdminAction("change the roles of a user")
     AdminUser setRoles(@AuthenticationPrincipal AuthUser actor, @PathVariable UUID userId,
             @Valid @RequestBody RolesRequest body) {
         return admin.setRoles(actor.id(), userId, body.roles());

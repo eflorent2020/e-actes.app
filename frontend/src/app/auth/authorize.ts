@@ -93,6 +93,10 @@ const RESOURCE_LABELS: Record<string, { title: string; detail: string }> = {
     title: 'Identité de facturation du compte',
     detail:
       'le poste met à jour votre identité de facturation (raison sociale, adresse, SIREN, SIRET, TVA) depuis ses réglages',
+  },  'https://api.alex-app.fr/llm': {
+    title: 'Assistant IA d’alex-app.fr',
+    detail:
+      'le poste crée sa propre clé pour l’assistant IA de votre abonnement ; elle est révoquée avec le poste',
   },
 };
 

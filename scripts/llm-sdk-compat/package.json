@@ -1,0 +1,9 @@
+{
+  "name": "llm-sdk-compat",
+  "private": true,
+  "description": "The official OpenAI SDK against the model router (CONCEPTION-model-router.md §17). Run by SdkCompatibilityTests.",
+  "type": "module",
+  "dependencies": {
+    "openai": "4.104.0"
+  }
+}
