@@ -5,6 +5,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.function.BooleanSupplier;
 
 import org.springframework.http.HttpStatus;
 
@@ -20,10 +21,13 @@ public class Payments {
 
     private final PaymentProvider live;
     private final PaymentProvider test;
+    private final BooleanSupplier open;
 
-    public Payments(PaymentProvider live, PaymentProvider test) {
+    /** `open`: the sales switch (billing.payments.open) — closed, the live channel sells to no client. */
+    public Payments(PaymentProvider live, PaymentProvider test, BooleanSupplier open) {
         this.live = live;
         this.test = test;
+        this.open = open;
     }
 
     /** A billing tester: an admin, or an account given BILLING_TESTER. */
@@ -31,9 +35,14 @@ public class Payments {
         return roles != null && (roles.contains("ADMIN") || roles.contains(TESTER));
     }
 
-    /** The channel of an account: test for the testers, live for the others; empty when that channel is off. */
+    /** The channel of an account: test for the testers, live for the others; empty when off or closed. */
     public Optional<PaymentProvider> forRoles(Collection<String> roles) {
-        return Optional.ofNullable(tester(roles) ? test : live);
+        return tester(roles) ? Optional.ofNullable(test) : liveForSale();
+    }
+
+    /** The live channel, when it is on and the sales are open. */
+    public Optional<PaymentProvider> liveForSale() {
+        return live().filter(p -> open.getAsBoolean());
     }
 
     public PaymentProvider provider(Collection<String> roles) {

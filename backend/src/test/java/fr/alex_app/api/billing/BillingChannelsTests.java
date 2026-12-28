@@ -207,6 +207,30 @@ class BillingChannelsTests extends IntegrationTest {
     }
 
     @Test
+    void theSalesSwitchClosesTheLiveChannelToClientsOnly() throws Exception {
+        Cookie admin = adminSession(uniqueEmail());
+        Cookie client = customer(uniqueEmail(), "552100554");
+        Cookie tester = customer(uniqueEmail(), "552100554", "USER", "BILLING_TESTER");
+        try {
+            mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch("/admin/settings")
+                    .cookie(admin).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                    .content("{\"billing.payments.open\":0}")).andExpect(status().isOk());
+            mvc.perform(get("/billing/status")).andExpect(jsonPath("$.paymentsOpen").value(false));
+            mvc.perform(get("/account/billing/status").cookie(client)).andExpect(jsonPath("$.paymentsOpen").value(false));
+            assertThat(checkout(client, topUpPrice, false).getResponse().getContentAsString())
+                    .contains("BILLING_DISABLED");
+            // the testers go on paying in test
+            mvc.perform(get("/account/billing/status").cookie(tester)).andExpect(jsonPath("$.paymentsOpen").value(true));
+            assertThat(checkout(tester, topUpPrice, false).getResponse().getStatus()).isEqualTo(201);
+        } finally {
+            mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch("/admin/settings")
+                    .cookie(admin).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                    .content("{\"billing.payments.open\":1}")).andExpect(status().isOk());
+        }
+        mvc.perform(get("/billing/status")).andExpect(jsonPath("$.paymentsOpen").value(true));
+    }
+
+    @Test
     void anAdminMakesABillingTester() throws Exception {
         Cookie admin = adminSession(uniqueEmail());
         String email = uniqueEmail();

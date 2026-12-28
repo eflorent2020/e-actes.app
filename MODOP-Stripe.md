@@ -23,6 +23,10 @@ Communs aux deux comptes : version d'API `2026-12-16.endive` (`StripeProvider.AP
 webhooks) ; moyens de paiement `ALEX_STRIPE_PAYMENT_METHODS=card,sepa_debit` ; `ALEX_STRIPE_TERMS_CONSENT=true`
 une fois l'URL des CGUV renseignée dans le compte.
 
+**Interrupteur des ventes** : le réglage `billing.payments.open` (`PATCH /admin/settings`,
+`{"billing.payments.open": 0}` ou `1`, sans redémarrage). À 0, le canal live ne vend à aucun client (`/offres`
+affiche « Être prévenu de l'ouverture ») ; les testeurs, les webhooks et la synchronisation du catalogue continuent.
+
 Serveur : `poney.pianoml.org`, pile `/opt/alex/alex_app`, secrets dans `/opt/alex/alex_app/.env` (chmod 600,
 jamais commités), puis `docker compose up -d api`.
 
@@ -62,10 +66,12 @@ enregistrement) ; IBAN SEPA de test : `FR1420041010050500013M02606`.
    relances Smart Retries dans le délai de grâce de 14 jours, puis annulation de l'abonnement ; e-mails 3-D Secure
    de Stripe désactivés ; version d'API par défaut `2026-12-16.endive`.
 4. Clé restreinte live, portail client live, webhook live `…/stripe` (§1).
-5. `.env` : les trois variables live du §1, `ALEX_STRIPE_TERMS_CONSENT=true`.
-6. Administration : `catalog/reconcile` (crée les produits et prix live), `provider/test` → `ok` pour les deux
+5. **Interrupteur à 0** (`billing.payments.open`, §1) **avant** d'ajouter la clé : la vente reste fermée.
+6. `.env` : les trois variables live du §1, `ALEX_STRIPE_TERMS_CONSENT=true`.
+7. Administration : `catalog/reconcile` (crée les produits et prix live), `provider/test` → `ok` pour les deux
    modes.
-7. **Premier paiement réel** : une recharge de crédits (60 €) par un compte de l'éditeur **sans** le rôle
+8. **Ouverture**, le jour venu : interrupteur à 1 ; `/offres` propose aussitôt de souscrire.
+9. **Premier paiement réel** : une recharge de crédits (60 €) par un compte de l'éditeur **sans** le rôle
    testeur ; vérifier commande, facture `F2027-000001`, e-mail ; la rembourser
    (`POST /admin/billing/orders/{id}/refund`) et vérifier l'avoir.
 
