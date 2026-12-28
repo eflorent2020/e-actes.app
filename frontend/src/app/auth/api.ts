@@ -4,55 +4,9 @@
  * session HttpOnly `__Host-alex_session`, aucun token ne passe par JavaScript.
  */
 
-export type Role = 'USER' | 'ADMIN' | 'CUSTOMER' | 'FREEBIE';
-
-/** Le profil de facturation (alex.billing_profile) : numéros stockés sans séparateur, TVA en majuscules. */
-export interface BillingProfile {
-  company: string;
-  address: string;
-  siren: string;
-  siret: string | null;
-  vatNumber: string | null;
-  updatedAt: string;
-}
-
-/** Corps de PUT /api/account/billing : le profil entier, les optionnels peuvent être vides. */
-export interface BillingRequest {
-  company: string;
-  address: string;
-  siren: string;
-  siret: string | null;
-  vatNumber: string | null;
-}
-
-/** L'utilisateur connecté, tel qu'il se voit lui-même (GET /api/account, POST /api/auth/login). */
-export interface Account {
-  id: string;
-  email: string;
-  roles: Role[];
-  locale: 'fr' | 'en';
-  emailVerified: boolean;
-  createdAt: string;
-  passwordChangedAt?: string;
-  /** Toujours présent dans la réponse ; null tant que l'avocat n'a rien saisi. */
-  billing: BillingProfile | null;
-}
-
-/** RFC 9457 : détails de problème, avec un `code` stable côté machine. */
-export interface Problem {
-  type: string;
-  title: string;
-  status: number;
-  code: string;
-  detail?: string;
-  errors?: FieldError[];
-}
-
-export interface FieldError {
-  field: string;
-  code: string;
-  message?: string;
-}
+// Les types du contrat générés depuis openapi.yaml (src/app/api/types) : la source de vérité.
+export type { Account, BillingProfile, BillingRequest, Device, Role } from '../api/types';
+export type { FieldError, ProblemBody as Problem } from '../api/api-error';
 
 /** Corps des requêtes (schemas openapi.yaml). */
 export interface RegisterRequest {
@@ -177,15 +131,4 @@ export interface AccountBackup {
   usage: BackupUsagePoint[];
   events: BackupEventLine[];
   pairings: { deviceName: string; createdAt: string }[];
-}
-
-/** Une app de bureau reliée au compte (GET /api/account/devices). */
-export interface Device {
-  id: string;
-  name: string;
-  resources: string[];
-  createdAt: string;
-  lastUsedAt: string | null;
-  expiresAt: string;
-  revokedAt: string | null;
 }

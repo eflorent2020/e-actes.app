@@ -16,6 +16,7 @@ export const ICONS = {
   minus: 'M5.5 12h13',
   'arrow-right': 'M4.5 12h14m-5.5-5.5l5.5 5.5-5.5 5.5',
   'arrow-down': 'M12 4.5v14m-5.5-5.5l5.5 5.5 5.5-5.5',
+  'arrow-up': 'M12 19.5v-14m-5.5 5.5L12 5.5l5.5 5.5',
   'arrow-up-right': 'M7 17 17 7m-8.5 0H17v8.5',
   'chevron-down': 'M6 9.5l6 6 6-6',
   menu: 'M3.5 7h17m-17 5h17m-17 5h17',

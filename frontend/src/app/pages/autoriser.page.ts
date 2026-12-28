@@ -16,6 +16,7 @@ import type { RouteMeta } from '@analogjs/router';
 import { EaIcon } from '../ui/icon';
 import type { AuthorizationPreview } from '../auth/api';
 import { AuthService } from '../auth/auth.service';
+import { AuthApi } from '../api/auth.api';
 import { authErrorMessage } from '../auth/auth-errors';
 import { authorizationRequestOf, defaultDeviceName, resourceLabel } from '../auth/authorize';
 import { ROUTES } from '../routes';
@@ -141,6 +142,7 @@ export default class AutoriserPage {
   protected readonly ROUTES = ROUTES;
 
   private readonly auth = inject(AuthService);
+  private readonly authApi = inject(AuthApi);
   private readonly router = inject(Router);
   private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
   private readonly query = toSignal(inject(ActivatedRoute).queryParamMap);
@@ -179,7 +181,7 @@ export default class AutoriserPage {
       }
       if (this.checking || this.preview() || this.error()) return;
       this.checking = true;
-      this.auth.checkAuthorization(request).subscribe({
+      this.authApi.checkAuthorization(request).subscribe({
         next: (p) => this.preview.set(p),
         error: (err) => this.error.set(authErrorMessage(err)),
       });
@@ -206,7 +208,7 @@ export default class AutoriserPage {
     this.busy.set(true);
     this.error.set(null);
     const deviceName = this.deviceName.value.trim().slice(0, 64) || undefined;
-    this.auth.authorize({ ...request, approve, deviceName }).subscribe({
+    this.authApi.authorize({ ...request, approve, deviceName }).subscribe({
       next: ({ redirectTo }) => {
         this.sent.set(true);
         window.location.href = redirectTo;

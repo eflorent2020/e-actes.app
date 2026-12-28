@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@ang
 
 import { EaAlert } from './alert';
 import { EaIcon } from './icon';
-import { AuthService } from '../auth/auth.service';
+import { AccountApi } from '../api/account.api';
 import type { Device } from '../auth/api';
 import { authErrorMessage } from '../auth/auth-errors';
 import { deviceLine, liveDevices } from '../auth/backup';
@@ -80,7 +80,7 @@ import { deviceLine, liveDevices } from '../auth/backup';
   `,
 })
 export class EaDevicesPanel implements OnInit {
-  private readonly auth = inject(AuthService);
+  private readonly account = inject(AccountApi);
   protected readonly devices = signal<Device[] | null>(null);
   protected readonly pending = signal<string | null>(null);
   protected readonly wipe = signal(false);
@@ -102,7 +102,7 @@ export class EaDevicesPanel implements OnInit {
   protected revoke(d: Device): void {
     this.busy.set(true);
     this.error.set(null);
-    this.auth.revokeDevice(d.id, this.wipe()).subscribe({
+    this.account.revokeDevice(d.id, this.wipe()).subscribe({
       next: () => {
         this.busy.set(false);
         this.pending.set(null);
@@ -117,7 +117,7 @@ export class EaDevicesPanel implements OnInit {
   }
 
   private load(): void {
-    this.auth.devices().subscribe({
+    this.account.devices().subscribe({
       next: (list) => this.devices.set(liveDevices(list)),
       error: () => this.devices.set([]),
     });

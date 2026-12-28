@@ -1,8 +1,9 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
+import type { Observable } from 'rxjs';
 
 import { EaAlert } from './alert';
 import { EaIcon } from './icon';
-import { AuthService } from '../auth/auth.service';
+import { BackupApi } from '../api/backup.api';
 import type { AccountBackup } from '../auth/api';
 import { authErrorMessage } from '../auth/auth-errors';
 import {
@@ -252,7 +253,7 @@ import { textStamp } from '../auth/validators';
   `,
 })
 export class EaBackupPanel implements OnInit {
-  private readonly auth = inject(AuthService);
+  private readonly backup = inject(BackupApi);
   protected readonly state = signal<AccountBackup | null>(null);
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
@@ -275,14 +276,14 @@ export class EaBackupPanel implements OnInit {
   }
 
   protected request(id: string, decision: 'confirm' | 'cancel'): void {
-    this.run(this.auth.decideBackupRequest(id, decision));
+    this.run(this.backup.decideRequest(id, decision));
   }
 
   protected decide(n: number, decision: 'confirm' | 'restore'): void {
-    this.run(this.auth.decideQuarantine(n, decision));
+    this.run(this.backup.decideQuarantine(n, decision));
   }
 
-  private run(call: ReturnType<AuthService['decideQuarantine']>): void {
+  private run(call: Observable<void>): void {
     this.busy.set(true);
     this.error.set(null);
     call.subscribe({
@@ -295,7 +296,7 @@ export class EaBackupPanel implements OnInit {
   }
 
   private load(): void {
-    this.auth.backup().subscribe({
+    this.backup.get().subscribe({
       next: (s) => {
         this.busy.set(false);
         this.loaded.set(true);

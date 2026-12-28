@@ -24,6 +24,9 @@ import { fieldErrorText, lengthOf, passwordStrength } from '../auth/validators';
   selector: 'ea-field',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [ReactiveFormsModule, RouterLink, EaIcon],
+  // `id` est une entrée : sans ceci, l'hôte <ea-field id="email"> portait aussi l'attribut, l'identifiant était
+  // en double et le libellé désignait l'hôte au lieu du champ (aucun nom accessible pour les lecteurs d'écran).
+  host: { '[attr.id]': 'null' },
   template: `
     <div class="field">
       <div class="field__label">
