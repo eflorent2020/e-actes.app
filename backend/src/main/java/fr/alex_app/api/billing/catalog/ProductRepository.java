@@ -83,10 +83,13 @@ public class ProductRepository {
     public UUID insertPrice(BillingPrice p, Instant now) {
         return jdbc.sql("""
                 INSERT INTO billing_price (product_id, amount_ht_cents, vat_rate_bp, currency, billing_interval,
-                    external_price_ref, trial_days, trial_requires_payment_method, active, created_at)
-                VALUES (:product, :amount, :vat, 'EUR', :interval, :ref, :trial, :card, false, :now) RETURNING id""")
+                    external_price_ref, external_price_ref_test, trial_days, trial_requires_payment_method, active,
+                    created_at)
+                VALUES (:product, :amount, :vat, 'EUR', :interval, :ref, :refTest, :trial, :card, false, :now)
+                RETURNING id""")
                 .param("product", p.productId()).param("amount", p.amountHtCents()).param("vat", p.vatRateBp())
                 .param("interval", p.billingInterval().name()).param("ref", p.externalPriceRef())
+                .param("refTest", p.externalPriceRefTest())
                 .param("trial", p.trialDays()).param("card", p.trialRequiresPaymentMethod()).param("now", ts(now))
                 .query(UUID.class).single();
     }
@@ -103,9 +106,14 @@ public class ProductRepository {
         jdbc.sql("UPDATE billing_price SET active = :a WHERE id = :id").param("a", active).param("id", p.id()).update();
     }
 
-    public void setExternalRef(UUID priceId, String ref) {
-        jdbc.sql("UPDATE billing_price SET external_price_ref = :r WHERE id = :id").param("r", ref).param("id", priceId)
-                .update();
+    /** The provider's price of this price on the live channel, or on the test channel. */
+    public void setExternalRef(UUID priceId, String ref, boolean live) {
+        jdbc.sql("UPDATE billing_price SET " + (live ? "external_price_ref" : "external_price_ref_test")
+                + " = :r WHERE id = :id").param("r", ref).param("id", priceId).update();
+    }
+
+    public List<BillingPrice> allPrices() {
+        return jdbc.sql("SELECT * FROM billing_price ORDER BY created_at").query(this::mapPrice).list();
     }
 
     private Map<String, Object> params(BillingProduct p) {
@@ -139,6 +147,7 @@ public class ProductRepository {
         return new BillingPrice(rs.getObject("id", UUID.class), rs.getObject("product_id", UUID.class),
                 rs.getInt("amount_ht_cents"), rs.getInt("vat_rate_bp"), rs.getString("currency"),
                 BillingPrice.Interval.valueOf(rs.getString("billing_interval")), rs.getString("external_price_ref"),
+                rs.getString("external_price_ref_test"),
                 rs.getInt("trial_days"), rs.getBoolean("trial_requires_payment_method"), rs.getBoolean("active"),
                 instant(rs, "created_at"));
     }

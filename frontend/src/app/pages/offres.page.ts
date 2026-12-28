@@ -3,8 +3,10 @@ import {
   Component,
   PLATFORM_ID,
   computed,
+  effect,
   inject,
   signal,
+  untracked,
 } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { RouterLink } from '@angular/router';
@@ -19,6 +21,7 @@ import { ROUTES } from '../routes';
 import { EaIcon } from '../ui/icon';
 import { PageHero } from '../ui/page-hero';
 import { EaMoney } from '../ui/data/display';
+import { EaTestPayments } from '../ui/test-payments';
 
 const TITLE = 'Offres · alex-app.fr';
 const DESCRIPTION =
@@ -37,7 +40,7 @@ export const routeMeta: RouteMeta = {
 @Component({
   selector: 'ea-offres',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, PageHero, EaIcon, EaMoney],
+  imports: [RouterLink, PageHero, EaIcon, EaMoney, EaTestPayments],
   template: `
     <ea-page-hero eyebrow="Offres">
       <span heading>Le cabinet équipé, <em>essai gratuit de 90 jours</em></span>
@@ -50,6 +53,9 @@ export const routeMeta: RouteMeta = {
 
     <section class="section section--tight">
       <div class="wrap">
+        @if (testMode()) {
+          <ea-test-payments />
+        }
         <label class="check offers-trial">
           <input type="checkbox" [checked]="trial()" (change)="trial.set(!trial())" />
           <span
@@ -182,6 +188,8 @@ export default class OffresPage {
 
   protected readonly catalog = signal<PublicProduct[]>(CATALOG_SNAPSHOT);
   protected readonly paymentsOpen = signal(true);
+  /** Le compte connecté est testeur de la facturation : il paie sur le canal de test. */
+  protected readonly testMode = signal(false);
   protected readonly trial = signal(true);
 
   protected readonly base = computed(() =>
@@ -199,9 +207,19 @@ export default class OffresPage {
     this.billing
       .catalog()
       .subscribe({ next: (list) => list.length && this.catalog.set(list), error: () => undefined });
-    this.billing
-      .status()
-      .subscribe({ next: (s) => this.paymentsOpen.set(s.paymentsOpen), error: () => undefined });
+    // L'état des paiements de ce compte une fois connecté (un testeur paie en test), sinon celui du site.
+    effect(() => {
+      const account = this.auth.account();
+      untracked(() =>
+        (account ? this.billing.accountStatus() : this.billing.status()).subscribe({
+          next: (s) => {
+            this.paymentsOpen.set(s.paymentsOpen);
+            this.testMode.set(s.testMode);
+          },
+          error: () => undefined,
+        }),
+      );
+    });
   }
 
   protected price(p: PublicProduct) {

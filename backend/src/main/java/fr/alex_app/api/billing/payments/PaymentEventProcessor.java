@@ -15,7 +15,6 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.support.TransactionTemplate;
 
-import fr.alex_app.api.billing.BillingProperties;
 import fr.alex_app.api.billing.BillingSettings;
 import fr.alex_app.api.billing.checkout.CheckoutService;
 import fr.alex_app.api.billing.subscription.SubscriptionService;
@@ -26,8 +25,8 @@ import fr.alex_app.api.mail.Outbox.Template;
 /**
  * The provider's events (CONCEPTION-facturation.md §F8): signature checked before anything is written; recorded
  * once per (provider, event id); processed in the transaction that records it (a failure rolls everything back,
- * the event is kept FAILED, the admins are told, and the provider's retry processes it again); events of the
- * other mode (test / live) are ignored. Order is not guaranteed: the state machines ignore a step back.
+ * the event is kept FAILED, the admins are told, and the provider's retry processes it again); an event whose
+ * `livemode` is not its channel's (live / test webhook) is ignored. Order is not guaranteed: the state machines ignore a step back.
  */
 @Component
 public class PaymentEventProcessor {
@@ -52,20 +51,18 @@ public class PaymentEventProcessor {
     private final Payments payments;
     private final CheckoutService orders;
     private final SubscriptionService subscriptions;
-    private final BillingProperties properties;
     private final AdminEvents events;
     private final AppSettings settings;
     private final TransactionTemplate tx;
     private final Clock clock;
 
     public PaymentEventProcessor(JdbcClient jdbc, Payments payments, CheckoutService orders,
-            SubscriptionService subscriptions, BillingProperties properties, AdminEvents events, AppSettings settings,
+            SubscriptionService subscriptions, AdminEvents events, AppSettings settings,
             PlatformTransactionManager transactions, Clock clock) {
         this.jdbc = jdbc;
         this.payments = payments;
         this.orders = orders;
         this.subscriptions = subscriptions;
-        this.properties = properties;
         this.events = events;
         this.settings = settings;
         this.tx = new TransactionTemplate(transactions);
@@ -82,7 +79,7 @@ public class PaymentEventProcessor {
         } catch (SecurityException | IllegalArgumentException | tools.jackson.core.JacksonException e) {
             throw new BadSignature();
         }
-        return process(provider.code(), event, rawBody, false);
+        return process(provider, event, rawBody, false);
     }
 
     /** Admin replay: the event read again at the provider, processed even if it FAILED before. */
@@ -95,10 +92,11 @@ public class PaymentEventProcessor {
                     .orElseThrow(() -> new ProcessingFailed("unknown event"));
         }
         PaymentEvent event = provider.translate(raw);
-        return process(provider.code(), event, raw, true);
+        return process(provider, event, raw, true);
     }
 
-    private String process(String provider, PaymentEvent event, String rawBody, boolean replay) {
+    private String process(PaymentProvider channel, PaymentEvent event, String rawBody, boolean replay) {
+        String provider = channel.code();
         Instant received = clock.instant();
         try {
             return tx.execute(status -> {
@@ -116,7 +114,7 @@ public class PaymentEventProcessor {
                         return previous;
                     }
                 }
-                Outcome outcome = handle(event);
+                Outcome outcome = handle(channel, event);
                 String result = outcome.processed() ? "PROCESSED" : "IGNORED";
                 jdbc.sql("""
                         UPDATE payment_event SET status = :s, processed_at = :now, error = :note
@@ -144,10 +142,10 @@ public class PaymentEventProcessor {
         }
     }
 
-    private Outcome handle(PaymentEvent event) {
-        if (event.livemode() != properties.live()) {
-            return Outcome.ignored("livemode " + event.livemode() + " on a " + (properties.live() ? "live" : "test")
-                    + " server");
+    private Outcome handle(PaymentProvider channel, PaymentEvent event) {
+        if (event.livemode() != channel.live()) {
+            return Outcome.ignored("livemode " + event.livemode() + " on the " + (channel.live() ? "live" : "test")
+                    + " channel");
         }
         if (event.kind() == PaymentEvent.Kind.IGNORED) {
             return Outcome.ignored("type not used");

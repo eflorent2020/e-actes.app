@@ -79,6 +79,12 @@ public class OrderRepository {
                 .query(this::map).optional();
     }
 
+    /** The paid orders of the test channel whose rights may still run (purge of the test data). */
+    public List<Order> paidTest() {
+        return jdbc.sql("SELECT * FROM billing_order WHERE NOT livemode AND status IN ('PAID', 'PARTIALLY_REFUNDED', 'DISPUTED')")
+                .query(this::map).list();
+    }
+
     public List<Order> forUser(UUID userId) {
         return jdbc.sql("SELECT * FROM billing_order WHERE user_id = :u ORDER BY created_at DESC LIMIT 200")
                 .param("u", userId).query(this::map).list();

@@ -230,7 +230,7 @@ public class CreditService implements DeferredRevenueSource {
         return jdbc.sql("""
                 SELECT COALESCE(sum(o.amount_ht_cents * l.remaining_micro_eur / l.credits_micro_eur), 0)::bigint
                 FROM llm_credit_lot l JOIN billing_order o ON o.id = l.order_id
-                WHERE l.source = 'PURCHASE' AND l.expires_at > :at""").param("at", ts(at)).query(Long.class).single();
+                WHERE l.source = 'PURCHASE' AND o.livemode AND l.expires_at > :at""").param("at", ts(at)).query(Long.class).single();
     }
 
     /** `GET /admin/llm/credits/liability?month`: the month's movements by kind and source, and what remains. */

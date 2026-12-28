@@ -22,6 +22,12 @@ export function invoicePdfUrl(id: string): string {
  * La facturation du compte (tag Billing, CONCEPTION-facturation.md) : rien n'est accordé au retour du navigateur,
  * seulement à l'événement vérifié du prestataire — l'interface attend l'état du serveur (polling).
  */
+/** `GET /billing/status`, `GET /account/billing/status`. */
+export interface BillingStatus {
+  paymentsOpen: boolean;
+  testMode: boolean;
+}
+
 @Injectable({ providedIn: 'root' })
 export class BillingApi {
   private readonly api = inject(ApiClient);
@@ -32,8 +38,16 @@ export class BillingApi {
   }
 
   /** Les paiements sont-ils ouverts ? (page de vente, sans session ; faux : 503 BILLING_DISABLED au paiement) */
-  status(): Observable<{ paymentsOpen: boolean }> {
-    return this.api.get<{ paymentsOpen: boolean }>('/billing/status');
+  status(): Observable<BillingStatus> {
+    return this.api.get<BillingStatus>('/billing/status');
+  }
+
+  /**
+   * La même chose pour ce compte : un testeur de la facturation (ADMIN, BILLING_TESTER) paie sur le canal de test
+   * (`testMode` : cartes de test, factures TEST-F…, e-mails « [TEST] »).
+   */
+  accountStatus(): Observable<BillingStatus> {
+    return this.api.get<BillingStatus>('/account/billing/status');
   }
 
   /** Les produits, avec l'éligibilité du compte et la raison d'un refus. */

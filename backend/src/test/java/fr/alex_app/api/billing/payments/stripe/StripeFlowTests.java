@@ -59,10 +59,10 @@ class StripeFlowTests extends IntegrationTest {
 
     @DynamicPropertySource
     static void stripe(DynamicPropertyRegistry registry) {
-        registry.add("alex.billing.provider", () -> "stripe");
-        registry.add("alex.billing.secret-key", () -> "rk_test_restricted");
-        registry.add("alex.billing.webhook-secret", () -> SECRET);
-        registry.add("alex.billing.mode", () -> "test");
+        // Stripe on the test channel (the customers below are billing testers); the live channel stays the fake
+        registry.add("alex.billing.test.provider", () -> "stripe");
+        registry.add("alex.billing.test.secret-key", () -> "rk_test_restricted");
+        registry.add("alex.billing.test.webhook-secret", () -> SECRET);
         registry.add("alex.billing.stripe.api-base", () -> "http://127.0.0.1:" + STRIPE.getAddress().getPort());
         registry.add("alex.billing.stripe.webhook-url", () -> "https://api.test/payments/webhook/stripe");
         registry.add("alex.billing.stripe.terms-consent", () -> "true");
@@ -107,7 +107,7 @@ class StripeFlowTests extends IntegrationTest {
                     .formatted(path.substring(11));
         } else if (path.equals("/v1/webhook_endpoints")) {
             json = """
-                    {"data":[{"url":"https://api.test/payments/webhook/stripe","status":"enabled","api_version":"%s",
+                    {"data":[{"url":"https://api.test/payments/webhook/stripe-test","status":"enabled","api_version":"%s",
                      "enabled_events":["*"]}]}""".formatted(StripeProvider.API_VERSION);
         } else {
             json = "{\"id\":\"obj_" + n + "\"}";
@@ -153,12 +153,13 @@ class StripeFlowTests extends IntegrationTest {
 
     private UUID price(UUID product, int ht, String interval, int trialDays, String ref) {
         return jdbc.queryForObject("""
-                INSERT INTO billing_price (product_id, amount_ht_cents, billing_interval, trial_days, external_price_ref, active)
+                INSERT INTO billing_price (product_id, amount_ht_cents, billing_interval, trial_days, external_price_ref_test,
+                    active)
                 VALUES (?, ?, ?, ?, ?, true) RETURNING id""", UUID.class, product, ht, interval, trialDays, ref);
     }
 
     private Cookie customer(String email) throws Exception {
-        Cookie c = registeredUser(email);
+        Cookie c = registeredUser(email, "USER", "BILLING_TESTER");
         mvc.perform(put("/account/billing").cookie(c).with(csrf()).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"company\":\"Cabinet S\",\"address\":\"4 rue\\n75006 Paris\",\"siren\":\"552100554\"}"))
                 .andExpect(status().isOk());
@@ -185,7 +186,7 @@ class StripeFlowTests extends IntegrationTest {
                  "previous_attributes":%s}}"""
                 .formatted(UUID.randomUUID(), StripeProvider.API_VERSION, type, livemode, object, previous);
         long t = Instant.now().getEpochSecond();
-        MvcResult r = mvc.perform(post("/payments/webhook/stripe").contentType(MediaType.APPLICATION_JSON).content(body)
+        MvcResult r = mvc.perform(post("/payments/webhook/stripe-test").contentType(MediaType.APPLICATION_JSON).content(body)
                 .header("Stripe-Signature", "t=" + t + ",v1=" + StripeProvider.hmac(SECRET, t + "." + body))).andReturn();
         return r.getResponse().getStatus() + " " + r.getResponse().getContentAsString();
     }
@@ -222,10 +223,10 @@ class StripeFlowTests extends IntegrationTest {
         long before = jdbc.queryForObject("SELECT count(*) FROM payment_event", Long.class);
         String forged = "{\"id\":\"evt_forged\",\"type\":\"checkout.session.completed\",\"data\":{\"object\":" + paid + "}}";
         long old = Instant.now().getEpochSecond() - 600;
-        mvc.perform(post("/payments/webhook/stripe").contentType(MediaType.APPLICATION_JSON).content(forged)
+        mvc.perform(post("/payments/webhook/stripe-test").contentType(MediaType.APPLICATION_JSON).content(forged)
                 .header("Stripe-Signature", "t=" + old + ",v1=" + StripeProvider.hmac(SECRET, old + "." + forged)))
                 .andExpect(status().isBadRequest());
-        mvc.perform(post("/payments/webhook/stripe").contentType(MediaType.APPLICATION_JSON).content(forged)
+        mvc.perform(post("/payments/webhook/stripe-test").contentType(MediaType.APPLICATION_JSON).content(forged)
                 .header("Stripe-Signature", "t=1,v1=00")).andExpect(status().isBadRequest());
         assertThat(jdbc.queryForObject("SELECT count(*) FROM payment_event", Long.class)).isEqualTo(before);
         // the other mode's event: ignored
@@ -247,11 +248,12 @@ class StripeFlowTests extends IntegrationTest {
 
         // admin: the provider's health, a price checked against Stripe's
         mvc.perform(post("/admin/billing/provider/test").cookie(admin).with(csrf())).andExpect(status().isOk())
-                .andExpect(jsonPath("$.ok").value(true)).andExpect(jsonPath("$.apiVersion").value(StripeProvider.API_VERSION));
+                .andExpect(jsonPath("$.ok").value(true)).andExpect(jsonPath("$.test.apiVersion").value(StripeProvider.API_VERSION))
+                .andExpect(jsonPath("$.test.mode").value("test")).andExpect(jsonPath("$.live.provider").value("FAKE"));
         mvc.perform(post("/admin/billing/prices/" + offer3Price + "/check").cookie(admin).with(csrf()))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.differences").isEmpty());
+                .andExpect(status().isOk()).andExpect(jsonPath("$.test.differences").isEmpty());
         mvc.perform(post("/admin/billing/prices/" + offer2Price + "/check").cookie(admin).with(csrf()))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.differences[0]").value(
+                .andExpect(status().isOk()).andExpect(jsonPath("$.test.differences[0]").value(
                         org.hamcrest.Matchers.startsWith("amountTtcCents")));
     }
 

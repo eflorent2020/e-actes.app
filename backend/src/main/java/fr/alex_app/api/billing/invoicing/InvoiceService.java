@@ -51,10 +51,15 @@ public class InvoiceService {
             Instant paidAt, Instant periodStart, Instant periodEnd, String einvoiceStatus) {
     }
 
-    /** What to invoice: lines HT at their price's VAT rate. */
+    /**
+     * What to invoice: lines HT at their price's VAT rate. `live` false: a purchase of the test channel, numbered in
+     * its own series (TEST-F…), marked on the PDF, never transmitted, deletable with the test data.
+     */
     public record Request(UUID userId, UUID orderId, UUID subscriptionId, Map<String, Object> buyer,
-            List<FacturX.Line> lines, Instant paidAt, Instant periodStart, Instant periodEnd) {
+            List<FacturX.Line> lines, Instant paidAt, Instant periodStart, Instant periodEnd, boolean live) {
     }
+
+    static final String TEST_WATERMARK = "DOCUMENT DE TEST — sans valeur, aucun paiement réel";
 
     private final JdbcClient jdbc;
     private final JsonMapper json;
@@ -126,7 +131,7 @@ public class InvoiceService {
                 "siren", "732829320", "vatNumber", "FR44732829320");
         FacturX.Document d = document(s, "SPECIMEN", false, null, clock.instant(), buyer,
                 List.of(new FacturX.Line("Assistant IA — Essentiel, abonnement mensuel", 1, 4900, 2000)), clock.instant(),
-                null, null, true);
+                null, null, "SPÉCIMEN — sans valeur");
         return FacturX.pdf(d);
     }
 
@@ -151,38 +156,41 @@ public class InvoiceService {
                 : (int) Math.round(original.totalVatCents() * 10_000.0 / original.totalHtCents());
         int ht = (int) Math.round(amountTtcCents * 10_000.0 / (10_000 + rate));
         String description = "Avoir sur la facture " + original.number() + (reason == null ? "" : " — " + reason);
+        boolean live = jdbc.sql("SELECT livemode FROM invoice WHERE id = :i").param("i", invoiceId)
+                .query(Boolean.class).single();
         Request r = new Request(original.userId(), original.orderId(), original.subscriptionId(), buyer,
-                List.of(new FacturX.Line(description, 1, ht, rate)), clock.instant(), null, null);
+                List.of(new FacturX.Line(description, 1, ht, rate)), clock.instant(), null, null, live);
         return create("CREDIT_NOTE", r, original);
     }
 
     private InvoiceRow create(String kind, Request r, InvoiceRow corrects) {
         Instant now = clock.instant();
         Seller s = seller(now).orElseThrow(InvoiceService::notConfigured);
-        String number = next(kind.equals("INVOICE") ? "F" : "AV", now);
+        String series = (r.live() ? "" : "T") + (kind.equals("INVOICE") ? "F" : "AV");
+        String number = (r.live() ? "" : "TEST-") + next(series, now).substring(r.live() ? 0 : 1);
         FacturX.Document d = document(s, number, kind.equals("CREDIT_NOTE"), corrects == null ? null : corrects.number(),
-                now, r.buyer(), r.lines(), r.paidAt(), r.periodStart(), r.periodEnd(), false);
+                now, r.buyer(), r.lines(), r.paidAt(), r.periodStart(), r.periodEnd(), r.live() ? null : TEST_WATERMARK);
         byte[] pdf = FacturX.pdf(d);
         UUID id = jdbc.sql("""
                 INSERT INTO invoice (number, kind, user_id, order_id, subscription_id, corrects_invoice_id, seller_id,
                     buyer_snapshot, lines, total_ht_cents, total_vat_cents, total_ttc_cents, vat_mention, issued_at,
-                    paid_at, period_start, period_end, pdf, pdf_sha256)
+                    paid_at, period_start, period_end, pdf, pdf_sha256, livemode)
                 VALUES (:number, :kind, :user, :order, :sub, :corrects, :seller, CAST(:buyer AS jsonb), CAST(:lines AS jsonb),
-                    :ht, :vat, :ttc, :mention, :now, :paid, :ps, :pe, :pdf, :sha) RETURNING id""")
+                    :ht, :vat, :ttc, :mention, :now, :paid, :ps, :pe, :pdf, :sha, :live) RETURNING id""")
                 .param("number", number).param("kind", kind).param("user", r.userId()).param("order", r.orderId())
                 .param("sub", r.subscriptionId()).param("corrects", corrects == null ? null : corrects.id())
                 .param("seller", s.id()).param("buyer", json.writeValueAsString(r.buyer()))
                 .param("lines", json.writeValueAsString(r.lines())).param("ht", d.totalHtCents())
                 .param("vat", d.totalVatCents()).param("ttc", d.totalTtcCents()).param("mention", d.vatMention())
                 .param("now", ts(now)).param("paid", ts(r.paidAt())).param("ps", ts(r.periodStart()))
-                .param("pe", ts(r.periodEnd())).param("pdf", pdf).param("sha", sha256(pdf)).query(UUID.class).single();
+                .param("pe", ts(r.periodEnd())).param("pdf", pdf).param("sha", sha256(pdf)).param("live", r.live()).query(UUID.class).single();
         return find(id).orElseThrow();
     }
 
     /** The document: VAT per the seller's regime and the buyer's country, mentions, totals. (pure parts tested) */
     FacturX.Document document(Seller s, String number, boolean creditNote, String corrects, Instant issued,
             Map<String, Object> buyer, List<FacturX.Line> lines, Instant paidAt, Instant periodStart, Instant periodEnd,
-            boolean specimen) {
+            String watermark) {
         FacturX.Vat vat = vatCategory(s.vatRegime(), str(buyer.get("vatNumber")));
         String mention = switch (vat) {
             case E -> "TVA non applicable, art. 293 B du CGI.";
@@ -203,7 +211,7 @@ public class InvoiceService {
                 str(buyer.get("siren")), str(buyer.get("vatNumber")), buyer.get("siret") == null ? null : "SIRET " + buyer.get("siret"));
         return new FacturX.Document(number, creditNote, corrects, issued, seller, client, lines, vat, mention, ht, tva,
                 ht + tva, paidAt, periodStart, periodEnd,
-                FacturX.mentions(mention, s.vatOnDebits(), s.latePaymentTerms(), legal), specimen);
+                FacturX.mentions(mention, s.vatOnDebits(), s.latePaymentTerms(), legal), watermark);
     }
 
     /** Franchise: exempt; a buyer with a VAT number of another EU State: reverse charge; else standard. (pure, tested) */
@@ -286,11 +294,11 @@ public class InvoiceService {
                 .optional().orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND", "No such invoice."));
     }
 
-    /** Gaps in the numbering of each series and year (should be empty). */
+    /** Gaps in the numbering of each legal series and year (should be empty); the test series are not legal. */
     public List<Map<String, Object>> sequenceCheck() {
         return jdbc.sql("""
                 WITH n AS (SELECT left(number, 1) AS series, substring(number from '^[A-Z]+([0-9]{4})')::int AS year,
-                                  substring(number from '-([0-9]+)$')::int AS no FROM invoice)
+                                  substring(number from '-([0-9]+)$')::int AS no FROM invoice WHERE livemode)
                 SELECT series, year, count(*) AS issued, max(no) AS last, max(no) - count(*) AS gaps
                 FROM n GROUP BY series, year ORDER BY year, series""").query().listOfRows();
     }

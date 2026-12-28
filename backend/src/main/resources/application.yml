@@ -125,15 +125,20 @@ alex:
     master-key: ${ALEX_LLM_MASTER_KEY:}
     key-id: "1"
     upstream-guard: STRICT
-  # Payments (CONCEPTION-facturation.md §F8): `fake` (development, tests: no money, signed local events), `stripe`
-  # (lot 8) or `disabled`. The secret key has restricted rights; `mode` (test / live) is checked against each event.
-  # `master-key` (32 bytes, base64) encrypts the e-invoicing platform's credentials (optional until it is set up).
+  # Payments (CONCEPTION-facturation.md §F8, MODOP-Stripe.md): two channels, each `fake` (development, tests: no
+  # money, signed local events), `stripe` or `disabled`. The live channel serves every account (a live key), the
+  # test channel the billing testers, ADMIN and BILLING_TESTER (a test key, webhook …/payments/webhook/stripe-test).
+  # Keys with restricted rights. `master-key` (32 bytes, base64) encrypts the e-invoicing platform's credentials.
   billing:
     provider: ${ALEX_PAYMENT_PROVIDER:disabled}
     secret-key: ${ALEX_PAYMENT_SECRET_KEY:}
     webhook-secret: ${ALEX_PAYMENT_WEBHOOK_SECRET:}
-    mode: ${ALEX_PAYMENT_MODE:test}
     master-key: ${ALEX_BILLING_MASTER_KEY:}
+    test:
+      provider: ${ALEX_PAYMENT_TEST_PROVIDER:disabled}
+      secret-key: ${ALEX_PAYMENT_TEST_SECRET_KEY:}
+      webhook-secret: ${ALEX_PAYMENT_TEST_WEBHOOK_SECRET:}
+      portal-configuration: ${ALEX_STRIPE_TEST_PORTAL_CONFIGURATION:}
     # Stripe (lot 8): the customer portal's configuration (invoice history hidden: alex-app.fr's invoices are the
     # only ones) and this server's webhook URL, checked by the admin's health check.
     stripe:

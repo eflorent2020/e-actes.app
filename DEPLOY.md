@@ -142,25 +142,31 @@ after a subscription ends.
 (`StripeProvider.API_VERSION`, `2026-12-16.endive`); the webhook endpoint must use the same version. Stripe only
 collects: alex-app.fr issues the invoices (Factur-X).
 
-1. *Restricted key* (Developers → API keys → Create restricted key), `ALEX_PAYMENT_SECRET_KEY=rk_live_…`, with
-   **write**: Customers, Checkout Sessions, Subscriptions, Subscription schedules, Refunds, Customer portal;
-   **read**: Prices, Events, Webhook endpoints. Nothing else. The key's mode must match `ALEX_PAYMENT_MODE`
-   (`rk_test_` ↔ `test`, `rk_live_` ↔ `live`): the API refuses to start otherwise.
-2. *Products and prices*: one Stripe price per price of ours, **amount VAT included** (what is charged; Stripe Tax
-   off), recurring monthly for the subscriptions, then its id in `external_price_ref` (admin API) and
-   `POST /admin/billing/prices/{id}/check` (amount TTC, currency, interval, active). The trial is set by our checkout
-   (`trial_days`), not on the Stripe price. A top-up may have no Stripe price (an inline amount is sent).
-3. *Webhook endpoint* `https://api.alex-app.fr/payments/webhook/stripe`, API version as above, events:
+**Two channels side by side** (MODOP-Stripe.md): **live** (`ALEX_PAYMENT_PROVIDER`, `ALEX_PAYMENT_SECRET_KEY`,
+`ALEX_PAYMENT_WEBHOOK_SECRET`, `ALEX_STRIPE_PORTAL_CONFIGURATION`, webhook `…/payments/webhook/stripe`) for every
+account, **test** (`ALEX_PAYMENT_TEST_PROVIDER`, `ALEX_PAYMENT_TEST_SECRET_KEY`, `ALEX_PAYMENT_TEST_WEBHOOK_SECRET`,
+`ALEX_STRIPE_TEST_PORTAL_CONFIGURATION`, webhook `…/payments/webhook/stripe-test`) for the billing testers (ADMIN,
+BILLING_TESTER). Each channel is `stripe`, `fake` or `disabled`; the steps below apply to each Stripe account.
+
+1. *Restricted key* (Developers → API keys → Create restricted key), `rk_live_…` on the live channel, `rk_test_…` on
+   the test one (the API refuses to start otherwise), with **write**: Products, Prices, Customers, Checkout Sessions,
+   Subscriptions, Subscription schedules, Refunds, Customer portal; **read**: Events, Webhook endpoints. Nothing else.
+2. *Products and prices* follow our catalogue: a price added in the admin gets its Stripe price on each channel
+   (product id = our code, **amount VAT included**, `tax_behavior=inclusive`, Stripe Tax off, lookup key
+   `alex-<price id>`), archived when deactivated; `POST /admin/billing/catalog/reconcile` creates what is missing and
+   compares; `POST /admin/billing/prices/{id}/check` per channel. The trial is set by our checkout (`trial_days`).
+3. *Webhook endpoint* (one per account: `…/payments/webhook/stripe` live, `…/payments/webhook/stripe-test` test),
+   API version as above, events:
    `checkout.session.completed`, `checkout.session.expired`, `checkout.session.async_payment_succeeded`,
    `checkout.session.async_payment_failed`, `customer.subscription.created`, `customer.subscription.updated`
    (a cancellation asked or withdrawn in the portal), `customer.subscription.deleted`,
    `invoice.paid`, `invoice.payment_failed`, `invoice.payment_action_required`, `charge.refunded`,
-   `charge.dispute.created`, `charge.dispute.closed`, `payment_intent.processing`. Its signing secret is
-   `ALEX_PAYMENT_WEBHOOK_SECRET`. `POST /admin/billing/provider/test` checks the endpoint, its version and its events.
+   `charge.dispute.created`, `charge.dispute.closed`, `payment_intent.processing`. Its signing secret is the
+   channel's `…WEBHOOK_SECRET`. `POST /admin/billing/provider/test` checks each channel's endpoint, version, events.
 4. *Stripe's own documents off*: Settings → Customer emails: no receipts for successful payments or refunds, no
    invoice emails; Billing → Subscriptions: no "send invoices" emails. Customer portal configuration with **invoice
-   history disabled**, payment method update and cancellation (at period end) enabled; its id in
-   `ALEX_STRIPE_PORTAL_CONFIGURATION`.
+   history disabled**, payment method update and cancellation (at period end) enabled; its id in the channel's
+   `…PORTAL_CONFIGURATION`.
 5. *Retries and SCA*: Billing → Revenue recovery: Smart Retries within the grace period
    (`billing.subscription.grace-period`, 14 days), "cancel the subscription" after the last attempt; 3-D Secure emails
    off (we send `BILLING_PAYMENT_ACTION_REQUIRED` with Stripe's hosted link). Card and SEPA Debit enabled (Settings →
@@ -171,12 +177,12 @@ collects: alex-app.fr issues the invoices (Factur-X).
    statement descriptor `ALEX-APP.FR`. The site's checkbox records the accepted version (`BillingTerms.VERSION`, in
    the order's or the subscription's buyer snapshot); once the terms URL is set, `ALEX_STRIPE_TERMS_CONSENT=true`
    also asks for it on Stripe's page (`consent_collection`; without the URL Stripe refuses the session).
-7. `.env`: `ALEX_PAYMENT_PROVIDER=stripe`, `ALEX_PAYMENT_MODE=live`, then `docker compose up -d api`.
+7. `.env`: the channel's variables, then `docker compose up -d api`, then `catalog/reconcile` and `provider/test`.
 
-*Test mode end to end* (before going live, and after changing the adapter): a test key (`rk_test_…`),
-`ALEX_PAYMENT_MODE=test`, and the Stripe CLI relaying the events to a local API:
-`stripe listen --forward-to localhost:8095/api/payments/webhook/stripe` (its `whsec_…`
-as `ALEX_PAYMENT_WEBHOOK_SECRET`; the relay sends the events in the account's default API version, which must be
+*Test channel end to end, locally* (after changing the adapter): `ALEX_PAYMENT_TEST_PROVIDER=stripe`, a test key
+(`rk_test_…`) and the Stripe CLI relaying the events to the local API:
+`stripe listen --forward-to localhost:8095/api/payments/webhook/stripe-test` (its `whsec_…`
+as `ALEX_PAYMENT_TEST_WEBHOOK_SECRET`; the relay sends the events in the account's default API version, which must be
 `StripeProvider.API_VERSION`: Workbench → Overview). Then run the sales page's journeys with Stripe's test cards (`4242…` paid,
 `4000 0027 6000 3184` 3-D Secure, `4000 0000 0000 0341` declined after attach, SEPA `FR1420041010050500013M02606`),
 `stripe trigger` for disputes, and Test clocks to end a trial or renew a period; every step must show the same
@@ -292,7 +298,10 @@ location /api/llm/ {
 | `ALEX_STRIPE_WEBHOOK_URL` | `https://api.alex-app.fr/payments/webhook/stripe` | checked by the provider's health check |
 | `ALEX_PAYMENT_SECRET_KEY` | — | the provider's secret key, **restricted rights** |
 | `ALEX_PAYMENT_WEBHOOK_SECRET` | — | the signing secret of `POST /api/payments/webhook/{provider}` |
-| `ALEX_PAYMENT_MODE` | `live` (prod) | `test` / `live`, checked against every event (`livemode`): an event of the other mode is ignored |
+| `ALEX_PAYMENT_TEST_PROVIDER` | `disabled` (prod), `fake` (local) | the test channel (billing testers): `fake`, `stripe` or `disabled` |
+| `ALEX_PAYMENT_TEST_SECRET_KEY` | — | the Stripe test account's key (`rk_test_…`) |
+| `ALEX_PAYMENT_TEST_WEBHOOK_SECRET` | — | the signing secret of `POST /api/payments/webhook/stripe-test` |
+| `ALEX_STRIPE_TEST_PORTAL_CONFIGURATION` | — | the test account's customer portal configuration |
 
 **Rotating keys**
 

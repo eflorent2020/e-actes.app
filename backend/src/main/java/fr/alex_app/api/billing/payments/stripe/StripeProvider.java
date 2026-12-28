@@ -45,20 +45,25 @@ public class StripeProvider implements PaymentProvider {
     private static final Logger log = LoggerFactory.getLogger(StripeProvider.class);
 
     private final BillingProperties properties;
+    private final BillingProperties.Channel channel;
     private final JsonMapper json;
     private final Clock clock;
     private final HttpClient http;
 
-    public StripeProvider(BillingProperties properties, JsonMapper json, Clock clock) {
-        if (properties.secretKey() == null || properties.secretKey().isBlank()
-                || properties.webhookSecret() == null || properties.webhookSecret().isBlank()) {
-            throw new IllegalStateException("Stripe needs ALEX_PAYMENT_SECRET_KEY and ALEX_PAYMENT_WEBHOOK_SECRET");
+    /** One channel: the live one needs a live key, the test one a test key (never the other way round). */
+    public StripeProvider(BillingProperties properties, BillingProperties.Channel channel, JsonMapper json, Clock clock) {
+        String prefix = channel.live() ? "ALEX_PAYMENT_" : "ALEX_PAYMENT_TEST_";
+        if (channel.secretKey() == null || channel.secretKey().isBlank()
+                || channel.webhookSecret() == null || channel.webhookSecret().isBlank()) {
+            throw new IllegalStateException("Stripe needs " + prefix + "SECRET_KEY and " + prefix + "WEBHOOK_SECRET");
         }
-        boolean liveKey = properties.secretKey().startsWith("sk_live_") || properties.secretKey().startsWith("rk_live_");
-        if (liveKey != properties.live()) {
-            throw new IllegalStateException("ALEX_PAYMENT_MODE does not match the Stripe key's mode");
+        boolean liveKey = channel.secretKey().startsWith("sk_live_") || channel.secretKey().startsWith("rk_live_");
+        if (liveKey != channel.live()) {
+            throw new IllegalStateException(prefix + "SECRET_KEY: a " + (channel.live() ? "live" : "test")
+                    + " key is expected on the " + (channel.live() ? "live" : "test") + " channel");
         }
         this.properties = properties;
+        this.channel = channel;
         this.json = json;
         this.clock = clock;
         this.http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
@@ -66,7 +71,12 @@ public class StripeProvider implements PaymentProvider {
 
     @Override
     public String code() {
-        return "STRIPE";
+        return channel.code();
+    }
+
+    @Override
+    public boolean live() {
+        return channel.live();
     }
 
     // ------------------------------------------------------------------ outgoing
@@ -214,7 +224,7 @@ public class StripeProvider implements PaymentProvider {
     @Override
     public String portalUrl(String customerId, String returnUrl) {
         Form f = new Form().add("customer", customerId).add("return_url", returnUrl);
-        String configuration = properties.stripe().portalConfiguration();
+        String configuration = channel.portalConfiguration();
         if (configuration != null && !configuration.isBlank()) {
             f.add("configuration", configuration);
         }
@@ -229,6 +239,40 @@ public class StripeProvider implements PaymentProvider {
     @Override
     public String fetchEvent(String eventId) {
         return send("GET", "/v1/events/" + eventId, null, null);
+    }
+
+    @Override
+    public String ensurePrice(PriceSpec spec) {
+        // the product (identifier = our code), its name kept in step
+        JsonNode product = get("/v1/products?limit=1&ids%5B%5D=" + spec.productCode()).path("data").path(0);
+        if (!product.isObject()) {
+            post("/v1/products", new Form().add("id", spec.productCode()).add("name", spec.productName())
+                    .add("metadata[code]", spec.productCode()), "product-" + spec.productCode());
+        } else if (!spec.productName().equals(product.path("name").asString())) {
+            post("/v1/products/" + spec.productCode(), new Form().add("name", spec.productName()), null);
+        }
+        String lookup = "alex-" + spec.priceId();
+        JsonNode found = get("/v1/prices?limit=1&lookup_keys%5B%5D=" + lookup).path("data").path(0);
+        if (found.isObject()) {
+            return found.path("id").asString();
+        }
+        Form f = new Form().add("product", spec.productCode()).add("currency", "eur")
+                .add("unit_amount", Integer.toString(spec.amountTtcCents())).add("tax_behavior", "inclusive")
+                .add("lookup_key", lookup).add("nickname", spec.productName())
+                .add("metadata[code]", spec.productCode()).add("metadata[price_id]", spec.priceId())
+                .add("metadata[amount_ht_cents]", Integer.toString(spec.amountHtCents()))
+                .add("metadata[vat_rate_bp]", Integer.toString(spec.vatRateBp()));
+        if (!"NONE".equals(spec.interval())) {
+            f.add("recurring[interval]", spec.interval().toLowerCase(java.util.Locale.ROOT));
+        }
+        return post("/v1/prices", f, "price-" + spec.priceId()).path("id").asString();
+    }
+
+    @Override
+    public void archivePrice(String externalPriceRef) {
+        if (externalPriceRef != null) {
+            post("/v1/prices/" + externalPriceRef, new Form().add("active", "false"), null);
+        }
     }
 
     @Override
@@ -251,20 +295,21 @@ public class StripeProvider implements PaymentProvider {
     @Override
     public Map<String, Object> healthCheck() {
         Map<String, Object> out = new LinkedHashMap<>();
-        out.put("provider", "STRIPE");
+        out.put("provider", code());
         out.put("apiVersion", API_VERSION);
-        out.put("mode", properties.live() ? "live" : "test");
+        out.put("mode", channel.live() ? "live" : "test");
+        out.put("webhookUrl", channel.webhookUrl());
         try {
             JsonNode endpoints = get("/v1/webhook_endpoints?limit=100");
             JsonNode mine = null;
             for (JsonNode e : endpoints.path("data")) {
-                if (properties.stripe().webhookUrl().equals(e.path("url").asString())) {
+                if (channel.webhookUrl().equals(e.path("url").asString())) {
                     mine = e;
                 }
             }
             if (mine == null) {
                 out.put("ok", false);
-                out.put("problem", "no webhook endpoint for " + properties.stripe().webhookUrl());
+                out.put("problem", "no webhook endpoint for " + channel.webhookUrl());
                 return out;
             }
             List<String> enabled = new ArrayList<>();
@@ -287,7 +332,7 @@ public class StripeProvider implements PaymentProvider {
 
     @Override
     public PaymentEvent verify(String rawBody, Map<String, String> headers) {
-        if (!signatureValid(headers.get("stripe-signature"), rawBody, properties.webhookSecret(), clock.instant())) {
+        if (!signatureValid(headers.get("stripe-signature"), rawBody, channel.webhookSecret(), clock.instant())) {
             throw new SecurityException("bad signature");
         }
         return translate(rawBody);
@@ -346,7 +391,7 @@ public class StripeProvider implements PaymentProvider {
 
     private String send(String method, String path, Form form, String idempotencyKey) {
         HttpRequest.Builder b = HttpRequest.newBuilder(URI.create(properties.stripe().apiBase() + path))
-                .timeout(Duration.ofSeconds(30)).header("Authorization", "Bearer " + properties.secretKey())
+                .timeout(Duration.ofSeconds(30)).header("Authorization", "Bearer " + channel.secretKey())
                 .header("Stripe-Version", API_VERSION);
         if (idempotencyKey != null) {
             b.header("Idempotency-Key", idempotencyKey);

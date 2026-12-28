@@ -15,15 +15,15 @@ class PriceCheckTests {
 
     private static BillingPrice price(String ref) {
         return new BillingPrice(UUID.randomUUID(), UUID.randomUUID(), 4900, 2000, "EUR", BillingPrice.Interval.MONTH, ref,
-                90, true, true, Instant.now());
+                null, 90, true, true, Instant.now());
     }
 
     @Test
     void differencesAreListed() {
-        assertThat(PriceCheck.differences(price(null), Map.of())).containsExactly("externalPriceRef: none");
-        assertThat(PriceCheck.differences(price("p"), Map.of())).containsExactly("provider: unknown price");
-        assertThat(PriceCheck.differences(price("p"), Map.of("amountTtcCents", 5880, "currency", "eur",
+        assertThat(PriceCheck.differences(price(null), null, Map.of())).containsExactly("externalPriceRef: none");
+        assertThat(PriceCheck.differences(price("p"), "p", Map.of())).containsExactly("provider: unknown price");
+        assertThat(PriceCheck.differences(price("p"), "p", Map.of("amountTtcCents", 5880, "currency", "eur",
                 "interval", "MONTH", "active", true))).isEmpty();
-        assertThat(PriceCheck.differences(price("p"), Map.of("amountTtcCents", 4900, "active", false))).hasSize(2);
+        assertThat(PriceCheck.differences(price("p"), "p", Map.of("amountTtcCents", 4900, "active", false))).hasSize(2);
     }
 }
