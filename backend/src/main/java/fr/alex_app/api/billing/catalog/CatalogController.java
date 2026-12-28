@@ -33,7 +33,7 @@ class CatalogController {
     @GetMapping("/billing/status")
     ResponseEntity<BillingStatus> status() {
         return ResponseEntity.ok().cacheControl(CacheControl.maxAge(java.time.Duration.ofMinutes(1)).cachePublic())
-                .body(new BillingStatus(payments.live().isPresent(), false));
+                .body(new BillingStatus(payments.liveForSale().isPresent(), false));
     }
 
     /** The same for this account: a billing tester pays on the test channel. */

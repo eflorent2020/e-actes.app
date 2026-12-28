@@ -20,6 +20,8 @@ public class BillingSettings implements SettingDefinitions {
     public static final String GRACE = "billing.subscription.grace-period";
     public static final String TRIAL_REMINDER_DAYS = "billing.trial.reminder-days";
     public static final String PAYLOAD_RETENTION = "billing.event-payload-retention";
+    /** 1: the live channel sells; 0: closed to the clients (the testers, webhooks and catalogue go on). */
+    public static final String PAYMENTS_OPEN = "billing.payments.open";
 
     @Override
     public List<SettingDefinition> definitions() {
@@ -31,6 +33,8 @@ public class BillingSettings implements SettingDefinitions {
                         "Rights kept after a failed renewal (covers the provider's retries)."),
                 integer(TRIAL_REMINDER_DAYS, 7, 1, 30, "Days before the end of a trial when the customer is reminded."),
                 duration(PAYLOAD_RETENTION, Duration.ofDays(395), Duration.ofDays(183), Duration.ofDays(3660),
-                        "Payment events keep their payload (personal data) this long."));
+                        "Payment events keep their payload (personal data) this long."),
+                integer(PAYMENTS_OPEN, 1, 0, 1,
+                        "1: the clients may pay (live channel); 0: closed to them, billing testers excepted."));
     }
 }

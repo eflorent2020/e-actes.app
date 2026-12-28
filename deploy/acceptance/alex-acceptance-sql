@@ -1,0 +1,8 @@
+#!/bin/sh
+# Forced command of the acceptance tests' SSH key (frontend/src/tests/acceptance/README.md): SQL read on stdin,
+# run as the role `alex` (its own schema only, never mcp's), one transaction, stops at the first error.
+# Installed by deploy/acceptance/install.sh as /usr/local/sbin/alex-acceptance-sql.
+set -eu
+password=$(sed -n 's/^ALEX_DB_PASSWORD=//p' /opt/alex/alex_app/.env)
+exec docker exec -i -e PGPASSWORD="$password" alex_mcp-db-1 \
+    psql -h 127.0.0.1 -U alex -d legi -v ON_ERROR_STOP=1 --single-transaction -tAq
