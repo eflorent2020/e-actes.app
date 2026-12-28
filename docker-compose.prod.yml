@@ -21,6 +21,8 @@ services:
       ALEX_MAIL_FROM: ${ALEX_MAIL_FROM:-alex-app.fr <no-reply@alex-app.fr>}
       # Encrypts the admins' TOTP secrets: generated once by install.sh, never changed (or every admin re-enrols).
       ALEX_OTP_MASTER_KEY: ${ALEX_OTP_MASTER_KEY:?set ALEX_OTP_MASTER_KEY in .env (deploy/install.sh generates it)}
+      # Encrypts the model providers' API keys (CONCEPTION-model-router.md §5.3): generated once, never changed.
+      ALEX_LLM_MASTER_KEY: ${ALEX_LLM_MASTER_KEY:?set ALEX_LLM_MASTER_KEY in .env (deploy/install.sh generates it)}
     mem_limit: ${API_MEM_LIMIT:-512m}
     cpus: ${API_CPUS:-1}
     networks:

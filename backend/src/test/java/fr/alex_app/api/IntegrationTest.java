@@ -28,7 +28,9 @@ import jakarta.servlet.http.Cookie;
         "alex.rate-limit.enabled=false",
         "alex.public-url=https://www.test",
         "alex.oauth.issuer=https://api.test",
-        "alex.admin-mfa.master-key=" + IntegrationTest.OTP_MASTER_KEY })
+        "alex.admin-mfa.master-key=" + IntegrationTest.OTP_MASTER_KEY,
+        "alex.llm.master-key=" + IntegrationTest.OTP_MASTER_KEY,
+        "alex.llm.upstream-guard=OFF" })
 @AutoConfigureMockMvc
 public abstract class IntegrationTest {
 

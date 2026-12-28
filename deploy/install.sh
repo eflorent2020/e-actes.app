@@ -117,6 +117,8 @@ fi
 grep -q '^ALEX_MAIL_MODE=' .env || set_env ALEX_MAIL_MODE disabled
 # Admins' second factor: the key that encrypts their TOTP secrets, generated once (CONCEPTION-admin-otp.md).
 grep -q '^ALEX_OTP_MASTER_KEY=' .env || set_env ALEX_OTP_MASTER_KEY "$(openssl rand -base64 32)"
+# Model router: the key that encrypts the providers' API keys, generated once (CONCEPTION-model-router.md §5.3).
+grep -q '^ALEX_LLM_MASTER_KEY=' .env || set_env ALEX_LLM_MASTER_KEY "$(openssl rand -base64 32)"
 # 384m (first installs) is too tight since accounts landed: Argon2id takes 19 MiB per concurrent hash.
 if [ "$(sed -n 's/^API_MEM_LIMIT=//p' .env)" = 384m ]; then set_env API_MEM_LIMIT 512m; fi
 chmod 600 .env

@@ -104,6 +104,14 @@ alex:
         roles: [USER]
   rate-limit:
     enabled: true
+  # Model router (CONCEPTION-model-router.md): providers' API keys are encrypted with the master key (32 bytes,
+  # base64). `enabled` opens /llm/v1/** (closed until metering exists). `upstream-guard` STRICT: https and public
+  # addresses only for the providers' URLs.
+  llm:
+    enabled: ${ALEX_LLM_ENABLED:false}
+    master-key: ${ALEX_LLM_MASTER_KEY:}
+    key-id: "1"
+    upstream-guard: STRICT
   # Administrators' second factor (CONCEPTION-admin-otp.md): TOTP for every /admin/** route, a fresh code for the
   # sensitive actions. The master key (32 bytes, base64) encrypts the TOTP secrets: without it no admin can enrol.
   admin-mfa:
