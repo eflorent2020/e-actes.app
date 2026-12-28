@@ -19,7 +19,7 @@ public final class AccountDtos {
     private AccountDtos() {
     }
 
-    public enum Role { USER, ADMIN, CUSTOMER, FREEBIE, BACKUP_BETA, LLM_ROUTER }
+    public enum Role { USER, ADMIN, CUSTOMER, FREEBIE, BACKUP_BETA, LLM_ROUTER, BILLING_TESTER }
 
     public record RegisterRequest(
             @NotBlank @Email @Size(max = 254) String email,

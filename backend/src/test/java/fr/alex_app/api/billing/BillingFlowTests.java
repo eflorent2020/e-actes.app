@@ -87,7 +87,14 @@ class BillingFlowTests extends IntegrationTest {
     Recorder recorder;
 
     @Autowired
+    fr.alex_app.api.billing.payments.Payments channels;
+
     FakeProvider fake;
+
+    @org.junit.jupiter.api.BeforeEach
+    void liveFake() {
+        fake = (FakeProvider) channels.live().orElseThrow();
+    }
 
     @Autowired
     SubscriptionService subscriptions;
@@ -306,7 +313,7 @@ class BillingFlowTests extends IntegrationTest {
         MvcResult r = checkout(c, topUpPrice, false);
         String order = json(r, "$.orderId");
         String body = """
-                {"id":"fevt_forged_%s","type":"payment.succeeded","livemode":false,"data":{"order":"%s","payment":"fpay_x","amount":6000,"currency":"EUR"}}"""
+                {"id":"fevt_forged_%s","type":"payment.succeeded","livemode":true,"data":{"order":"%s","payment":"fpay_x","amount":6000,"currency":"EUR"}}"""
                 .formatted(UUID.randomUUID(), order);
         mvc.perform(post("/payments/webhook/fake").contentType(MediaType.APPLICATION_JSON).content(body)
                 .header(FakeProvider.SIGNATURE, "00")).andExpect(status().isBadRequest());
@@ -325,10 +332,10 @@ class BillingFlowTests extends IntegrationTest {
                 .andExpect(jsonPath("$.status").value("PROCESSED"));
         assertThat(invoices(email, "INVOICE")).isEqualTo(1);
 
-        // the other mode's events are ignored
-        String live = body.replace("\"livemode\":false", "\"livemode\":true").replace("fevt_forged_", "fevt_live_");
-        mvc.perform(post("/payments/webhook/fake").contentType(MediaType.APPLICATION_JSON).content(live)
-                .header(FakeProvider.SIGNATURE, fake.sign(live))).andExpect(status().isOk())
+        // an event of the other channel's mode is ignored
+        String test = body.replace("\"livemode\":true", "\"livemode\":false").replace("fevt_forged_", "fevt_test_");
+        mvc.perform(post("/payments/webhook/fake").contentType(MediaType.APPLICATION_JSON).content(test)
+                .header(FakeProvider.SIGNATURE, fake.sign(test))).andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("IGNORED"));
     }
 
@@ -339,7 +346,7 @@ class BillingFlowTests extends IntegrationTest {
         String order = json(checkout(c, topUpPrice, false), "$.orderId");
         int anomalies = templateCount("BILLING_ADMIN_PAYMENT_ANOMALY");
         String body = """
-                {"id":"fevt_amount_%s","type":"payment.succeeded","livemode":false,"data":{"order":"%s","payment":"fpay_y","amount":100,"currency":"EUR"}}"""
+                {"id":"fevt_amount_%s","type":"payment.succeeded","livemode":true,"data":{"order":"%s","payment":"fpay_y","amount":100,"currency":"EUR"}}"""
                 .formatted(UUID.randomUUID(), order);
         mvc.perform(post("/payments/webhook/fake").contentType(MediaType.APPLICATION_JSON).content(body)
                 .header(FakeProvider.SIGNATURE, fake.sign(body))).andExpect(jsonPath("$.status").value("IGNORED"));
@@ -699,7 +706,8 @@ class BillingFlowTests extends IntegrationTest {
         mvc.perform(get("/admin/billing/dashboard").cookie(admin)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.deferredRevenueHtCents.subscriptions").exists());
         mvc.perform(post("/admin/billing/provider/test").cookie(admin).with(csrf())).andExpect(status().isOk())
-                .andExpect(jsonPath("$.provider").value("FAKE"));
+                .andExpect(jsonPath("$.ok").value(true)).andExpect(jsonPath("$.live.provider").value("FAKE"))
+                .andExpect(jsonPath("$.test.provider").value("FAKE_TEST"));
         mvc.perform(get("/admin/billing/invoices/export?from=2020-01-01T00:00:00Z&to=2100-01-01T00:00:00Z").cookie(admin))
                 .andExpect(status().isOk());
 

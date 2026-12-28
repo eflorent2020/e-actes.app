@@ -34,6 +34,8 @@ import jakarta.servlet.http.Cookie;
         "alex.llm.enabled=true",
         "alex.billing.provider=fake",
         "alex.billing.webhook-secret=whsec_test",
+        "alex.billing.test.provider=fake",
+        "alex.billing.test.webhook-secret=whsec_test_channel",
         "alex.billing.master-key=" + IntegrationTest.OTP_MASTER_KEY })
 @AutoConfigureMockMvc
 public abstract class IntegrationTest {

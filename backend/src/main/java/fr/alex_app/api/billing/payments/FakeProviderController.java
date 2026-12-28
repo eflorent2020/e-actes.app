@@ -2,7 +2,7 @@ package fr.alex_app.api.billing.payments;
 
 import java.util.Map;
 
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -14,18 +14,25 @@ import org.springframework.web.util.HtmlUtils;
 
 /**
  * The fake provider's own pages and test commands (CONCEPTION-facturation.md §F8), registered only with
- * `alex.billing.provider=fake` (never in live mode): the payment page (Pay / Refuse / Abandon / SEPA), the portal,
+ * a `fake` channel (development, tests; live or test channel): the payment page (Pay / Refuse / Abandon / SEPA), the portal,
  * and the recurring cases (convert, renew, past-due, cancel, action-required, processing, disputes), each one
  * sending the same signed event a real provider would.
  */
 @RestController
-@ConditionalOnProperty(name = "alex.billing.provider", havingValue = "fake")
+@ConditionalOnExpression("'${alex.billing.provider:}' == 'fake' or '${alex.billing.test.provider:}' == 'fake'")
 class FakeProviderController {
 
-    private final FakeProvider fake;
+    private final Payments payments;
 
-    FakeProviderController(FakeProvider fake) {
-        this.fake = fake;
+    FakeProviderController(Payments payments) {
+        this.payments = payments;
+    }
+
+    /** The fake of the channel that holds this checkout, subscription or payment. */
+    private FakeProvider fake(String id) {
+        return payments.all().stream().filter(FakeProvider.class::isInstance).map(FakeProvider.class::cast)
+                .filter(f -> f.owns(id)).findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("unknown " + id));
     }
 
     @GetMapping(path = "/payments/fake/checkout/{checkoutId}", produces = MediaType.TEXT_HTML_VALUE)
@@ -43,19 +50,19 @@ class FakeProviderController {
 
     @PostMapping("/payments/fake/checkout/{checkoutId}/{action}")
     Map<String, String> checkout(@PathVariable String checkoutId, @PathVariable String action) {
-        fake.checkoutAction(checkoutId, action);
+        fake(checkoutId).checkoutAction(checkoutId, action);
         return Map.of("status", "SENT");
     }
 
     @PostMapping("/payments/fake/subscriptions/{subscriptionId}/{action}")
     Map<String, String> subscription(@PathVariable String subscriptionId, @PathVariable String action) {
-        fake.subscriptionAction(subscriptionId, action);
+        fake(subscriptionId).subscriptionAction(subscriptionId, action);
         return Map.of("status", "SENT");
     }
 
     @PostMapping("/payments/fake/payments/{paymentId}/{action}")
     Map<String, String> payment(@PathVariable String paymentId, @PathVariable String action) {
-        fake.paymentAction(paymentId, action);
+        fake(paymentId).paymentAction(paymentId, action);
         return Map.of("status", "SENT");
     }
 

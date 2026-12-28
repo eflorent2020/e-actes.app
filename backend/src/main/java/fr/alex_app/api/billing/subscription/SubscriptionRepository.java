@@ -150,6 +150,12 @@ public class SubscriptionRepository {
                   AND trial_end <= :b""").param("b", ts(before)).query(this::map).list();
     }
 
+    /** The subscriptions of the test channel that still run (purge of the test data). */
+    public List<Subscription> liveTest() {
+        return jdbc.sql("SELECT * FROM billing_subscription WHERE NOT livemode AND status IN ('TRIALING', 'ACTIVE', 'PAST_DUE')")
+                .query(this::map).list();
+    }
+
     public List<Subscription> graceOver(Instant now) {
         return jdbc.sql("SELECT * FROM billing_subscription WHERE status = 'PAST_DUE' AND grace_until <= :now")
                 .param("now", ts(now)).query(this::map).list();
@@ -157,17 +163,20 @@ public class SubscriptionRepository {
 
     // --- trials, one per SIREN and family
 
-    public boolean trialUsed(String siren, String family) {
-        return jdbc.sql("SELECT count(*) FROM trial_usage WHERE siren = :s AND family = :f AND reset_at IS NULL")
-                .param("s", siren).param("f", family).query(Integer.class).single() > 0;
+    /** On a channel: a trial of the test channel does not use up the firm's real one. */
+    public boolean trialUsed(String siren, String family, boolean live) {
+        return jdbc.sql("""
+                SELECT count(*) FROM trial_usage WHERE siren = :s AND family = :f AND livemode = :live
+                  AND reset_at IS NULL""")
+                .param("s", siren).param("f", family).param("live", live).query(Integer.class).single() > 0;
     }
 
-    public void recordTrial(String siren, String family, UUID userId, UUID subscriptionId, Instant now) {
+    public void recordTrial(String siren, String family, UUID userId, UUID subscriptionId, Instant now, boolean live) {
         jdbc.sql("""
-                INSERT INTO trial_usage (siren, family, user_id, subscription_id, started_at)
-                VALUES (:s, :f, :u, :sub, :now) ON CONFLICT DO NOTHING""")
+                INSERT INTO trial_usage (siren, family, user_id, subscription_id, started_at, livemode)
+                VALUES (:s, :f, :u, :sub, :now, :live) ON CONFLICT DO NOTHING""")
                 .param("s", siren).param("f", family).param("u", userId).param("sub", subscriptionId)
-                .param("now", ts(now)).update();
+                .param("now", ts(now)).param("live", live).update();
     }
 
     public List<Trial> trials(String siren) {

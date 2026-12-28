@@ -20,6 +20,7 @@ import { AccountSummary } from '../../../state/account-summary';
 import { poll } from '../../../state/poll';
 import { EaAlert } from '../../../ui/alert';
 import { EaCheckoutFlow } from '../../../ui/checkout-flow';
+import { EaTestPayments } from '../../../ui/test-payments';
 import { EaConfirmDialog } from '../../../ui/confirm-dialog';
 import {
   EaDate,
@@ -57,6 +58,7 @@ export const routeMeta: RouteMeta = {
   selector: 'ea-compte-abonnement',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    EaTestPayments,
     RouterLink,
     EaAlert,
     EaCheckoutFlow,
@@ -102,6 +104,9 @@ export const routeMeta: RouteMeta = {
       }
     }
 
+    @if (testMode()) {
+      <ea-test-payments />
+    }
     @if (disabled()) {
       <ea-notice>
         Les souscriptions ouvrent bientôt : rien n’est à faire pour l’instant, votre compte reste
@@ -312,6 +317,8 @@ export default class AbonnementPage implements OnInit {
   protected readonly products = signal<AccountProduct[] | null>(null);
   protected readonly productsError = signal<string | null>(null);
   protected readonly disabled = signal(false);
+  /** Testeur de la facturation : paiements sur le canal de test. */
+  protected readonly testMode = signal(false);
   protected readonly buying = signal<AccountProduct | null>(null);
   protected readonly changing = signal<AccountProduct | null>(null);
   protected readonly busy = signal(false);
@@ -394,8 +401,9 @@ export default class AbonnementPage implements OnInit {
   protected loadProducts(): void {
     this.productsError.set(null);
     // Paiements fermés (GET /billing/status) : le bandeau d'attente, aucun parcours d'achat ouvert.
-    this.billing.status().subscribe({
+    this.billing.accountStatus().subscribe({
       next: (s) => {
+        this.testMode.set(s.testMode);
         if (s.paymentsOpen) return;
         this.disabled.set(true);
         this.buying.set(null);

@@ -71,6 +71,8 @@ class BillingOpsAdminController {
     private final EInvoicingService einvoicing;
     private final PaymentEventProcessor processor;
     private final Payments payments;
+    private final fr.alex_app.api.billing.catalog.CatalogSync catalogSync;
+    private final TestDataPurge testData;
     private final ProductRepository products;
     private final BillingDashboard dashboard;
     private final AdminEvents events;
@@ -79,7 +81,8 @@ class BillingOpsAdminController {
 
     BillingOpsAdminController(SubscriptionRepository subscriptionRows, SubscriptionService subscriptions,
             OrderRepository orders, CheckoutService checkout, InvoiceService invoices, EInvoicingService einvoicing,
-            PaymentEventProcessor processor, Payments payments, ProductRepository products, BillingDashboard dashboard,
+            PaymentEventProcessor processor, Payments payments, fr.alex_app.api.billing.catalog.CatalogSync catalogSync,
+            TestDataPurge testData,            ProductRepository products, BillingDashboard dashboard,
             AdminEvents events, JdbcClient jdbc, Clock clock) {
         this.subscriptionRows = subscriptionRows;
         this.subscriptions = subscriptions;
@@ -89,6 +92,8 @@ class BillingOpsAdminController {
         this.einvoicing = einvoicing;
         this.processor = processor;
         this.payments = payments;
+        this.catalogSync = catalogSync;
+        this.testData = testData;
         this.products = products;
         this.dashboard = dashboard;
         this.events = events;
@@ -207,7 +212,7 @@ class BillingOpsAdminController {
                        i.buyer_snapshot->>'siren' AS siren, i.buyer_snapshot->>'vatNumber' AS vat_number,
                        i.total_ht_cents, i.total_vat_cents, i.total_ttc_cents, c.number AS corrects, i.paid_at
                 FROM invoice i LEFT JOIN invoice c ON c.id = i.corrects_invoice_id
-                WHERE i.issued_at >= :from AND i.issued_at < :to ORDER BY i.number""")
+                WHERE i.livemode AND i.issued_at >= :from AND i.issued_at < :to ORDER BY i.number""")
                 .param("from", ts(from)).param("to", ts(to)).query((rs, n) -> {
                     csv.append(rs.getString("number")).append(';').append(rs.getString("kind")).append(';')
                             .append(instant(rs, "issued_at")).append(';').append(cell(rs.getString("buyer"))).append(';')
@@ -360,24 +365,48 @@ class BillingOpsAdminController {
         return Map.of("status", status);
     }
 
+    /** Each channel that is on (live, test): key valid, webhook declared on its URL with the right version and events. */
     @PostMapping("/admin/billing/provider/test")
     Map<String, Object> providerTest() {
-        return payments.provider().healthCheck();
+        Map<String, Object> out = new LinkedHashMap<>();
+        payments.live().ifPresent(p -> out.put("live", p.healthCheck()));
+        payments.test().ifPresent(p -> out.put("test", p.healthCheck()));
+        out.put("ok", !out.isEmpty() && out.values().stream()
+                .allMatch(v -> Boolean.TRUE.equals(((Map<?, ?>) v).get("ok"))));
+        return out;
     }
 
-    /** The price at the provider against ours: amount, currency, interval, trial, VAT excluded. */
+    /** The price at the provider against ours, on each channel: amount VAT included, currency, interval, active. */
     @PostMapping("/admin/billing/prices/{priceId}/check")
     Map<String, Object> checkPrice(@PathVariable UUID priceId) {
         BillingPrice price = products.price(priceId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND", "No such price."));
-        Map<String, Object> remote = price.externalPriceRef() == null ? Map.of()
-                : payments.provider().checkPrice(price.externalPriceRef());
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("priceId", priceId);
-        out.put("externalPriceRef", price.externalPriceRef());
-        out.put("provider", remote);
-        out.put("differences", PriceCheck.differences(price, remote));
+        for (var channel : payments.all()) {
+            String ref = price.ref(channel.live());
+            Map<String, Object> remote = ref == null ? Map.of() : channel.checkPrice(ref);
+            Map<String, Object> line = new LinkedHashMap<>();
+            line.put("externalPriceRef", ref);
+            line.put("provider", remote);
+            line.put("differences", PriceCheck.differences(price, ref, remote));
+            out.put(channel.live() ? "live" : "test", line);
+        }
         return out;
+    }
+
+    /** Purge of the test channel's data (rights withdrawn, test invoices and numbering deleted); live untouched. */
+    @PostMapping("/admin/billing/test-data/purge")
+    @SensitiveAdminAction("purge the test payments' data")
+    Map<String, Object> purgeTestData(@AuthenticationPrincipal AuthUser user) {
+        return testData.purge(user.id());
+    }
+
+    /** The providers' catalogues brought in step with ours (prices created where missing, then compared). */
+    @PostMapping("/admin/billing/catalog/reconcile")
+    @SensitiveAdminAction("bring the payment providers' catalogues in step")
+    List<Map<String, Object>> reconcile() {
+        return catalogSync.reconcile();
     }
 
     @GetMapping("/admin/billing/dashboard")

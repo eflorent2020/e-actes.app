@@ -38,7 +38,14 @@ class CreditsTests extends IntegrationTest {
     static FakeProvider upstream;
 
     @Autowired
+    fr.alex_app.api.billing.payments.Payments channels;
+
     fr.alex_app.api.billing.payments.FakeProvider payments;
+
+    @org.junit.jupiter.api.BeforeEach
+    void liveFake() {
+        payments = (fr.alex_app.api.billing.payments.FakeProvider) channels.live().orElseThrow();
+    }
 
     @Autowired
     CreditService credits;

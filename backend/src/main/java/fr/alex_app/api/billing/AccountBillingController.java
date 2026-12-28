@@ -85,7 +85,7 @@ class AccountBillingController {
 
     @PostMapping("/portal")
     Map<String, String> portal(@AuthenticationPrincipal AuthUser user) {
-        return Map.of("url", subscriptions.portal(user.id()));
+        return Map.of("url", subscriptions.portal(user.id(), user.roles()));
     }
 
     @GetMapping("/invoices")

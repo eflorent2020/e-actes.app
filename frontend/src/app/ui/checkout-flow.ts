@@ -94,6 +94,13 @@ import { dateShort, moneyCents } from './data/format';
         <p class="field__hint">
           Vous allez sur la page sécurisée de notre prestataire de paiement, puis vous revenez ici.
         </p>
+        @if (testMode()) {
+          <p class="field__hint">
+            <strong>Paiement de test</strong> (compte testeur) : carte
+            <code>4242 4242 4242 4242</code>, aucun argent ne circule, facture
+            <code>TEST-…</code> sans valeur.
+          </p>
+        }
       }
     </section>
   `,
@@ -113,6 +120,8 @@ export class EaCheckoutFlow {
   protected readonly error = signal<string | null>(null);
   protected readonly profileMissing = signal(false);
   protected readonly profileSaved = signal(false);
+  /** Le compte paie sur le canal de test (testeur de la facturation). */
+  protected readonly testMode = signal(false);
 
   private readonly price = computed(() => {
     const prices = this.product().product?.prices ?? [];
@@ -138,6 +147,10 @@ export class EaCheckoutFlow {
   );
 
   constructor() {
+    this.billing.accountStatus().subscribe({
+      next: (s) => this.testMode.set(s.testMode),
+      error: () => undefined,
+    });
     // Chaque étape (profil, récapitulatif) commence en haut du parcours, pas au bas de la page précédente.
     const host = inject(ElementRef<HTMLElement>);
     effect(() => {

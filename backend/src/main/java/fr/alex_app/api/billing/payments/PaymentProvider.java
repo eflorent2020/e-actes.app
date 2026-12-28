@@ -9,8 +9,25 @@ import java.util.Map;
  */
 public interface PaymentProvider {
 
-    /** "FAKE", "STRIPE": stored with every order, subscription, customer and event. */
+    /** "STRIPE", "STRIPE_TEST", "FAKE", "FAKE_TEST": stored with every order, subscription, customer and event. */
     String code();
+
+    /** The live channel (every account) or the test channel (the billing testers). */
+    boolean live();
+
+    /** A price of our catalogue, as the provider must hold it (amount VAT included). */
+    record PriceSpec(String productCode, String productName, String priceId, String interval, int amountHtCents,
+            int vatRateBp, int amountTtcCents) {
+    }
+
+    /**
+     * The provider's price of `spec`: found again by its lookup key (`alex-<price id>`), or created now with its
+     * product (identifier = the product's code). Idempotent.
+     */
+    String ensurePrice(PriceSpec spec);
+
+    /** The price is no longer sold: archived at the provider (its subscriptions go on). */
+    void archivePrice(String externalPriceRef);
 
     /** A customer at the provider for this account (created or updated with the billing identity). */
     String upsertCustomer(String existingId, String email, Map<String, Object> billing);
