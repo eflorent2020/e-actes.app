@@ -1,6 +1,6 @@
 # CONCEPTION — Model router (API compatible OpenAI)
 
-Statut : **proposition v3** (à valider avant implémentation) · Périmètre : `backend/` (Java) + configuration du
+Statut : **proposition v4** (à valider avant implémentation) · Périmètre : `backend/` (Java) + configuration du
 reverse proxy (`deploy/caddy/`, `frontend/Caddyfile`, `DEPLOY.md`) · Date : 2026-12-28
 
 L'API Java devient un **routeur de modèles** : elle expose aux clients une API **compatible OpenAI**
@@ -11,8 +11,11 @@ raisonnement préconisé, prix d'achat et **coefficient de marge**. Elle **compt
 
 Le plugin Obsidian (story séparée) sera un simple client OpenAI configuré sur cette API.
 
-Document compagnon : **[`CONCEPTION-credits-facturation.md`](CONCEPTION-credits-facturation.md)** — crédits,
-abonnements, recharges, paiement, factures et paramètres métier (§20). Ce document-ci couvre le routeur.
+Document compagnon : **[`CONCEPTION-facturation.md`](CONCEPTION-facturation.md)** — la facturation **du compte**
+(catalogue, abonnements, paiement, factures, droits et rôles gérés), commune à tous les produits : abonnement IA,
+recharges IA et, dans une story suivante, abonnement de base (OCR, MCP). Renvois « §F… ». Ce document-ci couvre
+le routeur et les **crédits IA** (§20). Mode d'emploi de l'implémentation :
+[`IMPLEMENTATION-model-router.md`](IMPLEMENTATION-model-router.md).
 
 ---
 
@@ -35,12 +38,12 @@ abonnements, recharges, paiement, factures et paramètres métier (§20). Ce doc
 | Modèle par défaut et bascule | Les routes ont un **rang de priorité** ; la route de rang 1 (accessible au compte) est le **modèle par défaut** (`model: "auto"` ou absent). En cas de défaut d'un fournisseur, **bascule automatique à la route suivante** dans l'ordre de priorité (§5.5). |
 | Bascule vers une route plus chère | **Acceptée telle quelle** : le client paie la route servie (signalée par `x-alex-route`). |
 | Intégration Obsidian | Le plugin **fournit lui-même** une clé d'appareil (via sa session DPoP), liée à l'appareil, jamais affichée ; clé personnelle créée sur le site **affichée une seule fois** pour les autres clients (§19). |
-| Crédits et paiement | **Abonnement + recharges dès la V1**. Conception indépendante du prestataire de paiement (Stripe ou autre), prête pour lui : crédits inclus renouvelés par période, crédits achetés en lots **valables 12 mois**, grand livre, achats à cycle de vie, événements de paiement idempotents, remboursements, litiges (§20). Souscription réservée aux rôles **`CUSTOMER` et `FREEBIE`** ; elle donne `LLM_ROUTER`. Recharges réservées aux comptes `LLM_ROUTER`. |
-| Factures | **alex-app.fr émet ses propres factures** et avoirs (numérotation continue, Factur-X), le prestataire ne fait qu'encaisser (§20.12). |
+| Crédits et paiement | **Abonnement IA + recharges dès la V1**, vendus par le module **facturation du compte** (§F), commun à tous les produits. Crédits inclus renouvelés par période, crédits achetés en lots **valables 12 mois**, grand livre (§20). Souscription réservée aux rôles **`CUSTOMER` et `FREEBIE`** ; elle donne `LLM_ROUTER`. Recharges réservées aux comptes `LLM_ROUTER`. **Un abonnement chez le prestataire par produit.** |
+| Factures | **alex-app.fr émet ses propres factures** et avoirs (numérotation continue, Factur-X), le prestataire ne fait qu'encaisser (§F10). |
 | Clés des fournisseurs | **Plusieurs clés par fournisseur** (2 ou 3, une principale et des secours) partagées par l'ensemble des clients (ordre de grandeur : une centaine) ; bascule de clé avant bascule de route (§5.6). |
 | Information du client | Le client voit le **nom du prestataire et la zone** (« Mistral AI · Europe »), le modèle et **son** prix en crédits ; **jamais** ce que le fournisseur facture à alex-app.fr (prix d'achat, marge, clé utilisée, identifiants internes). |
-| Accès au routeur | **Rôle dédié `LLM_ROUTER`**, porté par un **droit d'accès** : l'abonnement IA (ou un accès accordé par l'admin). Sans ce rôle, le client utilise **sa propre clé** chez un fournisseur (BYOK) et le routeur reste **inactif** pour lui. `CUSTOMER` / `FREEBIE` ne donnent pas accès au routeur ; ils permettent de souscrire (§9.5). |
-| Paramètres métier | **En base, modifiables par l'API admin** (rôle `ADMIN`), jamais en dur ni dans la configuration de l'application : identité de facturation d'alex-app.fr, prix (recharges, abonnements, routes, marges), plateforme de facturation électronique, limites (offres, comptes, clés des fournisseurs, réglages d'exploitation). Chaque modification est tracée (§20.14). |
+| Accès au routeur | **Rôle géré `LLM_ROUTER`**, porté par un **droit** (`entitlement`, §F4) : l'abonnement IA ou un accès accordé par l'admin ; son retrait ne déconnecte aucun appareil. Sans ce rôle, le client utilise **sa propre clé** chez un fournisseur (BYOK) et le routeur reste **inactif** pour lui. `CUSTOMER` / `FREEBIE` ne donnent pas accès au routeur ; ils permettent de souscrire (§9.5). |
+| Paramètres métier | **En base, modifiables par l'API admin** (rôle `ADMIN`), jamais en dur ni dans la configuration de l'application : identité de facturation d'alex-app.fr, prix (recharges, abonnements, routes, marges), plateforme de facturation électronique, limites (offres, comptes, clés des fournisseurs, réglages d'exploitation). Chaque modification est tracée (§F13, §20.8). |
 | Administration | API d'admin complète (§5.4), **endpoints de test** inclus : connexion fournisseur, appel réel d'une route, simulation du routage, test de toutes les routes, e-mail d'alerte de test. |
 
 ## 2. Hors périmètre (V1)
@@ -48,10 +51,11 @@ abonnements, recharges, paiement, factures et paramètres métier (§20). Ce doc
 - API Responses, embeddings, images, audio, `/completions` legacy.
 - Adaptateurs non-OpenAI (Anthropic Messages, Gemini) — le modèle de données les prévoit.
 - Écrans du site (clés, consommation, préférences d'alerte) : story frontend séparée ; l'API les rend possibles.
-- Le **branchement de Stripe** est une story à part (lot 7, livrée avec la V1) : la conception (§20) prévoit tout ce
+- Le **branchement de Stripe** est un lot à part (lot 8, livré avec la V1) : la facturation (§F) prévoit tout ce
   dont il a besoin ; un prestataire factice permet de tester le circuit complet sans lui.
-- La transmission des factures à une plateforme agréée (facturation électronique) : port prévu (§20.12), à
+- La transmission des factures à une plateforme agréée (facturation électronique) : port prévu (§F11), à
   brancher avant le 1er septembre 2027.
+- L'abonnement de base (OCR, MCP) : story suivante, sur le même module de facturation (§F19).
 - La recharge automatique (prélèvement sans action du client) : modèle de données prévu, pas en V1.
 - Tarifs par paliers de contexte (ex. prix différent au-delà de 200 k tokens) : colonne prévue plus tard.
 - Accès par jeton OAuth (ressource `https://api.alex-app.fr/llm`) : possible plus tard, le préfixe `alx_` des
@@ -282,7 +286,7 @@ moment de la requête.
 
 Toutes sous `/admin/llm/**` (et `/admin/users/{userId}/llm-*`), rôle `ADMIN`, session + CSRF comme l'existant
 (`SecurityConfig` : `/admin/**` → `hasRole("ADMIN")`). Erreurs RFC 9457 (`ApiException`), comme le reste de
-l'admin. Chaque écriture est tracée dans `llm_admin_event` (qui, quoi, quand, avant/après, **sans secret**).
+l'admin. Chaque écriture est tracée dans `admin_event` (qui, quoi, quand, avant/après, **sans secret**).
 
 **Actions sensibles** : l'API n'a pas de double authentification. Pour les actions qui touchent à l'argent ou aux
 secrets, l'admin **confirme son mot de passe** (`X-Confirm-Password`, vérifié par `PasswordService`, valable 5
@@ -293,7 +297,7 @@ minutes pour la session : pas besoin de le ressaisir à chaque clic), et **tous 
 - remboursement, avoir manuel, geste commercial (`llm-credits`), ajustement du portefeuille ;
 - nouvelle version de l'identité du vendeur ; modification d'un prix de recharge ou d'offre, d'une marge
   (`PATCH …/margin`) ;
-- accès manuel au routeur (`llm-access`).
+- accès manuel au routeur (droits, §F4).
 Sans confirmation : `403 confirmation_required`. Un test vérifie chaque route de cette liste. La double
 authentification des admins reste recommandée (story séparée, utile au-delà du routeur).
 
@@ -332,9 +336,8 @@ authentification des admins reste recommandée (story séparée, utile au-delà 
 | Méthode | Route | Rôle |
 |---|---|---|
 | GET / POST | `/admin/llm/plans` | Liste / création. |
-| GET / PATCH / DELETE | `/admin/llm/plans/{id}` | Détail / modification / suppression (refusée si un abonnement ou un accès y est rattaché). |
-| GET / POST | `/admin/users/{userId}/llm-access` | Droits d'accès au routeur du compte / accord manuel `{planCode, validUntil?, reason}` (essai, partenaire) (§9.5). |
-| DELETE | `/admin/users/{userId}/llm-access/{grantId}` | Retire un accès manuel (jamais un accès d'abonnement : résilier l'abonnement). |
+| GET / PATCH / DELETE | `/admin/llm/plans/{id}` | Détail / modification / suppression (refusée si un produit y renvoie). Une offre IA ne porte que des **limites** ; son prix est celui du produit qui la vend (§F2). |
+| — | `/admin/users/{userId}/entitlements` | Accès au routeur accordé à la main : API de la facturation (§F4, §F15), avec un produit IA (vendable ou non) qui fixe l'offre. |
 | GET / POST | `/admin/llm/fx-rates` | Historique / nouveau taux daté. |
 | GET / PUT / DELETE | `/admin/users/{userId}/llm-limits` | Surcharge du compte (budget, débit, UE, suspension, note). |
 | GET | `/admin/users/{userId}/llm-usage` | Consommation du compte (période en cours + 12 périodes, détail des requêtes conservées). |
@@ -350,7 +353,7 @@ authentification des admins reste recommandée (story séparée, utile au-delà 
 | GET | `/admin/llm/health` | État de chaque route : `OK` / `QUARANTINED` (jusqu'à quand), échecs consécutifs, dernière erreur (code, pas de contenu), latence p50/p95 sur 1 h. |
 | POST | `/admin/llm/models/{id}/health/reset` | Sort une route de quarantaine. |
 | GET | `/admin/llm/alerts?from&to` | Alertes envoyées (utilisateurs et admins). |
-| GET | `/admin/llm/events?from&to&target` | Journal des actions admin. |
+| GET | `/admin/events?from&to&target` | Journal des actions admin (commun avec la facturation). |
 
 **Tests** (aucun ne débite un compte ; leurs appels réels sont tracés `kind = ADMIN_TEST`)
 
@@ -510,7 +513,7 @@ facture_eur    = max( cout_achat_eur × margin × plan_factor , min_charge )  (c
   résolution en cascade : la marge appliquée est celle qu'on lit sur la route.
 - **Changer la marge globale** = modifier le défaut de colonne (migration) et, si voulu, aligner les routes
   existantes (`PATCH /admin/llm/models/margin` : applique une valeur à toutes les routes ou à celles d'un
-  fournisseur, tracé dans `llm_admin_event`).
+  fournisseur, tracé dans `admin_event`).
 - **`plan_factor`** — `llm_plan.price_factor_bp`, `10000` (×1,00) par défaut : remise ou majoration propre à
   une offre (ex. ×0,90 pour un cabinet), sans toucher aux routes.
 - **`fx_rate`** — taux saisi par l'admin dans `llm_fx_rate` (`EUR` = 1 implicite), le plus récent dont
@@ -550,6 +553,9 @@ Les montants sont **hors taxes** ; la TVA relève de la facturation (hors périm
    libérées ; ligne → `DONE` / `FAILED` / `ESTIMATED` ; **contrôle des seuils d'alerte** (§10), même transaction.
 
 Dépassement possible : borné par l'erreur d'estimation de la seule requête en cours, jamais par `max_tokens`.
+
+Livraison : le lot 4 réserve et consomme sur les **crédits inclus** seulement ; le lot 6 ajoute le portefeuille
+(verrou, réservation, consommation par lots) sans changer l'interface de `Reservations`.
 
 ### 8.4 Période
 
@@ -639,44 +645,31 @@ Routes de l'appareil (jeton DPoP `alex-desktop`, filtre existant sur `/desktop/v
 ### 9.5 Rôle `LLM_ROUTER` et mode BYOK
 
 Le routeur est une **option** : un cabinet peut utiliser l'assistant avec **sa propre clé** chez un fournisseur
-(BYOK, *bring your own key* — c'est le fonctionnement actuel du plugin avec une clé Mistral) ; pour lui, le
-routeur est inactif : aucune clé `alx_`, aucun comptage, aucune alerte.
+(BYOK, *bring your own key* — le fonctionnement actuel du plugin avec une clé Mistral) ; pour lui, le routeur est
+inactif : aucune clé `alx_`, aucun comptage, aucune alerte, `403 llm_access_required`.
 
-**Droit d'accès** (`llm_access_grant`) : une ligne par source d'accès.
+`LLM_ROUTER` est un **rôle géré** par la facturation du compte (§F4) :
+- il est présent **si et seulement si** un **droit** (`entitlement`) actif le porte : abonnement à un produit IA
+  (fulfillment `ROLE`), ou accès accordé par l'admin (`POST /admin/users/{id}/entitlements` avec un produit IA,
+  vendable ou non : essai, partenaire) ;
+- seul `RoleSync` le pose ou le retire ; `PUT /admin/users/{id}/roles` le refuse ;
+- **au retrait, aucun appareil n'est déconnecté** (`managed_role.on_removal = KEEP_DEVICES`) : aujourd'hui, retirer
+  un rôle appelle `revokeAllForUser(…, "ROLES_CHANGED")` et couperait l'OCR et la sauvegarde ; c'est sans risque
+  ici, la clé `alx_` étant vérifiée en base à chaque requête et un jeton DPoP de la ressource `llm` expirant en
+  5 minutes.
 
-| Source | Créé par | Offre | Fin |
-|---|---|---|---|
-| `SUBSCRIPTION` | l'événement `SUBSCRIPTION_ACTIVATED` (§20.9) | celle de l'abonnement | résiliation effective, ou fin de la grâce d'un impayé |
-| `ADMIN` | `POST /admin/users/{id}/llm-access` (essai, partenaire, geste) | choisie par l'admin | `valid_until` ou retrait manuel |
+**Offre IA effective** : le produit du droit actif dit quelle offre (`billing_product.config.llm_plan` →
+`llm_plan.code`) ; abonnement d'abord, sinon accès manuel ; la surcharge du compte (§9.2) s'applique par-dessus.
 
-**Le rôle suit les droits** : `LLM_ROUTER` est présent dans `app_user.roles` **si et seulement si** au moins un
-droit est actif. Un seul composant (`LlmAccess.sync(userId)`) l'ajoute ou le retire, appelé à chaque création,
-fin ou retrait de droit, et par une tâche quotidienne (droits arrivés à `valid_until`). Le rôle ne se pose pas à
-la main : `PUT /admin/users/{id}/roles` refuse `LLM_ROUTER` (`400`, « passer par llm-access »).
+**Ce que le rôle ouvre** : `/llm/v1/**` ; la ressource OAuth `https://api.alex-app.fr/llm` (clé d'appareil,
+§19.3) ; les clés personnelles ; l'achat de recharges (`eligible_roles = {LLM_ROUTER}`).
 
-**Point d'attention sur l'existant** : aujourd'hui, retirer un rôle (`AdminService.setRoles`) **déconnecte tous
-les appareils** du compte (`revokeAllForUser(…, "ROLES_CHANGED")`), parce que les jetons portent les rôles. Pour
-`LLM_ROUTER` ce serait disproportionné (une fin d'abonnement IA couperait l'OCR et la sauvegarde) : `sync` modifie
-le rôle **sans révoquer les appareils**. C'est sans risque : la clé `alx_` est vérifiée en base à chaque requête
-(§9.4), et un jeton DPoP de la ressource `llm` qui porterait encore le rôle expire en 5 minutes.
+**À la perte du rôle** : clés conservées mais refusées (`403 llm_access_required`), de nouveau acceptées si l'accès
+revient ; **portefeuille conservé** (les lots expirent à leur date) ; e-mail `LLM_ACCESS_ENDED` (solde et date
+d'expiration). À écrire dans les CGV.
 
-**Ce que le rôle ouvre** :
-- les routes `/llm/v1/**` (clé `alx_` d'un compte `LLM_ROUTER`) ;
-- la ressource OAuth `https://api.alex-app.fr/llm` (clé d'appareil, §19.3) ;
-- la création de clés personnelles et l'achat de recharges.
-
-**Ce que la souscription exige** : rôle `CUSTOMER` ou `FREEBIE` (compte alex-app.fr existant), e-mail vérifié,
-profil de facturation complet.
-
-**Changement d'offre et périodes** : le rôle ne porte aucune offre ; c'est le droit qui la porte. Un passage
-`FREEBIE` → `CUSTOMER` ne change rien au routeur. Un changement d'abonnement suit §20.9.
-
-**À la perte du rôle** : clés conservées mais refusées ; **portefeuille conservé** (les lots expirent à leur
-date, utilisables à nouveau si l'accès revient avant) ; e-mail `LLM_ACCESS_ENDED` rappelant le solde et sa date
-d'expiration. À écrire dans les CGV.
-
-**Côté plugin** : `GET /desktop/v1/llm/config` répond `403 llm_access_required` sans le rôle → le plugin propose
-le mode BYOK (configuration actuelle de Copilot avec la clé du cabinet) ou l'abonnement (lien vers le site).
+**Côté plugin** : `GET /desktop/v1/llm/config` répond `403 llm_access_required` sans le rôle → le plugin propose le
+mode BYOK (configuration actuelle de Copilot avec la clé du cabinet) ou l'abonnement (lien vers le site).
 
 ---
 
@@ -888,7 +881,7 @@ lignes commentées sont indispensables.
     et à la facturation. Suppression du compte → tout est supprimé (`ON DELETE CASCADE`), sauf obligations
     comptables à traiter par la future facturation.
   - Durées réglables par l'admin : `llm.retention.history` (90 j) et `llm.retention.after-last-activity` (180 j),
-    dans `app_setting` (§20.14).
+    dans `app_setting` (§20.8).
 - **Événements de paiement** (`payment_event.payload`) : ils contiennent des données personnelles (nom, e-mail,
   adresse) ; conservés **13 mois** puis le `payload` est remplacé par `{}` (identifiant, type, dates et statut
   restent pour l'audit). Durée réglable (`payments.event-payload-retention`).
@@ -906,10 +899,14 @@ une migration appliquée. Découpage :
 
 | Migration | Lot | Contenu |
 |---|---|---|
-| `V2__llm_config.sql` | 1 | `llm_provider`, `llm_provider_key`, `llm_model`, `llm_fx_rate`, `llm_plan`, `llm_admin_event`, `app_setting` |
-| `V3__llm_access_keys.sql` | 2 | rôle `LLM_ROUTER` (contrainte `app_user_roles_known`), `llm_access_grant`, `llm_api_key`, ressource `oauth_grant_resources` |
+| `V2__llm_config.sql` | 1 | `llm_provider`, `llm_provider_key`, `llm_model`, `llm_fx_rate`, `llm_plan`, `admin_event`, `app_setting` |
+| `V3__entitlements_keys.sql` | 2 | facturation : `billing_product`, `billing_price`, `managed_role`, `entitlement`, rôle `LLM_ROUTER` (§F16) ; routeur : `llm_api_key`, ressource `oauth_grant_resources` |
 | `V4__llm_metering.sql` | 4 | `llm_usage`, `llm_usage_period`, `llm_key_usage_period`, `llm_user_limit`, `llm_alert`, `llm_ops_alert` |
-| `V5__credits_billing.sql` | 5 | portefeuille, lots, grand livre, recharges, achats, abonnements, clients et événements de paiement, vendeur, numérotation, factures, `einvoicing_platform`, `llm_auto_recharge` |
+| `V5__billing.sql` | 5 | facturation : commandes, abonnements, clients et événements de paiement, vendeur, numérotation, factures, plateforme de facturation électronique, file de synchronisation (§F16) |
+| `V6__llm_credits.sql` | 6 | crédits IA : `llm_wallet`, `llm_credit_lot`, `llm_credit_movement`, `llm_auto_recharge` (§20.9) |
+
+`admin_event` et `app_setting` sont communs au routeur et à la facturation (créés en `V2`, le premier lot qui en a
+besoin ; décrits en §F16).
 
 Le lot 3 (routeur) n'ajoute pas de table. Les blocs ci-dessous sont présentés par thème, pas par migration.
 
@@ -1002,13 +999,8 @@ CREATE TABLE llm_plan (
     eu_only boolean NOT NULL DEFAULT true,
     alert_thresholds integer[] NOT NULL DEFAULT '{80,100}'
         CHECK (alert_thresholds <@ ARRAY[50, 75, 80, 90, 95, 100] AND 100 = ANY (alert_thresholds)),
-    -- offre vendable par abonnement (§20.9) ; non vendable = accordée par l'admin seulement (essai, partenaire)
-    display_name text,
-    price_ht_cents integer CHECK (price_ht_cents >= 0),
-    billing_interval text CHECK (billing_interval IN ('MONTH', 'YEAR')),
-    external_price_ref text,                    -- identifiant du prix chez le prestataire (ex. price_… Stripe)
-    purchasable boolean NOT NULL DEFAULT false,
-    CHECK (NOT purchasable OR (price_ht_cents IS NOT NULL AND billing_interval IS NOT NULL AND external_price_ref IS NOT NULL))
+    display_name text NOT NULL
+    -- pas de prix ici : une offre IA est vendue par un produit de la facturation (§F2, config.llm_plan = code)
 );
 
 CREATE TABLE llm_user_limit (
@@ -1127,38 +1119,8 @@ CREATE TABLE llm_ops_alert (
     PRIMARY KEY (kind, subject, sent_at)
 );
 
--- ===== Accès au routeur (§9.5) =====
-
-ALTER TABLE app_user DROP CONSTRAINT app_user_roles_known;
-ALTER TABLE app_user ADD CONSTRAINT app_user_roles_known
-    CHECK (roles <@ ARRAY['USER', 'ADMIN', 'CUSTOMER', 'FREEBIE', 'BACKUP_BETA', 'LLM_ROUTER']);
-
-CREATE TABLE llm_access_grant (
-    id uuid DEFAULT gen_random_uuid() PRIMARY KEY,
-    user_id uuid NOT NULL REFERENCES app_user(id) ON DELETE CASCADE,
-    source text NOT NULL CHECK (source IN ('SUBSCRIPTION', 'ADMIN')),
-    plan_id uuid NOT NULL REFERENCES llm_plan(id),
-    subscription_id uuid,                       -- FK ajoutée après llm_subscription
-    valid_from timestamptz NOT NULL DEFAULT now(),
-    valid_until timestamptz,                    -- null = jusqu'à fin explicite
-    ended_at timestamptz,
-    granted_by uuid REFERENCES app_user(id),    -- ADMIN
-    reason text,
-    CHECK ((source = 'SUBSCRIPTION') = (subscription_id IS NOT NULL)),
-    CHECK ((source = 'ADMIN') = (granted_by IS NOT NULL))
-);
-CREATE INDEX llm_access_grant_live ON llm_access_grant (user_id) WHERE ended_at IS NULL;
-
--- Tables des crédits achetés, du paiement et des factures : CONCEPTION-credits-facturation.md (§20.15).
-
-CREATE TABLE llm_admin_event (
-    id bigserial PRIMARY KEY,
-    admin_id uuid NOT NULL REFERENCES app_user(id),
-    target text NOT NULL,
-    action text NOT NULL,
-    detail jsonb NOT NULL,
-    created_at timestamptz NOT NULL DEFAULT now()
-);
+-- Accès (rôle géré LLM_ROUTER, droits, catalogue) et journal admin : CONCEPTION-facturation.md §F16 (V3).
+-- Crédits IA (portefeuille, lots, grand livre) : §20.9 (V6).
 ```
 
 Changement d'une table existante (clé d'appareil, §19.3) : la contrainte `oauth_grant_resources` est recréée
@@ -1191,30 +1153,29 @@ llm/
             SupervisionAdminController, AdminTestController (tests §5.4), LlmAdminAudit
   account/  LlmAccountController
   credits/  Wallet (réservation / consommation sur lots), CreditLedger (mouvements, invariants), CreditExpiryJob,
-            PeriodService (ouverture, renouvellement, offre effective)
-  settings/ AppSettings (réglages typés, bornes, cache), SettingsAdminController
-  invoicing/ InvoiceService (émission, numérotation, avoirs), FacturXRenderer, SellerRepository,
-            EInvoicingPlatform (port, plus tard)
-  payments/ PaymentProvider (port), FakeProvider, PaymentWebhookController, PaymentEventProcessor (machine à
-            états, idempotence), PurchaseService, SubscriptionService, CustomerSync (file asynchrone),
-            payments/stripe/ (story séparée)
+            PeriodService (ouverture, renouvellement), LlmAllowanceFulfillment ("LLM_ALLOWANCE"),
+            LlmCreditsFulfillment ("LLM_CREDITS"), LlmDeferredRevenue (produits constatés d'avance)
 ```
+
+La facturation (catalogue, droits, `RoleSync`, commandes, abonnements, paiement, factures) est dans le paquet
+`fr.alex_app.api.billing` (§F17) ; les réglages typés dans `fr.alex_app.api.common.settings`. `llm` ne connaît de
+`billing` que l'interface `Fulfillment` et les identifiants de produits ; `billing` ne connaît rien de `llm`.
 
 ### 15.1 Code existant à modifier
 
 | Fichier | Modification | Lot |
 |---|---|---|
 | `security/SecurityConfig.java` | chaîne dédiée `/llm/v1/**` (clé `alx_`, sans session ni CSRF) ; ajouter `/payments/webhook/**` aux routes exemptées de CSRF (comme `/backup/v1/**`, `/desktop/v1/**`) et en `permitAll` | 2, 5 |
-| `account/AdminService.java` | `setRoles` refuse `LLM_ROUTER` ; le retrait de `LLM_ROUTER` par `LlmAccess.sync` ne passe **pas** par `revokeAllForUser` | 2 |
-| `account/AccountService.java` | suppression de compte : résilier l'abonnement chez le prestataire, révoquer les clés, **anonymiser** au lieu d'effacer les lignes comptables (achats, factures, abonnements) | 5 |
+| `account/AdminService.java` | `setRoles` refuse les rôles gérés (`managed_role`) ; `RoleSync` applique `on_removal` (`LLM_ROUTER` : sans `revokeAllForUser`) | 2 |
+| `account/AccountService.java` | suppression de compte : révoquer les clés `alx_` ; résilier les abonnements chez le prestataire et **anonymiser** les lignes comptables (§F12) | 2, 5 |
 | `account/AccountController.java` (`PUT /account/billing`) | après enregistrement : file `CustomerSync` vers le prestataire de paiement | 5 |
 | `oauth/GrantRepository.Revoked` (abonnés) | révoquer la clé d'appareil liée au grant | 2 |
 | `application.yml` (`alex.oauth`) | ressource `https://api.alex-app.fr/llm` (scope `llm:keys`, rôle `LLM_ROUTER`), ajoutée au client `alex-desktop` | 2 |
-| `mail/Outbox.java`, `mail/MailTemplates.java` | nouveaux modèles `LLM_*` (fr / en) | 2, 4, 5 |
+| `mail/Outbox.java`, `mail/MailTemplates.java` | nouveaux modèles `LLM_*`, `BILLING_*`, `ADMIN_SENSITIVE_ACTION` (fr / en) | 2, 4, 5, 6 |
 | `maintenance/RetentionJob.java` | purge du journal (§13), des `payload` d'événements de paiement | 4, 5 |
-| `common/RateLimiter.java` | réutilisé tel quel (débit par compte, création de clés, checkout, `401` par IP) | 2–5 |
+| `common/RateLimiter.java` | réutilisé tel quel (débit par compte, création de clés, checkout, `401` par IP) | 2–6 |
 | `static/openapi.yaml`, `SpecContractTests` | nouveaux tags et schémas (§16) | tous |
-| `deploy/caddy/www.caddy`, `frontend/Caddyfile`, `docker-compose.prod.yml`, `DEPLOY.md` | §11 | 6 |
+| `deploy/caddy/www.caddy`, `frontend/Caddyfile`, `docker-compose.prod.yml`, `DEPLOY.md` | §11 | 7 |
 
 ## 16. Contrat OpenAPI / Swagger
 
@@ -1251,28 +1212,19 @@ llm/
   ensuite), clé d'appareil créée par jeton DPoP `alex-desktop` et refusée à `alex-assistant`, rotation (ancienne
   clé valable 24 h puis `ROTATED`), révocation de l'appareil → clé refusée, sous-budget de clé → `429
   insufficient_quota`, clé en paramètre d'URL → `400`, en-tête `Authorization` absent des logs capturés.
-- **Crédits et paiement** (avec `FakeProvider`) : achat complet (checkout → événement signé → lot → réservation
-  qui le voit), retour navigateur sans événement → aucun crédit, signature fausse → 400 et rien d'écrit,
-  événement rejoué → sans effet, événements dans le désordre, montant différent → anomalie, paiement différé,
-  expiration du checkout, remboursement partiel / total / au-delà du restant (refusé sans `force`), litige ouvert →
-  lot gelé, perdu → portefeuille négatif et consommation bloquée, ordre de consommation (inclus puis lots par
-  expiration), expiration nocturne, invariants du grand livre, abonnement (activation, renouvellement → nouvelle
-  période, impayé → grâce puis fin du droit et retrait de `LLM_ROUTER`, changement d'offre), événement `livemode` incohérent
-  ignoré, suppression d'un compte avec achats → anonymisation ; souscription refusée hors `CUSTOMER` /
-  `FREEBIE`, recharge refusée sans `LLM_ROUTER` ; lot créé à 12 mois.
-- **Rôle `LLM_ROUTER`** : posé à l'activation de l'abonnement ou à l'accès manuel, retiré à la fin du dernier
-  droit (résiliation, fin de grâce, `valid_until`) ; **aucun appareil déconnecté** à son retrait (OCR et
+- **Crédits IA** (avec le `FakeProvider` de la facturation) : recharge payée → lot de 12 mois → la réservation
+  suivante le voit ; ordre de consommation (inclus puis lots par expiration) ; remboursement → restant retiré,
+  au-delà refusé sans `force` ; litige ouvert → lot gelé, perdu → portefeuille négatif et consommation bloquée ;
+  expiration nocturne ; invariants du grand livre ; abonnement IA activé / renouvelé → nouvelle période de crédits
+  inclus ; changement d'offre → nouvelle période ; recharge refusée sans `LLM_ROUTER` ; produit IA dont
+  `config.llm_plan` est inconnu → refusé par `LlmAllowanceFulfillment.validateConfig`.
+- La facturation elle-même (commandes, abonnements, webhook, factures, admin) est testée selon §F18.
+- **Rôle `LLM_ROUTER`** (via `RoleSync`, §F4) : posé à l'activation de l'abonnement ou à l'accès manuel, retiré à
+  la fin du dernier droit (résiliation, fin de grâce, `valid_until`) ; **aucun appareil déconnecté** à son retrait (OCR et
   sauvegarde continuent) ; `PUT …/roles` avec `LLM_ROUTER` → 400 ; clés refusées (`403 llm_access_required`) sans
   le rôle puis acceptées à la réactivation ; portefeuille conservé ; compte sans droit (BYOK) : `/llm/v1/**` et
   `/desktop/v1/llm/*` → 403, aucune ligne créée.
-- **Paramètres admin** : checkout refusé sans identité de vendeur ; nouvelle version du vendeur sans effet sur les
-  factures déjà émises ; spécimen non numéroté (compteur inchangé) ; `app_setting` hors bornes → 400, valeur
-  appliquée sans redémarrage ; une seule plateforme de facturation active ; identifiants jamais relus.
-- **Factures** : facture acquittée émise à chaque paiement confirmé (recharge, échéance) et jamais sinon ;
-  numérotation sans trou sous émissions concurrentes et après une transaction annulée ; avoir au remboursement
-  rattaché à sa facture ; mentions présentes (vendeur versionné, acheteur figé, TVA selon le régime) ; XML
-  Factur-X valide (validateur EN 16931) ; immuabilité (mise à jour / suppression refusées) ; PDF accessible au
-  seul titulaire.
+- **Réglages** : `app_setting` hors bornes → 400, valeur appliquée sans redémarrage.
 - **Clés des fournisseurs** : `PRIORITY` et `ROUND_ROBIN`, `401` → clé suivante + quarantaine longue + e-mail,
   `429` → clé suivante, `5xx` → pas de changement de clé mais bascule de route, toutes les clés en échec →
   bascule de route, `rpm_limit` respecté, dernière clé active non supprimable, `STICKY` : un compte reste sur sa
@@ -1287,10 +1239,10 @@ llm/
   - **sécurité** de chaque route : anonyme → 401, compte sans rôle `ADMIN` → 403, sans jeton CSRF → 403 ;
   - **validation** : `base_url` non https ou IP privée → 400, marge < ×1,00 → 400, priorités incomplètes ou en
     double → 400, suppression d'un fournisseur ou d'une route utilisés → 409 ;
-  - **secrets** : la clé fournisseur n'apparaît dans **aucune** réponse ni dans `llm_admin_event` ;
+  - **secrets** : la clé fournisseur n'apparaît dans **aucune** réponse ni dans `admin_event` ;
   - **actions sensibles** : chacune refusée sans confirmation du mot de passe (`403 confirmation_required`),
     acceptée avec, e-mail à tous les admins ;
-  - **audit** : chaque écriture produit exactement un `llm_admin_event` ;
+  - **audit** : chaque écriture produit exactement un `admin_event` ;
   - **tests admin** contre le faux fournisseur : `providers/{id}/test` (succès, clé refusée, modèle manquant),
     `models/{id}/test` (stream et non-stream, `usage` et coût renvoyés, **réponse absente de la base**, pas de
     débit, ligne `ADMIN_TEST`), `test-all`, `routing/simulate` (ordre et motifs d'exclusion), `alerts/test`
@@ -1300,34 +1252,39 @@ llm/
 
 ## 18. Lots
 
-1. **Socle de configuration** : V2 (providers, **clés multiples des fournisseurs**, routes, fx, plans, admin_event), `SecretBox`, `UpstreamUrlGuard`,
-   `Pricing`, API admin fournisseurs / routes / offres / change (avec priorités et `price-preview`), audit,
-   `providers/{id}/test`.
-2. **Accès et clés API** : rôle `LLM_ROUTER`, `llm_access_grant`, `LlmAccess.sync` (sans révocation des
-   appareils), accès manuel admin ; `llm_api_key` (personnelles et d'appareil, format avec somme de contrôle, sous-budget),
-   routes `/account/llm/keys`, `LlmKeyFilter`, chaîne de sécurité dédiée, ressource OAuth
-   `https://api.alex-app.fr/llm` + routes `/desktop/v1/llm/*`, révocation avec l'appareil, e-mail
-   `LLM_KEY_CREATED`.
-3. **Routeur** : `/llm/v1/models`, `/llm/v1/chat/completions` (non-stream puis stream + keep-alive),
-   sanitizer, raisonnement, erreurs OpenAI, zone UE, `spring.mvc.async.request-timeout`, **modèle par défaut
-   et bascule** (`RoutePlanner`, `FailoverExecutor`, `RouteHealth`), `models/{id}/test`, `test-all`,
-   `routing/simulate`, `health`.
-4. **Comptage, plafonds et alertes** : réservation/régularisation, `llm_usage*`, débit, streams,
-   `PendingSweeper`, `/llm/v1/usage`, `/account/llm/usage`, alertes utilisateur et admins (modèles d'e-mails
-   fr/en, `alerts/test`), supervision admin (usage, CSV, comptes, clés, alertes, événements).
-5. **Crédits, paiement et factures (sans prestataire réel)** : périodes, portefeuille, lots, grand livre,
-   catalogue, achats, abonnements, `PaymentProvider` + `FakeProvider`, webhook, **factures et avoirs Factur-X**
-   (vendeur, numérotation, immuabilité), e-mails, API client et admin de §21, tâches (expiration, invariants),
-   anonymisation à la suppression de compte.
-6. **Exploitation** : `deploy/caddy/www.caddy` et `frontend/Caddyfile` (§11.2), `stop_grace_period`,
-   `DEPLOY.md` (Caddy, nginx de référence, variables `ALEX_LLM_*`), rétention, OpenAPI complet.
-7. **Adaptateur Stripe** (story séparée, **livrée avec la V1**) : envoi des factures et reçus Stripe désactivé, `StripeProvider`, configuration du compte Stripe (produits, prix,
-   point d'événements, factures, portail client), tests en mode test Stripe.
-8. *(Avant le 1er septembre 2027)* transmission des factures à une plateforme agréée.
-9. *(Plus tard)* recharge automatique, adaptateur Anthropic, jetons OAuth `llm`, tarifs par paliers de contexte, facturation.
+Chaque lot est une PR vers `develop` ; le déroulé détaillé (fichiers, critères d'acceptation, tests) est dans
+[`IMPLEMENTATION-model-router.md`](IMPLEMENTATION-model-router.md).
 
-À la fin du lot 3, le contrat client est figé : la story du plugin Obsidian peut démarrer. Le lot 6 doit être
-déployé **avant** d'ouvrir les routes à raisonnement en production.
+1. **Socle de configuration du routeur** (`V2`) : fournisseurs, clés multiples, routes, change, offres IA,
+   `admin_event`, `app_setting` ; `SecretBox`, `UpstreamUrlGuard`, `Pricing`, `AppSettings`, confirmation du mot
+   de passe des actions sensibles ; API admin fournisseurs / routes / offres / change / réglages ;
+   `providers/{id}/test`.
+2. **Droits, rôle `LLM_ROUTER` et clés API** (`V3`) : catalogue de la facturation (produits, prix, sans
+   paiement), `managed_role`, `entitlement`, `RoleSync`, fulfillment `ROLE`, accès manuel admin ; `llm_api_key`
+   (personnelles et d'appareil), `LlmKeyFilter`, chaîne de sécurité dédiée, ressource OAuth `llm` +
+   `/desktop/v1/llm/*`, révocation avec l'appareil, e-mail `LLM_KEY_CREATED`.
+3. **Routeur** (pas de migration) : `/llm/v1/models`, `/llm/v1/chat/completions` (non-stream, puis stream +
+   keep-alive), sanitizer, raisonnement, erreurs OpenAI et `x-should-retry`, zone UE, modèle par défaut, bascule de
+   clé puis de route, quarantaines, tests admin de route, simulation, santé ; tests de compatibilité SDK.
+4. **Comptage, plafonds et alertes** (`V4`) : réservation / régularisation sur les crédits inclus, `llm_usage*`,
+   débit, streams, `PendingSweeper`, `/llm/v1/usage`, `/account/llm/*`, alertes utilisateur et admins,
+   supervision.
+5. **Facturation du compte, sans prestataire réel** (`V5`, §F) : commandes, abonnements, `PaymentProvider` +
+   `FakeProvider`, webhook, factures et avoirs Factur-X, vendeur, numérotation, API client et admin de §F15,
+   anonymisation à la suppression de compte.
+6. **Crédits IA** (`V6`) : portefeuille, lots, grand livre, fulfillments `LLM_ALLOWANCE` et `LLM_CREDITS`,
+   périodes ouvertes par l'abonnement, réservation étendue au portefeuille, e-mails, rapport des crédits non
+   consommés.
+7. **Exploitation** : Caddy (edge et local), `stop_grace_period`, `DEPLOY.md` (Caddy, nginx, variables), rétention,
+   OpenAPI complet.
+8. **Adaptateur Stripe** (livré avec la V1) : `StripeProvider`, envoi des factures et reçus Stripe désactivé,
+   configuration du compte Stripe, tests en mode test.
+9. *(Avant le 1er septembre 2027)* transmission des factures à une plateforme agréée.
+10. *(Plus tard)* recharge automatique, adaptateur Anthropic, jetons OAuth `llm`, tarifs par paliers de contexte.
+
+À la fin du lot 3, le contrat client est figé : la story du plugin Obsidian peut démarrer. Le lot 7 doit être
+déployé **avant** d'ouvrir les routes à raisonnement en production. La story « abonnement de base » peut démarrer
+après le lot 5.
 
 ## 19. Intégration au plugin Obsidian et sécurité des clés
 
@@ -1424,13 +1381,146 @@ DELETE /desktop/v1/llm/key        révoque la clé de CET appareil
 - Toujours `stream: true` ; ignorer les commentaires SSE (`: keep-alive`).
 - Jauge via `/usage` ; message dédié sur `429 insufficient_quota`.
 
-## 20. Crédits, paiement et factures
+## 20. Crédits IA
 
-Détaillé dans **[`CONCEPTION-credits-facturation.md`](CONCEPTION-credits-facturation.md)** (les renvois « §20.x »
-de ce document y mènent). En bref : crédits inclus renouvelés par période et crédits achetés en lots de 12 mois,
-grand livre en ajout seul, recharges et abonnements (rôle `LLM_ROUTER`), port de paiement indépendant du
-prestataire (Stripe en lot 7), factures et avoirs Factur-X émis par alex-app.fr, paramètres métier configurés par
-l'admin (§20.14), tables (§20.15).
+Le module `llm` gère les **crédits IA** ; la vente, l'encaissement et les factures sont dans la facturation du
+compte (§F), qui appelle `llm` par deux **fulfillments** (§F3).
+
+### 20.1 Deux sortes de crédits
+
+| | Crédits **inclus** (offre) | Crédits **achetés / offerts** (portefeuille) |
+|---|---|---|
+| Origine | l'offre IA du droit actif (abonnement IA ou accès admin, §9.5) | recharge achetée (produit `LLM_CREDITS`), geste commercial, compensation |
+| Durée | la **période** ; perdus à son terme | **lot daté** : 12 mois pour une recharge |
+| Renouvellement | à chaque période (§20.2) | non : nouvel achat |
+| Stockage | `llm_usage_period.allowance_*` | `llm_credit_lot`, `llm_wallet`, `llm_credit_movement` |
+
+Ordre de consommation : **crédits inclus d'abord**, puis les lots par date d'expiration croissante. Montants
+**hors taxes**.
+
+### 20.2 Périodes : fulfillment `LLM_ALLOWANCE`
+
+- **Abonnement IA** : `onSubscriptionStarted` / `onSubscriptionRenewed` ouvrent une période (`source = SUBSCRIPTION`)
+  aux dates de l'abonnement, avec les crédits inclus de l'offre (`config.llm_plan`) **figés** ;
+  `onSubscriptionChanged` clôt la période en cours et en ouvre une avec la nouvelle offre (la consommation déjà
+  faite reste sur l'ancienne) ; `onSubscriptionEnded` clôt la période.
+- **Accès admin** : périodes calendaires (`source = CALENDAR`), ouvertes paresseusement à la première requête du
+  mois.
+- `validateConfig` : `config.llm_plan` doit désigner une offre IA existante.
+- Pas de report des crédits inclus non consommés.
+
+### 20.3 Portefeuille et grand livre
+
+- **Lot** (`llm_credit_lot`) : origine, restant, expiration, gel éventuel (litige).
+- **Grand livre** (`llm_credit_movement`, **en ajout seul**) : `GRANT`, `CONSUME`, `EXPIRE`, `REFUND`,
+  `DISPUTE_LOST`, `ADJUST` ; signé, daté, rattaché à un lot, une requête, une commande ou un admin.
+- **Portefeuille** (`llm_wallet`) : agrégat verrouillé par les réservations (§8.3).
+- **Invariants vérifiés chaque nuit** : Σ mouvements = Σ restants = `available` ; restant ≥ 0. Écart → e-mail
+  `LLM_ADMIN_LEDGER_MISMATCH`, aucune correction automatique.
+- **Expiration** : tâche quotidienne, `EXPIRE` du restant ; e-mail `LLM_CREDITS_EXPIRING` 30 jours avant.
+- Lots gelés non consommables ; portefeuille négatif (litige perdu) → consommation bloquée.
+
+### 20.4 Recharges : fulfillment `LLM_CREDITS`
+
+- Produit `ONE_OFF`, `config = {credits_micro_eur, validity_days, allowed_llm_plans}` (crédits apportés : peuvent
+  dépasser le prix, bonus de volume ; `allowed_llm_plans` vide = toutes les offres), `eligible_roles = {LLM_ROUTER}`.
+- `onOrderPaid` : lot (`GRANT`) à partir du `product_snapshot` de la commande (pas du produit, qui a pu changer) ;
+  e-mail `LLM_CREDITS_ADDED`.
+- `onOrderRefunded` : `REFUND` du restant au plus (au-delà seulement si l'admin a forcé le remboursement).
+- `onDispute` : `OPENED` → lot gelé ; `WON` → dégel ; `LOST` → `DISPUTE_LOST` du restant, portefeuille
+  éventuellement négatif.
+- Contrôle au checkout (via le fulfillment) : recharge autorisée pour l'offre IA du compte.
+
+### 20.5 Gestes et corrections (admin)
+
+`POST /admin/users/{id}/llm-credits {amount, validityDays, reason}` (lot `ADMIN_GRANT` / `COMPENSATION`) et
+`POST /admin/users/{id}/llm-credits/adjust {amount, reason}` (mouvement `ADJUST` signé) : confirmation du mot de
+passe, motif obligatoire, tracés dans le grand livre avec l'admin auteur. Ce ne sont pas des ventes : pas de
+facture.
+
+### 20.6 Produits constatés d'avance
+
+`LlmDeferredRevenue` implémente `DeferredRevenueSource` (§F12) : crédits **achetés** non consommés (vendus,
+consommés, expirés, remboursés, restants) par mois ; `GET /admin/llm/credits/liability?month`.
+
+### 20.7 E-mails propres aux crédits IA
+
+`LLM_CREDITS_ADDED`, `LLM_CREDITS_EXPIRING`, `LLM_WALLET_LOW`, `LLM_ALLOWANCE_USED`, `LLM_BUDGET_REACHED` (§10),
+`LLM_ACCESS_ENDED` (§9.5) ; admins : `LLM_ADMIN_LEDGER_MISMATCH`. Les e-mails de paiement, d'abonnement et de
+facture sont ceux de la facturation (§F14).
+
+### 20.8 Réglages du routeur (`app_setting`, §F13)
+
+| Clé | Défaut | Bornes |
+|---|---|---|
+| `llm.failover.max-attempts` | 3 | 1–5 |
+| `llm.failover.max-key-attempts` | 2 | 1–5 |
+| `llm.quarantine.threshold` / `.initial` / `.max` | 3 / 60 s / 10 min | |
+| `llm.provider-key.rejected-quarantine` | 1 h | |
+| `llm.max-duration` | 10 min | ≤ `spring.mvc.async.request-timeout` − 1 min (contrôlé) |
+| `llm.sse-keepalive` | 15 s | 5–60 s |
+| `llm.admin-spend-alert-eur` | 100 | |
+| `llm.retention.history` / `.after-last-activity` | 90 j / 180 j | ≥ 30 j |
+| `llm.keys.max-active-per-account` | 10 | 1–50 |
+| `llm.device-key.ttl` / `.rotation-overlap` | 90 j / 24 h | |
+| `llm.credits.validity-default` | 365 j | |
+
+Les prix d'achat et marges des routes, les offres IA (limites) et les clés des fournisseurs sont aussi en base
+(§5.4) ; les prix de vente sont ceux des produits de la facturation (§F13).
+
+**Plugin Obsidian** : aucun paiement dans le plugin ; il ouvre `/compte/assistant-ia` (`topup_url` de
+`/llm/v1/usage`) ; le message de `429 insufficient_quota` contient ce lien.
+
+### 20.9 Tables (`V6`)
+
+```sql
+CREATE TABLE llm_credit_lot (
+    id uuid DEFAULT gen_random_uuid() PRIMARY KEY,
+    user_id uuid NOT NULL REFERENCES app_user(id) ON DELETE CASCADE,
+    source text NOT NULL CHECK (source IN ('PURCHASE', 'ADMIN_GRANT', 'COMPENSATION')),
+    order_id uuid UNIQUE REFERENCES billing_order(id),
+    credits_micro_eur bigint NOT NULL CHECK (credits_micro_eur > 0),
+    remaining_micro_eur bigint NOT NULL CHECK (remaining_micro_eur >= 0),
+    frozen boolean NOT NULL DEFAULT false,
+    expires_at timestamptz NOT NULL,
+    created_by uuid REFERENCES app_user(id),
+    reason text,
+    created_at timestamptz NOT NULL DEFAULT now(),
+    CHECK ((source = 'PURCHASE') = (order_id IS NOT NULL)),
+    CHECK (remaining_micro_eur <= credits_micro_eur)
+);
+CREATE INDEX llm_credit_lot_spendable ON llm_credit_lot (user_id, expires_at) WHERE remaining_micro_eur > 0;
+
+CREATE TABLE llm_wallet (
+    user_id uuid PRIMARY KEY REFERENCES app_user(id) ON DELETE CASCADE,
+    available_micro_eur bigint NOT NULL DEFAULT 0,       -- peut devenir négatif après un litige perdu
+    reserved_micro_eur bigint NOT NULL DEFAULT 0 CHECK (reserved_micro_eur >= 0),
+    updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE llm_credit_movement (
+    id bigserial PRIMARY KEY,
+    user_id uuid NOT NULL REFERENCES app_user(id) ON DELETE CASCADE,
+    lot_id uuid REFERENCES llm_credit_lot(id),
+    kind text NOT NULL CHECK (kind IN ('GRANT', 'CONSUME', 'EXPIRE', 'REFUND', 'DISPUTE_LOST', 'ADJUST')),
+    amount_micro_eur bigint NOT NULL,                    -- signé
+    usage_id uuid,                                       -- pas de FK : le journal est purgé (§13)
+    order_id uuid REFERENCES billing_order(id),
+    actor_id uuid REFERENCES app_user(id),
+    reason text,
+    created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX llm_credit_movement_user ON llm_credit_movement (user_id, created_at DESC);
+
+CREATE TABLE llm_auto_recharge (                         -- prévu, pas en V1
+    user_id uuid PRIMARY KEY REFERENCES app_user(id) ON DELETE CASCADE,
+    enabled boolean NOT NULL DEFAULT false,
+    threshold_micro_eur bigint NOT NULL,
+    product_id uuid NOT NULL REFERENCES billing_product(id),
+    max_per_month integer NOT NULL DEFAULT 2,
+    updated_at timestamptz NOT NULL DEFAULT now()
+);
+```
 
 ---
 
@@ -1442,59 +1532,42 @@ l'admin (§20.14), tables (§20.15).
 |---|---|---|---|
 | Clé API (`Bearer alx_`) | `GET /llm/v1/models`, `GET /llm/v1/models/{id}` | découverte des routes, prix client, défaut | 4.2 |
 | | `POST /llm/v1/chat/completions` | consommation (stream / non-stream, bascule) | 4.3 |
-| | `GET /llm/v1/usage` | solde (inclus + portefeuille), limites, consommation de la période | 4.4 |
-| Jeton DPoP de l'appareil | `GET /desktop/v1/llm/config` | ce que le plugin écrit dans Copilot | 19.3 |
+| | `GET /llm/v1/usage` | solde (inclus + portefeuille), limites, consommation de la période, sous-budget de la clé | 4.4 |
+| Jeton DPoP de l'appareil | `GET /desktop/v1/llm/config` | ce que le plugin écrit dans Copilot (`403` en BYOK) | 19.3 |
 | | `GET`, `POST`, `DELETE /desktop/v1/llm/key` | clé de l'appareil : état, création / rotation, révocation | 19.3 |
-| Session du site (+ CSRF) | `GET /account/llm/usage` | période en cours + 12 périodes, ventilation par clé et par route | 9.4 |
-| | `GET /account/llm/usage.csv?from&to` | export (ré-imputation interne au cabinet) | 21.1 |
-| | `GET /account/llm/requests?from&to&cursor` | journal des requêtes conservées (date, route, tokens, montant, statut — jamais de contenu) | 13 |
+| Session du site (+ CSRF) | `GET /account/llm/usage` | période en cours + 12 périodes, par clé et par route | 9.4 |
+| | `GET /account/llm/usage.csv?from&to` | export (ré-imputation interne au cabinet) | 9.4 |
+| | `GET /account/llm/requests?from&to&cursor` | journal des requêtes conservées (jamais de contenu) | 13 |
 | | `GET`, `POST /account/llm/keys` ; `PATCH`, `DELETE /account/llm/keys/{id}` | clés personnelles (affichées une fois) et d'appareil | 9.4 |
 | | `PUT /account/llm/alerts` | préférences d'alerte | 10 |
 | | `GET /account/llm/wallet` | lots (origine, restant, expiration), mouvements paginés | 20.3 |
-| | `GET /account/llm/packs` | catalogue des recharges (prix HT / TTC, crédits, validité) | 20.4 |
-| | `POST /account/llm/checkout` | achat d'une recharge → page de paiement | 20.5 |
-| | `GET /account/llm/purchases`, `GET /account/llm/purchases/{id}` | achats, état, facture | 20.5 |
-| | `GET /account/llm/plans` | offres vendables | 20.4 |
-| | `GET /account/llm/subscription` | abonnement : offre, état, période, résiliation prévue | 20.9 |
-| | `POST /account/llm/subscription/checkout` | souscription → page du prestataire | 20.9 |
-| | `POST /account/billing/portal` | page du prestataire (carte, factures, résiliation) | 20.9 |
-| | `GET /account/llm/invoices` | factures et avoirs (numéro, date, montant, état) | 20.12 |
-| | `GET /account/llm/invoices/{id}.pdf` | la facture Factur-X (session du titulaire uniquement) | 20.12 |
-| | `PUT /account/billing` (existant) | profil de facturation → copié chez le prestataire | 20.8 |
-| Public (signé) | `POST /payments/webhook/{provider}` | événements du prestataire | 20.7 |
+| | catalogue, achat, abonnements, factures, portail, droits | **facturation du compte** : `/account/billing/*` | §F15 |
+| Public (signé) | `POST /payments/webhook/{provider}` | événements du prestataire | §F8 |
 
 ### 21.2 Côté admin : ce qui se lit, ce qui s'écrit
 
 Principe : on **écrit la configuration et les décisions** ; on **ne modifie jamais l'historique** (consommation,
-grand livre, achats, événements) — on le corrige par un **nouveau** mouvement tracé.
+grand livre, commandes, factures, événements) — on le corrige par un **nouveau** mouvement tracé. **⚿** =
+confirmation du mot de passe (§5.4).
 
-| Domaine | Lecture | Écriture | Routes |
+| Domaine | Lecture | Écriture | § |
 |---|---|---|---|
-| Fournisseurs | tout sauf les clés | création, modification, suppression si inutilisé | §5.4 |
-| Clés des fournisseurs | libellé, rang, 4 derniers caractères, état, usage par clé | ajout, remplacement (écriture seule), rang, activation, retrait, test, sortie de quarantaine | §5.4, 5.6 |
-| Routes | tout, santé, prix | création, modification, priorités, défaut, marge en lot, suppression si inutilisée | §5.4 |
-| Offres | tout | création, modification (prix, budget, limites, seuils, vendable), suppression si non rattachée | §5.4 |
-| Taux de change | historique | ajout daté (pas de modification) | §5.4 |
-| Recharges (catalogue) | tout | `GET`, `POST /admin/llm/packs` ; `PATCH /admin/llm/packs/{id}` (activer, prix, crédits, référence prestataire) ; `POST …/{id}/check` (prix chez le prestataire) ; pas de suppression (achats liés) | 20.4, 20.14 |
-| Compte : accès au routeur | droits (source, offre, dates) et rôle `LLM_ROUTER` | accès manuel (offre, échéance, motif), retrait d'un accès manuel ; jamais le rôle directement | 9.5 |
-| Compte : limites | surcharge | `PUT`, `DELETE /admin/users/{id}/llm-limits` (budget, débit, UE, suspension) | §5.4 |
-| Compte : clés | liste, dernier usage | révocation | §5.4 |
-| Compte : consommation | périodes, requêtes conservées | — (lecture seule) | §5.4 |
-| Compte : portefeuille | `GET /admin/users/{id}/llm-wallet` (lots, mouvements) | `POST /admin/users/{id}/llm-credits {amount, validityDays, reason}` (geste / compensation → lot) ; `POST /admin/users/{id}/llm-credits/adjust {amount, reason}` (correction signée, motif obligatoire) | 20.3 |
-| Compte : abonnement | `GET /admin/users/{id}/llm-subscription` | `POST …/cancel {atPeriodEnd}` | 20.9 |
-| Achats | `GET /admin/llm/purchases?status&from&to&userId`, détail avec événements liés | `POST /admin/llm/purchases/{id}/refund` ; `POST …/sync` (relit l'état chez le prestataire) | 20.6 |
-| Factures et avoirs | `GET /admin/llm/invoices?from&to&kind&userId`, détail, PDF ; `GET /admin/llm/invoices/export?from&to` (CSV + PDF pour l'expert-comptable) ; contrôle de la numérotation (`GET /admin/llm/invoices/sequence-check`) | **aucune modification** ; `POST /admin/llm/invoices/{id}/credit-note {amountCents?, reason}` (avoir manuel, ex. geste commercial) ; `POST /admin/llm/invoices/{id}/einvoice/retry` (transmission, quand elle existera) | 20.12 |
-| Identité du vendeur | versions de `billing_seller` | `POST /admin/billing/seller` (nouvelle version datée, jamais de modification d'une version utilisée), `POST /admin/billing/seller/preview` (spécimen) | 20.14 |
-| Plateforme de facturation électronique | configuration (sans secret), état, dernier test | création, modification, identifiants (écriture seule), test, activation | 20.14 |
-| Réglages d'exploitation | `GET /admin/settings` (valeur, défaut, bornes, auteur) | `PATCH /admin/settings` | 20.14 |
-| Événements de paiement | `GET /admin/payments/events?status&type&from&to`, détail | `POST /admin/payments/events/{provider}/{id}/replay` (relu chez le prestataire, retraité de façon idempotente) | 20.7 |
-| Prestataire | `POST /admin/payments/test` (`healthCheck`) | — | 20.7 |
-| Supervision | `GET /admin/llm/dashboard` (période : chiffre d'affaires HT, crédits vendus / consommés / expirés, coût d'achat, marge brute, passif de crédits, comptes actifs, premiers consommateurs, taux de bascule, routes en quarantaine) ; usage agrégé et CSV ; santé ; alertes ; événements admin | remise en service d'une route | §5.4 |
-| Comptabilité | `GET /admin/llm/ledger/liability?month` (vendus, consommés, expirés, remboursés, restants) ; `GET /admin/llm/ledger/check` (invariants de §20.3 à la demande) | — | 20.12 |
-| Tests | — | tests fournisseur, route, toutes routes, simulation, e-mails, prestataire | §5.4 |
+| Fournisseurs | tout sauf les clés | création, modification, suppression si inutilisé | 5.4 |
+| Clés des fournisseurs | libellé, rang, 4 derniers caractères, état, usage par clé | ajout ⚿, remplacement ⚿, rang, activation, retrait ⚿, test, sortie de quarantaine | 5.4, 5.6 |
+| Routes | tout, santé, prix | création, modification, priorités, défaut, marge en lot ⚿, suppression si inutilisée | 5.4 |
+| Offres IA (limites) | tout | création, modification (budget, limites, seuils, routes), suppression si aucun produit n'y renvoie | 5.4 |
+| Taux de change | historique | ajout daté | 5.4 |
+| Compte : limites | surcharge | `PUT`, `DELETE /admin/users/{id}/llm-limits` | 5.4 |
+| Compte : clés | liste, dernier usage | révocation | 5.4 |
+| Compte : consommation | périodes, requêtes conservées | — | 5.4 |
+| Compte : portefeuille | `GET /admin/users/{id}/llm-wallet` | geste ⚿, ajustement ⚿ | 20.5 |
+| Crédits non consommés | `GET /admin/llm/credits/liability?month`, `GET /admin/llm/credits/check` | — | 20.6 |
+| Supervision IA | `GET /admin/llm/dashboard` (coût d'achat, facturé, marge, comptes actifs, premiers consommateurs, bascules, quarantaines), usage agrégé et CSV, santé, alertes | remise en service d'une route ou d'une clé | 5.4 |
+| Tests | — | fournisseur, clé, route, toutes routes, simulation, e-mails | 5.4 |
+| Réglages | `GET /admin/settings` | `PATCH /admin/settings` | 20.8, §F13 |
+| Produits, prix, droits (accès manuel), abonnements, commandes, remboursements, factures, vendeur, facturation électronique, événements de paiement | — | — | **§F15** |
 
-Toute écriture admin → `llm_admin_event` (avant / après, motif, sans secret) ; ajustements et gestes portent un
-motif obligatoire et apparaissent dans le grand livre avec l'admin auteur.
+Toute écriture admin → `admin_event` (avant / après, motif, sans secret).
 
 ### 21.3 Écrans du site à prévoir (stories frontend)
 
@@ -1504,27 +1577,26 @@ Hors périmètre de ce document (Java seulement), listés pour que les stories f
 
 | Écran | API |
 |---|---|
-| **Assistant IA** : état (abonné / BYOK), offre, période, jauge crédits inclus + portefeuille, alertes | `/account/llm/usage`, `/account/llm/subscription`, `PUT /account/llm/alerts` |
-| **S'abonner / changer d'offre** | `/account/llm/plans`, `POST …/subscription/checkout`, `POST /account/billing/portal` |
-| **Crédits** : catalogue des recharges, achat, retour de paiement (attente de confirmation), lots et expirations | `/account/llm/packs`, `POST /account/llm/checkout`, `/account/llm/purchases/{id}`, `/account/llm/wallet` |
+| **Assistant IA** (`/compte/assistant-ia`) : état (abonné / BYOK), offre, période, jauge crédits inclus + portefeuille, alertes | `/account/llm/usage`, `/account/billing/subscriptions`, `PUT /account/llm/alerts` |
+| **S'abonner / changer d'offre** | `/account/billing/products`, `POST /account/billing/checkout`, `POST /account/billing/subscriptions/{id}/change`, `POST /account/billing/portal` |
+| **Crédits** : recharges, achat, retour de paiement (attente de confirmation), lots et expirations | `/account/billing/products`, `POST /account/billing/checkout`, `/account/billing/orders/{id}`, `/account/llm/wallet` |
 | **Clés API** : liste, création (clé **affichée une seule fois**, bouton copier), sous-budget, révocation | `/account/llm/keys` |
 | **Consommation** : par période, par route, par clé ; journal des requêtes conservées ; export CSV | `/account/llm/usage`, `/account/llm/requests`, `/account/llm/usage.csv` |
-| **Factures et avoirs** | `/account/llm/invoices`, `…/{id}.pdf` |
+| **Factures et avoirs** (communs à tous les produits) | `/account/billing/invoices`, `…/{id}.pdf` |
 | **Profil de facturation** (existant) : rendu obligatoire avant achat, message explicite | `PUT /account/billing` |
 
 **Administration** (`/admin/…`)
 
 | Écran | API |
 |---|---|
-| **Tableau de bord** IA (chiffre d'affaires, coût, marge, crédits non consommés, bascules, quarantaines) | `/admin/llm/dashboard`, `/admin/llm/health` |
+| **Tableau de bord** IA (coût, facturé, marge, crédits non consommés, bascules, quarantaines) | `/admin/llm/dashboard`, `/admin/llm/health`, `/admin/llm/credits/liability` |
 | **Fournisseurs** et leurs **clés** (ajout, test, rang, quarantaine) | `/admin/llm/providers/**` |
 | **Routes** : liste triée par priorité (glisser-déposer), défaut, prix d'achat / marge / prix client, tests, simulation du routage | `/admin/llm/models/**`, `/admin/llm/routing/simulate` |
-| **Offres et recharges** (prix, crédits inclus, limites, vendable) ; **taux de change** | `/admin/llm/plans/**`, `/admin/llm/packs/**`, `/admin/llm/fx-rates` |
-| **Compte** (onglet IA de la fiche existante) : accès au routeur, limites, clés, consommation, portefeuille (geste, ajustement), abonnement, achats | `/admin/users/{id}/llm-*` |
-| **Achats, factures, événements de paiement** (remboursement, avoir, rejeu, export comptable) | `/admin/llm/purchases/**`, `/admin/llm/invoices/**`, `/admin/payments/**` |
-| **Facturation** : identité du vendeur (versions, spécimen), plateforme de facturation électronique | `/admin/billing/**` |
+| **Offres IA** (limites) ; **taux de change** | `/admin/llm/plans/**`, `/admin/llm/fx-rates` |
+| **Compte** (onglet IA de la fiche existante) : limites, clés, consommation, portefeuille (geste, ajustement) | `/admin/users/{id}/llm-*` |
+| **Facturation** (commune, §F15) : produits et prix (dont abonnements IA et recharges), droits, abonnements, commandes, factures, événements, vendeur, facturation électronique | `/admin/billing/**`, `/admin/users/{id}/entitlements` |
 | **Réglages** d'exploitation | `/admin/settings` |
-| **Journal** des actions admin et des alertes | `/admin/llm/events`, `/admin/llm/alerts` |
+| **Journal** des actions admin et des alertes | `/admin/events`, `/admin/llm/alerts` |
 
 Les actions sensibles (§5.4) ouvrent une demande de mot de passe.
 
@@ -1543,7 +1615,8 @@ Les actions sensibles (§5.4) ouvrent une demande de mot de passe.
 8. Copilot appelle-t-il le fournisseur depuis le moteur de rendu (CORS `app://obsidian.md` nécessaire) ou via
    `requestUrl` ?
 
-Ne sont **pas** des questions de conception (valeurs saisies par l'admin, §20.14) : identité de facturation et
+Ne sont **pas** des questions de conception (valeurs saisies par l'admin, §F13, §20.8) : identité de facturation et
 régime de TVA, prix des recharges et des abonnements, plateforme de facturation électronique, limites des offres,
 des comptes et des clés des fournisseurs. **À saisir avant l'ouverture** : identité du vendeur, au moins une
-offre et une recharge actives, au moins un fournisseur avec une clé et une route.
+offre IA et son produit d'abonnement avec un prix, une recharge, au moins un fournisseur avec une clé et une
+route.
