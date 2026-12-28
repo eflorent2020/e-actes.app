@@ -86,7 +86,8 @@ describe('stepUpInterceptor', () => {
   });
 
   it('code faux : le dialogue reste ouvert, la requête attend', () => {
-    client.post('/api/admin/x', {}).subscribe();
+    let failed = false;
+    client.post('/api/admin/x', {}).subscribe({ error: () => (failed = true) });
     http.expectOne('/api/admin/x').flush(STEP_UP, { status: 403, statusText: 'Forbidden' });
     stepUp.verify({ code: '000000' }).subscribe({ error: () => undefined });
     http
@@ -95,5 +96,6 @@ describe('stepUpInterceptor', () => {
     expect(stepUp.prompt()).not.toBeNull();
     http.expectNone('/api/admin/x');
     stepUp.cancel();
+    expect(failed).toBe(true);
   });
 });
