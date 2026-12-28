@@ -23,6 +23,8 @@
  *   /compte/factures     Factures et avoirs — écran d'attente
  *   /compte/assistant-ia Assistant IA : consommation, crédits, clés — écran d'attente
  *   /compte/supprimer?token=…   Le lien email de suppression du compte (POST au clic, sans session)
+ *   /admin               Administration (gabarit pages/admin.page.ts : rôle ADMIN, second facteur) — cockpit
+ *   /admin/securite      Second facteur de l'administrateur : inscription, codes de secours
  *   /offres              Page de vente — écran d'attente, noindex jusqu'au lot F2
  *   /compte/inscription  Création de compte, confirmation par email
  *   /compte/mot-de-passe-oublie   Demande de lien de réinitialisation
@@ -55,6 +57,8 @@ export const ROUTES = {
   compteAssistantIa: '/compte/assistant-ia',
   supprimer: '/compte/supprimer',
   offres: '/offres',
+  admin: '/admin',
+  adminSecurite: '/admin/securite',
   connexion: '/compte/connexion',
   inscription: '/compte/inscription',
   motDePasseOublie: '/compte/mot-de-passe-oublie',

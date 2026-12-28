@@ -61,6 +61,16 @@
 		X-Frame-Options DENY
 	}
 
+	# Administration (SPEC-00-socle.md §4.4) : jamais dans un cadre, pas de référent transmis aux sites liés,
+	# jamais indexée (en plus du noindex des pages).
+	@admin path /admin /admin/*
+	header @admin {
+		Content-Security-Policy "frame-ancestors 'none'"
+		X-Frame-Options DENY
+		Referrer-Policy no-referrer
+		X-Robots-Tag "noindex, nofollow"
+	}
+
 	handle {
 		# Hashed bundles are immutable; documents must always be revalidated.
 		@hashed path_regexp -[0-9A-Za-z_-]{8}\.(js|css|woff2)$

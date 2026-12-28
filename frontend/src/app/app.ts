@@ -28,7 +28,7 @@ import { SiteHeader } from './ui/site-header';
     <main id="contenu">
       <router-outlet />
     </main>
-    @if (!appScreen()) {
+    @if (!appScreen() && !console()) {
       <ea-site-footer />
     }
   `,
@@ -46,4 +46,6 @@ export class App {
 
   /** Écrans d'application (consentement de l'app de bureau) : sans l'en-tête ni le pied du site. */
   protected readonly appScreen = computed(() => this.url().startsWith('/autoriser'));
+  /** Console d'administration : pleine largeur, sans le pied de page du site. */
+  protected readonly console = computed(() => /^\/admin(\/|\?|$)/.test(this.url()));
 }

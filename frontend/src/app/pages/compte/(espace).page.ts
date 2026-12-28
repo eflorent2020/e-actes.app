@@ -42,7 +42,7 @@ export const routeMeta: RouteMeta = {
           <span><ea-icon name="clock" [size]="14" /> créé le {{ stamp(account.createdAt) }}</span>
         }
       </p>
-      @if (auth.account()) {
+      @if (auth.account() && !auth.mfaPending()) {
         <router-outlet />
       } @else {
         <ea-skeleton [lines]="4" label="Vérification de votre session…" />
@@ -62,7 +62,7 @@ export default class CompteEspaceLayout {
     if (!isPlatformBrowser(inject(PLATFORM_ID))) return;
     // La sonde conclut à l'absence de session (ou la session expire) : connexion, puis retour ici.
     effect(() => {
-      if (this.auth.checked() && !this.auth.account()) {
+      if (this.auth.checked() && (!this.auth.account() || this.auth.mfaPending())) {
         void this.router.navigateByUrl(loginUrlTree(this.router, this.router.url), {
           replaceUrl: true,
         });

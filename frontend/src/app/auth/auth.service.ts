@@ -1,9 +1,12 @@
 import { Injectable, PLATFORM_ID, inject, signal } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
-import { Observable, catchError, of, tap } from 'rxjs';
+import { Observable, catchError, map, of, switchMap, tap } from 'rxjs';
 
 import { AccountApi } from '../api/account.api';
 import { AuthApi } from '../api/auth.api';
+import { OtpApi } from '../api/otp.api';
+import type { OtpCodeRequest } from '../api/types';
+import { MfaState } from '../state/mfa';
 import type { Account, BillingProfile, BillingRequest } from './api';
 
 /**
@@ -17,12 +20,19 @@ import type { Account, BillingProfile, BillingRequest } from './api';
 export class AuthService {
   private readonly authApi = inject(AuthApi);
   private readonly accountApi = inject(AccountApi);
+  private readonly otpApi = inject(OtpApi);
+  private readonly mfa = inject(MfaState);
   private readonly platformId = inject(PLATFORM_ID);
 
   /** L'utilisateur connecté, ou null. Mis à jour par login, verify-email, logout et la sonde. */
   readonly account = signal<Account | null>(null);
   /** true une fois la sonde initiale terminée (succès ou 401). */
   readonly checked = signal(false);
+  /**
+   * La session attend le code de l'application (admin avec second facteur, CONCEPTION-admin-otp.md §A2) : seules
+   * /auth/otp/*, la déconnexion et GET /account répondent ; les écrans renvoient à l'étape « code ».
+   */
+  readonly mfaPending = this.mfa.pending.asReadonly();
 
   /**
    * Indice de session côté client (le cookie est HttpOnly, illisible). Sans indice, le visiteur
@@ -42,6 +52,7 @@ export class AuthService {
   /** Relit la session courante (GET /api/account) ; 401 ou réseau coupé → null, sans bruit. */
   refresh(): Observable<Account | null> {
     return this.accountApi.get().pipe(
+      switchMap((account) => this.withMfaState(account)),
       tap((account) => this.open(account)),
       catchError(() => {
         this.close();
@@ -56,7 +67,20 @@ export class AuthService {
    * en attente (seuls /auth/otp/*, /auth/logout et GET /account répondent) tant que le code n'est pas passé.
    */
   login(email: string, password: string): Observable<Account> {
-    return this.authApi.login({ email, password }).pipe(tap((a) => this.open(a)));
+    return this.authApi.login({ email, password }).pipe(
+      tap((a) => {
+        this.mfa.pending.set(a.mfaRequired === true);
+        this.open(a);
+      }),
+    );
+  }
+
+  /** Passe le second facteur (code de l'application ou code de secours) : la session devient vérifiée. */
+  verifyOtp(code: OtpCodeRequest): Observable<Account | null> {
+    return this.otpApi.verify(code).pipe(
+      tap(() => this.mfa.pending.set(false)),
+      switchMap(() => this.refresh()),
+    );
   }
 
   register(email: string, password: string, acceptTerms: true): Observable<unknown> {
@@ -115,7 +139,24 @@ export class AuthService {
     this.setSessionHint(true);
   }
 
+  /**
+   * GET /account ne dit pas si la session d'un admin attend son code (seule la réponse du login le dit) :
+   * après un rechargement, l'état du facteur est relu (GET /auth/otp/status, ouvert aux sessions en attente).
+   */
+  private withMfaState(account: Account): Observable<Account> {
+    if (!account.roles.includes('ADMIN')) {
+      this.mfa.pending.set(false);
+      return of(account);
+    }
+    return this.otpApi.status().pipe(
+      tap((s) => this.mfa.pending.set(s.required && s.enrolled && !s.sessionVerified)),
+      map(() => account),
+      catchError(() => of(account)),
+    );
+  }
+
   private close(): void {
+    this.mfa.pending.set(false);
     this.account.set(null);
     this.setSessionHint(false);
   }

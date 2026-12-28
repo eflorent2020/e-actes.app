@@ -1127,3 +1127,201 @@
 .ea-dialog:not([open]) {
   display: none;
 }
+
+/* Code du second facteur : chiffres larges, espacés */
+.input--code {
+  font-family: var(--font-mono);
+  font-size: var(--fs-500);
+  letter-spacing: 0.25em;
+  text-align: center;
+}
+
+/* Bouton présenté comme un lien (action secondaire dans un texte) */
+.linklike {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--brand);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.linklike:hover {
+  color: var(--brand-strong);
+}
+
+/* Secret affiché une seule fois (src/app/ui/secret-once.ts) */
+.secret-once {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1.1rem 1.25rem;
+  border: 1px solid var(--warn);
+  border-radius: var(--r-lg);
+  background: var(--warn-soft);
+}
+
+.secret-once__warn {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  margin: 0;
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+
+.secret-once__value {
+  margin: 0;
+  padding: 0.9rem 1rem;
+  border-radius: var(--r-md);
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: var(--fs-300);
+  line-height: 1.7;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+.secret-once__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+/* Console d'administration (src/app/ui/admin-shell.ts) : barre latérale, tiroir sous 900 px */
+.admin {
+  display: grid;
+  grid-template-columns: 15rem minmax(0, 1fr);
+  gap: 2rem;
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 1.5rem var(--pad) 4rem;
+}
+
+.admin__toggle {
+  display: none;
+}
+
+.admin__nav {
+  position: sticky;
+  top: 5rem;
+  align-self: start;
+  max-height: calc(100vh - 6rem);
+  overflow-y: auto;
+  font-size: var(--fs-300);
+}
+
+.admin__nav ul {
+  margin: 0 0 1rem;
+  padding: 0;
+  list-style: none;
+}
+
+.admin__group {
+  margin: 0 0 0.35rem;
+  color: var(--ink-3);
+  font-size: var(--fs-100);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.admin__link {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-height: 2.25rem;
+  padding: 0.3rem 0.6rem;
+  border-radius: var(--r-sm);
+  color: var(--ink-2);
+  text-decoration: none;
+}
+
+a.admin__link:hover {
+  background: var(--card-2);
+  color: var(--ink);
+}
+
+a.admin__link:focus-visible {
+  outline: 2px solid var(--brand-bright);
+  outline-offset: -2px;
+}
+
+.admin__link.is-active {
+  background: var(--brand-soft);
+  color: var(--ink);
+}
+
+.admin__link--soon {
+  color: var(--ink-3);
+  cursor: default;
+}
+
+.admin__soon {
+  margin-inline-start: auto;
+  font-size: var(--fs-100);
+}
+
+.admin__main {
+  min-width: 0;
+}
+
+.admin__title {
+  margin: 0 0 0.35rem;
+  font-size: var(--fs-700);
+}
+
+@media (max-width: 900px) {
+  .admin {
+    grid-template-columns: 1fr;
+    gap: 1rem;
+  }
+
+  .admin__toggle {
+    display: inline-flex;
+    justify-self: start;
+  }
+
+  .admin__nav {
+    display: none;
+    position: static;
+    max-height: none;
+  }
+
+  .admin--open .admin__nav {
+    display: block;
+  }
+}
+
+/* Inscription du second facteur : QR code et secret */
+.otp-scan {
+  display: grid;
+  grid-template-columns: minmax(0, 14rem) minmax(0, 1fr);
+  gap: 1.5rem;
+  align-items: start;
+}
+
+.otp-scan__qr {
+  width: 100%;
+  height: auto;
+  border-radius: var(--r-md);
+}
+
+@media (max-width: 640px) {
+  .otp-scan {
+    grid-template-columns: 1fr;
+  }
+
+  .otp-scan__qr {
+    max-width: 14rem;
+  }
+}
+
+/* Bouton désactivé : visiblement inactif (jusqu'ici, rien ne le distinguait d'un bouton actif) */
+.btn:disabled,
+.btn[aria-disabled='true'] {
+  opacity: 0.5;
+  cursor: not-allowed;
+  box-shadow: none;
+}
