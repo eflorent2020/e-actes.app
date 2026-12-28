@@ -134,6 +134,8 @@ alex:
     secret-key: ${ALEX_PAYMENT_SECRET_KEY:}
     webhook-secret: ${ALEX_PAYMENT_WEBHOOK_SECRET:}
     master-key: ${ALEX_BILLING_MASTER_KEY:}
+    # The `fake` provider (pays without money) is refused unless allowed: development and tests only.
+    fake-allowed: ${ALEX_PAYMENT_FAKE_ALLOWED:false}
     test:
       provider: ${ALEX_PAYMENT_TEST_PROVIDER:disabled}
       secret-key: ${ALEX_PAYMENT_TEST_SECRET_KEY:}

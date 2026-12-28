@@ -17,7 +17,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import fr.alex_app.api.billing.BillingSettings;
 import fr.alex_app.api.billing.checkout.CheckoutService;
-import fr.alex_app.api.billing.subscription.SubscriptionService;
+import fr.alex_app.api.billing.subscription.SubscriptionEvents;
 import fr.alex_app.api.common.AdminEvents;
 import fr.alex_app.api.common.settings.AppSettings;
 import fr.alex_app.api.mail.Outbox.Template;
@@ -50,14 +50,14 @@ public class PaymentEventProcessor {
     private final JdbcClient jdbc;
     private final Payments payments;
     private final CheckoutService orders;
-    private final SubscriptionService subscriptions;
+    private final SubscriptionEvents subscriptions;
     private final AdminEvents events;
     private final AppSettings settings;
     private final TransactionTemplate tx;
     private final Clock clock;
 
     public PaymentEventProcessor(JdbcClient jdbc, Payments payments, CheckoutService orders,
-            SubscriptionService subscriptions, AdminEvents events, AppSettings settings,
+            SubscriptionEvents subscriptions, AdminEvents events, AppSettings settings,
             PlatformTransactionManager transactions, Clock clock) {
         this.jdbc = jdbc;
         this.payments = payments;
