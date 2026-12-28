@@ -116,16 +116,22 @@ Conception : §F2 (catalogue, sans paiement), §F3 (interface `Fulfillment`), §
 §F16 (`V3`).
 
 À faire
-- `V3__entitlements_keys.sql` : `billing_product`, `billing_price`, `managed_role` (`LLM_ROUTER`, `KEEP_DEVICES`),
-  `entitlement`, contrainte des rôles connus ; `llm_api_key` ; contrainte `oauth_grant_resources` étendue.
-- `billing/catalog` : produits et prix, API admin (création, modification ⚿, prix ⚿), catalogue client
-  `GET /account/billing/products` filtré par `eligible_roles`.
+- `V3__entitlements_keys.sql` : `billing_product` (`tier`, `grants_roles` en liste), `billing_price` (`trial_days`,
+  `trial_requires_payment_method`), `managed_role` (`LLM_ROUTER` → `KEEP_DEVICES`, `CUSTOMER` → `REVOKE_DEVICES`),
+  `entitlement`, contrainte des rôles connus ; **reprise** : produit `cabinet-historique` et un droit `ADMIN`
+  « historique » pour chaque `CUSTOMER` existant (§F4) ; `llm_api_key` ; contrainte `oauth_grant_resources`
+  étendue.
+- `billing/catalog` : produits et prix, API admin (création, modification ⚿, prix ⚿), catalogue public
+  `GET /billing/catalog` (sans session) et `GET /account/billing/products` (tous les produits vendables avec
+  `eligible` et la raison).
 - `billing/fulfillment` : interface `Fulfillment`, `FulfillmentRegistry` (beans découverts par `code()`),
   validation de `config` à l'enregistrement d'un produit.
 - `billing/entitlement` : `RoleSync` (seul code qui pose / retire un rôle géré ; `on_removal`), `RoleFulfillment`
   (`ROLE`), accès manuel `POST` / `DELETE /admin/users/{id}/entitlements` ⚿, tâche quotidienne des `valid_until`,
   `GET /account/billing/entitlements`.
-- `AdminService.setRoles` refuse les rôles gérés ; le retrait de `LLM_ROUTER` ne déconnecte aucun appareil.
+- `AdminService.setRoles` refuse les rôles gérés (`LLM_ROUTER`, `CUSTOMER`) ; le retrait de `LLM_ROUTER` ne
+  déconnecte aucun appareil, celui de `CUSTOMER` garde le comportement actuel ; un produit à plusieurs rôles crée
+  un droit par rôle.
 - `llm/auth` : format `alx_…` + CRC32, SHA-256, `LlmKeyFilter` (cache 30 s), chaîne Spring Security dédiée
   `/llm/v1/**` (sans session ni CSRF), refus d'une clé en paramètre d'URL ; clés personnelles
   (`/account/llm/keys`, affichées une seule fois, sous-budget, routes permises, e-mail `LLM_KEY_CREATED`) ;
@@ -140,7 +146,8 @@ Critères d'acceptation
 - Un compte sans droit : `/llm/v1/**` et `/desktop/v1/llm/*` → `403 llm_access_required`.
 - Accès manuel → rôle posé ; fin du droit → rôle retiré **sans** déconnexion des appareils (OCR et sauvegarde
   continuent : test explicite).
-- `PUT /admin/users/{id}/roles` avec `LLM_ROUTER` → 400.
+- `PUT /admin/users/{id}/roles` avec `LLM_ROUTER` ou `CUSTOMER` → 400.
+- Après la migration, chaque compte `CUSTOMER` existant garde son rôle et ses appareils.
 - `alex-assistant` ne peut pas obtenir la ressource `llm`.
 
 Tests : §17 « Clés », « Rôle `LLM_ROUTER` », §F18 « Catalogue », « Droits ».
@@ -204,8 +211,15 @@ Conception : §F1, §F5 à §F15, §F16 (`V5`), §F17, §F18.
   de test : renouveler, impayé, litige, événements **signés**), `PaymentWebhookController`
   (`/payments/webhook/{provider}` public, hors CSRF, corps brut), `PaymentEventProcessor` (normalisation,
   idempotence, machine à états, désordre, `livemode`), `CustomerSync` (file).
-- `billing/checkout` (commandes), `billing/subscription` (une par produit, une vivante par famille, grâce,
-  changement d'offre, résiliation, portail) ; appels aux fulfillments dans la transaction de l'événement.
+- `billing/checkout` (commandes), `billing/subscription` (une vivante par famille, grâce, résiliation, portail) ;
+  appels aux fulfillments dans la transaction de l'événement.
+- **Essai** (§F6.1) : `TRIALING`, `onTrialStarted`, un essai par SIREN et par famille (`trial_usage`), profil de
+  facturation exigé, pas de facture, rappel J − 7 (`TrialReminderJob`), conversion automatique, résiliation
+  pendant l'essai ; le `FakeProvider` simule l'enregistrement de la carte et la conversion.
+- **Niveaux** (§F6.2) : montée immédiate au prorata (facture de régularisation contrôlée), descente programmée
+  en fin de période, annulation ; `onSubscriptionChanged` sur l'union des fulfillments.
+- **Récurrent** (§F6.3) : `PAYMENT_ACTION_REQUIRED`, `PAYMENT_PROCESSING` (SEPA), relances pendant la grâce ;
+  le `FakeProvider` sait les émettre.
 - `billing/invoicing` : `billing_seller` versionné (spécimen), numérotation sans trou, factures et avoirs
   Factur-X immuables (trigger), PDF au seul titulaire ; `billing/einvoicing` : configuration de la plateforme
   (port seulement, pas de transmission).
@@ -213,8 +227,9 @@ Conception : §F1, §F5 à §F15, §F16 (`V5`), §F17, §F18.
 - Suppression de compte : résilier, anonymiser les lignes comptables.
 - E-mails `BILLING_*`.
 
-Critères d'acceptation : circuit complet avec `FakeProvider` (commande → facture ; abonnement → droit → facture
-de période) ; retour navigateur sans événement → rien ; signature fausse → 400 sans écriture ; une exception
+Critères d'acceptation : les quatre offres de la page de vente fonctionnent de bout en bout avec `FakeProvider`
+(essai sur l'offre 2 et sur l'offre 3 avec conversion automatique, montée et descente de niveau, recharge
+réservée à l'offre avec IA) ; commande → facture ; abonnement → droits → facture de période ; retour navigateur sans événement → rien ; signature fausse → 400 sans écriture ; une exception
 dans un fulfillment annule tout et marque l'événement `FAILED`.
 
 Tests : §F18 en entier.
@@ -228,6 +243,8 @@ Conception : §20 en entier, §8.3 (portefeuille), §10.1 (alertes avec portefeu
 - `llm/credits` : `Wallet`, `CreditLedger` (invariants nocturnes), `CreditExpiryJob`, `PeriodService`
   (périodes ouvertes par l'abonnement), `LlmAllowanceFulfillment` complet, `LlmCreditsFulfillment`
   (lot, remboursement, litige, contrôle au checkout), `LlmDeferredRevenue`.
+- `LlmAllowanceFulfillment` : période d'essai avec `config.trial_llm_plan`, ouverture à la montée, clôture à la
+  descente.
 - `Reservations` étendu au portefeuille (verrou période puis portefeuille, consommation inclus puis lots par
   expiration, portefeuille négatif bloquant).
 - Gestes et ajustements admin ⚿ ; `GET /account/llm/wallet` ; `GET /admin/llm/credits/liability`, `…/check`.
@@ -254,8 +271,12 @@ Conception : §F8, §F1 (factures Stripe désactivées), §F12 (RGPD).
 
 À faire : `billing/payments/stripe/StripeProvider` (HTTP de la JDK ou SDK officiel — à trancher dans la PR, version
 d'API Stripe épinglée), vérification de signature, traduction des événements vers les événements normalisés,
-`checkPrice`, `healthCheck`, portail client (historique des factures Stripe masqué), envoi des factures et reçus
-Stripe désactivé ; documentation de la configuration du compte Stripe (produits, prix, point d'événements et types
+`checkPrice` (HT, TVA ajoutée, essai), `healthCheck`, portail client (historique des factures Stripe masqué), envoi
+des factures et reçus Stripe désactivé ; **essai avec carte demandée** (Checkout en mode abonnement,
+`trial_period_days`, collecte du moyen de paiement obligatoire, fin d'essai sans moyen de paiement → annulation) ;
+**montée** (prorata facturé immédiatement) et **descente programmée** (planification de changement en fin de
+période) ; **authentification forte** (lien de paiement hébergé de l'échéance) ; **SEPA** (paiement en cours puis
+confirmé ou rejeté) ; documentation de la configuration du compte Stripe (produits, prix, point d'événements et types
 d'événements, clé restreinte) dans `DEPLOY.md`.
 
 Critères d'acceptation : les tests d'intégration de la phase 5 repassent avec l'adaptateur Stripe en **mode test**
@@ -266,7 +287,7 @@ Critères d'acceptation : les tests d'intégration de la phase 5 repassent avec 
 - **9** — Transmission à une plateforme agréée de facturation électronique (avant le 1er septembre 2027) :
   adaptateur `EInvoicingPlatform`, statuts, relances.
 - **10** — Recharge automatique, adaptateur Anthropic, jetons OAuth `llm`, tarifs par paliers de contexte.
-- Story **« abonnement de base »** (après la phase 5) : §F19.
+- Story **page de vente** (frontend, après la phase 5 ; encaissement réel après la phase 8) : §F15, §F19.
 - Stories **frontend** : écrans de §21.3 et §F15.
 - Story **plugin Obsidian** (après la phase 3) : §19.4, §19.6.
 

@@ -1,18 +1,22 @@
 # CONCEPTION — Facturation du compte (catalogue, abonnements, paiement, factures)
 
-Statut : **proposition v4** (à valider avant implémentation) · Périmètre : `backend/` (Java) · Date : 2026-12-28
+Statut : **proposition v5** (à valider avant implémentation) · Périmètre : `backend/` (Java) · Date : 2026-12-28
 
 La facturation est un module **du compte utilisateur**, indépendant de ce qui est vendu. Il vend des
 **produits**, encaisse par un **prestataire de paiement** (Stripe ou autre), **émet les factures** d'alex-app.fr et
 accorde des **droits** (rôles). Il ne sait rien des tokens ni des modèles.
 
-Ses premiers clients :
+Ce que vend la **page de vente** (V1, abonnements mensuels payés par Stripe) :
 
-| Produit | Story | Effet une fois payé |
-|---|---|---|
-| **Abonnement IA** (offres « Essentiel », « Cabinet »…) | routeur de modèles ([`CONCEPTION-model-router.md`](CONCEPTION-model-router.md)) | rôle `LLM_ROUTER` + crédits IA inclus par période |
-| **Recharge de crédits IA** | routeur de modèles | lot de crédits IA valable 12 mois |
-| **Abonnement de base** (OCR, MCP) | story suivante (§F19) | rôle `CUSTOMER` |
+| # | Offre | Produit (§F2) | Effet une fois payé |
+|---|---|---|---|
+| 1 | **Essai gratuit 3 mois** | pas un produit : **option d'essai** des offres 2 et 3, au choix du client (§F6.1) | les droits de l'offre choisie pendant l'essai, puis prélèvement automatique |
+| 2 | **Abonnement sans IA (BYOK)** | `cabinet-byok`, famille `BASE` | rôle `CUSTOMER` (OCR, MCP, sauvegarde selon l'offre) ; l'assistant utilise la clé du cabinet |
+| 3 | **Abonnement avec IA « Essentiel »** | `cabinet-ia-essentiel`, famille `BASE` | rôles `CUSTOMER` **et** `LLM_ROUTER` + crédits IA inclus par période |
+| 4 | **Recharge de crédits IA** | `credits-ia-50`… (`ONE_OFF`) | lot de crédits IA valable 12 mois (réservée à l'offre 3) |
+
+Les offres 2 et 3 sont **deux niveaux d'une même famille** : un seul abonnement chez le prestataire, on passe de
+l'une à l'autre par un changement d'offre (§F6.2).
 
 Renvois : « §F… » = ce document ; « §4 », « §9.5 », « §20 »… = document du routeur.
 
@@ -26,8 +30,9 @@ Renvois : « §F… » = ce document ; « §4 », « §9.5 », « §20 »… = d
   désactivés).
 - **Indépendant du prestataire** : un port `PaymentProvider`, un adaptateur par prestataire ; un `FakeProvider`
   permet de tester tout le circuit sans Stripe.
-- **Un abonnement chez le prestataire par produit** (décision) : l'abonnement IA se résilie sans toucher à
-  l'abonnement de base ; chaque produit a son cycle et sa facture.
+- **Un abonnement chez le prestataire par famille** (au plus un vivant par famille ; décision) : les offres 2 et 3
+  forment la famille `BASE`, on change de niveau sans créer un second abonnement. Une future option vendue à part
+  (autre famille) aurait son propre abonnement, son cycle et sa facture.
 - **Les droits portent les rôles** : un abonnement crée un **droit** (`entitlement`), le droit porte un rôle ; le
   rôle n'est jamais posé à la main pour un rôle géré (§F4).
 - **Frontière avec les modules métier** : `billing` appelle des **fulfillments** (§F3) ; le module `llm` en fournit
@@ -44,21 +49,30 @@ Renvois : « §F… » = ce document ; « §4 », « §9.5 », « §20 »… = d
 | `code`, `display_name`, `description` | `ia-essentiel`, « Assistant IA — Essentiel » |
 | `kind` | `SUBSCRIPTION` (récurrent) ou `ONE_OFF` (achat ponctuel) |
 | `family` | regroupe les produits **exclusifs** entre eux : un compte a au plus un abonnement vivant par famille (`BASE`, `LLM`) ; changer d'offre = changer de produit dans la famille |
-| `fulfillments` | ce qui se passe une fois payé (§F3) : `{ROLE}` (abonnement de base), `{ROLE, LLM_ALLOWANCE}` (abonnement IA), `{LLM_CREDITS}` (recharge) |
-| `grants_role` | rôle accordé par le fulfillment `ROLE` : `CUSTOMER`, `LLM_ROUTER` |
-| `config` jsonb | paramètres propres aux fulfillments, **validés par eux** : `{"llm_plan": "essentiel"}`, `{"credits_micro_eur": 50000000, "validity_days": 365, "allowed_llm_plans": []}` |
-| `eligible_roles` | rôles requis pour acheter : abonnement IA → `{CUSTOMER, FREEBIE}`, recharge → `{LLM_ROUTER}` |
+| `tier` | rang dans la famille (offre 2 = 1, offre 3 = 2) : dit si un changement est une **montée** ou une **descente** (§F6.2) |
+| `fulfillments` | ce qui se passe une fois payé (§F3) : `{ROLE}` (offre 2), `{ROLE, LLM_ALLOWANCE}` (offre 3), `{LLM_CREDITS}` (recharge) |
+| `grants_roles` | **liste** des rôles accordés par le fulfillment `ROLE` : `{CUSTOMER}` (offre 2), `{CUSTOMER, LLM_ROUTER}` (offre 3) |
+| `config` jsonb | paramètres propres aux fulfillments, **validés par eux** : `{"llm_plan": "essentiel", "trial_llm_plan": "essai"}`, `{"credits_micro_eur": 50000000, "validity_days": 365, "allowed_llm_plans": []}` |
+| `eligible_roles` | rôles requis pour acheter : offres 2 et 3 → `{USER}` (tout compte, depuis la page de vente), recharge → `{LLM_ROUTER}` |
 | `purchasable` | vendu en ligne ; `false` = accordé par l'admin seulement (essai, partenaire) |
 | `active`, `sort_order` | |
 
 **Prix** (`billing_price`) : montant HT, taux de TVA, devise (EUR), intervalle (`NONE` pour un achat ponctuel,
-`MONTH`, `YEAR`), **référence du prix chez le prestataire** (`external_price_ref`), actif.
+`MONTH`, `YEAR`), **référence du prix chez le prestataire** (`external_price_ref`), actif, et pour l'essai :
+`trial_days` (90 pour la page de vente ; 0 = pas d'essai) et `trial_requires_payment_method` (vrai : **carte
+demandée dès le début de l'essai**, condition du prélèvement automatique à son terme).
+
+- **TVA chez le prestataire** : le prix y est configuré **hors taxes** avec la TVA ajoutée (Stripe :
+  `tax_behavior = exclusive` + taux de 20 %) ; `checkPrice` (§F8) vérifie montant HT, devise, intervalle, durée
+  d'essai et comportement de taxe avant activation.
 
 - Un prix **utilisé** (commande, abonnement, facture) n'est **jamais modifié** : un changement de tarif crée un
   nouveau prix (les prix sont aussi immuables chez Stripe). Au plus un prix actif par produit et intervalle.
 - Les abonnés existants gardent leur prix jusqu'à une **migration explicite** (§F13).
-- Le site n'a aucun prix en dur : il lit le catalogue (`GET /account/billing/products`), filtré selon les
-  `eligible_roles` du compte.
+- Le site n'a aucun prix en dur. La **page de vente**, sans connexion, lit `GET /billing/catalog` (public) ; une
+  fois connecté, `GET /account/billing/products` renvoie **tous** les produits vendables avec `eligible` et la
+  raison (`ROLE_REQUIRED`, `TRIAL_ALREADY_USED`, `ALREADY_SUBSCRIBED`, `BILLING_PROFILE_INCOMPLETE`) au lieu de
+  masquer ceux qu'il ne peut pas acheter (« recharge réservée à l'offre avec IA »).
 
 ## F3. Fulfillments : ce que fait un produit une fois payé
 
@@ -72,6 +86,7 @@ public interface Fulfillment {
     default void onOrderPaid(Order order) {}                 // achat ponctuel confirmé
     default void onOrderRefunded(Order order, long refundedCents) {}
     default void onDispute(Order order, DisputeState state) {}   // OPENED, WON, LOST
+    default void onTrialStarted(Subscription s, Period trial) {}   // droits pendant l'essai, sans paiement
     default void onSubscriptionStarted(Subscription s, Period p) {}
     default void onSubscriptionRenewed(Subscription s, Period p) {}
     default void onSubscriptionChanged(Subscription s, BillingProduct from, BillingProduct to, Period p) {}
@@ -83,9 +98,14 @@ public interface Fulfillment {
 
 | Fulfillment | Module | Fait |
 |---|---|---|
-| `ROLE` | `billing.entitlement` | crée / termine le **droit** et synchronise le rôle (§F4) |
-| `LLM_ALLOWANCE` | `llm.credits` | ouvre la **période** de crédits inclus aux dates de l'abonnement (§20.2 du routeur) ; en change à un changement d'offre |
+| `ROLE` | `billing.entitlement` | crée / termine **un droit par rôle** de `grants_roles` et synchronise les rôles (§F4) ; au changement d'offre, ne touche qu'à la différence |
+| `LLM_ALLOWANCE` | `llm.credits` | ouvre la **période** de crédits inclus aux dates de l'abonnement (§20.2 du routeur) ; pendant l'essai, avec l'offre IA d'essai (`config.trial_llm_plan`) ; en change ou la clôt à un changement d'offre |
 | `LLM_CREDITS` | `llm.credits` | crée le **lot** de crédits ; retire le restant au remboursement ; gèle / dégèle / débite au litige (§20.4 du routeur) |
+
+**Changement d'offre** : `onSubscriptionChanged` est appelé sur **l'union** des fulfillments de l'ancien et du
+nouveau produit ; chacun compare les deux. De l'offre 3 à l'offre 2 : `ROLE` retire `LLM_ROUTER` et garde
+`CUSTOMER`, `LLM_ALLOWANCE` clôt la période de crédits inclus (le produit d'arrivée ne l'a pas). De 2 à 3 :
+`ROLE` ajoute `LLM_ROUTER`, `LLM_ALLOWANCE` ouvre une période.
 
 Les fulfillments sont des beans Spring découverts par leur `code()` ; un produit qui cite un code inconnu est
 refusé à l'enregistrement. Une exception dans un fulfillment annule la transaction : l'événement est marqué
@@ -97,7 +117,7 @@ refusé à l'enregistrement. Une exception dans un fulfillment annule la transac
 
 | Source | Créé par | Fin |
 |---|---|---|
-| `SUBSCRIPTION` | fulfillment `ROLE` à `onSubscriptionStarted` | `onSubscriptionEnded` (résiliation effective, fin de grâce d'un impayé) |
+| `SUBSCRIPTION` | fulfillment `ROLE` à `onTrialStarted` ou `onSubscriptionStarted` (un droit par rôle accordé) | `onSubscriptionEnded` (résiliation effective, fin de grâce d'un impayé) |
 | `ADMIN` | `POST /admin/users/{id}/entitlements {productCode, validUntil?, reason}` — le produit (vendable ou non) dit quel rôle et, pour l'IA, quelle offre | `valid_until`, retrait manuel |
 
 **Rôles gérés** (`managed_role`) : un rôle géré est présent dans `app_user.roles` **si et seulement si** au moins
@@ -109,11 +129,16 @@ refuse un rôle géré (`400`, « passer par les droits »).
 
 | Rôle | Géré depuis | Au retrait |
 |---|---|---|
-| `LLM_ROUTER` | cette story | `KEEP_DEVICES` : les appareils restent connectés (OCR, sauvegarde) ; les clés `alx_` sont refusées tant que le rôle manque (§9.5 du routeur) |
-| `CUSTOMER` | story « abonnement de base » | `REVOKE_DEVICES` : comportement actuel (`revokeAllForUser(…, "ROLES_CHANGED")`), l'OCR et MCP sont réellement perdus |
+| `LLM_ROUTER` | V1 (`V3`) | `KEEP_DEVICES` : les appareils restent connectés (OCR, sauvegarde) ; les clés `alx_` sont refusées tant que le rôle manque (§9.5 du routeur) |
+| `CUSTOMER` | V1 (`V3`) | `REVOKE_DEVICES` : comportement actuel (`revokeAllForUser(…, "ROLES_CHANGED")`), l'OCR et MCP sont réellement perdus |
 
-Les rôles non gérés (`USER`, `ADMIN`, `FREEBIE`, `BACKUP_BETA`, et `CUSTOMER` jusqu'à la story suivante) restent
-posés à la main comme aujourd'hui.
+**Reprise de l'existant** : la migration qui rend `CUSTOMER` géré crée, pour chaque compte qui l'a déjà, un droit
+`ADMIN` sans échéance (motif « historique », produit `cabinet-historique` non vendable) : `RoleSync` ne leur retire
+rien. L'admin pourra ensuite les inviter à souscrire et clore ce droit.
+
+Les rôles non gérés (`USER`, `ADMIN`, `FREEBIE`, `BACKUP_BETA`) restent posés à la main comme aujourd'hui.
+`FREEBIE` (accès gratuit accordé à la main) coexiste avec l'essai ; il pourra être remplacé plus tard par des
+droits `ADMIN` à échéance.
 
 ## F5. Achat ponctuel (commande)
 
@@ -142,22 +167,63 @@ CREATED ──checkout ouvert──► PENDING_PAYMENT ──paiement confirmé�
 
 ## F6. Abonnements
 
-- `POST /account/billing/checkout {priceId}` sur un prix récurrent → page de souscription du prestataire.
-  Refusé si le compte a déjà un abonnement vivant dans la **même famille** (il faut changer d'offre, pas souscrire
-  deux fois).
-- **Un abonnement chez le prestataire par produit souscrit** ; un compte peut avoir un abonnement `BASE` et un
-  abonnement `LLM` en parallèle, chacun avec sa facture.
-- Événements : `SUBSCRIPTION_ACTIVATED` → `ACTIVE`, `onSubscriptionStarted` (droit, période), facture ;
+- `POST /account/billing/checkout {priceId, trial?}` sur un prix récurrent → page de souscription du prestataire.
+  Refusé si le compte a déjà un abonnement vivant dans la **même famille** (`ALREADY_SUBSCRIBED` : il faut changer
+  d'offre).
+- **Au plus un abonnement vivant par famille** chez le prestataire ; offres 2 et 3 = famille `BASE`.
+- Événements : `SUBSCRIPTION_ACTIVATED` → `ACTIVE`, `onSubscriptionStarted` (droits, période), facture ;
   `RENEWED` (échéance payée) → `onSubscriptionRenewed`, facture de la période ; `PAST_DUE` → grâce
-  (`billing.subscription.grace-period`, 7 j), e-mail, le droit est conservé pendant la grâce ; au-delà ou
-  `CANCELED` effectif → `onSubscriptionEnded`.
-- **Changer d'offre** (même famille) : `POST /account/billing/subscriptions/{id}/change {priceId}` → changement de
-  prix chez le prestataire (il calcule la proration et l'encaisse) ; à la confirmation, `onSubscriptionChanged`
-  (pour l'IA : nouvelle période avec les crédits inclus de la nouvelle offre) et facture de la régularisation.
+  (`billing.subscription.grace-period`, couvre toute la série de relances automatiques du prestataire), e-mail ;
+  les droits sont conservés pendant la grâce ; au-delà ou `CANCELED` effectif → `onSubscriptionEnded`.
 - **Résilier** : en fin de période (`cancel_at_period_end`) depuis l'espace client du prestataire
   (`POST /account/billing/portal`) ou par l'admin.
 - Changement de tarif d'un produit : nouveau prix ; les abonnés restent sur l'ancien jusqu'à
   `POST /admin/billing/products/{id}/migrate-subscribers {toPriceId, effective: NEXT_PERIOD}`, précédé d'un e-mail.
+
+### F6.1 Essai gratuit (offre 1)
+
+- **Option d'essai** de l'offre 2 ou de l'offre 3, **au choix du client** sur la page de vente : même checkout,
+  `trial = true`, durée = `billing_price.trial_days` (90).
+- **Carte demandée dès le début** (`trial_requires_payment_method`) : le client enregistre un moyen de paiement sans
+  être débité ; à la fin de l'essai le prestataire **prélève automatiquement** la première échéance. *(Mise en
+  œuvre chez Stripe en phase 8 : Checkout en mode abonnement avec `trial_period_days` et collecte du moyen de
+  paiement obligatoire ; le `FakeProvider` simule l'enregistrement de la carte dès la phase 5.)*
+- **Un seul essai par cabinet** : table `trial_usage` unique par **SIREN** (profil de facturation) et par
+  famille ; un nouveau compte avec le même SIREN reçoit `TRIAL_ALREADY_USED` (souscription possible, sans
+  essai). Le profil de facturation est donc exigé **avant** l'essai.
+- Pendant l'essai : abonnement `TRIALING`, `onTrialStarted` → droits de l'offre choisie (`CUSTOMER`, et
+  `LLM_ROUTER` pour l'offre 3) ; pour l'offre 3, crédits inclus de l'**offre IA d'essai** (`config.trial_llm_plan`,
+  budget réduit fixé par l'admin : l'essai vous coûte de vrais tokens) ; recharges possibles.
+- **Pas de facture** pendant l'essai (rien n'est vendu ; le prestataire peut produire un document à 0 €, ignoré).
+- Rappel : e-mail `BILLING_TRIAL_ENDING` à J − `billing.trial.reminder-days` (7) par notre propre tâche (le
+  prestataire ne prévient que 3 jours avant).
+- Fin de l'essai : paiement réussi → `SUBSCRIPTION_ACTIVATED` (droits conservés, période payée, **première
+  facture**, e-mail `BILLING_TRIAL_CONVERTED`) ; échec → `PAST_DUE` et grâce comme une échéance ; résiliation
+  pendant l'essai → fin des droits à la date de fin d'essai, aucun débit.
+- Changer d'offre pendant l'essai (2 ↔ 3) : immédiat, sans prorata (rien n'est payé), l'essai continue jusqu'à sa
+  date initiale.
+
+### F6.2 Changer de niveau (offres 2 ↔ 3)
+
+- `POST /account/billing/subscriptions/{id}/change {priceId}` → `{effective: "NOW" | "PERIOD_END", at}`.
+- **Montée** (2 → 3, `tier` supérieur) : **immédiate**, le prestataire facture le complément **au prorata** et
+  l'encaisse tout de suite ; à la confirmation, `onSubscriptionChanged` (ajout de `LLM_ROUTER`, période de crédits
+  inclus) et **facture de la régularisation**, dont les lignes reprennent les montants calculés par le
+  prestataire, **contrôlés** contre nos prix (écart → `BILLING_ADMIN_PAYMENT_ANOMALY`).
+- **Descente** (3 → 2) : **en fin de période** (changement programmé : `pending_price_id`, `pending_change_at`) ;
+  aucun crédit au prorata (évite un solde négatif chez le prestataire et un avoir de prorata) ; le client garde
+  l'IA jusqu'à la fin de la période payée ; à l'échéance, `onSubscriptionChanged` (retrait de `LLM_ROUTER` sans
+  déconnexion, clôture de la période) puis facture de la nouvelle offre.
+- `DELETE /account/billing/subscriptions/{id}/pending-change` annule une descente programmée.
+
+### F6.3 Paiements récurrents : cas à gérer
+
+| Cas | Traitement |
+|---|---|
+| Authentification forte demandée sur une échéance (3-D Secure) | événement `PAYMENT_ACTION_REQUIRED` → e-mail `BILLING_PAYMENT_ACTION_REQUIRED` avec le lien de validation hébergé par le prestataire ; l'abonnement reste en grâce |
+| Prélèvement SEPA (confirmé après plusieurs jours) | événement `PAYMENT_PROCESSING` : droits conservés, **pas de facture** ; facture à `RENEWED` (paiement confirmé) ; rejet → `PAST_DUE` |
+| Carte expirée ou refusée | relances automatiques du prestataire pendant la grâce ; e-mails `BILLING_PAYMENT_FAILED` ; mise à jour de la carte par le portail |
+| Essai sans moyen de paiement valide à son terme | abonnement terminé à la date de fin d'essai (réglage du prestataire), droits retirés |
 
 ## F7. Remboursements et litiges
 
@@ -177,13 +243,14 @@ CREATED ──checkout ouvert──► PENDING_PAYMENT ──paiement confirmé�
 |---|---|
 | `upsertCustomer(user, billingProfile)` | client chez le prestataire, mis à jour à chaque modification du profil |
 | `createCheckout(order)` | page de paiement d'une commande (idempotence = `order.id`, métadonnées `order_id`, `user_id`) |
-| `createSubscriptionCheckout(user, price)` | page de souscription |
-| `changeSubscription(subscription, price)` | changement d'offre avec proration |
+| `createSubscriptionCheckout(user, price, trial)` | page de souscription ; avec essai : durée `trial_days`, moyen de paiement obligatoire si `trial_requires_payment_method` |
+| `changeSubscription(subscription, price)` | montée immédiate avec prorata encaissé tout de suite |
+| `scheduleSubscriptionChange(subscription, price, at)` / `cancelScheduledChange(subscription)` | descente programmée en fin de période |
 | `cancelSubscription(subscription, atPeriodEnd)` | résiliation (admin) |
 | `createPortalSession(user)` | moyens de paiement, résiliation (historique des factures du prestataire masqué) |
 | `refund(payment, amountCents)` | remboursement |
 | `fetchEvent(eventId)` | relecture d'un événement (rejeu admin) |
-| `checkPrice(externalPriceRef)` | montant, devise et intervalle du prix chez le prestataire (contrôle admin) |
+| `checkPrice(externalPriceRef)` | montant HT, devise, intervalle, durée d'essai, TVA hors taxes ajoutée (contrôle admin) |
 | `healthCheck()` | clé valide, point d'événements déclaré et abonné aux bons types |
 
 **Entrant** — `POST /payments/webhook/{provider}` (public, hors session, hors CSRF) :
@@ -200,7 +267,10 @@ CREATED ──checkout ouvert──► PENDING_PAYMENT ──paiement confirmé�
 | `CHECKOUT_EXPIRED` | `EXPIRED` |
 | `REFUNDED (montant cumulé)` | §F7 |
 | `DISPUTE_OPENED` / `DISPUTE_WON` / `DISPUTE_LOST` | §F7 |
-| `SUBSCRIPTION_ACTIVATED` / `RENEWED (période, montant)` / `CHANGED` / `PAST_DUE` / `CANCELED` | §F6 |
+| `TRIAL_STARTED` (fin d'essai) | §F6.1 : `TRIALING`, `onTrialStarted` |
+| `SUBSCRIPTION_ACTIVATED` / `RENEWED (période, montant)` / `CHANGED (lignes au prorata)` / `PAST_DUE` / `CANCELED` | §F6, §F6.2 |
+| `PAYMENT_ACTION_REQUIRED (lien)` / `PAYMENT_PROCESSING` | §F6.3 |
+| fin d'essai imminente (prestataire) | ignoré : notre propre rappel à J − 7 |
 | factures et reçus du prestataire | ignorés : seules les factures d'alex-app.fr font foi |
 | `CUSTOMER_UPDATED` | ignoré (la source de vérité du profil est alex-app.fr) |
 
@@ -225,7 +295,8 @@ CREATED ──checkout ouvert──► PENDING_PAYMENT ──paiement confirmé�
 ## F10. Factures émises par alex-app.fr
 
 **Quand** : commande payée → facture **acquittée** (même transaction que le fulfillment) ; échéance d'abonnement
-payée → facture acquittée de la période ; changement d'offre → facture de la régularisation ; remboursement ou
+payée (y compris la première, à la fin d'un essai) → facture acquittée de la période ; montée de niveau →
+facture de la régularisation au prorata ; jamais pendant un essai ni pour un paiement SEPA non confirmé ; remboursement ou
 litige perdu → **avoir** sur la facture d'origine ; avoir manuel de l'admin. Jamais de facture pour un paiement
 échoué ou en attente.
 
@@ -287,7 +358,8 @@ facturation :
 |---|---|---|
 | `billing.checkout.max-pending` | 5 | 1–20 |
 | `billing.checkout.expiry` | 24 h | 1–72 h |
-| `billing.subscription.grace-period` | 7 j | 0–30 j |
+| `billing.subscription.grace-period` | 14 j (couvre les relances du prestataire) | 0–30 j |
+| `billing.trial.reminder-days` | 7 | 1–30 |
 | `billing.event-payload-retention` | 13 mois | ≥ 6 mois |
 
 Les actions sensibles (identité du vendeur, prix, remboursements, avoirs, droits accordés à la main, identifiants
@@ -296,7 +368,9 @@ de la plateforme) exigent la **confirmation du mot de passe** et préviennent to
 
 ## F14. E-mails
 
-Client : `BILLING_ORDER_PAID` (avec lien vers la facture), `BILLING_PAYMENT_FAILED`, `BILLING_SUBSCRIPTION_STARTED`,
+Client : `BILLING_ORDER_PAID` (avec lien vers la facture), `BILLING_PAYMENT_FAILED`, `BILLING_PAYMENT_ACTION_REQUIRED`,
+`BILLING_TRIAL_STARTED`, `BILLING_TRIAL_ENDING`, `BILLING_TRIAL_CONVERTED`, `BILLING_SUBSCRIPTION_STARTED`,
+`BILLING_PLAN_CHANGE_SCHEDULED`,
 `BILLING_SUBSCRIPTION_RENEWED`, `BILLING_SUBSCRIPTION_PAST_DUE`, `BILLING_SUBSCRIPTION_ENDED`,
 `BILLING_SUBSCRIPTION_PRICE_CHANGE` (préavis), `BILLING_REFUND_ISSUED`, `BILLING_INVOICE_ISSUED` (lien de
 téléchargement depuis `/compte`, jamais de lien public). Les e-mails propres à un produit (crédits IA ajoutés,
@@ -311,16 +385,18 @@ Admins : `BILLING_ADMIN_PAYMENT_ANOMALY`, `BILLING_ADMIN_DISPUTE`, `BILLING_ADMI
 | Méthode et route | Rôle |
 |---|---|
 | `GET /account/billing` / `PUT /account/billing` (existants) | profil de facturation (copié chez le prestataire) |
-| `GET /account/billing/products` | catalogue achetable par ce compte (produits, prix HT / TTC) |
-| `POST /account/billing/checkout {priceId}` | commande ou souscription → page de paiement |
+| `GET /billing/catalog` (**public**, sans session) | page de vente : offres vendables, prix HT / TTC, essai, niveau, ce que comprend chaque offre |
+| `GET /account/billing/products` | même catalogue avec `eligible` et la raison pour ce compte |
+| `POST /account/billing/checkout {priceId, trial?}` | commande ou souscription (avec ou sans essai) → page de paiement |
 | `GET /account/billing/orders`, `GET /account/billing/orders/{id}` | commandes, état, facture |
 | `GET /account/billing/subscriptions` | abonnements (produit, état, période, résiliation prévue) |
-| `POST /account/billing/subscriptions/{id}/change {priceId}` | changer d'offre dans la famille |
+| `POST /account/billing/subscriptions/{id}/change {priceId}` | changer de niveau : montée immédiate, descente en fin de période |
+| `DELETE /account/billing/subscriptions/{id}/pending-change` | annuler une descente programmée |
 | `POST /account/billing/portal` | espace client du prestataire (carte, résiliation) |
 | `GET /account/billing/invoices`, `GET /account/billing/invoices/{id}.pdf` | factures et avoirs (titulaire uniquement) |
 | `GET /account/billing/entitlements` | droits du compte (rôle, source, échéance) |
 
-**Public** : `POST /payments/webhook/{provider}` (signé).
+**Public** : `POST /payments/webhook/{provider}` (signé) ; `GET /billing/catalog`.
 
 **Admin** (rôle `ADMIN`, session + CSRF ; **⚿** = confirmation du mot de passe)
 
@@ -328,7 +404,8 @@ Admins : `BILLING_ADMIN_PAYMENT_ANOMALY`, `BILLING_ADMIN_DISPUTE`, `BILLING_ADMI
 |---|---|---|
 | Produits et prix | catalogue complet, abonnés par prix | création ⚿, modification ⚿, prix ⚿, contrôle chez le prestataire, migration des abonnés ⚿ |
 | Droits d'un compte | `GET /admin/users/{id}/entitlements` | `POST` (accès manuel ⚿), `DELETE …/{entitlementId}` (accès manuel seulement) |
-| Abonnements | `GET /admin/billing/subscriptions?status&product&userId`, `GET /admin/users/{id}/subscriptions` | `POST …/{id}/cancel {atPeriodEnd}` ⚿ |
+| Abonnements | `GET /admin/billing/subscriptions?status&product&userId` (dont essais en cours et fins d'essai à venir), `GET /admin/users/{id}/subscriptions` | `POST …/{id}/cancel {atPeriodEnd}` ⚿, `POST …/{id}/extend-trial {days}` ⚿ |
+| Essais | `GET /admin/billing/trials?siren` (essais consommés) | `DELETE /admin/billing/trials/{id}` ⚿ (autoriser un nouvel essai, motif obligatoire) |
 | Commandes | `GET /admin/billing/orders?status&from&to&userId`, détail avec événements | `POST …/{id}/refund` ⚿, `POST …/{id}/sync` (relit l'état chez le prestataire) |
 | Factures et avoirs | `GET /admin/billing/invoices?from&to&kind&userId`, détail, PDF, `GET …/export`, `GET …/sequence-check` | **aucune modification** ; `POST …/{id}/credit-note` ⚿, `POST …/{id}/einvoice/retry` |
 | Vendeur | versions | nouvelle version ⚿, spécimen |
@@ -339,7 +416,8 @@ Admins : `BILLING_ADMIN_PAYMENT_ANOMALY`, `BILLING_ADMIN_DISPUTE`, `BILLING_ADMI
 | Réglages | `GET /admin/settings` | `PATCH /admin/settings` |
 | Journal | `GET /admin/events?from&to&target` | — |
 
-**Écrans du site** (stories frontend) : « Abonnements et achats » (catalogue, souscription, changement d'offre,
+**Écrans du site** (stories frontend) : **page de vente publique** (les 4 offres, choix de l'essai sur 2 ou 3),
+« Abonnements et achats » (souscription, essai en cours et date de fin, changement de niveau, descente programmée,
 retour de paiement, portail), « Factures », profil de facturation (existant, obligatoire avant achat) ; côté
 admin : produits et prix, comptes (onglets droits, abonnements, commandes), commandes, factures, événements,
 vendeur, facturation électronique, tableau de bord, réglages.
@@ -364,9 +442,10 @@ CREATE TABLE billing_product (
     display_name text NOT NULL,
     description text,
     kind text NOT NULL CHECK (kind IN ('SUBSCRIPTION', 'ONE_OFF')),
-    family text NOT NULL,                        -- BASE, LLM, LLM_CREDITS…
+    family text NOT NULL,                        -- BASE, LLM_CREDITS…
+    tier integer NOT NULL DEFAULT 1,             -- rang dans la famille (montée / descente)
     fulfillments text[] NOT NULL CHECK (cardinality(fulfillments) > 0),
-    grants_role text,                            -- requis si 'ROLE' ∈ fulfillments
+    grants_roles text[] NOT NULL DEFAULT '{}',   -- non vide ssi 'ROLE' ∈ fulfillments
     config jsonb NOT NULL DEFAULT '{}'::jsonb,   -- validé par les fulfillments
     eligible_roles text[] NOT NULL DEFAULT '{}',
     purchasable boolean NOT NULL DEFAULT false,
@@ -374,7 +453,7 @@ CREATE TABLE billing_product (
     sort_order integer NOT NULL DEFAULT 0,
     created_at timestamptz NOT NULL DEFAULT now(),
     updated_at timestamptz NOT NULL DEFAULT now(),
-    CHECK (('ROLE' = ANY (fulfillments)) = (grants_role IS NOT NULL))
+    CHECK (('ROLE' = ANY (fulfillments)) = (cardinality(grants_roles) > 0))
 );
 
 CREATE TABLE billing_price (
@@ -384,9 +463,12 @@ CREATE TABLE billing_price (
     vat_rate_bp integer NOT NULL DEFAULT 2000 CHECK (vat_rate_bp BETWEEN 0 AND 10000),
     currency text NOT NULL DEFAULT 'EUR' CHECK (currency = 'EUR'),
     billing_interval text NOT NULL CHECK (billing_interval IN ('NONE', 'MONTH', 'YEAR')),
-    external_price_ref text,                     -- price_… chez Stripe
+    external_price_ref text,                     -- price_… chez Stripe (HT, TVA ajoutée)
+    trial_days integer NOT NULL DEFAULT 0 CHECK (trial_days BETWEEN 0 AND 365),
+    trial_requires_payment_method boolean NOT NULL DEFAULT true,
     active boolean NOT NULL DEFAULT false,
-    created_at timestamptz NOT NULL DEFAULT now()
+    created_at timestamptz NOT NULL DEFAULT now(),
+    CHECK (billing_interval <> 'NONE' OR trial_days = 0)
 );
 CREATE UNIQUE INDEX billing_price_one_active ON billing_price (product_id, billing_interval) WHERE active;
 -- un prix référencé par une commande, un abonnement ou une facture n'est plus modifiable (trigger, sauf `active`)
@@ -395,8 +477,9 @@ CREATE TABLE managed_role (
     role text PRIMARY KEY,
     on_removal text NOT NULL CHECK (on_removal IN ('KEEP_DEVICES', 'REVOKE_DEVICES'))
 );
-INSERT INTO managed_role VALUES ('LLM_ROUTER', 'KEEP_DEVICES');
--- story « abonnement de base » : INSERT ('CUSTOMER', 'REVOKE_DEVICES') + un droit ADMIN pour chaque CUSTOMER existant
+INSERT INTO managed_role VALUES ('LLM_ROUTER', 'KEEP_DEVICES'), ('CUSTOMER', 'REVOKE_DEVICES');
+-- reprise : produit non vendable 'cabinet-historique' (ROLE, {CUSTOMER}) et un droit ADMIN « historique »
+-- sans échéance pour chaque compte qui a déjà CUSTOMER (§F4)
 
 CREATE TABLE entitlement (
     id uuid DEFAULT gen_random_uuid() PRIMARY KEY,
@@ -478,10 +561,14 @@ CREATE TABLE billing_subscription (
     family text NOT NULL,
     provider text NOT NULL CHECK (provider IN ('STRIPE', 'FAKE')),
     external_id text NOT NULL UNIQUE,
-    status text NOT NULL CHECK (status IN ('INCOMPLETE', 'ACTIVE', 'PAST_DUE', 'CANCELED')),
+    status text NOT NULL CHECK (status IN ('INCOMPLETE', 'TRIALING', 'ACTIVE', 'PAST_DUE', 'CANCELED')),
+    trial_end timestamptz,
     current_period_start timestamptz,
     current_period_end timestamptz,
     cancel_at_period_end boolean NOT NULL DEFAULT false,
+    pending_price_id uuid REFERENCES billing_price(id),   -- descente programmée (§F6.2)
+    pending_change_at timestamptz,
+    payment_processing boolean NOT NULL DEFAULT false,    -- SEPA en cours de confirmation
     grace_until timestamptz,
     buyer_snapshot jsonb NOT NULL,
     created_at timestamptz NOT NULL DEFAULT now(),
@@ -491,6 +578,19 @@ CREATE UNIQUE INDEX billing_subscription_one_live_per_family
     ON billing_subscription (user_id, family) WHERE status <> 'CANCELED';
 
 ALTER TABLE entitlement ADD FOREIGN KEY (subscription_id) REFERENCES billing_subscription(id);
+
+CREATE TABLE trial_usage (                       -- un essai par cabinet (SIREN) et par famille
+    id uuid DEFAULT gen_random_uuid() PRIMARY KEY,
+    siren text NOT NULL CHECK (siren ~ '^[0-9]{9}$'),
+    family text NOT NULL,
+    user_id uuid REFERENCES app_user(id) ON DELETE SET NULL,
+    subscription_id uuid REFERENCES billing_subscription(id),
+    started_at timestamptz NOT NULL DEFAULT now(),
+    reset_by uuid REFERENCES app_user(id),       -- admin qui a autorisé un nouvel essai
+    reset_reason text,
+    reset_at timestamptz
+);
+CREATE UNIQUE INDEX trial_usage_one ON trial_usage (siren, family) WHERE reset_at IS NULL;
 
 CREATE TABLE billing_seller (
     id serial PRIMARY KEY,
@@ -591,12 +691,14 @@ Paquet `fr.alex_app.api.billing`, à côté de `account` :
 ```
 billing/
   BillingProperties          prestataire, mode, secrets (environnement)
-  catalog/      ProductRepository, PriceRepository, CatalogService, CatalogController (/account/billing/products)
+  catalog/      ProductRepository, PriceRepository, CatalogService, CatalogController
+                (/billing/catalog public, /account/billing/products avec éligibilité)
   fulfillment/  Fulfillment (interface), FulfillmentRegistry, events (Order, Subscription, Period, DisputeState)
   entitlement/  EntitlementRepository, RoleSync (rôles gérés, politique au retrait), RoleFulfillment ("ROLE"),
                 EntitlementExpiryJob
   checkout/     CheckoutService, OrderRepository, OrderController (/account/billing/checkout, /orders)
-  subscription/ SubscriptionRepository, SubscriptionService, SubscriptionController
+  subscription/ SubscriptionRepository, SubscriptionService (essai, montée, descente programmée),
+                SubscriptionController, TrialPolicy (un essai par SIREN), TrialReminderJob
   payments/     PaymentProvider (port), FakeProvider (+ page de test), PaymentWebhookController,
                 PaymentEventProcessor (normalisation, machine à états, idempotence), CustomerSync
   payments/stripe/  StripeProvider (lot 8)
@@ -608,7 +710,8 @@ common/
   settings/     AppSettings (réglages typés, bornes, cache), SettingsAdminController
 ```
 
-Code existant à modifier : `SecurityConfig` (`/payments/webhook/**` public et hors CSRF), `AdminService.setRoles`
+Code existant à modifier : `SecurityConfig` (`/payments/webhook/**` et `/billing/catalog` publics, le webhook hors
+CSRF), `AdminService.setRoles`
 (refuse les rôles gérés ; le retrait par `RoleSync` applique `on_removal`), `AccountService` (suppression : résilier,
 anonymiser), `AccountController.PUT /account/billing` (file `CustomerSync`), `Outbox` / `MailTemplates`
 (modèles `BILLING_*`), `RetentionJob` (payload des événements).
@@ -618,15 +721,26 @@ anonymiser), `AccountController.PUT /account/billing` (file `CustomerSync`), `Ou
 - **Catalogue** : `config` refusée par le fulfillment concerné ; prix utilisé non modifiable ; un seul prix actif
   par intervalle ; catalogue filtré par `eligible_roles`.
 - **Droits** : accès manuel → rôle posé ; fin du dernier droit → rôle retiré ; `KEEP_DEVICES` → aucun appareil
-  déconnecté ; `REVOKE_DEVICES` → appareils déconnectés (test prêt pour la story suivante, sur un rôle de test) ;
+  déconnecté ; `REVOKE_DEVICES` → appareils déconnectés (retrait de `CUSTOMER`) ;
   `PUT …/roles` avec un rôle géré → 400 ; expiration `valid_until` par la tâche quotidienne.
 - **Commande** (avec `FakeProvider`) : circuit complet (checkout → événement signé → fulfillment → facture) ;
   retour navigateur sans événement → rien ; signature fausse → 400 sans écriture ; rejeu → sans effet ; désordre ;
   montant différent → anomalie ; paiement différé ; expiration ; remboursement partiel / total ; litige ;
   exception dans un fulfillment → transaction annulée, événement `FAILED`, alerte.
-- **Abonnement** : activation (droit + facture), renouvellement (facture de période), impayé → grâce → fin,
-  changement d'offre (proration, facture de régularisation, `onSubscriptionChanged`), deuxième souscription dans
-  la même famille refusée, abonnements de deux familles en parallèle, `livemode` incohérent ignoré.
+- **Abonnement** : activation (droits + facture), renouvellement (facture de période), impayé → grâce → fin,
+  deuxième souscription dans la même famille refusée, `livemode` incohérent ignoré.
+- **Essai** : offre 2 et offre 3 au choix ; droits et crédits d'essai pendant 90 jours, aucune facture ; rappel à
+  J − 7 ; conversion automatique → première facture ; échec à la conversion → grâce ; résiliation pendant l'essai
+  → aucun débit, fin des droits à la date prévue ; second essai pour le même SIREN refusé (`TRIAL_ALREADY_USED`),
+  même avec un autre compte ; profil de facturation exigé avant l'essai ; changement 2 ↔ 3 pendant l'essai.
+- **Niveaux** : montée 2 → 3 immédiate (prorata contrôlé, facture de régularisation, `LLM_ROUTER` ajouté) ;
+  descente 3 → 2 programmée en fin de période (IA conservée jusque-là, puis retrait sans déconnexion), annulation de
+  la descente ; `onSubscriptionChanged` appelé sur l'union des fulfillments.
+- **Récurrent** : `PAYMENT_ACTION_REQUIRED` → e-mail avec lien ; SEPA en cours → droits conservés, pas de facture,
+  facture à la confirmation ; rejet SEPA → `PAST_DUE`.
+- **Catalogue public** : accessible sans session, ne montre que les produits actifs et vendables, aucune donnée
+  interne (référence de prix chez le prestataire, config des fulfillments).
+- **Reprise `CUSTOMER`** : après migration, chaque `CUSTOMER` existant garde son rôle (droit « historique »).
 - **Factures** : numérotation sans trou sous concurrence et après une transaction annulée ; mentions ; régimes de
   TVA ; XML Factur-X valide (validateur EN 16931) ; immuabilité ; PDF au seul titulaire ; spécimen non numéroté.
 - **Admin** : chaque route sécurisée (401 / 403 / CSRF), actions ⚿ refusées sans confirmation, `admin_event`
@@ -634,13 +748,19 @@ anonymiser), `AccountController.PUT /account/billing` (file `CustomerSync`), `Ou
 - **Suppression de compte** : abonnements résiliés chez le prestataire, lignes comptables anonymisées, factures
   intactes.
 
-## F19. Ce que fera la story « abonnement de base » (OCR, MCP)
+## F19. Paramétrage de la page de vente (données, pas de code)
 
-Rien dans ce module, sauf des données et une migration :
-1. produit `base-cabinet` (`SUBSCRIPTION`, famille `BASE`, `fulfillments = {ROLE}`, `grants_role = CUSTOMER`,
-   `eligible_roles = {USER}`) et ses prix ;
-2. migration : `managed_role ('CUSTOMER', 'REVOKE_DEVICES')` et un droit `ADMIN` (« historique ») pour chaque
-   compte `CUSTOMER` existant, pour que `RoleSync` ne leur retire pas le rôle ;
-3. écrans du site (souscription, passage `FREEBIE` → abonné) ;
-4. règle métier éventuelle : l'abonnement IA exige-t-il l'abonnement de base (`eligible_roles = {CUSTOMER}` au lieu
-   de `{CUSTOMER, FREEBIE}`) ?
+| Produit | `kind` / famille / `tier` | `fulfillments` / `grants_roles` | `config` | `eligible_roles` | Prix |
+|---|---|---|---|---|---|
+| `cabinet-byok` | `SUBSCRIPTION` / `BASE` / 1 | `{ROLE}` / `{CUSTOMER}` | — | `{USER}` | mensuel, `trial_days = 90` |
+| `cabinet-ia-essentiel` | `SUBSCRIPTION` / `BASE` / 2 | `{ROLE, LLM_ALLOWANCE}` / `{CUSTOMER, LLM_ROUTER}` | `{"llm_plan": "essentiel", "trial_llm_plan": "essai"}` | `{USER}` | mensuel, `trial_days = 90` |
+| `credits-ia-…` | `ONE_OFF` / `LLM_CREDITS` | `{LLM_CREDITS}` | `{"credits_micro_eur": …, "validity_days": 365}` | `{LLM_ROUTER}` | ponctuel |
+| `cabinet-historique` | `SUBSCRIPTION` / `BASE` / 1, non vendable | `{ROLE}` / `{CUSTOMER}` | — | — | — (reprise de l'existant) |
+
+Offres IA (routeur, §9.1) : `essentiel` (budget mensuel de l'offre 3) et `essai` (budget réduit pendant l'essai).
+Tout est saisi par l'admin (§F13) ; les prix Stripe correspondants sont créés en phase 8 et contrôlés par
+`checkPrice`.
+
+Questions ouvertes pour cette page : montant du budget IA pendant l'essai ; ce que comprend exactement l'offre 2
+(OCR, MCP, sauvegarde ?) ; une future option IA vendue **à part** d'un abonnement de base existant serait une autre
+famille (deux abonnements) — non prévue sur la page actuelle.

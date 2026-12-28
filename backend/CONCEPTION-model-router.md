@@ -1,6 +1,6 @@
 # CONCEPTION — Model router (API compatible OpenAI)
 
-Statut : **proposition v4** (à valider avant implémentation) · Périmètre : `backend/` (Java) + configuration du
+Statut : **proposition v5** (à valider avant implémentation) · Périmètre : `backend/` (Java) + configuration du
 reverse proxy (`deploy/caddy/`, `frontend/Caddyfile`, `DEPLOY.md`) · Date : 2026-12-28
 
 L'API Java devient un **routeur de modèles** : elle expose aux clients une API **compatible OpenAI**
@@ -12,8 +12,8 @@ raisonnement préconisé, prix d'achat et **coefficient de marge**. Elle **compt
 Le plugin Obsidian (story séparée) sera un simple client OpenAI configuré sur cette API.
 
 Document compagnon : **[`CONCEPTION-facturation.md`](CONCEPTION-facturation.md)** — la facturation **du compte**
-(catalogue, abonnements, paiement, factures, droits et rôles gérés), commune à tous les produits : abonnement IA,
-recharges IA et, dans une story suivante, abonnement de base (OCR, MCP). Renvois « §F… ». Ce document-ci couvre
+(catalogue, abonnements, paiement, factures, droits et rôles gérés), commune à tous les produits de la page de vente : abonnement
+sans IA (BYOK), abonnement avec IA, essai gratuit de 3 mois sur l'un ou l'autre, recharges IA. Renvois « §F… ». Ce document-ci couvre
 le routeur et les **crédits IA** (§20). Mode d'emploi de l'implémentation :
 [`IMPLEMENTATION-model-router.md`](IMPLEMENTATION-model-router.md).
 
@@ -38,7 +38,7 @@ le routeur et les **crédits IA** (§20). Mode d'emploi de l'implémentation :
 | Modèle par défaut et bascule | Les routes ont un **rang de priorité** ; la route de rang 1 (accessible au compte) est le **modèle par défaut** (`model: "auto"` ou absent). En cas de défaut d'un fournisseur, **bascule automatique à la route suivante** dans l'ordre de priorité (§5.5). |
 | Bascule vers une route plus chère | **Acceptée telle quelle** : le client paie la route servie (signalée par `x-alex-route`). |
 | Intégration Obsidian | Le plugin **fournit lui-même** une clé d'appareil (via sa session DPoP), liée à l'appareil, jamais affichée ; clé personnelle créée sur le site **affichée une seule fois** pour les autres clients (§19). |
-| Crédits et paiement | **Abonnement IA + recharges dès la V1**, vendus par le module **facturation du compte** (§F), commun à tous les produits. Crédits inclus renouvelés par période, crédits achetés en lots **valables 12 mois**, grand livre (§20). Souscription réservée aux rôles **`CUSTOMER` et `FREEBIE`** ; elle donne `LLM_ROUTER`. Recharges réservées aux comptes `LLM_ROUTER`. **Un abonnement chez le prestataire par produit.** |
+| Crédits et paiement | **Page de vente V1, abonnements mensuels à prélèvement automatique** (§F, introduction) : offre sans IA (BYOK, `CUSTOMER`), offre avec IA « Essentiel » (`CUSTOMER` + `LLM_ROUTER` + crédits inclus), **essai gratuit de 3 mois au choix sur l'une ou l'autre, carte demandée**, recharges. Les deux offres sont deux **niveaux d'une même famille** : un seul abonnement chez le prestataire, montée immédiate au prorata, descente en fin de période. Crédits achetés en lots **valables 12 mois**, grand livre (§20). Recharges réservées aux comptes `LLM_ROUTER`. |
 | Factures | **alex-app.fr émet ses propres factures** et avoirs (numérotation continue, Factur-X), le prestataire ne fait qu'encaisser (§F10). |
 | Clés des fournisseurs | **Plusieurs clés par fournisseur** (2 ou 3, une principale et des secours) partagées par l'ensemble des clients (ordre de grandeur : une centaine) ; bascule de clé avant bascule de route (§5.6). |
 | Information du client | Le client voit le **nom du prestataire et la zone** (« Mistral AI · Europe »), le modèle et **son** prix en crédits ; **jamais** ce que le fournisseur facture à alex-app.fr (prix d'achat, marge, clé utilisée, identifiants internes). |
@@ -55,7 +55,8 @@ le routeur et les **crédits IA** (§20). Mode d'emploi de l'implémentation :
   dont il a besoin ; un prestataire factice permet de tester le circuit complet sans lui.
 - La transmission des factures à une plateforme agréée (facturation électronique) : port prévu (§F11), à
   brancher avant le 1er septembre 2027.
-- L'abonnement de base (OCR, MCP) : story suivante, sur le même module de facturation (§F19).
+- La collecte réelle de la carte à l'essai, l'authentification forte et le SEPA chez Stripe : lot 8 ; la conception
+  et le `FakeProvider` les couvrent dès le lot 5 (§F6.1, §F6.3).
 - La recharge automatique (prélèvement sans action du client) : modèle de données prévu, pas en V1.
 - Tarifs par paliers de contexte (ex. prix différent au-delà de 200 k tokens) : colonne prévue plus tard.
 - Accès par jeton OAuth (ressource `https://api.alex-app.fr/llm`) : possible plus tard, le préfixe `alx_` des
@@ -648,9 +649,10 @@ Le routeur est une **option** : un cabinet peut utiliser l'assistant avec **sa p
 (BYOK, *bring your own key* — le fonctionnement actuel du plugin avec une clé Mistral) ; pour lui, le routeur est
 inactif : aucune clé `alx_`, aucun comptage, aucune alerte, `403 llm_access_required`.
 
-`LLM_ROUTER` est un **rôle géré** par la facturation du compte (§F4) :
-- il est présent **si et seulement si** un **droit** (`entitlement`) actif le porte : abonnement à un produit IA
-  (fulfillment `ROLE`), ou accès accordé par l'admin (`POST /admin/users/{id}/entitlements` avec un produit IA,
+`LLM_ROUTER` est un **rôle géré** par la facturation du compte (§F4), comme `CUSTOMER` :
+- il est présent **si et seulement si** un **droit** (`entitlement`) actif le porte : abonnement à l'offre avec IA
+  (ou son essai), qui donne `CUSTOMER` et `LLM_ROUTER` (fulfillment `ROLE`, `grants_roles`), ou accès accordé par
+  l'admin (`POST /admin/users/{id}/entitlements` avec un produit IA,
   vendable ou non : essai, partenaire) ;
 - seul `RoleSync` le pose ou le retire ; `PUT /admin/users/{id}/roles` le refuse ;
 - **au retrait, aucun appareil n'est déconnecté** (`managed_role.on_removal = KEEP_DEVICES`) : aujourd'hui, retirer
@@ -660,6 +662,9 @@ inactif : aucune clé `alx_`, aucun comptage, aucune alerte, `403 llm_access_req
 
 **Offre IA effective** : le produit du droit actif dit quelle offre (`billing_product.config.llm_plan` →
 `llm_plan.code`) ; abonnement d'abord, sinon accès manuel ; la surcharge du compte (§9.2) s'applique par-dessus.
+
+**BYOK** = l'offre sans IA (`CUSTOMER` seul) : l'assistant fonctionne avec la clé du cabinet ; passer à l'offre
+avec IA est une montée de niveau (§F6.2), revenir en BYOK une descente en fin de période.
 
 **Ce que le rôle ouvre** : `/llm/v1/**` ; la ressource OAuth `https://api.alex-app.fr/llm` (clé d'appareil,
 §19.3) ; les clés personnelles ; l'achat de recharges (`eligible_roles = {LLM_ROUTER}`).
@@ -1283,8 +1288,8 @@ Chaque lot est une PR vers `develop` ; le déroulé détaillé (fichiers, critè
 10. *(Plus tard)* recharge automatique, adaptateur Anthropic, jetons OAuth `llm`, tarifs par paliers de contexte.
 
 À la fin du lot 3, le contrat client est figé : la story du plugin Obsidian peut démarrer. Le lot 7 doit être
-déployé **avant** d'ouvrir les routes à raisonnement en production. La story « abonnement de base » peut démarrer
-après le lot 5.
+déployé **avant** d'ouvrir les routes à raisonnement en production. La page de vente (frontend) peut démarrer après
+le lot 5 ; elle n'encaisse réellement qu'après le lot 8.
 
 ## 19. Intégration au plugin Obsidian et sécurité des clés
 
@@ -1400,10 +1405,13 @@ Ordre de consommation : **crédits inclus d'abord**, puis les lots par date d'ex
 
 ### 20.2 Périodes : fulfillment `LLM_ALLOWANCE`
 
-- **Abonnement IA** : `onSubscriptionStarted` / `onSubscriptionRenewed` ouvrent une période (`source = SUBSCRIPTION`)
-  aux dates de l'abonnement, avec les crédits inclus de l'offre (`config.llm_plan`) **figés** ;
-  `onSubscriptionChanged` clôt la période en cours et en ouvre une avec la nouvelle offre (la consommation déjà
-  faite reste sur l'ancienne) ; `onSubscriptionEnded` clôt la période.
+- **Offre avec IA** : `onSubscriptionStarted` / `onSubscriptionRenewed` ouvrent une période
+  (`source = SUBSCRIPTION`) aux dates de l'abonnement, avec les crédits inclus de l'offre (`config.llm_plan`)
+  **figés** ; `onSubscriptionEnded` clôt la période.
+- **Essai de l'offre avec IA** : `onTrialStarted` ouvre une période couvrant l'essai, avec l'offre IA d'**essai**
+  (`config.trial_llm_plan`, budget réduit fixé par l'admin) ; la conversion ouvre la première période payée.
+- **Changement de niveau** (§F6.2) : montée 2 → 3 → ouverture d'une période ; descente 3 → 2 (à l'échéance) →
+  clôture de la période en cours, sans nouvelle période (le produit d'arrivée n'a pas `LLM_ALLOWANCE`).
 - **Accès admin** : périodes calendaires (`source = CALENDAR`), ouvertes paresseusement à la première requête du
   mois.
 - `validateConfig` : `config.llm_plan` doit désigner une offre IA existante.
@@ -1604,7 +1612,8 @@ Les actions sensibles (§5.4) ouvrent une demande de mot de passe.
 
 ## 22. Questions ouvertes
 
-1. Offres IA de lancement (essai, essentiel, cabinet…) : budgets et routes ouvertes — valeurs saisies par l'admin.
+1. Offres IA de lancement (`essai`, `essentiel`) : budgets (en particulier le budget IA pendant l'essai de 3 mois)
+   et routes ouvertes — valeurs saisies par l'admin.
 2. Plancher par requête (`min_charge`) : utile ou 0 partout ?
 3. Seuil d'alerte de dépense globale pour les admins (`alex.llm.admin-spend-alert-eur`).
 4. Durée d'attente des streams au déploiement : 2 min (proposé) ou plus ?
