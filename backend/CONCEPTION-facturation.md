@@ -251,7 +251,7 @@ CREATED ──checkout ouvert──► PENDING_PAYMENT ──paiement confirmé�
 | `createPortalSession(user)` | moyens de paiement, résiliation (historique des factures du prestataire masqué) |
 | `refund(payment, amountCents)` | remboursement |
 | `fetchEvent(eventId)` | relecture d'un événement (rejeu admin) |
-| `checkPrice(externalPriceRef)` | montant HT, devise, intervalle, durée d'essai, TVA hors taxes ajoutée (contrôle admin) |
+| `checkPrice(externalPriceRef)` | montant **TTC** encaissé, devise, intervalle, prix actif (contrôle admin ; le prix chez le prestataire est le montant prélevé TVA comprise, Stripe Tax n'est pas utilisé ; l'essai est posé par le checkout) |
 | `healthCheck()` | clé valide, point d'événements déclaré et abonné aux bons types |
 
 **Entrant** — `POST /payments/webhook/{provider}` (public, hors session, hors CSRF) :

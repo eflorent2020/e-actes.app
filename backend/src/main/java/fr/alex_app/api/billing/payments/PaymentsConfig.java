@@ -24,4 +24,11 @@ class PaymentsConfig {
         String api = alex.publicUrl().toString().replaceAll("/+$", "") + "/api";
         return new FakeProvider(properties, processor, json, clock, api);
     }
+
+    @Bean
+    @ConditionalOnProperty(name = "alex.billing.provider", havingValue = "stripe")
+    fr.alex_app.api.billing.payments.stripe.StripeProvider stripePaymentProvider(BillingProperties properties,
+            JsonMapper json, Clock clock) {
+        return new fr.alex_app.api.billing.payments.stripe.StripeProvider(properties, json, clock);
+    }
 }

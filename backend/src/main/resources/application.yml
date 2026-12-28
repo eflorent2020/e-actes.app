@@ -134,6 +134,11 @@ alex:
     webhook-secret: ${ALEX_PAYMENT_WEBHOOK_SECRET:}
     mode: ${ALEX_PAYMENT_MODE:test}
     master-key: ${ALEX_BILLING_MASTER_KEY:}
+    # Stripe (lot 8): the customer portal's configuration (invoice history hidden: alex-app.fr's invoices are the
+    # only ones) and this server's webhook URL, checked by the admin's health check.
+    stripe:
+      portal-configuration: ${ALEX_STRIPE_PORTAL_CONFIGURATION:}
+      webhook-url: ${ALEX_STRIPE_WEBHOOK_URL:https://api.alex-app.fr/payments/webhook/stripe}
   # Administrators' second factor (CONCEPTION-admin-otp.md): TOTP for every /admin/** route, a fresh code for the
   # sensitive actions. The master key (32 bytes, base64) encrypts the TOTP secrets: without it no admin can enrol.
   admin-mfa:

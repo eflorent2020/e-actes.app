@@ -22,9 +22,8 @@ class PriceCheckTests {
     void differencesAreListed() {
         assertThat(PriceCheck.differences(price(null), Map.of())).containsExactly("externalPriceRef: none");
         assertThat(PriceCheck.differences(price("p"), Map.of())).containsExactly("provider: unknown price");
-        assertThat(PriceCheck.differences(price("p"), Map.of("amountHtCents", 4900, "currency", "eur",
-                "interval", "MONTH", "trialDays", 90, "taxBehavior", "exclusive"))).isEmpty();
-        assertThat(PriceCheck.differences(price("p"), Map.of("amountHtCents", 3900, "taxBehavior", "inclusive")))
-                .hasSize(2);
+        assertThat(PriceCheck.differences(price("p"), Map.of("amountTtcCents", 5880, "currency", "eur",
+                "interval", "MONTH", "active", true))).isEmpty();
+        assertThat(PriceCheck.differences(price("p"), Map.of("amountTtcCents", 4900, "active", false))).hasSize(2);
     }
 }

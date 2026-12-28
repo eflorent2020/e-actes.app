@@ -351,5 +351,5 @@ Critères d'acceptation : les tests d'intégration de la phase 5 repassent avec 
 | 4 — Comptage, plafonds, alertes | fait | #127 |
 | 5 — Facturation du compte | fait | #128 |
 | 6 — Crédits IA | fait | #129 |
-| 7 — Exploitation | fait | PR à venir |
-| 8 — Adaptateur Stripe | à faire | |
+| 7 — Exploitation | fait | #130 |
+| 8 — Adaptateur Stripe | fait (mode test Stripe à dérouler, DEPLOY.md) | PR à venir |

@@ -320,6 +320,9 @@ public class SubscriptionService {
     }
 
     private Outcome renewed(Subscription s, BillingProduct product, PaymentEvent e, Instant now) {
+        if (s.status() == Status.TRIALING) {
+            return activated(s, product, e, now); // the first payment after a trial is a period's renewal at Stripe
+        }
         if (s.status() != Status.ACTIVE && s.status() != Status.PAST_DUE) {
             return Outcome.ignored("renewal of a subscription in state " + s.status());
         }
@@ -596,6 +599,11 @@ public class SubscriptionService {
         if (e.checkoutId() != null) {
             return subscriptions.lockByCheckout(e.checkoutId())
                     .orElseThrow(() -> new Outcome.UnknownTarget("checkout " + e.checkoutId()));
+        }
+        // our row's id in the provider's metadata (Stripe: subscription_row)
+        UUID row = parse(e.orderId());
+        if (row != null) {
+            return subscriptions.lock(row).orElseThrow(() -> new Outcome.UnknownTarget("subscription row " + row));
         }
         throw new Outcome.UnknownTarget("subscription " + e.subscriptionId());
     }

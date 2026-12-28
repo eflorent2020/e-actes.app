@@ -193,7 +193,7 @@ public class FakeProvider implements PaymentProvider {
 
     @Override
     public Map<String, Object> checkPrice(String externalPriceRef) {
-        return externalPriceRef == null ? Map.of() : Map.of("ref", externalPriceRef, "taxBehavior", "exclusive");
+        return externalPriceRef == null ? Map.of() : Map.of("ref", externalPriceRef, "active", true);
     }
 
     @Override

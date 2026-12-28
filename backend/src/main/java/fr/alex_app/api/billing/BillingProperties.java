@@ -8,7 +8,19 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * every event). Infrastructure secrets only: everything else is in the database.
  */
 @ConfigurationProperties("alex.billing")
-public record BillingProperties(String provider, String secretKey, String webhookSecret, String mode, String masterKey) {
+public record BillingProperties(String provider, String secretKey, String webhookSecret, String mode, String masterKey,
+        Stripe stripe) {
+
+    /** Stripe (lot 8): API base (tests point it to a local fake), customer portal configuration, webhook URL. */
+    public record Stripe(String apiBase, String portalConfiguration, String webhookUrl) {
+        public Stripe {
+            apiBase = apiBase == null || apiBase.isBlank() ? "https://api.stripe.com" : apiBase.replaceAll("/+$", "");
+        }
+    }
+
+    public BillingProperties {
+        stripe = stripe == null ? new Stripe(null, null, null) : stripe;
+    }
 
     public boolean enabled() {
         return provider != null && !provider.isBlank() && !"disabled".equalsIgnoreCase(provider);

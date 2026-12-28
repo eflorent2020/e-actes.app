@@ -23,12 +23,12 @@ final class PriceCheck {
             out.add("provider: unknown price");
             return out;
         }
-        compare(out, remote, "amountHtCents", price.amountHtCents());
+        // the provider collects the amount VAT included (alex-app.fr invoices; no tax computed by the provider)
+        compare(out, remote, "amountTtcCents", price.amountHtCents() + price.vatCents());
         compare(out, remote, "currency", price.currency());
         compare(out, remote, "interval", price.billingInterval().name());
-        compare(out, remote, "trialDays", price.trialDays());
-        if (remote.containsKey("taxBehavior") && !"exclusive".equals(remote.get("taxBehavior"))) {
-            out.add("taxBehavior: " + remote.get("taxBehavior") + " (expected exclusive: VAT added to the price)");
+        if (Boolean.FALSE.equals(remote.get("active"))) {
+            out.add("active: the price is archived at the provider");
         }
         return out;
     }
