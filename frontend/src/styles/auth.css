@@ -683,10 +683,12 @@
   border-block-end: 1px solid var(--line-strong);
   margin-block-end: 1.5rem;
   overflow-x: auto;
+  overflow-y: hidden;
 }
 
 .tabs__tab {
   display: inline-flex;
+  text-decoration: none;
   align-items: center;
   gap: 0.45rem;
   padding: 0.65rem 0.95rem;
@@ -890,4 +892,168 @@
   .consent__note {
     flex-basis: 100%;
   }
+}
+
+/* États d'écran (SPEC-00-socle.md §6, src/app/ui/states.ts) */
+.skeleton {
+  display: grid;
+  gap: 0.7rem;
+  padding-block: 0.5rem;
+}
+
+.skeleton__line {
+  display: block;
+  height: 0.9rem;
+  border-radius: var(--r-sm);
+  background: linear-gradient(90deg, var(--card) 0%, var(--card-2) 50%, var(--card) 100%);
+  background-size: 200% 100%;
+  animation: skeleton-wave 1.4s ease-in-out infinite;
+}
+
+@keyframes skeleton-wave {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton__line {
+    animation: none;
+  }
+}
+
+.state {
+  display: flex;
+  gap: 0.85rem;
+  align-items: flex-start;
+  padding: 1.1rem 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--card);
+  color: var(--ink-2);
+}
+
+.state > ea-icon {
+  flex: none;
+  color: var(--ink-3);
+}
+
+.state--error {
+  border-color: var(--danger-soft);
+}
+
+.state--error > ea-icon {
+  color: var(--danger);
+}
+
+.state--notice {
+  background: var(--brand-soft);
+  border-color: var(--line-strong);
+}
+
+.state--notice > ea-icon {
+  color: var(--brand);
+}
+
+.state__body {
+  display: grid;
+  gap: 0.6rem;
+  justify-items: start;
+}
+
+.state__body p {
+  margin: 0;
+}
+
+.state__title {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+/* Espace connecté : le gabarit (src/app/ui/app-shell.ts) */
+.app-shell__head {
+  margin-block-end: 0.5rem;
+}
+
+.app-shell__crumbs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin: 0 0 0.5rem;
+  padding: 0;
+  list-style: none;
+  color: var(--ink-3);
+  font-size: var(--fs-200);
+}
+
+.app-shell__crumbs li + li::before {
+  content: '/';
+  margin-inline-end: 0.35rem;
+  color: var(--line-strong);
+}
+
+.app-shell__alerts:empty {
+  display: none;
+}
+
+.app-shell__alerts {
+  display: grid;
+  gap: 0.75rem;
+  margin-block-end: 1.25rem;
+}
+
+/* Vue d'ensemble du compte : une carte par rubrique */
+.overview {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.overview__card {
+  display: grid;
+  gap: 0.4rem;
+  height: 100%;
+  padding: 1.1rem 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--card);
+  color: var(--ink-2);
+  text-decoration: none;
+  transition:
+    border-color 0.15s var(--ease),
+    background 0.15s var(--ease);
+}
+
+.overview__card:hover {
+  border-color: var(--line-strong);
+  background: var(--card-2);
+}
+
+.overview__card:focus-visible {
+  outline: 2px solid var(--brand-bright);
+  outline-offset: 2px;
+}
+
+.overview__card > ea-icon {
+  justify-self: start;
+  color: var(--brand);
+}
+
+.overview__title {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.overview__text {
+  font-size: var(--fs-300);
+}
+
+.overview__text--todo {
+  color: var(--accent-ink);
 }

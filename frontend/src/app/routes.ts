@@ -13,7 +13,10 @@
  *   /licence             Licence GPLv3 du code source : texte intégral + LICENSE.md téléchargeable
  *   /mentions-legales /confidentialite
  *   /compte/connexion    Login (cookie de session, API same-origin /api)
- *   /compte              Mon compte : identité de facturation (raison sociale, adresse, SIREN, SIRET, TVA)
+ *   /compte              Mon compte, vue d'ensemble (gabarit pages/compte/(espace).page.ts : session requise)
+ *   /compte/profil       Identité de facturation (raison sociale, adresse, SIREN, SIRET, TVA) ; ?retour=
+ *   /compte/appareils    Apps de bureau reliées (ancien /compte#appareils, redirigé côté client)
+ *   /compte/sauvegardes  Sauvegarde chiffrée (ancien /compte#sauvegardes)
  *   /compte/inscription  Création de compte, confirmation par email
  *   /compte/mot-de-passe-oublie   Demande de lien de réinitialisation
  *   /compte/nouveau-mot-de-passe?token=…  La page du lien email (POST au clic uniquement)
@@ -35,6 +38,9 @@ export const ROUTES = {
   mentionsLegales: '/mentions-legales',
   confidentialite: '/confidentialite',
   compte: '/compte',
+  compteProfil: '/compte/profil',
+  compteAppareils: '/compte/appareils',
+  compteSauvegardes: '/compte/sauvegardes',
   connexion: '/compte/connexion',
   inscription: '/compte/inscription',
   motDePasseOublie: '/compte/mot-de-passe-oublie',

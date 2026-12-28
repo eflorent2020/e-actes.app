@@ -14,16 +14,17 @@ import type { PrerenderRoute } from 'nitropack';
 
 import { PRERENDER_ROUTES, ROUTES, SITE_URL } from './routes.ts';
 
+/** Espaces connectés : toute page sous ces préfixes est `noindex` (SPEC-00-socle.md §2.2, §2.3). */
+const PRIVATE_PREFIXES = ['/compte', '/admin'];
+
+const isPrivate = (route: string) =>
+  PRIVATE_PREFIXES.some((prefix) => route === prefix || route.startsWith(prefix + '/'));
+
 /** Pages servies avec `robots: noindex` (ou page d'erreur) : absentes du sitemap. */
 export const NOINDEX_ROUTES: readonly string[] = [
   '/404',
-  ROUTES.compte,
-  ROUTES.connexion,
-  ROUTES.inscription,
-  ROUTES.motDePasseOublie,
-  ROUTES.nouveauMotDePasse,
-  ROUTES.confirmer,
   ROUTES.autoriser,
+  ...PRERENDER_ROUTES.filter(isPrivate),
 ];
 
 export function canonicalHref(route: string): string {
