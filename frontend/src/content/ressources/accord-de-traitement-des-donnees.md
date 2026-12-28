@@ -11,10 +11,10 @@ contrat: true
 
 ## Accord de sous-traitance de données à caractère personnel
 
-*Version du 28 décembre 2026.*
+_Version du 28 décembre 2026._
 
-Le présent accord de sous-traitance (ci-après « l’Accord » ou « DPA », en référence au terme anglais *Data
-Processing Agreement*) fait partie intégrante des conditions d’utilisation des services alex-app.fr conclues entre
+Le présent accord de sous-traitance (ci-après « l’Accord » ou « DPA », en référence au terme anglais _Data
+Processing Agreement_) fait partie intégrante des conditions d’utilisation des services alex-app.fr conclues entre
 l’Éditeur et le Client (ci-après « le Contrat »).
 
 Il a pour objet de définir les conditions dans lesquelles l’Éditeur s’engage à effectuer, pour le compte du Client
@@ -102,7 +102,9 @@ La documentation technique de la sauvegarde est publiée sous le titre
 - **Nature du Traitement** : réception des requêtes du Client, transmission au Sous-traitant ultérieur désigné à
   l’article 8 pour exécution par le modèle choisi, retour de la réponse au Client. L’Éditeur ne conserve ni ne
   journalise le contenu des requêtes, des réponses ou des appels d’outils ; l’identifiant transmis au Sous-traitant
-  ultérieur est pseudonymisé.
+  ultérieur est pseudonymisé. Sur le compte de l’Éditeur auprès de Mistral AI, l’hébergement dans l’Union européenne
+  et la conservation nulle des requêtes (_zero data retention_) sont activés : Mistral AI ne conserve ni les
+  requêtes ni les réponses.
 - **Catégories de données** : celles que contiennent les requêtes du Client. L’application est conçue pour que
   l’assistant ne travaille que sur des copies anonymisées des pièces ; il appartient au Client de s’assurer que les
   requêtes qu’il adresse par d’autres moyens respectent la même règle.
@@ -185,10 +187,10 @@ modifications et suppressions qui y sont effectuées.
 
 8.1. Le Client autorise l’Éditeur à recourir aux Sous-traitants ultérieurs suivants :
 
-| Sous-traitant ultérieur | Traitement confié | Localisation |
-| --- | --- | --- |
-| **Scaleway SAS**, 8 rue de la Ville-l’Évêque, 75008 Paris, RCS Paris 433 115 904 | Hébergement des serveurs, de la base de données et du stockage de la sauvegarde ; exécution de la reconnaissance de texte, du serveur de recherche juridique et de l’assistant IA | France (Union européenne) |
-| **Mistral AI SAS**, 15 rue des Halles, 75001 Paris, immatriculée sous le numéro 952 418 325 | Exécution des requêtes de l’assistant IA par les modèles Mistral (article 3.4), sur l’infrastructure de Mistral AI | Espace économique européen (point d’accès européen) |
+| Sous-traitant ultérieur                                                                     | Traitement confié                                                                                                                                                                 | Localisation                                   |
+| ------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| **Scaleway SAS**, 8 rue de la Ville-l’Évêque, 75008 Paris, RCS Paris 433 115 904            | Hébergement des serveurs, de la base de données et du stockage de la sauvegarde ; exécution de la reconnaissance de texte, du serveur de recherche juridique et de l’assistant IA | France (Union européenne)                      |
+| **Mistral AI SAS**, 15 rue des Halles, 75001 Paris, immatriculée sous le numéro 952 418 325 | Exécution des requêtes de l’assistant IA par les modèles Mistral (article 3.4), sur l’infrastructure de Mistral AI                                                                | Union européenne (hébergement européen activé) |
 
 8.2. **Scaleway** est une société de droit français, soumise au droit de l’Union. Elle est certifiée ISO/IEC 27001
 et hébergeur de données de santé (HDS). Ses obligations envers l’Éditeur sont fixées par son propre accord de
@@ -199,9 +201,10 @@ traitement :
 
 8.3. **Mistral AI** est une société de droit français. Ses obligations envers l’Éditeur sont fixées par son accord de
 traitement et ses conditions commerciales, aux termes desquels les données transmises par l’intermédiaire de son API
-ne sont pas utilisées pour l’entraînement de ses modèles. Mistral AI peut conserver les requêtes pour une durée
-limitée aux fins de détection des abus, sauf activation de la conservation nulle (*zero data retention*), et recourt
-à ses propres sous-traitants ultérieurs, dont elle publie la liste :
+ne sont pas utilisées pour l’entraînement de ses modèles. Sur le compte de l’Éditeur, l’hébergement dans l’Union
+européenne et la conservation nulle (_zero data retention_) sont activés : les requêtes sont traitées dans l’Union
+européenne et ne sont conservées ni à des fins de détection des abus ni à aucune autre fin. Mistral AI recourt à ses
+propres sous-traitants ultérieurs, dont elle publie la liste :
 
 - [Accord de traitement des données de Mistral AI](https://legal.mistral.ai/terms/data-processing-addendum)
 - [Sous-traitants ultérieurs de Mistral AI](https://trust.mistral.ai/subprocessors)
@@ -217,8 +220,9 @@ Client de leur exécution.
 ## Article 9. Transferts hors de l’Union européenne
 
 Les Données à Caractère Personnel traitées par l’Éditeur et par Scaleway en vertu du présent Accord sont hébergées en
-France. Les requêtes de l’assistant IA sont adressées au point d’accès européen de Mistral AI. Les transferts
-éventuellement réalisés par Mistral AI vers des pays tiers sont encadrés par les garanties prévues à l’article 46 du
+France. Les requêtes de l’assistant IA sont traitées par Mistral AI dans l’Union européenne, l’hébergement européen
+étant activé sur le compte de l’Éditeur. Les transferts qui seraient néanmoins réalisés par Mistral AI vers des pays
+tiers sont encadrés par les garanties prévues à l’article 46 du
 RGPD, notamment les clauses contractuelles types de la Commission européenne, dans les conditions de son accord de
 traitement.
 

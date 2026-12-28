@@ -47,13 +47,16 @@ fournisseur :
 - **une clé d’accès `alx_…`** se crée depuis le compte et se colle une fois dans les réglages de l’assistant ;
 - **le modèle et sa zone d’hébergement sont nommés** : le compte affiche, pour chaque requête, le modèle utilisé, sa
   zone, les jetons consommés et le montant ;
-- **les requêtes sont exécutées par Mistral AI**, au moyen de son point d’accès européen ;
+- **les requêtes sont exécutées par Mistral AI dans l’Union européenne**, l’hébergement européen étant activé sur
+  notre compte ;
+- **la conservation nulle des échanges est activée** chez Mistral AI : ni les requêtes ni les réponses n’y sont
+  conservées ;
 - **alex-app.fr ne conserve pas le contenu des requêtes** ni des réponses : seules les métadonnées de consommation
   (date, modèle, volume, montant) sont gardées trois mois, pour la facturation et le suivi de votre budget.
 
 Ce service fait d’alex-app.fr un intermédiaire entre votre poste et Mistral AI. Nous en assumons les obligations : il
 est couvert par notre [accord de traitement des données](/ressources/accord-de-traitement-des-donnees), qui désigne
-Mistral AI comme sous-traitant ultérieur et précise ses propres conditions de conservation. Le code du service est
+Mistral AI comme sous-traitant ultérieur et consigne ces réglages (hébergement européen, conservation nulle). Le code du service est
 public, comme le reste d’alex-app.fr.
 
 ## Votre propre fournisseur : une option
@@ -156,14 +159,14 @@ européen et la conservation nulle des échanges en sont les trois leviers.
 
 ## En résumé
 
-|                            | Offre avec IA alex-app.fr                                                     | Votre propre fournisseur                            |
-| -------------------------- | ----------------------------------------------------------------------------- | --------------------------------------------------- |
-| Compte chez un fournisseur | non                                                                           | oui, à ouvrir et à configurer                       |
-| Modèles                    | Mistral AI, nommés, zone affichée                                             | au choix ; recommandé : Mistral 5 Flash             |
-| Hébergement                | point d’accès européen de Mistral AI                                          | à choisir : Union européenne recommandée            |
-| Conservation               | aucun contenu conservé par alex-app.fr ; conditions de Mistral AI dans le DPA | selon vos réglages : conservation nulle recommandée |
-| Facturation                | comprise dans l’abonnement (20 € de crédits par mois), recharges              | par le fournisseur, à l’usage                       |
-| Cadre contractuel          | accord de traitement d’alex-app.fr                                            | contrat entre le cabinet et le fournisseur          |
+|                            | Offre avec IA alex-app.fr                                                         | Votre propre fournisseur                            |
+| -------------------------- | --------------------------------------------------------------------------------- | --------------------------------------------------- |
+| Compte chez un fournisseur | non                                                                               | oui, à ouvrir et à configurer                       |
+| Modèles                    | Mistral AI, nommés, zone affichée                                                 | au choix ; recommandé : Mistral 5 Flash             |
+| Hébergement                | Union européenne (hébergement européen activé chez Mistral AI)                    | à choisir : Union européenne recommandée            |
+| Conservation               | aucun contenu conservé, ni par alex-app.fr ni par Mistral AI (conservation nulle) | selon vos réglages : conservation nulle recommandée |
+| Facturation                | comprise dans l’abonnement (20 € de crédits par mois), recharges                  | par le fournisseur, à l’usage                       |
+| Cadre contractuel          | accord de traitement d’alex-app.fr                                                | contrat entre le cabinet et le fournisseur          |
 
 ## Pour commencer
 
