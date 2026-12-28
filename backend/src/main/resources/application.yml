@@ -6,6 +6,10 @@
 spring:
   application:
     name: alex-api
+  # Graceful shutdown (CONCEPTION-model-router.md §11.4): 2 minutes for the requests in flight, the AI streams still
+  # open then end with a `server_restarting` event; docker-compose.prod.yml gives the container 150 s.
+  lifecycle:
+    timeout-per-shutdown-phase: 2m
   mvc:
     async:
       # Long reasoning streams of the model router (CONCEPTION-model-router.md §11.1): above llm.max-duration (10 min).

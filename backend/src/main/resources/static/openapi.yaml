@@ -68,12 +68,23 @@ tags:
       order), AI plans (limits), exchange rates. Role ADMIN with its second factor.
   - name: Billing
     description: |
-      The account's billing (CONCEPTION-facturation.md): catalogue of products and prices, rights that carry the
-      managed roles (CUSTOMER, LLM_ROUTER). Payments arrive in a later phase.
+      The account's billing (CONCEPTION-facturation.md): catalogue, purchases and subscriptions (trial, change of
+      level, portal), invoices and credit notes (Factur-X, holder only), rights that carry the managed roles
+      (CUSTOMER, LLM_ROUTER), and the payment provider's signed events. Nothing is granted on a browser return:
+      only on the provider's verified event.
   - name: Billing — admin
-    description: Products, prices and rights granted by hand (role ADMIN with its second factor).
+    description: |
+      Products, prices, rights granted by hand, subscriptions, trials, orders and refunds, invoices (never changed:
+      credit notes), the seller, the e-invoicing platform, payment events, dashboard (role ADMIN with its second
+      factor).
   - name: Model router — account
-    description: The account's API keys for the model router (role LLM_ROUTER to create one).
+    description: |
+      The account's side of the model router: API keys (role LLM_ROUTER to create one), usage, alerts, the AI
+      credits wallet.
+  - name: Backup
+    description: |
+      The encrypted backup of the desktop app (plugin's BACKUP-SPEC.md): DPoP tokens of the resource
+      `https://api.alex-app.fr/backup` (roles BACKUP_BETA or CUSTOMER), and the account's view on the site.
   - name: Model router (OpenAI-compatible)
     description: |
       The model router (CONCEPTION-model-router.md §4): base URL `https://api.alex-app.fr/llm/v1`, an `alx_` API key
@@ -416,7 +427,7 @@ paths:
         - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
       responses:
         '204': { description: Executed. }
-        '404': { description: No such request waiting (cancelled, expired or already done). }
+        '404': { description: 'No such request waiting (cancelled, expired or already done).' }
 
   /account/backup/confirmations/{id}:cancel:
     post:
@@ -559,7 +570,7 @@ paths:
       security:
         - session: []
       responses:
-        '204': { description: Cancelled (the active factor, if any, is unchanged). }
+        '204': { description: 'Cancelled (the active factor, if any, is unchanged).' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
 
   /auth/otp/enroll/confirm:
@@ -1861,6 +1872,8 @@ paths:
       summary: 'Chat Completions through the router'
       description: |
         `model`: a route id or `auto` (the default route). The body is whitelisted; `max_tokens` is capped; `reasoning_effort` must be one the route allows (else 400 `invalid_reasoning_effort`), the recommended one by default; usage is always requested upstream and relayed only if `stream_options.include_usage`. Failover before the first byte: next key on 401/403/429, next route on 5xx or no headers in time; header `x-alex-failover: off` refuses it. Answer headers: `x-request-id`, `x-alex-route`, `x-alex-failover-from`, `x-alex-attempts`, `x-alex-reasoning-effort`, `x-should-retry: false`. Streams carry `: keep-alive` comments while the provider is silent.
+
+        **Always send `stream: true` for reasoning routes**: a non-streamed answer sends nothing until it is complete, minutes later, and any intermediary may cut it. Credits: the included credits of the period first, then the bought ones by expiry; none left → 429 `insufficient_quota` with the top-up link. A server restart refuses new requests (503 `server_restarting`, retry) and ends a stream still open after 100 s with a last `server_restarting` error event.
       security:
         - llmApiKey: []
       requestBody:
@@ -4328,7 +4341,7 @@ paths:
             schema:
               type: object
               properties:
-                displayLabel: { type: string, nullable: true, maxLength: 64 }
+                displayLabel: { type: [string, 'null'], maxLength: 64 }
       responses:
         '204': { description: Saved. }
         '400': { $ref: '#/components/responses/BackupProblem' }
@@ -4726,7 +4739,7 @@ components:
       scheme: DPoP
       description: |
         Access token for the resource `https://api.alex-app.fr/backup` (scope `backup:rw`, client `alex-desktop`,
-        role BACKUP_BETA during the beta), DPoP-bound. The device (OAuth grant) must still be live: checked on every
+        role BACKUP_BETA or CUSTOMER), DPoP-bound. The device (OAuth grant) must still be live: checked on every
         request, so a revocation applies at once (403 `DEVICE_REVOKED`).
     session:
       type: apiKey
@@ -5406,8 +5419,8 @@ components:
     CheckoutResponse:
       type: object
       properties:
-        orderId: { type: string, format: uuid, nullable: true }
-        subscriptionId: { type: string, format: uuid, nullable: true }
+        orderId: { type: [string, 'null'], format: uuid }
+        subscriptionId: { type: [string, 'null'], format: uuid }
         checkoutUrl: { type: string, format: uri }
     BillingOrder:
       type: object
@@ -5420,8 +5433,8 @@ components:
         totalCents: { type: integer }
         refundedCents: { type: integer }
         createdAt: { type: string, format: date-time }
-        paidAt: { type: string, format: date-time, nullable: true }
-        invoiceId: { type: string, format: uuid, nullable: true }
+        paidAt: { type: [string, 'null'], format: date-time }
+        invoiceId: { type: [string, 'null'], format: uuid }
     BillingSubscription:
       type: object
       properties:
@@ -5435,15 +5448,15 @@ components:
         amountTtcCents: { type: integer }
         interval: { type: string, enum: [MONTH, YEAR] }
         status: { type: string, enum: [TRIALING, ACTIVE, PAST_DUE, CANCELED] }
-        trialEnd: { type: string, format: date-time, nullable: true }
-        currentPeriodStart: { type: string, format: date-time, nullable: true }
-        currentPeriodEnd: { type: string, format: date-time, nullable: true }
+        trialEnd: { type: [string, 'null'], format: date-time }
+        currentPeriodStart: { type: [string, 'null'], format: date-time }
+        currentPeriodEnd: { type: [string, 'null'], format: date-time }
         cancelAtPeriodEnd: { type: boolean }
-        pendingProduct: { type: string, nullable: true }
-        pendingPriceId: { type: string, format: uuid, nullable: true }
-        pendingChangeAt: { type: string, format: date-time, nullable: true }
+        pendingProduct: { type: [string, 'null'] }
+        pendingPriceId: { type: [string, 'null'], format: uuid }
+        pendingChangeAt: { type: [string, 'null'], format: date-time }
         paymentProcessing: { type: boolean, description: 'A SEPA debit is being confirmed.' }
-        graceUntil: { type: string, format: date-time, nullable: true }
+        graceUntil: { type: [string, 'null'], format: date-time }
     SubscriptionChangeRequest:
       type: object
       required: [priceId]
@@ -5464,18 +5477,18 @@ components:
         totalVatCents: { type: integer }
         totalTtcCents: { type: integer }
         issuedAt: { type: string, format: date-time }
-        paidAt: { type: string, format: date-time, nullable: true }
-        periodStart: { type: string, format: date-time, nullable: true }
-        periodEnd: { type: string, format: date-time, nullable: true }
+        paidAt: { type: [string, 'null'], format: date-time }
+        periodStart: { type: [string, 'null'], format: date-time }
+        periodEnd: { type: [string, 'null'], format: date-time }
     InvoiceRow:
       allOf:
         - $ref: '#/components/schemas/BillingInvoice'
         - type: object
           properties:
-            userId: { type: string, format: uuid, nullable: true }
-            orderId: { type: string, format: uuid, nullable: true }
-            subscriptionId: { type: string, format: uuid, nullable: true }
-            correctsInvoiceId: { type: string, format: uuid, nullable: true }
+            userId: { type: [string, 'null'], format: uuid }
+            orderId: { type: [string, 'null'], format: uuid }
+            subscriptionId: { type: [string, 'null'], format: uuid }
+            correctsInvoiceId: { type: [string, 'null'], format: uuid }
             einvoiceStatus: { type: string, enum: [NOT_REQUIRED, PENDING, SENT, ACCEPTED, REJECTED] }
     AdminSubscription:
       type: object
@@ -5527,8 +5540,8 @@ components:
         mode: { type: string, enum: [TEST, LIVE] }
         credentialsSet: { type: boolean }
         active: { type: boolean }
-        lastTestAt: { type: string, format: date-time, nullable: true }
-        lastTestResult: { type: string, nullable: true }
+        lastTestAt: { type: [string, 'null'], format: date-time }
+        lastTestResult: { type: [string, 'null'] }
     LlmWallet:
       type: object
       properties:
@@ -5553,13 +5566,13 @@ components:
             type: object
             properties:
               id: { type: integer, format: int64 }
-              lot_id: { type: string, format: uuid, nullable: true }
+              lot_id: { type: [string, 'null'], format: uuid }
               kind: { type: string, enum: [GRANT, CONSUME, EXPIRE, REFUND, DISPUTE_LOST, ADJUST] }
               amount_micro_eur: { type: integer, format: int64 }
-              order_id: { type: string, format: uuid, nullable: true }
-              reason: { type: string, nullable: true }
+              order_id: { type: [string, 'null'], format: uuid }
+              reason: { type: [string, 'null'] }
               created_at: { type: string, format: date-time }
-        next_cursor: { type: integer, format: int64, nullable: true }
+        next_cursor: { type: [integer, 'null'], format: int64 }
     LlmCreditGrant:
       type: object
       required: [amountMicroEur, reason]
@@ -5829,7 +5842,7 @@ components:
               prevCommitN: { type: integer, format: int64 }
               prevEpoch: { type: integer, format: int64 }
               prevMeta: { type: string, format: byte }
-              prevObjectId: { type: string, format: byte, nullable: true }
+              prevObjectId: { type: [string, 'null'], format: byte }
               prevDeleted: { type: boolean }
     AccountBackup:
       type: object
@@ -5842,7 +5855,7 @@ components:
         the space used per day over 90 days with volumes uploaded and downloaded, the last 50 events, the pairings
         in progress.
       properties:
-        vault: { type: object, nullable: true }
+        vault: { type: [object, 'null'] }
         devices: { type: array, items: { type: object } }
         usage: { type: array, items: { type: object } }
         events: { type: array, items: { type: object } }
@@ -5852,8 +5865,7 @@ components:
           type: array
           items: { $ref: '#/components/schemas/BackupConfirmation' }
         quarantine:
-          type: object
-          nullable: true
+          type: [object, 'null']
           properties:
             n: { type: integer, format: int64 }
             decision: { type: string, enum: [PENDING, RESTORE] }
@@ -5866,9 +5878,9 @@ components:
         name: { type: string }
         self: { type: boolean }
         holdsKey: { type: boolean }
-        os: { type: string, nullable: true }
-        diskEncryption: { type: string, nullable: true }
-        clientVersion: { type: string, nullable: true }
-        lastPushAt: { type: string, format: date-time, nullable: true }
-        lastPullAt: { type: string, format: date-time, nullable: true }
-        lastUsedAt: { type: string, format: date-time, nullable: true }
+        os: { type: [string, 'null'] }
+        diskEncryption: { type: [string, 'null'] }
+        clientVersion: { type: [string, 'null'] }
+        lastPushAt: { type: [string, 'null'], format: date-time }
+        lastPullAt: { type: [string, 'null'], format: date-time }
+        lastUsedAt: { type: [string, 'null'], format: date-time }

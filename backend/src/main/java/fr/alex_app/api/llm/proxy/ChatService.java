@@ -46,8 +46,11 @@ public class ChatService {
     /** Providers seen ending a stream without usage, in a row (supports_stream_usage measured, §7.2). */
     private final Map<UUID, AtomicInteger> missingUsage = new ConcurrentHashMap<>();
 
+    private final LlmShutdown shutdown;
+
     public ChatService(RoutePlanner planner, FailoverExecutor executor, UsageMeter meter, LlmConfigRepository config,
-            AppSettings settings, JsonMapper json, Clock clock) {
+            AppSettings settings, JsonMapper json, LlmShutdown shutdown, Clock clock) {
+        this.shutdown = shutdown;
         this.planner = planner;
         this.executor = executor;
         this.meter = meter;
@@ -58,6 +61,10 @@ public class ChatService {
     }
 
     public Answer complete(LlmCaller caller, Policy policy, byte[] raw, boolean failover) {
+        if (shutdown.draining()) {
+            throw new fr.alex_app.api.llm.OpenAiErrors.OpenAiException(org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE,
+                    "server_restarting", "server_error", "The server is restarting: send the request again.", true, 5L);
+        }
         Map<String, Object> body = parse(raw);
         RequestSanitizer.ClientRequest request = RequestSanitizer.read(body);
         long estimated = RequestSanitizer.estimateInputTokens(raw);
@@ -105,7 +112,7 @@ public class ChatService {
         SseRelay relay = new SseRelay(ok.response().body(), request.wantsUsage(),
                 settings.duration(LlmSettings.SSE_KEEPALIVE), Duration.ofSeconds(served.provider().timeoutFirstByteSeconds()),
                 Duration.ofSeconds(served.provider().timeoutIdleSeconds()),
-                start.plus(settings.duration(LlmSettings.MAX_DURATION)), json, clock, onEnd);
+                start.plus(settings.duration(LlmSettings.MAX_DURATION)), json, clock, onEnd, shutdown::aborting);
         return new Answer(headers, 200, "text/event-stream", null, relay);
     }
 

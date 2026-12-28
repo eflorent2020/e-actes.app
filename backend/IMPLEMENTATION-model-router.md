@@ -350,6 +350,6 @@ Critères d'acceptation : les tests d'intégration de la phase 5 repassent avec 
 | 3 — Routeur | fait | #126 |
 | 4 — Comptage, plafonds, alertes | fait | #127 |
 | 5 — Facturation du compte | fait | #128 |
-| 6 — Crédits IA | fait | PR à venir |
-| 7 — Exploitation | à faire | |
+| 6 — Crédits IA | fait | #129 |
+| 7 — Exploitation | fait | PR à venir |
 | 8 — Adaptateur Stripe | à faire | |

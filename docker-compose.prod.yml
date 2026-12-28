@@ -11,6 +11,9 @@
 services:
   api:
     ports: !reset []
+    # The API's graceful shutdown takes up to 2 minutes (AI streams in flight, CONCEPTION-model-router.md §11.4):
+    # Docker must not kill it before.
+    stop_grace_period: 150s
     environment:
       ALEX_DB_URL: jdbc:postgresql://${ALEX_DB_HOST:-legi-db-1}:5432/${ALEX_DB_NAME:-legi}?currentSchema=alex
       ALEX_DB_PASSWORD: ${ALEX_DB_PASSWORD:?set ALEX_DB_PASSWORD in .env (deploy/install.sh generates it)}

@@ -78,6 +78,10 @@ jobs:
       - name: OpenAI SDK for the compatibility test
         run: npm ci --prefix ../scripts/llm-sdk-compat --no-audit --no-fund
 
+      # The published contract is valid OpenAPI 3.1 (SpecContractTests checks it matches the code's routes).
+      - name: OpenAPI document valid
+        run: pipx run openapi-spec-validator==0.7.1 src/main/resources/static/openapi.yaml
+
       - name: Maven verify
         run: ./mvnw -B -ntp verify
 

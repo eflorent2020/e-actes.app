@@ -30,7 +30,7 @@ import tools.jackson.databind.json.JsonMapper;
 public final class SseRelay implements StreamingResponseBody {
 
     public enum End {
-        COMPLETED, CLIENT_GONE, UPSTREAM_ERROR, UPSTREAM_TIMEOUT
+        COMPLETED, CLIENT_GONE, UPSTREAM_ERROR, UPSTREAM_TIMEOUT, SERVER_RESTARTING
     }
 
     /** How the stream ended: the usage if the provider sent it, otherwise how much text went through. */
@@ -49,9 +49,18 @@ public final class SseRelay implements StreamingResponseBody {
     private final JsonMapper json;
     private final Clock clock;
     private final Consumer<Result> onEnd;
+    private final java.util.function.BooleanSupplier restarting;
 
     public SseRelay(InputStream upstream, boolean clientWantsUsage, Duration keepAlive, Duration firstByte,
             Duration idle, Instant deadline, JsonMapper json, Clock clock, Consumer<Result> onEnd) {
+        this(upstream, clientWantsUsage, keepAlive, firstByte, idle, deadline, json, clock, onEnd, () -> false);
+    }
+
+    /** `restarting`: the server is shutting down, end the stream now with a last error event. */
+    public SseRelay(InputStream upstream, boolean clientWantsUsage, Duration keepAlive, Duration firstByte,
+            Duration idle, Instant deadline, JsonMapper json, Clock clock, Consumer<Result> onEnd,
+            java.util.function.BooleanSupplier restarting) {
+        this.restarting = restarting;
         this.upstream = upstream;
         this.clientWantsUsage = clientWantsUsage;
         this.keepAlive = keepAlive;
@@ -78,6 +87,11 @@ public final class SseRelay implements StreamingResponseBody {
             while (true) {
                 String line = lines.poll(keepAlive.toMillis(), TimeUnit.MILLISECONDS);
                 Instant now = clock.instant();
+                if (restarting.getAsBoolean()) {
+                    end = End.SERVER_RESTARTING;
+                    error(out, "server_restarting", "The server is restarting: send the request again.");
+                    break;
+                }
                 if (line == null) {
                     Duration silence = Duration.between(lastUpstream, now);
                     if (silence.compareTo(seenData ? idle : firstByte) > 0 || now.isAfter(deadline)) {
