@@ -12,6 +12,7 @@
  *   /demarrer            Prérequis et installation
  *   /licence             Licence GPLv3 du code source : texte intégral + LICENSE.md téléchargeable
  *   /mentions-legales /confidentialite
+ *   /conditions-generales  Conditions générales d'utilisation et de vente (src/content/conditions-generales.md)
  *   /compte/connexion    Login (cookie de session, API same-origin /api)
  *   /compte              Mon compte, vue d'ensemble (gabarit pages/compte/(espace).page.ts : session requise)
  *   /compte/profil       Identité de facturation (raison sociale, adresse, SIREN, SIRET, TVA) ; ?retour=
@@ -47,6 +48,7 @@ export const ROUTES = {
   licence: '/licence',
   mentionsLegales: '/mentions-legales',
   confidentialite: '/confidentialite',
+  conditionsGenerales: '/conditions-generales',
   compte: '/compte',
   compteProfil: '/compte/profil',
   compteAppareils: '/compte/appareils',
