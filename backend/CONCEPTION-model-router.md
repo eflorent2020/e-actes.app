@@ -676,6 +676,49 @@ d'expiration). À écrire dans les CGV.
 **Côté plugin** : `GET /desktop/v1/llm/config` répond `403 llm_access_required` sans le rôle → le plugin propose le
 mode BYOK (configuration actuelle de Copilot avec la clé du cabinet) ou l'abonnement (lien vers le site).
 
+### 9.6 Offrir l'IA sans paiement (admin)
+
+L'admin peut donner un accès au routeur et un budget à quelqu'un qui n'a pas payé (partenaire, confrère testeur,
+geste commercial, démonstration), **en une seule action**, sans passer par la facturation :
+
+`POST /admin/users/{id}/llm-offer` ⚿
+
+```json
+{
+  "monthlyBudgetMicroEur": 10000000,
+  "validUntil": "2027-06-30",
+  "giftCreditsMicroEur": 0,
+  "routes": [],
+  "reason": "Confrère testeur, retour d'usage attendu"
+}
+```
+
+Effet, dans **une** transaction, tracée dans `admin_event` et annoncée aux admins (action sensible) :
+1. **Droit `ADMIN`** sur le produit non vendable `ia-offert` (`fulfillments = {ROLE, LLM_ALLOWANCE}`,
+   `grants_roles = {LLM_ROUTER}`, `config.llm_plan = "offert"`), échéance `validUntil` (obligatoire, 12 mois au
+   plus ; prolongeable) → rôle `LLM_ROUTER` par `RoleSync` (§F4). Seulement l'IA : ni OCR, ni MCP, ni sauvegarde ;
+   pour tout offrir, l'admin accorde aussi le produit `cabinet-ia-essentiel` en droit `ADMIN` (§F4).
+2. **Budget** : surcharge du compte (`llm_user_limit.monthly_budget_micro_eur`, §9.2) appliquée à l'offre
+   `offert` ; périodes **calendaires** (pas d'abonnement), le budget se renouvelle chaque mois jusqu'à l'échéance.
+   `routes` vide = celles de l'offre `offert`.
+3. **Crédits offerts** facultatifs (`giftCreditsMicroEur`) : lot `ADMIN_GRANT` (§20.5), utilisable après le
+   budget mensuel, valable 12 mois.
+4. E-mail `LLM_OFFER_GRANTED` au bénéficiaire (budget, échéance, comment créer sa clé ou connecter le plugin).
+
+Suivi et fin :
+- `GET /admin/llm/offers` : comptes bénéficiaires, budget, consommé, coût d'achat pour alex-app.fr, échéance ;
+  le tableau de bord sépare ce **coût sans recette** du reste.
+- `PATCH /admin/users/{id}/llm-offer` ⚿ (budget, échéance) ; `DELETE /admin/users/{id}/llm-offer` ⚿ (fin
+  immédiate : droit clos, rôle retiré sans déconnexion des appareils, crédits offerts conservés jusqu'à leur
+  expiration mais inutilisables sans le rôle).
+- À l'échéance : fin automatique (tâche des `valid_until`), e-mail `LLM_ACCESS_ENDED` avec le lien vers les offres
+  payantes ; e-mail aux admins 7 jours avant.
+- Si le bénéficiaire **souscrit** ensuite l'offre avec IA, son abonnement prend le relais (l'offre de l'abonnement
+  l'emporte, §9.5) ; l'admin clôt l'offre gratuite quand il veut.
+
+Ce n'est pas une vente : **ni commande, ni facture**. La consommation est comptée et plafonnée comme pour un
+abonné (alertes comprises).
+
 ---
 
 ## 10. Alertes e-mail de consommation (V1)
@@ -1565,6 +1608,7 @@ confirmation du mot de passe (§5.4).
 | Routes | tout, santé, prix | création, modification, priorités, défaut, marge en lot ⚿, suppression si inutilisée | 5.4 |
 | Offres IA (limites) | tout | création, modification (budget, limites, seuils, routes), suppression si aucun produit n'y renvoie | 5.4 |
 | Taux de change | historique | ajout daté | 5.4 |
+| Compte : IA offerte | `GET /admin/llm/offers` (bénéficiaires, consommé, coût sans recette, échéance) | `POST`, `PATCH`, `DELETE /admin/users/{id}/llm-offer` ⚿ (accès, budget mensuel, échéance, crédits offerts en une action) | 9.6 |
 | Compte : limites | surcharge | `PUT`, `DELETE /admin/users/{id}/llm-limits` | 5.4 |
 | Compte : clés | liste, dernier usage | révocation | 5.4 |
 | Compte : consommation | périodes, requêtes conservées | — | 5.4 |
@@ -1601,7 +1645,8 @@ Hors périmètre de ce document (Java seulement), listés pour que les stories f
 | **Fournisseurs** et leurs **clés** (ajout, test, rang, quarantaine) | `/admin/llm/providers/**` |
 | **Routes** : liste triée par priorité (glisser-déposer), défaut, prix d'achat / marge / prix client, tests, simulation du routage | `/admin/llm/models/**`, `/admin/llm/routing/simulate` |
 | **Offres IA** (limites) ; **taux de change** | `/admin/llm/plans/**`, `/admin/llm/fx-rates` |
-| **Compte** (onglet IA de la fiche existante) : limites, clés, consommation, portefeuille (geste, ajustement) | `/admin/users/{id}/llm-*` |
+| **Compte** (onglet IA de la fiche existante) : bouton **« Offrir l'IA »** (budget mensuel, échéance, crédits offerts, motif), limites, clés, consommation, portefeuille (geste, ajustement) | `/admin/users/{id}/llm-offer`, `/admin/users/{id}/llm-*` |
+| **IA offerte** : liste des bénéficiaires, consommé, coût sans recette, échéances proches | `/admin/llm/offers` |
 | **Facturation** (commune, §F15) : produits et prix (dont abonnements IA et recharges), droits, abonnements, commandes, factures, événements, vendeur, facturation électronique | `/admin/billing/**`, `/admin/users/{id}/entitlements` |
 | **Réglages** d'exploitation | `/admin/settings` |
 | **Journal** des actions admin et des alertes | `/admin/events`, `/admin/llm/alerts` |
@@ -1612,8 +1657,8 @@ Les actions sensibles (§5.4) ouvrent une demande de mot de passe.
 
 ## 22. Questions ouvertes
 
-1. Offres IA de lancement : budget mensuel de `essentiel` et routes ouvertes (valeurs saisies par l'admin) ;
-   `essai` = **5 € pour les 3 mois** (§F19).
+1. Offres IA de lancement : routes ouvertes à chaque offre (valeurs saisies par l'admin) ; budgets décidés :
+   `essentiel` = **20 € par mois**, `essai` = **5 € pour les 3 mois**, `offert` = au cas par cas (§9.6).
 2. Plancher par requête (`min_charge`) : utile ou 0 partout ?
 3. Seuil d'alerte de dépense globale pour les admins (`alex.llm.admin-spend-alert-eur`).
 4. Durée d'attente des streams au déploiement : 2 min (proposé) ou plus ?

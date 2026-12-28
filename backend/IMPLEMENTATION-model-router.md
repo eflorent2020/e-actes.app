@@ -140,7 +140,11 @@ Conception : §F2 (catalogue, sans paiement), §F3 (interface `Fulfillment`), §
   clés d'appareil (`/desktop/v1/llm/key`, rotation avec recouvrement 24 h, révocation via
   `GrantRepository.Revoked`) ; ressource OAuth `https://api.alex-app.fr/llm` (scope `llm:keys`, rôle `LLM_ROUTER`,
   client `alex-desktop` seulement) ; `GET /desktop/v1/llm/config`.
-- Un premier produit IA de test (non vendable) permet d'accorder l'accès à la main dès cette phase.
+- Produit non vendable `ia-offert` et offre IA `offert` (données de migration) ; action combinée
+  `POST` / `PATCH` / `DELETE /admin/users/{id}/llm-offer` ⚿ et `GET /admin/llm/offers` (§9.6) : droit `ADMIN` +
+  surcharge de budget (la table `llm_user_limit` arrive en phase 4 : jusque-là l'action pose le droit et refuse un
+  budget explicite) ; e-mail `LLM_OFFER_GRANTED`. Les crédits offerts (`giftCreditsMicroEur`) sont acceptés à
+  partir de la phase 6.
 - Fulfillment `LLM_ALLOWANCE` : **squelette** seulement (`validateConfig` vérifie `config.llm_plan` ; les périodes
   viennent en phase 6).
 

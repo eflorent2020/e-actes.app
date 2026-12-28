@@ -12,7 +12,7 @@ Ce que vend la **page de vente** (V1, abonnements mensuels payés par Stripe) :
 |---|---|---|---|
 | 1 | **Essai gratuit 3 mois** | pas un produit : **option d'essai** des offres 2 et 3, au choix du client (§F6.1) | les droits de l'offre choisie pendant l'essai, puis prélèvement automatique |
 | 2 | **Abonnement sans IA (BYOK)** | `cabinet-byok`, famille `BASE` | rôle `CUSTOMER` (**OCR, MCP et sauvegarde**) + quota de sauvegarde ; l'assistant utilise la clé du cabinet |
-| 3 | **Abonnement avec IA « Essentiel »** | `cabinet-ia-essentiel`, famille `BASE` | tout l'offre 2 + rôle `LLM_ROUTER` + crédits IA inclus par période (**5 €** pour toute la durée de l'essai) |
+| 3 | **Abonnement avec IA « Essentiel »** | `cabinet-ia-essentiel`, famille `BASE` | tout l'offre 2 + rôle `LLM_ROUTER` + **20 € de crédits IA inclus par mois** (**5 €** pour toute la durée de l'essai) |
 | 4 | **Recharge de crédits IA** | `credits-ia-50`… (`ONE_OFF`) | lot de crédits IA valable 12 mois (réservée à l'offre 3) |
 
 Les offres 2 et 3 sont **deux niveaux d'une même famille** : un seul abonnement chez le prestataire, on passe de
@@ -119,7 +119,7 @@ refusé à l'enregistrement. Une exception dans un fulfillment annule la transac
 | Source | Créé par | Fin |
 |---|---|---|
 | `SUBSCRIPTION` | fulfillment `ROLE` à `onTrialStarted` ou `onSubscriptionStarted` (un droit par rôle accordé) | `onSubscriptionEnded` (résiliation effective, fin de grâce d'un impayé) |
-| `ADMIN` | `POST /admin/users/{id}/entitlements {productCode, validUntil?, reason}` — le produit (vendable ou non) dit quel rôle et, pour l'IA, quelle offre | `valid_until`, retrait manuel |
+| `ADMIN` | `POST /admin/users/{id}/entitlements {productCode, validUntil?, reason}` — le produit (vendable ou non) dit quel rôle et, pour l'IA, quelle offre ; pour **offrir l'IA sans paiement**, l'écran admin passe par l'action combinée du routeur (§9.6 du routeur) | `valid_until`, retrait manuel |
 
 **Rôles gérés** (`managed_role`) : un rôle géré est présent dans `app_user.roles` **si et seulement si** au moins
 un droit actif le porte. `RoleSync.sync(userId)` est le seul code qui l'ajoute ou le retire (à chaque création,
@@ -761,7 +761,8 @@ anonymiser), `AccountController.PUT /account/billing` (file `CustomerSync`), `Ou
 **Offre 2 = OCR, MCP et sauvegarde** ; l'offre 3 y ajoute l'IA.
 
 Offres IA (routeur, §9.1) :
-- `essentiel` : budget de crédits inclus par période (mois) de l'offre 3 ;
+- `essentiel` : **20 € de crédits IA inclus par mois** (20 000 000 micro-euros, période mensuelle de l'abonnement)
+  pour l'offre 3 ;
 - `essai` : **5 € (5 000 000 micro-euros) pour toute la durée de l'essai** de l'offre 3 (une seule période de
   90 jours, pas 5 € par mois) ; épuisés, le client peut acheter une recharge ou attendre la conversion.
 
