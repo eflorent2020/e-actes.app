@@ -1073,7 +1073,7 @@
 }
 
 /* Dialogue de confirmation (src/app/ui/confirm-dialog.ts) */
-.dialog {
+.ea-dialog {
   width: min(32rem, calc(100vw - 2rem));
   margin: auto;
   padding: 0;
@@ -1084,23 +1084,23 @@
   box-shadow: var(--shadow-lg);
 }
 
-.dialog::backdrop {
+.ea-dialog::backdrop {
   background: rgba(5, 3, 12, 0.7);
 }
 
-.dialog__body {
+.ea-dialog__body {
   display: grid;
   gap: 1rem;
   padding: 1.5rem;
 }
 
-.dialog__title {
+.ea-dialog__title {
   margin: 0;
   color: var(--ink);
   font-size: var(--fs-500);
 }
 
-.dialog__actions {
+.ea-dialog__actions {
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
@@ -1122,4 +1122,8 @@
 .settings-block h2 {
   margin: 0;
   font-size: var(--fs-500);
+}
+
+.ea-dialog:not([open]) {
+  display: none;
 }

@@ -19,9 +19,9 @@ import {
   selector: 'ea-confirm-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <dialog #dialog class="dialog" [attr.aria-labelledby]="id + '-title'" (close)="onClose()">
-      <form class="dialog__body" method="dialog" (submit)="submit($event)">
-        <h2 class="dialog__title" [id]="id + '-title'">{{ title() }}</h2>
+    <dialog #dialog class="ea-dialog" [attr.aria-labelledby]="id + '-title'" (close)="onClose()">
+      <form class="ea-dialog__body" method="dialog" (submit)="submit($event)">
+        <h2 class="ea-dialog__title" [id]="id + '-title'">{{ title() }}</h2>
         <div><ng-content /></div>
         @if (typeToConfirm(); as word) {
           <label class="field">
@@ -34,7 +34,7 @@ import {
             />
           </label>
         }
-        <div class="dialog__actions">
+        <div class="ea-dialog__actions">
           <button type="button" class="btn btn--secondary" (click)="close()">Annuler</button>
           <button
             type="submit"
