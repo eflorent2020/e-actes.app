@@ -254,6 +254,25 @@ public class InvoiceService {
                 .query(this::row).list();
     }
 
+    /** What a list shows beside the amounts: the lines' descriptions, and the invoice a credit note corrects. */
+    public record Summary(String subject, UUID correctsInvoiceId, String correctsNumber) {
+    }
+
+    public Map<UUID, Summary> summariesForUser(UUID userId) {
+        Map<UUID, Summary> out = new java.util.HashMap<>();
+        jdbc.sql("""
+                SELECT i.id, i.corrects_invoice_id, c.number AS corrects_number,
+                       (SELECT string_agg(x.line->>'description', ' · ' ORDER BY x.ord)
+                        FROM jsonb_array_elements(i.lines) WITH ORDINALITY AS x(line, ord)) AS subject
+                FROM invoice i LEFT JOIN invoice c ON c.id = i.corrects_invoice_id
+                WHERE i.user_id = :u""").param("u", userId)
+                .query(rs -> {
+                    out.put(rs.getObject("id", UUID.class), new Summary(rs.getString("subject"),
+                            rs.getObject("corrects_invoice_id", UUID.class), rs.getString("corrects_number")));
+                });
+        return out;
+    }
+
     public List<InvoiceRow> search(Instant from, Instant to, String kind, UUID userId) {
         return jdbc.sql("""
                 SELECT * FROM invoice WHERE issued_at >= :from AND issued_at < :to

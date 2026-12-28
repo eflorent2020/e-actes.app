@@ -363,7 +363,7 @@ paths:
       operationId: requestAccountDeletion
       summary: Ask to delete the account
       description: |
-        Requires the password. Nothing is deleted yet: an email with a confirmation link (valid 1 h) is sent
+        Requires the password. Nothing is deleted yet: an email with a confirmation link (valid 30 minutes) is sent
         to the account's address.
       security:
         - session: []
@@ -404,6 +404,46 @@ paths:
           headers:
             Set-Cookie: { $ref: '#/components/headers/ClearSessionCookie' }
         '400': { $ref: '#/components/responses/InvalidToken' }
+
+  /account/sessions:
+    get:
+      tags: [Account]
+      operationId: listSessions
+      summary: The account's live sessions on the site, most recently used first
+      security:
+        - session: []
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/SiteSession' } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+    delete:
+      tags: [Account]
+      operationId: endOtherSessions
+      summary: Sign out everywhere else (every session but the current one)
+      security:
+        - session: []
+      responses:
+        '204': { description: Done. }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+
+  /account/sessions/{sessionId}:
+    delete:
+      tags: [Account]
+      operationId: endSession
+      summary: End one of the account's other sessions
+      description: The current session ends with POST /auth/logout (400 `CURRENT_SESSION` here).
+      security:
+        - session: []
+      parameters:
+        - { name: sessionId, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        '204': { description: Ended. }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { description: No such session of this account. }
 
   /account/backup:
     get:
@@ -2030,7 +2070,7 @@ paths:
     get:
       tags: [Model router — account]
       operationId: accountLlmUsage
-      summary: 'Periods of the account (12 last), the current one by key and by model'
+      summary: 'Periods of the account (12 last), the current one by key, by model and by day; the alerts'
       security:
         - session: []
       responses:
@@ -2038,7 +2078,7 @@ paths:
           description: Done.
           content:
             application/json:
-              schema: { type: object, additionalProperties: true }
+              schema: { $ref: '#/components/schemas/LlmUsageHistory' }
         '400': { $ref: '#/components/responses/ValidationError' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
 
@@ -2046,7 +2086,7 @@ paths:
     get:
       tags: [Model router — account]
       operationId: accountLlmRequests
-      summary: 'The kept request rows (metadata only, never a prompt)'
+      summary: 'The kept request rows (metadata only, never a prompt), newest first; `before` pages'
       security:
         - session: []
       parameters:
@@ -2059,8 +2099,27 @@ paths:
           description: Done.
           content:
             application/json:
-              schema: { type: array, items: { type: object, additionalProperties: true } }
+              schema: { type: array, items: { $ref: '#/components/schemas/LlmRequestLine' } }
         '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+
+  /account/llm/config:
+    get:
+      tags: [Model router — account]
+      operationId: accountLlmConfig
+      summary: What to copy into Copilot (base URL, model) and the routes the account may use
+      description: |
+        Same content as GET /desktop/llm/v1/config and GET /llm/v1/models, for the site's session (SPEC-10 §4.5).
+        `access` is false without the AI offer (role LLM_ROUTER) or while the router is closed: `models` is then
+        empty. Never a purchase price, a margin or a provider's identifier.
+      security:
+        - session: []
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LlmClientConfig' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
 
   /account/llm/usage.csv:
@@ -5480,6 +5539,9 @@ components:
         paidAt: { type: [string, 'null'], format: date-time }
         periodStart: { type: [string, 'null'], format: date-time }
         periodEnd: { type: [string, 'null'], format: date-time }
+        subject: { type: [string, 'null'], description: 'The lines'' descriptions (account listing only).', example: 'Cabinet — IA Essentiel · janvier 2027' }
+        correctsInvoiceId: { type: [string, 'null'], format: uuid, description: 'A credit note: the invoice it corrects (account listing only).' }
+        correctsNumber: { type: [string, 'null'], description: 'A credit note: the number of the invoice it corrects (account listing only).' }
     InvoiceRow:
       allOf:
         - $ref: '#/components/schemas/BillingInvoice'
@@ -5542,6 +5604,118 @@ components:
         active: { type: boolean }
         lastTestAt: { type: [string, 'null'], format: date-time }
         lastTestResult: { type: [string, 'null'] }
+    SiteSession:
+      type: object
+      required: [id, createdAt, lastSeenAt, current]
+      properties:
+        id: { type: integer, format: int64 }
+        userAgent: { type: [string, 'null'], description: As the browser sent it (256 characters at most). }
+        createdAt: { type: string, format: date-time }
+        lastSeenAt: { type: string, format: date-time }
+        current: { type: boolean, description: The session making this request. }
+    LlmClientConfig:
+      type: object
+      required: [baseUrl, defaultModel, access, models]
+      properties:
+        baseUrl: { type: string, example: 'https://api.alex-app.fr/llm/v1' }
+        defaultModel: { type: string, example: auto, description: 'The model name to give Copilot: the router picks the account''s default route.' }
+        recommendedModel: { type: [string, 'null'], description: 'The default route today (first of `models`).' }
+        access: { type: boolean }
+        models:
+          type: array
+          items:
+            type: object
+            required: [id, isDefault]
+            properties:
+              id: { type: string }
+              displayName: { type: [string, 'null'] }
+              description: { type: [string, 'null'] }
+              provider: { type: [string, 'null'], description: The provider's public name. }
+              region: { type: [string, 'null'], example: EU }
+              regionLabel: { type: [string, 'null'], example: Europe }
+              isDefault: { type: boolean }
+              contextWindow: { type: [integer, 'null'] }
+              priceEurPerMtok:
+                type: [object, 'null']
+                description: The client's price (VAT excluded) per million tokens.
+                properties:
+                  input: { type: number }
+                  cached_input: { type: number }
+                  output: { type: number }
+    LlmUsageHistory:
+      type: object
+      required: [periods, by_key, by_model, by_day, alerts_opt_out, alert_thresholds]
+      properties:
+        periods:
+          type: array
+          description: The 12 last periods, the current one first. Amounts in micro-euros, VAT excluded.
+          items:
+            type: object
+            properties:
+              period_start: { type: string, format: date-time }
+              period_end: { type: string, format: date-time }
+              source: { type: [string, 'null'], description: 'What opened the allowance (plan, offer, trial).' }
+              allowance_micro_eur: { type: integer, format: int64 }
+              spent_micro_eur: { type: integer, format: int64 }
+              allowance_spent_micro_eur: { type: integer, format: int64 }
+              requests: { type: integer }
+              input_tokens: { type: integer, format: int64 }
+              cached_input_tokens: { type: integer, format: int64 }
+              output_tokens: { type: integer, format: int64 }
+              reasoning_tokens: { type: integer, format: int64 }
+        by_key:
+          type: array
+          description: The current period, by API key.
+          items:
+            type: object
+            properties:
+              key_id: { type: string, format: uuid }
+              name: { type: string }
+              prefix: { type: string }
+              kind: { type: string, enum: [PERSONAL, DEVICE] }
+              requests: { type: integer, format: int64 }
+              spent_micro_eur: { type: integer, format: int64 }
+        by_model:
+          type: array
+          description: The current period, by model (route).
+          items:
+            type: object
+            properties:
+              model: { type: string }
+              requests: { type: integer, format: int64 }
+              spent_micro_eur: { type: integer, format: int64 }
+        by_day:
+          type: array
+          description: The current period, by day (Paris) and model.
+          items:
+            type: object
+            properties:
+              day: { type: string, format: date }
+              model: { type: string }
+              requests: { type: integer, format: int64 }
+              spent_micro_eur: { type: integer, format: int64 }
+        alerts_opt_out: { type: boolean, description: No alert below 100 % (PUT /account/llm/alerts). }
+        alert_thresholds: { type: array, items: { type: integer }, description: 'The plan''s thresholds, in %; empty without the AI offer.' }
+    LlmRequestLine:
+      type: object
+      description: One request (metadata only, never a prompt or an answer), kept 3 months.
+      properties:
+        id: { type: string, format: uuid }
+        created_at: { type: string, format: date-time }
+        model: { type: [string, 'null'] }
+        upstream_model: { type: [string, 'null'] }
+        region: { type: [string, 'null'] }
+        stream: { type: boolean }
+        status: { type: string }
+        reasoning_effort: { type: [string, 'null'] }
+        input_tokens: { type: integer, format: int64 }
+        cached_input_tokens: { type: integer, format: int64 }
+        output_tokens: { type: integer, format: int64 }
+        reasoning_tokens: { type: integer, format: int64 }
+        billed_micro_eur: { type: integer, format: int64 }
+        attempts: { type: integer }
+        duration_ms: { type: [integer, 'null'] }
+        api_key_id: { type: [string, 'null'], format: uuid }
     LlmWallet:
       type: object
       properties:
@@ -5628,7 +5802,7 @@ components:
         total: { type: integer }
     Resource:
       type: string
-      enum: [https://ocr.alex-app.fr, https://mcp.alex-app.fr]
+      enum: [https://ocr.alex-app.fr, https://mcp.alex-app.fr, https://api.alex-app.fr/backup, https://api.alex-app.fr/llm]
       description: A service the desktop app can get tokens for (the token's `aud`). RFC 8707 resource indicator.
     AuthorizationRequest:
       type: object
@@ -5792,22 +5966,11 @@ components:
         detail: { type: string }
         code:
           type: string
-          enum:
-            - VALIDATION_FAILED
-            - INVALID_CREDENTIALS
-            - EMAIL_NOT_VERIFIED
-            - INVALID_TOKEN
-            - WRONG_PASSWORD
-            - UNAUTHENTICATED
-            - FORBIDDEN
-            - CANNOT_DEMOTE_SELF
-            - INVALID_AUTHORIZATION_REQUEST
-            - RESOURCE_NOT_ALLOWED
-            - CSRF_FAILED
-            - NOT_FOUND
-            - METHOD_NOT_ALLOWED
-            - INTERNAL_ERROR
-            - RATE_LIMITED
+          description: |
+            Stable machine-readable code. Each operation documents the codes it may answer (VALIDATION_FAILED,
+            INVALID_CREDENTIALS, MFA_REQUIRED, STEP_UP_REQUIRED, BILLING_PROFILE_REQUIRED…); clients must treat an
+            unknown code as a generic error.
+          examples: [VALIDATION_FAILED, INVALID_CREDENTIALS, NOT_FOUND, RATE_LIMITED]
         errors:
           type: array
           items:
@@ -5860,6 +6023,7 @@ components:
         usage: { type: array, items: { type: object } }
         events: { type: array, items: { type: object } }
         pairings: { type: array, items: { type: object } }
+        purgeAfter: { type: [string, 'null'], format: date-time, description: 'Subscription ended: when the backups will be erased (backup.retention-after-end).' }
         mirror: { type: boolean }
         confirmations:
           type: array

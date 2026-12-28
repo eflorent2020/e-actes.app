@@ -259,7 +259,7 @@ export interface paths {
     put?: never;
     /**
      * Ask to delete the account
-     * @description Requires the password. Nothing is deleted yet: an email with a confirmation link (valid 1 h) is sent
+     * @description Requires the password. Nothing is deleted yet: an email with a confirmation link (valid 30 minutes) is sent
      *     to the account's address.
      */
     post: operations['requestAccountDeletion'];
@@ -286,6 +286,44 @@ export interface paths {
      */
     post: operations['confirmAccountDeletion'];
     delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/account/sessions': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** The account's live sessions on the site, most recently used first */
+    get: operations['listSessions'];
+    put?: never;
+    post?: never;
+    /** Sign out everywhere else (every session but the current one) */
+    delete: operations['endOtherSessions'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/account/sessions/{sessionId}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /**
+     * End one of the account's other sessions
+     * @description The current session ends with POST /auth/logout (400 `CURRENT_SESSION` here).
+     */
+    delete: operations['endSession'];
     options?: never;
     head?: never;
     patch?: never;
@@ -1371,7 +1409,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** Periods of the account (12 last), the current one by key and by model */
+    /** Periods of the account (12 last), the current one by key, by model and by day; the alerts */
     get: operations['accountLlmUsage'];
     put?: never;
     post?: never;
@@ -1388,8 +1426,30 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** The kept request rows (metadata only, never a prompt) */
+    /** The kept request rows (metadata only, never a prompt), newest first; `before` pages */
     get: operations['accountLlmRequests'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/account/llm/config': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * What to copy into Copilot (base URL, model) and the routes the account may use
+     * @description Same content as GET /desktop/llm/v1/config and GET /llm/v1/models, for the site's session (SPEC-10 §4.5).
+     *     `access` is false without the AI offer (role LLM_ROUTER) or while the router is closed: `models` is then
+     *     empty. Never a purchase price, a margin or a provider's identifier.
+     */
+    get: operations['accountLlmConfig'];
     put?: never;
     post?: never;
     delete?: never;
@@ -4027,6 +4087,18 @@ export interface components {
       periodStart?: string | null;
       /** Format: date-time */
       periodEnd?: string | null;
+      /**
+       * @description The lines' descriptions (account listing only).
+       * @example Cabinet — IA Essentiel · janvier 2027
+       */
+      subject?: string | null;
+      /**
+       * Format: uuid
+       * @description A credit note: the invoice it corrects (account listing only).
+       */
+      correctsInvoiceId?: string | null;
+      /** @description A credit note: the number of the invoice it corrects (account listing only). */
+      correctsNumber?: string | null;
     };
     InvoiceRow: components['schemas']['BillingInvoice'] & {
       /** Format: uuid */
@@ -4093,6 +4165,137 @@ export interface components {
       /** Format: date-time */
       lastTestAt?: string | null;
       lastTestResult?: string | null;
+    };
+    SiteSession: {
+      /** Format: int64 */
+      id: number;
+      /** @description As the browser sent it (256 characters at most). */
+      userAgent?: string | null;
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: date-time */
+      lastSeenAt: string;
+      /** @description The session making this request. */
+      current: boolean;
+    };
+    LlmClientConfig: {
+      /** @example https://api.alex-app.fr/llm/v1 */
+      baseUrl: string;
+      /**
+       * @description The model name to give Copilot: the router picks the account's default route.
+       * @example auto
+       */
+      defaultModel: string;
+      /** @description The default route today (first of `models`). */
+      recommendedModel?: string | null;
+      access: boolean;
+      models: {
+        id: string;
+        displayName?: string | null;
+        description?: string | null;
+        /** @description The provider's public name. */
+        provider?: string | null;
+        /** @example EU */
+        region?: string | null;
+        /** @example Europe */
+        regionLabel?: string | null;
+        isDefault: boolean;
+        contextWindow?: number | null;
+        /** @description The client's price (VAT excluded) per million tokens. */
+        priceEurPerMtok?: {
+          input?: number;
+          cached_input?: number;
+          output?: number;
+        } | null;
+      }[];
+    };
+    LlmUsageHistory: {
+      /** @description The 12 last periods, the current one first. Amounts in micro-euros, VAT excluded. */
+      periods: {
+        /** Format: date-time */
+        period_start?: string;
+        /** Format: date-time */
+        period_end?: string;
+        /** @description What opened the allowance (plan, offer, trial). */
+        source?: string | null;
+        /** Format: int64 */
+        allowance_micro_eur?: number;
+        /** Format: int64 */
+        spent_micro_eur?: number;
+        /** Format: int64 */
+        allowance_spent_micro_eur?: number;
+        requests?: number;
+        /** Format: int64 */
+        input_tokens?: number;
+        /** Format: int64 */
+        cached_input_tokens?: number;
+        /** Format: int64 */
+        output_tokens?: number;
+        /** Format: int64 */
+        reasoning_tokens?: number;
+      }[];
+      /** @description The current period, by API key. */
+      by_key: {
+        /** Format: uuid */
+        key_id?: string;
+        name?: string;
+        prefix?: string;
+        /** @enum {string} */
+        kind?: 'PERSONAL' | 'DEVICE';
+        /** Format: int64 */
+        requests?: number;
+        /** Format: int64 */
+        spent_micro_eur?: number;
+      }[];
+      /** @description The current period, by model (route). */
+      by_model: {
+        model?: string;
+        /** Format: int64 */
+        requests?: number;
+        /** Format: int64 */
+        spent_micro_eur?: number;
+      }[];
+      /** @description The current period, by day (Paris) and model. */
+      by_day: {
+        /** Format: date */
+        day?: string;
+        model?: string;
+        /** Format: int64 */
+        requests?: number;
+        /** Format: int64 */
+        spent_micro_eur?: number;
+      }[];
+      /** @description No alert below 100 % (PUT /account/llm/alerts). */
+      alerts_opt_out: boolean;
+      /** @description The plan's thresholds, in %; empty without the AI offer. */
+      alert_thresholds: number[];
+    };
+    /** @description One request (metadata only, never a prompt or an answer), kept 3 months. */
+    LlmRequestLine: {
+      /** Format: uuid */
+      id?: string;
+      /** Format: date-time */
+      created_at?: string;
+      model?: string | null;
+      upstream_model?: string | null;
+      region?: string | null;
+      stream?: boolean;
+      status?: string;
+      reasoning_effort?: string | null;
+      /** Format: int64 */
+      input_tokens?: number;
+      /** Format: int64 */
+      cached_input_tokens?: number;
+      /** Format: int64 */
+      output_tokens?: number;
+      /** Format: int64 */
+      reasoning_tokens?: number;
+      /** Format: int64 */
+      billed_micro_eur?: number;
+      attempts?: number;
+      duration_ms?: number | null;
+      /** Format: uuid */
+      api_key_id?: string | null;
     };
     LlmWallet: {
       /**
@@ -4191,7 +4394,11 @@ export interface components {
      * @description A service the desktop app can get tokens for (the token's `aud`). RFC 8707 resource indicator.
      * @enum {string}
      */
-    Resource: 'https://ocr.alex-app.fr' | 'https://mcp.alex-app.fr';
+    Resource:
+      | 'https://ocr.alex-app.fr'
+      | 'https://mcp.alex-app.fr'
+      | 'https://api.alex-app.fr/backup'
+      | 'https://api.alex-app.fr/llm';
     /**
      * @description The query parameters of `https://www.alex-app.fr/autoriser`, as put there by the client: the desktop app
      *     (`alex-desktop`: DPoP, `dpop_jkt` required, 127.0.0.1) or an MCP assistant such as Claude Code (`alex-assistant`: bearer tokens for mcp
@@ -4384,23 +4591,16 @@ export interface components {
       title: string;
       status: number;
       detail?: string;
-      /** @enum {string} */
-      code:
-        | 'VALIDATION_FAILED'
-        | 'INVALID_CREDENTIALS'
-        | 'EMAIL_NOT_VERIFIED'
-        | 'INVALID_TOKEN'
-        | 'WRONG_PASSWORD'
-        | 'UNAUTHENTICATED'
-        | 'FORBIDDEN'
-        | 'CANNOT_DEMOTE_SELF'
-        | 'INVALID_AUTHORIZATION_REQUEST'
-        | 'RESOURCE_NOT_ALLOWED'
-        | 'CSRF_FAILED'
-        | 'NOT_FOUND'
-        | 'METHOD_NOT_ALLOWED'
-        | 'INTERNAL_ERROR'
-        | 'RATE_LIMITED';
+      /**
+       * @description Stable machine-readable code. Each operation documents the codes it may answer (VALIDATION_FAILED,
+       *     INVALID_CREDENTIALS, MFA_REQUIRED, STEP_UP_REQUIRED, BILLING_PROFILE_REQUIRED…); clients must treat an
+       *     unknown code as a generic error.
+       * @example VALIDATION_FAILED
+       * @example INVALID_CREDENTIALS
+       * @example NOT_FOUND
+       * @example RATE_LIMITED
+       */
+      code: string;
       errors?: {
         field: string;
         code: string;
@@ -4457,6 +4657,11 @@ export interface components {
       usage?: Record<string, never>[];
       events?: Record<string, never>[];
       pairings?: Record<string, never>[];
+      /**
+       * Format: date-time
+       * @description Subscription ended: when the backups will be erased (backup.retention-after-end).
+       */
+      purgeAfter?: string | null;
       mirror: boolean;
       confirmations: components['schemas']['BackupConfirmation'][];
       quarantine?: {
@@ -5131,6 +5336,75 @@ export interface operations {
         content?: never;
       };
       400: components['responses']['InvalidToken'];
+    };
+  };
+  listSessions: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Done. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SiteSession'][];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+    };
+  };
+  endOtherSessions: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Done. */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components['responses']['Unauthenticated'];
+    };
+  };
+  endSession: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        sessionId: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Ended. */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components['responses']['ValidationError'];
+      401: components['responses']['Unauthenticated'];
+      /** @description No such session of this account. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
     };
   };
   getAccountBackup: {
@@ -7501,9 +7775,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/json': {
-            [key: string]: unknown;
-          };
+          'application/json': components['schemas']['LlmUsageHistory'];
         };
       };
       400: components['responses']['ValidationError'];
@@ -7530,12 +7802,31 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/json': {
-            [key: string]: unknown;
-          }[];
+          'application/json': components['schemas']['LlmRequestLine'][];
         };
       };
       400: components['responses']['ValidationError'];
+      401: components['responses']['Unauthenticated'];
+    };
+  };
+  accountLlmConfig: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Done. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['LlmClientConfig'];
+        };
+      };
       401: components['responses']['Unauthenticated'];
     };
   };

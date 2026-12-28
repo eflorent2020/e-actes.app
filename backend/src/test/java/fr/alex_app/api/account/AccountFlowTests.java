@@ -1,6 +1,7 @@
 package fr.alex_app.api.account;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -195,5 +196,39 @@ class AccountFlowTests extends IntegrationTest {
 
     private static String login(String email, String password) {
         return "{\"email\":\"" + email + "\",\"password\":\"" + password + "\"}";
+    }
+
+    @Test
+    void theSessionsAreListedAndTheOthersCanBeSignedOut() throws Exception {
+        String email = uniqueEmail();
+        Cookie first = registeredUser(email);
+        String login = "{\"email\":\"" + email + "\",\"password\":\"" + PASSWORD + "\"}";
+        Cookie second = session(mvc.perform(postJson("/auth/login", login).header("User-Agent", "Firefox/140 (Windows)"))
+                .andReturn());
+        Cookie third = session(mvc.perform(postJson("/auth/login", login)).andReturn());
+
+        MvcResult listed = mvc.perform(get("/account/sessions").cookie(second)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(3))
+                .andExpect(jsonPath("$[?(@.current == true)].userAgent").value("Firefox/140 (Windows)"))
+                .andReturn();
+        Number currentId = com.jayway.jsonpath.JsonPath.<java.util.List<Number>>read(
+                listed.getResponse().getContentAsString(), "$[?(@.current == true)].id").get(0);
+        Number otherId = com.jayway.jsonpath.JsonPath.<java.util.List<Number>>read(
+                listed.getResponse().getContentAsString(), "$[?(@.current == false)].id").get(0);
+
+        // not the current one here (POST /auth/logout), not someone else's
+        mvc.perform(delete("/account/sessions/" + currentId).cookie(second).with(csrf()))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.errors[0].code").value("CURRENT_SESSION"));
+        Cookie stranger = registeredUser(uniqueEmail());
+        mvc.perform(delete("/account/sessions/" + otherId).cookie(stranger).with(csrf())).andExpect(status().isNotFound());
+
+        mvc.perform(delete("/account/sessions/" + otherId).cookie(second).with(csrf())).andExpect(status().isNoContent());
+        mvc.perform(get("/account/sessions").cookie(second)).andExpect(jsonPath("$.length()").value(2));
+
+        // sign out everywhere else: the asking session stays
+        mvc.perform(delete("/account/sessions").cookie(second).with(csrf())).andExpect(status().isNoContent());
+        mvc.perform(get("/account").cookie(second)).andExpect(status().isOk());
+        mvc.perform(get("/account").cookie(first)).andExpect(status().isUnauthorized());
+        mvc.perform(get("/account").cookie(third)).andExpect(status().isUnauthorized());
     }
 }

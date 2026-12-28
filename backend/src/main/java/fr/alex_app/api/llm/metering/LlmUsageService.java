@@ -113,6 +113,15 @@ public class LlmUsageService {
                 SELECT route_id AS model, count(*) AS requests, COALESCE(sum(billed_micro_eur), 0) AS spent_micro_eur
                 FROM llm_usage WHERE user_id = :u AND period_start = :start AND kind = 'CLIENT' AND route_id IS NOT NULL
                 GROUP BY route_id ORDER BY 3 DESC""").param("u", userId).param("start", ts(start)).query().listOfRows());
+        // The current period, day by day (Paris) and model by model: the site draws the spending per day.
+        out.put("by_day", jdbc.sql("""
+                SELECT to_char(created_at AT TIME ZONE 'Europe/Paris', 'YYYY-MM-DD') AS day, route_id AS model,
+                       count(*) AS requests, COALESCE(sum(billed_micro_eur), 0) AS spent_micro_eur
+                FROM llm_usage WHERE user_id = :u AND period_start = :start AND kind = 'CLIENT' AND route_id IS NOT NULL
+                GROUP BY 1, 2 ORDER BY 1, 2""").param("u", userId).param("start", ts(start)).query().listOfRows());
+        Boolean optOut = jdbc.sql("SELECT alerts_opt_out FROM llm_user_limit WHERE user_id = :u").param("u", userId)
+                .query(Boolean.class).optional().orElse(false);
+        out.put("alerts_opt_out", Boolean.TRUE.equals(optOut));
         return out;
     }
 
