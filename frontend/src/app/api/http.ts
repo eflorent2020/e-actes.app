@@ -1,4 +1,4 @@
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpContext, HttpParams } from '@angular/common/http';
 import { Injectable, PLATFORM_ID, inject } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import {
@@ -13,6 +13,16 @@ import {
 } from 'rxjs';
 
 import { toApiError } from './api-error';
+import { STEP_UP_LABEL } from './step-up.interceptor';
+
+/** Options d'une écriture : `stepUpLabel` résume l'action ⚿ dans le dialogue de code (SPEC-00-socle.md §4.3). */
+export interface WriteOptions {
+  stepUpLabel?: string;
+}
+
+function context(opts?: WriteOptions): HttpContext | undefined {
+  return opts?.stepUpLabel ? new HttpContext().set(STEP_UP_LABEL, opts.stepUpLabel) : undefined;
+}
 
 /** Query parameters of a call; undefined values are left out. */
 export type Query = Record<string, string | number | boolean | undefined>;
@@ -54,16 +64,22 @@ export class ApiClient {
     );
   }
 
-  post<T>(path: string, body: unknown = {}, query?: Query): Observable<T> {
-    return this.write(() => this.http.post<T>(this.url(path), body, { params: params(query) }));
+  post<T>(path: string, body: unknown = {}, query?: Query, opts?: WriteOptions): Observable<T> {
+    return this.write(() =>
+      this.http.post<T>(this.url(path), body, { params: params(query), context: context(opts) }),
+    );
   }
 
-  put<T>(path: string, body: unknown, query?: Query): Observable<T> {
-    return this.write(() => this.http.put<T>(this.url(path), body, { params: params(query) }));
+  put<T>(path: string, body: unknown, query?: Query, opts?: WriteOptions): Observable<T> {
+    return this.write(() =>
+      this.http.put<T>(this.url(path), body, { params: params(query), context: context(opts) }),
+    );
   }
 
-  delete<T>(path: string, query?: Query): Observable<T> {
-    return this.write(() => this.http.delete<T>(this.url(path), { params: params(query) }));
+  delete<T>(path: string, query?: Query, opts?: WriteOptions): Observable<T> {
+    return this.write(() =>
+      this.http.delete<T>(this.url(path), { params: params(query), context: context(opts) }),
+    );
   }
 
   private url(path: string): string {

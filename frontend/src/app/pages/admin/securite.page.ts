@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import type { RouteMeta } from '@analogjs/router';
+import { catchError, switchMap, throwError } from 'rxjs';
 import { encode } from 'uqr';
 
 import { OtpApi, type OtpEnrollment } from '../../api/otp.api';
@@ -9,6 +10,7 @@ import { authErrorMessage, hasCode } from '../../auth/auth-errors';
 import { qrPath, recoveryCodesFile, totpDigits } from '../../auth/otp-code';
 import { loginPasswordValidator, textStamp } from '../../auth/validators';
 import { AdminSession } from '../../state/admin-session';
+import { StepUp } from '../../state/step-up';
 import { EaAlert } from '../../ui/alert';
 import { EaField } from '../../ui/field';
 import { EaIcon } from '../../ui/icon';
@@ -194,6 +196,7 @@ export default class AdminSecuritePage {
   private readonly otp = inject(OtpApi);
   private readonly session = inject(AdminSession);
   private readonly auth = inject(AuthService);
+  private readonly stepUp = inject(StepUp);
 
   protected readonly status = this.session.status;
   protected readonly step = signal<Step>('idle');
@@ -233,25 +236,39 @@ export default class AdminSecuritePage {
       return;
     }
     this.busy.set(true);
-    this.otp.enroll(this.passwordForm.controls.password.value).subscribe({
-      next: (e) => {
-        this.busy.set(false);
-        this.passwordForm.reset();
-        this.enrollment.set(e);
-        this.code.set('');
-        this.step.set('scan');
-      },
-      error: (err) => {
-        this.busy.set(false);
-        if (hasCode(err, 'WRONG_PASSWORD')) {
-          this.passwordForm.controls.password.setErrors({
-            server: 'Le mot de passe est incorrect.',
-          });
-        } else {
-          this.error.set(authErrorMessage(err));
-        }
-      },
-    });
+    const password = this.passwordForm.controls.password.value;
+    // Remplacer un facteur actif exige une re-vérification (409 OTP_ALREADY_ENROLLED sans elle) : code, puis
+    // nouvelle demande.
+    this.otp
+      .enroll(password)
+      .pipe(
+        catchError((err) =>
+          hasCode(err, 'OTP_ALREADY_ENROLLED')
+            ? this.stepUp
+                .request('Changer d’application d’authentification')
+                .pipe(switchMap(() => this.otp.enroll(password)))
+            : throwError(() => err),
+        ),
+      )
+      .subscribe({
+        next: (e) => {
+          this.busy.set(false);
+          this.passwordForm.reset();
+          this.enrollment.set(e);
+          this.code.set('');
+          this.step.set('scan');
+        },
+        error: (err) => {
+          this.busy.set(false);
+          if (hasCode(err, 'WRONG_PASSWORD')) {
+            this.passwordForm.controls.password.setErrors({
+              server: 'Le mot de passe est incorrect.',
+            });
+          } else {
+            this.error.set(authErrorMessage(err));
+          }
+        },
+      });
   }
 
   protected confirm(event: Event): void {

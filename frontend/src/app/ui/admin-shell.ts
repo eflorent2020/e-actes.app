@@ -3,6 +3,7 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
 
 import type { AdminNavGroup } from '../pages/admin/nav';
 import { EaIcon } from './icon';
+import { EaStepUpBanner } from './stepup-banner';
 
 /**
  * Le gabarit de la console d'administration (SPEC-00-socle.md §5, `ea-app-shell` variante admin) : barre latérale
@@ -11,7 +12,7 @@ import { EaIcon } from './icon';
 @Component({
   selector: 'ea-admin-shell',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, RouterLinkActive, EaIcon],
+  imports: [RouterLink, RouterLinkActive, EaIcon, EaStepUpBanner],
   template: `
     <div class="admin" [class.admin--open]="drawer()">
       <button
@@ -52,7 +53,10 @@ import { EaIcon } from './icon';
         }
       </nav>
       <div class="admin__main">
-        <div class="app-shell__alerts"><ng-content select="[alerts]" /></div>
+        <div class="app-shell__alerts">
+          <ea-stepup-banner />
+          <ng-content select="[alerts]" />
+        </div>
         <ng-content />
       </div>
     </div>

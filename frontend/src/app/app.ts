@@ -4,12 +4,13 @@ import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { filter, map, startWith } from 'rxjs';
 
 import { SiteFooter } from './ui/site-footer';
+import { EaStepUpDialog } from './ui/stepup-dialog';
 import { SiteHeader } from './ui/site-header';
 
 @Component({
   selector: 'app-root',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterOutlet, SiteHeader, SiteFooter],
+  imports: [RouterOutlet, SiteHeader, SiteFooter, EaStepUpDialog],
   styles: `
     :host {
       display: flex;
@@ -30,6 +31,10 @@ import { SiteHeader } from './ui/site-header';
     </main>
     @if (!appScreen() && !console()) {
       <ea-site-footer />
+    }
+    @if (console()) {
+      <!-- Re-vérification ⚿ (src/app/state/step-up.ts) : un seul dialogue pour toute la console. -->
+      <ea-stepup-dialog />
     }
   `,
 })

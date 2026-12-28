@@ -47,6 +47,8 @@ export class OtpApi {
 
   /** New recovery codes; the old ones stop working. */
   regenerateRecoveryCodes(): Observable<OtpRecoveryCodes> {
-    return this.api.post<OtpRecoveryCodes>('/auth/otp/recovery-codes');
+    return this.api.post<OtpRecoveryCodes>('/auth/otp/recovery-codes', {}, undefined, {
+      stepUpLabel: 'Générer de nouveaux codes de secours (les anciens cesseront de fonctionner)',
+    });
   }
 }

@@ -6,6 +6,7 @@ import { provideFileRouter } from '@analogjs/router';
 import { provideContent, withMarkdownRenderer } from '@analogjs/content';
 
 import { mfaInterceptor } from './api/mfa.interceptor';
+import { stepUpInterceptor } from './api/step-up.interceptor';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -18,8 +19,9 @@ export const appConfig: ApplicationConfig = {
     // Ressources : Markdown de src/content/ressources, rendu au pré-rendu.
     provideContent(withMarkdownRenderer()),
     // The API is same-origin: HttpClient calls go to /api/... (edge Caddy in production, Vite proxy in dev).
-    // Second facteur des admins : retour à l'étape « code » ou à l'inscription (src/app/api/mfa.interceptor.ts).
-    provideHttpClient(withFetch(), withInterceptors([mfaInterceptor])),
+    // Second facteur des admins : retour à l'étape « code » ou à l'inscription (mfa.interceptor.ts), code avant
+    // une action sensible ⚿ puis rejeu (step-up.interceptor.ts).
+    provideHttpClient(withFetch(), withInterceptors([mfaInterceptor, stepUpInterceptor])),
     provideClientHydration(withEventReplay()),
   ],
 };

@@ -997,7 +997,8 @@
   color: var(--line-strong);
 }
 
-.app-shell__alerts:empty {
+.app-shell__alerts:empty,
+.app-shell__alerts:not(:has(> :not(:empty))) {
   display: none;
 }
 
@@ -1324,4 +1325,18 @@ a.admin__link:focus-visible {
   opacity: 0.5;
   cursor: not-allowed;
   box-shadow: none;
+}
+
+/* Re-vérification ⚿ en cours de validité */
+.stepup-banner {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0.35rem 0.75rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--brand-soft);
+  color: var(--ink);
+  font-size: var(--fs-200);
 }
