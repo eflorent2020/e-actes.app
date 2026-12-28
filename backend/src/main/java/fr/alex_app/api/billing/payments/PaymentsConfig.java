@@ -8,6 +8,8 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 import fr.alex_app.api.billing.BillingProperties;
+import fr.alex_app.api.billing.BillingSettings;
+import fr.alex_app.api.common.settings.AppSettings;
 import fr.alex_app.api.billing.payments.stripe.StripeProvider;
 import fr.alex_app.api.config.AlexProperties;
 import tools.jackson.databind.json.JsonMapper;
@@ -22,10 +24,11 @@ class PaymentsConfig {
 
     @Bean
     Payments payments(BillingProperties properties, ObjectProvider<PaymentEventProcessor> processor, JsonMapper json,
-            Clock clock, AlexProperties alex) {
+            Clock clock, AlexProperties alex, AppSettings settings) {
         String api = alex.publicUrl().toString().replaceAll("/+$", "") + "/api";
         return new Payments(build(properties, properties.liveChannel(), processor, json, clock, api),
-                build(properties, properties.testChannel(), processor, json, clock, api));
+                build(properties, properties.testChannel(), processor, json, clock, api),
+                () -> settings.number(BillingSettings.PAYMENTS_OPEN) == 1);
     }
 
     static PaymentProvider build(BillingProperties properties, BillingProperties.Channel channel,
