@@ -25,6 +25,11 @@ commité). Base : schéma `alex` de l'instance Postgres de mcp (`docker exec -i 
 État visé : www.alex-app.fr ouvre les souscriptions (`GET /api/billing/status` → `{"paymentsOpen":true}`), mais
 Stripe est en mode test : seules les cartes de test passent, aucun argent ne circule.
 
+> **En attente** (28/12/2026) : la release 1.15.0 est en production avec les paiements désactivés. Le
+> branchement du compte de test sur la base de production attend la décision sur la cohabitation test / live
+> (§5) : sans elle, les achats de test produisent des factures légales à purger (§1.4, §2.6). Le webhook de test
+> vers la production existe déjà (`we_1Urm7cC1jy6aMT24CcH03JTM`, secret consultable dans Stripe → Webhooks).
+
 ### 1.1 Objets Stripe (compte de test)
 
 | Objet | Identifiant | Rôle |
@@ -263,3 +268,83 @@ Proposition : faire de la base la **seule source**, Stripe en étant le reflet.
 Interface `PaymentProvider` : `upsertProduct`, `createPrice`, `archivePrice`, `listCatalog` ; implémentation
 Stripe et fausse implémentation ; appels depuis `CatalogService` dans la transaction (avec reprise par
 `reconcile` en cas d'échec réseau) ; tests de bout en bout comme `StripeFlowTests`. Estimation : une journée.
+
+---
+
+## 5. Proposition : faire cohabiter test et live dans la même base
+
+Aujourd'hui le mode est un réglage du serveur (`ALEX_PAYMENT_MODE`) et rien en base ne dit si une commande, un
+abonnement ou une facture vient du test ou du live : d'où la purge du §2.6, et l'impossibilité de tester en
+production après l'ouverture. Proposition : le **mode devient une donnée**, porté par chaque enregistrement de
+facturation, et les deux modes fonctionnent en même temps sur le même site.
+
+### 5.1 Principes
+
+1. **Un catalogue, deux références Stripe.** Les produits et prix de la base (codes, montants HT, TVA, essai)
+   sont les mêmes en test et en live ; seul l'identifiant chez Stripe diffère. Chaque prix porte
+   `external_price_ref_live` et `external_price_ref_test` (les produits Stripe ont le même identifiant, le code,
+   dans les deux comptes). `prices/check` contrôle les deux.
+2. **Chaque enregistrement porte son mode** : colonne `livemode boolean NOT NULL` sur `billing_order`,
+   `billing_subscription`, `invoice`, `payment_event`, `payment_customer` (clé `(user_id, provider, livemode)` :
+   un client Stripe de test et un client live pour le même compte), `trial_usage`, `llm_credit_lot`,
+   `entitlement`.
+3. **Deux numérotations de factures.** Le live garde les séries légales `F` et `AV` (`F2027-000001`,
+   continues, sans trou). Le test a ses séries `TF` et `TAV`, numéros préfixés `TEST-` (`TEST-F2027-000001`) ;
+   le PDF porte en filigrane « DOCUMENT DE TEST — SANS VALEUR » et l'acheteur « (test) » ; une facture de test
+   n'est **jamais transmise** à la plateforme de facturation électronique ni comptée dans les exports
+   comptables. Le trigger d'immuabilité reste pour le live ; une facture de test peut être supprimée.
+4. **Qui paie en test ?** Les comptes porteurs du rôle `BILLING_TESTER` (attribué par un administrateur).
+   Tous les autres paient en live. Le checkout, le portail et le changement d'offre utilisent la clé du mode du
+   compte ; un testeur voit le bandeau « Paiements de test » sur `/offres` et `/compte/abonnement`.
+5. **Deux webhooks, un par mode** : `…/payments/webhook/stripe` (live) et `…/payments/webhook/stripe-test`
+   (test), chacun avec son secret ; un événement n'est accepté que sur l'URL de son mode (`livemode` vérifié,
+   comme aujourd'hui).
+6. **Les droits de test sont de vrais droits, mais marqués** : un testeur abonné en test a l'offre (rôle,
+   sauvegarde, crédits IA) le temps du test ; ils tombent avec l'abonnement de test, ou par la purge.
+7. **Purge à la demande** : `POST /admin/billing/test-data/purge` (second facteur) supprime tout ce qui est
+   `livemode = false` (commandes, abonnements, factures `TF`/`TAV`, lots de crédits, droits, essais,
+   clients Stripe de test) et remet la numérotation de test à zéro. Le live n'est jamais touché.
+8. **Tableaux de bord et exports** : filtrés sur `livemode = true` par défaut ; un interrupteur « inclure le
+   test » dans l'administration.
+
+### 5.2 Configuration
+
+```
+ALEX_PAYMENT_PROVIDER=stripe
+ALEX_PAYMENT_SECRET_KEY=rk_live_…           ALEX_PAYMENT_TEST_SECRET_KEY=rk_test_…
+ALEX_PAYMENT_WEBHOOK_SECRET=whsec_…         ALEX_PAYMENT_TEST_WEBHOOK_SECRET=whsec_…
+ALEX_STRIPE_PORTAL_CONFIGURATION=bpc_…      ALEX_STRIPE_TEST_PORTAL_CONFIGURATION=bpc_…
+```
+
+`ALEX_PAYMENT_MODE` disparaît. Sans clé live, seuls les testeurs peuvent payer (`/billing/status` renvoie
+`paymentsOpen: false` aux autres) : c'est exactement l'état « site en production branché sur le test » du §1,
+sans aucune donnée à purger. L'ouverture commerciale se résume alors à ajouter la clé, le secret et le portail
+live (§2.1 à §2.3, §2.7) : **plus de purge**, la série `F` commence à `F2027-000001` avec le premier client réel.
+
+### 5.3 Ce que ça change dans les procédures
+
+- §1 : on branche dès maintenant le compte de test (clé, webhook `stripe-test`, portail, références de test) et
+  on donne `BILLING_TESTER` aux comptes de l'éditeur.
+- §2 : §2.4 à §2.6 disparaissent ; restent les objets live, la clé restreinte, le `.env` et le premier
+  paiement réel.
+- §3 : un nouveau prix se teste en production par un testeur (référence de test), avant d'être activé en live.
+
+### 5.4 Travail estimé
+
+| Lot | Contenu | Durée |
+| --- | --- | --- |
+| Base | migration : `livemode` sur les tables du §5.1, séries `TF`/`TAV`, `external_price_ref_test`, rôle géré `BILLING_TESTER`, trigger d'immuabilité limité au live | ½ jour |
+| Prestataire | deux instances `StripeProvider` (test, live), choix par compte, deux webhooks, `provider/test` et `prices/check` sur les deux | ½ jour |
+| Facturation | numérotation par mode, filigrane PDF, exclusion de la facturation électronique, e-mails préfixés « [TEST] » | ½ jour |
+| Administration | purge des données de test, filtre live / test, attribution du rôle testeur | ½ jour |
+| Site | bandeau « Paiements de test » pour les testeurs | 1 heure |
+| Vérification | tests (`BillingFlowTests`, `StripeFlowTests` dans les deux modes), parcours de bout en bout en production avec un testeur | ½ jour |
+
+Soit **2 à 3 jours**. Tant qu'il n'est pas fait, le §1 reste possible mais impose la purge du §2.6 avant
+l'ouverture.
+
+### 5.5 Alternative plus légère
+
+Garder un seul mode par serveur, mais ajouter seulement `livemode` sur les enregistrements et la série
+`TF`/`TAV` quand le serveur est en test (½ à 1 jour). Plus de purge risquée des factures légales, mais pas de
+test en production après l'ouverture, et la bascule reste un changement de `.env` avec fermeture des paiements.
