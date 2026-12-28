@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { barLayout, gaugeModel, niceMax, sparklinePath } from './geometry';
+import { barLayout, gaugeModel, niceMax, sparklinePath, stackedBars } from './geometry';
 
 describe('sparklinePath', () => {
   it('du plus bas au plus haut, de gauche à droite', () => {
@@ -58,5 +58,25 @@ describe('axes et barres', () => {
     expect(bars[1]).toEqual({ x: 115, y: 0, w: 70, h: 100 });
     expect(bars[0].h).toBe(50);
     expect(bars[2].h).toBe(0);
+  });
+});
+
+describe('stackedBars', () => {
+  it('cumule les séries de bas en haut, sous le plus grand total arrondi', () => {
+    const rects = stackedBars(
+      [
+        [5, 0],
+        [5, 10],
+      ],
+      200,
+      100,
+    );
+    // total max 10 → maximum 10 ; colonne 0 : 5 puis 5 empilés
+    expect(rects.filter((r) => r.i === 0)).toEqual([
+      { s: 0, i: 0, x: 15, y: 50, w: 70, h: 50 },
+      { s: 1, i: 0, x: 15, y: 0, w: 70, h: 50 },
+    ]);
+    expect(rects.filter((r) => r.i === 1)).toHaveLength(1); // le zéro ne dessine rien
+    expect(stackedBars([], 100, 100)).toEqual([]);
   });
 });

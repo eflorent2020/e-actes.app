@@ -131,4 +131,6 @@ export interface AccountBackup {
   usage: BackupUsagePoint[];
   events: BackupEventLine[];
   pairings: { deviceName: string; createdAt: string }[];
+  /** Abonnement terminé : date d'effacement des sauvegardes (null sinon). */
+  purgeAfter?: string | null;
 }

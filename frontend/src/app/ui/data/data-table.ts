@@ -23,6 +23,8 @@ export interface Column<T> {
   sortable?: boolean;
   align?: 'start' | 'end';
   optional?: boolean;
+  /** Masquée au départ (colonne `optional` que l'utilisateur peut réafficher). */
+  hidden?: boolean;
 }
 
 /** Le rendu d'une cellule, quand le texte ne suffit pas : `<ng-template eaCell="statut" let-row>…`. */
@@ -168,7 +170,17 @@ export class EaDataTable<T> {
 
   private readonly cells = contentChildren(EaCellDef);
   private readonly localSortState = signal<Sort | null>(null);
-  protected readonly hidden = signal(new Set<string>());
+  /** null tant que l'utilisateur n'a rien changé : les colonnes `hidden` sont alors masquées. */
+  private readonly hiddenChoice = signal<Set<string> | null>(null);
+  protected readonly hidden = computed(
+    () =>
+      this.hiddenChoice() ??
+      new Set(
+        this.columns()
+          .filter((c) => c.hidden)
+          .map((c) => c.key),
+      ),
+  );
 
   protected readonly currentSort = computed(() =>
     this.localSort() ? (this.localSortState() ?? this.sort()) : this.sort(),
@@ -215,7 +227,7 @@ export class EaDataTable<T> {
     const next = new Set(this.hidden());
     if (next.has(key)) next.delete(key);
     else next.add(key);
-    this.hidden.set(next);
+    this.hiddenChoice.set(next);
   }
 
   protected open(row: T): void {

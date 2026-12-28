@@ -77,8 +77,8 @@ export const routeMeta: RouteMeta = {
                 <li>
                   <b
                     ><span [innerHTML]="linkifyBrand(e.service)"></span
-                    ><small [innerHTML]="linkifyBrand(e.when)"></small></b
-                  >
+                    ><small [innerHTML]="linkifyBrand(e.when)"></small
+                  ></b>
                   <span [innerHTML]="linkifyBrand(e.what)"></span>
                 </li>
               }
@@ -98,10 +98,10 @@ export const routeMeta: RouteMeta = {
               Il ne lit que ce que vous avez <em>anonymisé</em>.
             </h2>
             <p class="lede">
-              L’assistant travaille avec le modèle d’IA que vous avez choisi : Mistral Large 4, que
-              nous recommandons, ou un autre. Ce qu’il lit part chez le fournisseur du modèle :
-              c’est pourquoi alex-app.fr ne lui ouvre, par défaut, que le bac à sable anonymisé et
-              la documentation du cabinet.
+              L’assistant s’appuie sur un modèle d’IA : celui de Mistral AI, exécuté en Europe, avec
+              l’offre avec IA d’alex-app.fr, ou celui de votre propre fournisseur. Ce qu’il lit est
+              transmis au fournisseur du modèle : c’est pourquoi alex-app.fr ne lui ouvre, par
+              défaut, que le bac à sable anonymisé et la documentation du cabinet.
             </p>
             <ul class="feature__points">
               <li>
@@ -109,8 +109,10 @@ export const routeMeta: RouteMeta = {
                 <div>
                   <h3>Anonymisation locale</h3>
                   <p>
-                    Moteur <a href="https://stll.app/fr/product/anonymization/" rel="noopener">stella</a> compilé en WebAssembly, embarqué dans l’application. Rien à
-                    installer, aucun appel réseau, même résultat sous Windows, macOS et Linux.
+                    Moteur
+                    <a href="https://stll.app/fr/product/anonymization/" rel="noopener">stella</a>
+                    compilé en WebAssembly, embarqué dans l’application. Rien à installer, aucun
+                    appel réseau, même résultat sous Windows, macOS et Linux.
                   </p>
                 </div>
               </li>

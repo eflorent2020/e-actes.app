@@ -22,9 +22,14 @@ import { deviceLine, liveDevices } from '../auth/backup';
           <div class="card__icon"><ea-icon name="alert" [size]="22" /></div>
           <h3>Appareil perdu ou volé ?</h3>
           <p>
-            Retirez-le ici : il perd aussitôt l’accès à votre compte et à la sauvegarde, et les clés
-            de la sauvegarde sont renouvelées par l’un de vos autres postes. Les fichiers déjà
-            présents sur l’appareil ne sont protégés que par le chiffrement de son disque.
+            Retirez-le : il perd immédiatement l’accès, y compris aux sauvegardes et à sa clé de
+            l’assistant IA, et les clés de la sauvegarde sont renouvelées par l’un de vos autres
+            postes. Les fichiers déjà présents sur l’appareil ne sont protégés que par le
+            chiffrement de son disque.
+          </p>
+          <p class="field__hint">
+            Une autorisation dure 90 jours et se prolonge seule tant que l’appareil sert ; sa clé de
+            l’assistant IA est renouvelée automatiquement.
           </p>
           @if (error(); as message) {
             <ea-alert kind="error">{{ message }}</ea-alert>

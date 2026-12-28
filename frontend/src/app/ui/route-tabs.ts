@@ -1,4 +1,14 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  PLATFORM_ID,
+  computed,
+  effect,
+  inject,
+  input,
+} from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { filter, map } from 'rxjs';
@@ -11,6 +21,8 @@ export interface RouteTab {
   label: string;
   icon: string;
   exact?: boolean;
+  /** Pastille d'état (« Essai · J-12 », « à confirmer ») : lue avec le nom de l'onglet. */
+  badge?: string | null;
 }
 
 /** L'onglet où mène une touche depuis l'onglet `i` sur `n` (null : la touche ne change pas d'onglet). */
@@ -60,6 +72,9 @@ export function activeTabIndex(tabs: readonly RouteTab[], url: string): number {
           (keydown)="key($event, i)"
         >
           <ea-icon [name]="t.icon" [size]="16" /> {{ t.label }}
+          @if (t.badge) {
+            <span class="tabs__badge">{{ t.badge }}</span>
+          }
         </a>
       }
     </nav>
@@ -78,6 +93,21 @@ export class EaRouteTabs {
     { initialValue: this.router.url },
   );
   protected readonly active = computed(() => activeTabIndex(this.tabs(), this.url()));
+  private readonly host = inject(ElementRef<HTMLElement>);
+
+  constructor() {
+    // Mobile : les onglets défilent ; l'onglet actif est ramené au centre (SPEC-10-espace-client.md §1).
+    if (!isPlatformBrowser(inject(PLATFORM_ID))) return;
+    effect(() => {
+      const i = this.active();
+      if (i < 0) return;
+      queueMicrotask(() =>
+        (this.host.nativeElement as HTMLElement)
+          .querySelector<HTMLElement>(`#tab-${i}`)
+          ?.scrollIntoView?.({ inline: 'center', block: 'nearest' }),
+      );
+    });
+  }
 
   protected key(event: KeyboardEvent, i: number): void {
     const next = tabIndexAfter(i, this.tabs().length, event.key);

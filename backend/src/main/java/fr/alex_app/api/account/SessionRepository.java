@@ -97,6 +97,27 @@ public class SessionRepository {
                 .param("now", ts(now)).param("id", sessionId).update();
     }
 
+    /** A live session of the site, as its owner sees it (no token hash, no IP address). */
+    public record SiteSession(long id, String userAgent, Instant createdAt, Instant lastSeenAt) {
+    }
+
+    /** The user's live sessions, most recently used first. */
+    public List<SiteSession> listForUser(UUID userId, Instant now) {
+        return jdbc.sql("""
+                SELECT id, user_agent, created_at, last_seen_at FROM user_session
+                WHERE user_id = :user AND expires_at > :now ORDER BY last_seen_at DESC""")
+                .param("user", userId).param("now", ts(now))
+                .query((rs, n) -> new SiteSession(rs.getLong("id"), rs.getString("user_agent"),
+                        instant(rs, "created_at"), instant(rs, "last_seen_at")))
+                .list();
+    }
+
+    /** Ends one of the user's sessions; false when it is not theirs (or already gone). */
+    public boolean deleteForUser(UUID userId, long sessionId) {
+        return jdbc.sql("DELETE FROM user_session WHERE id = :id AND user_id = :user")
+                .param("id", sessionId).param("user", userId).update() == 1;
+    }
+
     public void delete(long sessionId) {
         jdbc.sql("DELETE FROM user_session WHERE id = :id").param("id", sessionId).update();
     }

@@ -2,7 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import type { Observable } from 'rxjs';
 
 import { ApiClient } from './http';
-import type { Account, BillingProfile, BillingRequest, Device } from './types';
+import type { Account, BillingProfile, BillingRequest, Device, SiteSession } from './types';
 
 /** The logged-in user's own account (tags Account, Password) and their desktop apps. */
 @Injectable({ providedIn: 'root' })
@@ -40,5 +40,20 @@ export class AccountApi {
   /** Immediate; `wipe` also asks the device to erase its vault if it comes back (best effort). */
   revokeDevice(id: string, wipe: boolean): Observable<void> {
     return this.api.delete<void>(`/account/devices/${encodeURIComponent(id)}`, { wipe });
+  }
+
+  /** Les sessions du site encore ouvertes (B8), la plus récemment utilisée d'abord. */
+  sessions(): Observable<SiteSession[]> {
+    return this.api.get<SiteSession[]>('/account/sessions');
+  }
+
+  /** Ferme une autre session (la courante se ferme par la déconnexion). */
+  endSession(id: number): Observable<void> {
+    return this.api.delete<void>(`/account/sessions/${id}`);
+  }
+
+  /** « Se déconnecter partout » : toutes les sessions sauf celle-ci. */
+  endOtherSessions(): Observable<void> {
+    return this.api.delete<void>('/account/sessions');
   }
 }

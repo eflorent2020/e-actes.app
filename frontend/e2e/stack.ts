@@ -1,4 +1,6 @@
 import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { createHmac } from 'node:crypto';
 
 import { type APIRequestContext, type Page, expect } from '@playwright/test';
@@ -17,6 +19,21 @@ export function uniqueEmail(prefix: string): string {
   return `${prefix}.${Date.now()}.${Math.floor(Math.random() * 1e4)}@test.local`;
 }
 
+/** Un SIREN de test valide (clé de Luhn) et nouveau à chaque exécution : l'essai n'est accordé qu'une fois par SIREN. */
+export function uniqueSiren(): string {
+  const base = String(Math.floor(Math.random() * 1e8)).padStart(8, '0');
+  for (let check = 0; check < 10; check++) {
+    const digits = base + check;
+    const sum = [...digits].reverse().reduce((t, c, i) => {
+      let d = Number(c);
+      if (i % 2) d = d * 2 > 9 ? d * 2 - 9 : d * 2;
+      return t + d;
+    }, 0);
+    if (sum % 10 === 0) return digits;
+  }
+  throw new Error('SIREN introuvable');
+}
+
 /** Une requête SQL sur la base locale (rôles, horloge de la re-vérification). */
 export function sql(query: string): string {
   return execFileSync(
@@ -26,6 +43,21 @@ export function sql(query: string): string {
       encoding: 'utf8',
     },
   ).trim();
+}
+
+/** Le catalogue, le plan d'essai et le vendeur de démonstration (scripts/dev-seed-catalog.sql, idempotent). */
+export function seedCatalog(): void {
+  execFileSync('docker', ['exec', '-i', DB_CONTAINER, 'psql', '-q', '-U', 'alex', '-d', 'alex'], {
+    input: readFileSync(resolve(process.cwd(), '../scripts/dev-seed-catalog.sql')),
+  });
+}
+
+/** Le prestataire de paiement de test (`fake`) : paie une page de paiement, comme si la banque confirmait. */
+export async function fakePay(request: APIRequestContext, checkoutUrl: string): Promise<void> {
+  const id = checkoutUrl.match(/fcs_[A-Za-z0-9-]+/)?.[0];
+  if (!id) throw new Error(`pas de page de paiement dans ${checkoutUrl}`);
+  const res = await request.post(`${API}/payments/fake/checkout/${id}/pay`);
+  expect(res.status()).toBe(200);
 }
 
 /** Le dernier lien `path?token=…` envoyé à `email` (emails imprimés dans le journal de l'API, mode log). */

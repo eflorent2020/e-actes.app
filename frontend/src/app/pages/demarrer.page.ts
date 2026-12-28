@@ -155,20 +155,28 @@ export const routeMeta: RouteMeta = {
               </li>
               <li>
                 <div>
-                  <h2>L’assistant IA, facultatif : apportez votre agent</h2>
+                  <h2>L’assistant IA, facultatif</h2>
                   <p>
                     L’interface de travail avec l’assistant IA, déjà dans le coffre, l’aide à
-                    rédiger et à rechercher (Légifrance, Judilibre). alex-app.fr ne fournit pas d’IA
-                    : vous choisissez le modèle et son fournisseur.
-                    <a [routerLink]="ROUTES.ressources + '/apportez-votre-ia'">Pourquoi ce choix</a
+                    rédiger et à rechercher (Légifrance, Judilibre). Le modèle qui lui répond peut
+                    être fourni par alex-app.fr ou par votre propre fournisseur.
+                    <a [routerLink]="ROUTES.ressources + '/apportez-votre-ia'"
+                      >Comparer les deux voies</a
                     >.
                   </p>
                   <p style="margin-top: 1rem">
-                    <strong>Recommandé : Mistral Large 4</strong>, réglage par défaut du coffre.
-                    Créez une clé d’accès pour le cabinet sur la
+                    <strong>Avec l’offre avec IA d’alex-app.fr</strong> : modèles de Mistral AI
+                    exécutés en Europe, sans compte à ouvrir chez un fournisseur. Créez une clé dans
+                    votre compte (rubrique « Assistant IA ») et suivez la configuration de Copilot
+                    indiquée sur cette page.
+                  </p>
+                  <p style="margin-top: 1rem">
+                    <strong>Avec votre propre fournisseur</strong> : nous recommandons Mistral 5
+                    Flash, hébergé dans l’Union européenne, avec la conservation nulle des échanges
+                    activée. Créez une clé d’accès pour le cabinet sur la
                     <a [href]="links.mistralConsole" rel="noopener">console de Mistral AI</a>, puis,
                     à l’étape « Assistant IA » de la configuration, suivez la liste de vérification
-                    : clé collée dans les réglages de l’assistant, modèle Mistral Large, connexion
+                    : clé collée dans les réglages de l’assistant, modèle Mistral 5 Flash, connexion
                     aux outils juridiques. À la première ouverture, l’assistant propose d’installer
                     un complément : acceptez. Tout autre fournisseur compatible (un hébergeur
                     européen, par exemple) se règle de la même façon, avec son adresse et sa clé.
@@ -192,7 +200,7 @@ export const routeMeta: RouteMeta = {
                     <a [href]="links.claudeCode" rel="noopener">Documentation de Claude Code</a>.
                   </p>
                   <p style="margin-top: 1rem">
-                    Dans les deux cas, l’assistant s’ouvre par l’icône du robot.
+                    Dans tous les cas, l’assistant s’ouvre par l’icône du robot.
                   </p>
                   <div class="callout" style="margin-top: 1rem">
                     <ea-icon name="lock" [size]="18" />

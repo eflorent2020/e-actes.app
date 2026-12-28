@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, PLATFORM_ID, effect, inject } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  PLATFORM_ID,
+  computed,
+  effect,
+  inject,
+} from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { Router, RouterLink, RouterOutlet } from '@angular/router';
 import type { RouteMeta } from '@analogjs/router';
@@ -10,7 +17,8 @@ import { ROUTES } from '../../routes';
 import { EaAppShell } from '../../ui/app-shell';
 import { EaIcon } from '../../ui/icon';
 import { EaSkeleton } from '../../ui/states';
-import { ACCOUNT_TABS } from './tabs';
+import { AccountSummary } from '../../state/account-summary';
+import { accountTabs } from './tabs';
 
 export const routeMeta: RouteMeta = {
   canActivate: [authGuard],
@@ -27,7 +35,7 @@ export const routeMeta: RouteMeta = {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [RouterOutlet, RouterLink, EaAppShell, EaIcon, EaSkeleton],
   template: `
-    <ea-app-shell title="Mon compte" [tabs]="tabs" tabsLabel="Rubriques du compte">
+    <ea-app-shell title="Mon compte" [tabs]="tabs()" tabsLabel="Rubriques du compte">
       <p meta class="account-page__meta">
         @if (auth.account(); as account) {
           <span><ea-icon name="mail" [size]="14" /> {{ account.email }}</span>
@@ -40,6 +48,9 @@ export const routeMeta: RouteMeta = {
             </span>
           }
           <span><ea-icon name="clock" [size]="14" /> créé le {{ stamp(account.createdAt) }}</span>
+          @if (summary.loaded()) {
+            <span [class]="'badge badge--' + summary.chip().tone">{{ summary.chip().text }}</span>
+          }
         }
       </p>
       @if (auth.account() && !auth.mfaPending()) {
@@ -52,7 +63,10 @@ export const routeMeta: RouteMeta = {
 })
 export default class CompteEspaceLayout {
   protected readonly ROUTES = ROUTES;
-  protected readonly tabs = ACCOUNT_TABS;
+  protected readonly summary = inject(AccountSummary);
+  protected readonly tabs = computed(() =>
+    accountTabs(this.summary.loaded() ? this.summary.badges() : null),
+  );
   protected readonly auth = inject(AuthService);
   protected readonly stamp = textStamp;
 
@@ -61,6 +75,10 @@ export default class CompteEspaceLayout {
   constructor() {
     if (!isPlatformBrowser(inject(PLATFORM_ID))) return;
     // La sonde conclut à l'absence de session (ou la session expire) : connexion, puis retour ici.
+    // Le résumé du compte (offre, badges) se charge une fois la session connue.
+    effect(() => {
+      if (this.auth.account() && !this.auth.mfaPending()) this.summary.ensureLoaded();
+    });
     effect(() => {
       if (this.auth.checked() && (!this.auth.account() || this.auth.mfaPending())) {
         void this.router.navigateByUrl(loginUrlTree(this.router, this.router.url), {

@@ -14,10 +14,22 @@ import fr.alex_app.api.security.AuthUser;
 @RestController
 class CatalogController {
 
-    private final CatalogService catalog;
+    /** Whether the sales page may offer to subscribe (false while payments are closed: 503 BILLING_DISABLED). */
+    record BillingStatus(boolean paymentsOpen) {
+    }
 
-    CatalogController(CatalogService catalog) {
+    private final CatalogService catalog;
+    private final fr.alex_app.api.billing.payments.Payments payments;
+
+    CatalogController(CatalogService catalog, fr.alex_app.api.billing.payments.Payments payments) {
         this.catalog = catalog;
+        this.payments = payments;
+    }
+
+    @GetMapping("/billing/status")
+    ResponseEntity<BillingStatus> status() {
+        return ResponseEntity.ok().cacheControl(CacheControl.maxAge(java.time.Duration.ofMinutes(1)).cachePublic())
+                .body(new BillingStatus(payments.optional().isPresent()));
     }
 
     @GetMapping("/billing/catalog")
