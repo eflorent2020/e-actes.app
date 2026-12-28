@@ -2071,3 +2071,83 @@ a.admin__link:focus-visible {
   margin: 0;
   font-size: var(--fs-500);
 }
+
+/* Barres empilées : une couleur et un motif par série (jamais la couleur seule) */
+.chart__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--ink-2);
+  font-size: var(--fs-200);
+}
+
+.chart__swatch {
+  display: inline-block;
+  width: 0.8rem;
+  height: 0.8rem;
+  margin-inline-end: 0.35rem;
+  border-radius: 2px;
+  vertical-align: -0.1rem;
+}
+
+.chart__swatch[data-series='0'],
+.chart__seg[data-series='0'] {
+  background: var(--chart-1);
+  fill: var(--chart-1);
+}
+
+.chart__swatch[data-series='1'],
+.chart__seg[data-series='1'] {
+  background: var(--chart-2);
+  fill: var(--chart-2);
+}
+
+.chart__swatch[data-series='2'],
+.chart__seg[data-series='2'] {
+  background: var(--chart-3);
+  fill: var(--chart-3);
+}
+
+.chart__swatch[data-series='3'],
+.chart__seg[data-series='3'] {
+  background: var(--chart-4);
+  fill: var(--chart-4);
+}
+
+.chart__swatch[data-series='4'],
+.chart__seg[data-series='4'] {
+  background: var(--chart-5);
+  fill: var(--chart-5);
+}
+
+.chart__swatch[data-series='5'],
+.chart__seg[data-series='5'] {
+  background: var(--chart-6);
+  fill: var(--chart-6);
+}
+
+.chart__seg {
+  stroke: var(--card);
+  stroke-width: 1;
+  opacity: 0.9;
+}
+
+.chart__seg.is-active {
+  opacity: 1;
+}
+
+/* Sous-sections à ancres (assistant IA) */
+.anchors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1rem;
+  margin-block-end: 1.5rem;
+  font-size: var(--fs-300);
+}
+
+.settings-block[id] {
+  scroll-margin-top: 5rem;
+}

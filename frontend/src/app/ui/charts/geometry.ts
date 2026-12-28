@@ -78,3 +78,38 @@ export function barLayout(
     return { x: i * slot + (slot - bw) / 2, y: h - bh, w: bw, h: bh };
   });
 }
+
+/** Un segment de barre empilée : série `s`, colonne `i`. */
+export interface StackRect extends Bar {
+  s: number;
+  i: number;
+}
+
+/**
+ * Barres empilées : `values[s][i]` (série s, colonne i), chaque colonne cumulant ses séries de bas en haut sous un
+ * maximum commun (le plus grand total, arrondi).
+ */
+export function stackedBars(
+  values: readonly (readonly number[])[],
+  w: number,
+  h: number,
+): StackRect[] {
+  const n = values[0]?.length ?? 0;
+  if (!n) return [];
+  const totals = Array.from({ length: n }, (_, i) =>
+    values.reduce((sum, row) => sum + Math.max(row[i] ?? 0, 0), 0),
+  );
+  const max = niceMax(Math.max(0, ...totals));
+  const slot = w / n;
+  const bw = Math.max(2, slot * 0.7);
+  const out: StackRect[] = [];
+  for (let i = 0; i < n; i++) {
+    let y = h;
+    values.forEach((row, s) => {
+      const bh = (Math.max(row[i] ?? 0, 0) / max) * h;
+      y -= bh;
+      if (bh > 0) out.push({ s, i, x: i * slot + (slot - bw) / 2, y, w: bw, h: bh });
+    });
+  }
+  return out;
+}
