@@ -42,6 +42,8 @@ export const routeMeta: RouteMeta = {
           <dd>{{ editor.address }}</dd>
           <dt>SIREN</dt>
           <dd>{{ editor.siren }}</dd>
+          <dt>SIRET</dt>
+          <dd>{{ editor.siret }}</dd>
           <dt>TVA</dt>
           <dd>{{ editor.vat }}</dd>
           <dt>Ordre professionnel</dt>

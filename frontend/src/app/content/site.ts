@@ -46,6 +46,7 @@ export const EDITOR = {
   phoneHref: 'tel:+33478380738',
   bar: 'Ordre des avocats du Barreau de Lyon, 176 rue de Créqui, 69003 Lyon',
   siren: '529 672 735',
+  siret: '529 672 735 00030',
   vat: 'FR 10 529 672 735',
   director: 'Isabelle Rostaing-Tayard',
 } as const;
