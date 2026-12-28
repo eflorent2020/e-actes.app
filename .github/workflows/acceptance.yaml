@@ -1,0 +1,90 @@
+name: Acceptance
+
+# Acceptance tests against production (frontend/src/tests/acceptance/README.md), outside the CI/CD: after a
+# release has been published (the host's autodeploy follows :main within minutes), or by hand. Never on a branch.
+# The accounts the tests create are removed before and after the run, failed or not: the base stays clean and the
+# run can be replayed. Secrets: ACCEPTANCE_SSH_KEY (forced command alex-acceptance-sql on the host),
+# ACCEPTANCE_SSH_KNOWN_HOSTS, ACCEPTANCE_DB_SSH (user@host), ACCEPTANCE_STRIPE_TEST_KEY (Stripe test account).
+
+on:
+  workflow_run:
+    workflows: [Release]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      wait:
+        description: "Seconds to wait before testing (the autodeploy after a release)"
+        default: "0"
+
+concurrency:
+  group: acceptance
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  acceptance:
+    name: Acceptance (www.alex-app.fr)
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: frontend
+    env:
+      ACCEPTANCE_BASE_URL: https://www.alex-app.fr
+      ACCEPTANCE_DB_SSH: ${{ secrets.ACCEPTANCE_DB_SSH }}
+      ACCEPTANCE_SSH_KEY_FILE: ${{ github.workspace }}/.acceptance-key
+      ACCEPTANCE_STRIPE_TEST_KEY: ${{ secrets.ACCEPTANCE_STRIPE_TEST_KEY }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Dependencies and browser
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - name: Database access (forced command, schema alex only)
+        env:
+          KEY: ${{ secrets.ACCEPTANCE_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.ACCEPTANCE_SSH_KNOWN_HOSTS }}
+        run: |
+          umask 077
+          printf '%s\n' "$KEY" > "$ACCEPTANCE_SSH_KEY_FILE"
+          mkdir -p ~/.ssh && printf '%s\n' "$KNOWN_HOSTS" >> ~/.ssh/known_hosts
+          echo "SELECT 1;" | ssh -i "$ACCEPTANCE_SSH_KEY_FILE" -o BatchMode=yes "$ACCEPTANCE_DB_SSH" >/dev/null
+
+      - name: Wait for the release to be live
+        env:
+          WAIT: ${{ github.event_name == 'workflow_run' && '360' || inputs.wait }}
+        run: |
+          sleep "${WAIT:-0}"
+          curl -fsS https://api.alex-app.fr/healthz/readiness
+
+      - name: Acceptance tests
+        run: npm run acceptance
+
+      - name: Clean up, whatever happened
+        if: always()
+        run: node -e "import('./src/tests/acceptance/support/accounts.js').then((m) => m.cleanup())"
+
+      - name: Screenshots of a failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: acceptance-output
+          path: frontend/src/tests/acceptance/output/
+          retention-days: 7
+
+      - name: Remove the key
+        if: always()
+        run: rm -f "$ACCEPTANCE_SSH_KEY_FILE"
