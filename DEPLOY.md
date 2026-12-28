@@ -127,7 +127,7 @@ then log in and enrol again.
 encrypted with `ALEX_LLM_MASTER_KEY`, generated once in `.env`), routes, AI plans, exchange rates and runtime
 settings through `/admin/llm/**` and `/admin/settings` (`backend/CONCEPTION-model-router.md` §5.4). Rotating a
 provider key without downtime: add the new key, test it (`POST …/keys/{id}/test`), give it rank 1, then remove the
-old one. `/llm/v1/**` stays closed (`ALEX_LLM_ENABLED=false`) until metering is deployed.
+old one. `/llm/v1/**` is open (metering deployed); `ALEX_LLM_ENABLED=false` closes it.
 
 **Desktop app tokens (for ocr and mcp).** Issuer `https://api.alex-app.fr`; public keys at
 `https://api.alex-app.fr/.well-known/jwks.json` (ES256, rotated every 24 h, in memory only: an API restart

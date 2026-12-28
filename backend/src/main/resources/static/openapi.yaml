@@ -1993,6 +1993,336 @@ paths:
         '401': { $ref: '#/components/responses/OtpProblem' }
         '403': { $ref: '#/components/responses/OtpProblem' }
 
+  /llm/v1/usage:
+    get:
+      tags: [Model router (OpenAI-compatible)]
+      operationId: llmUsage
+      summary: 'The account''s consumption of the period (included credits, credits bought, limits)'
+      description: |
+        Billed amounts only (margin included). `key` describes the calling key's own budget, when it has one.
+      security:
+        - llmApiKey: []
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/OpenAiError' }
+        '403': { $ref: '#/components/responses/OpenAiError' }
+
+  /account/llm/usage:
+    get:
+      tags: [Model router — account]
+      operationId: accountLlmUsage
+      summary: 'Periods of the account (12 last), the current one by key and by model'
+      security:
+        - session: []
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+
+  /account/llm/requests:
+    get:
+      tags: [Model router — account]
+      operationId: accountLlmRequests
+      summary: 'The kept request rows (metadata only, never a prompt)'
+      security:
+        - session: []
+      parameters:
+        - { name: from, in: query, schema: { type: string, format: date-time } }
+        - { name: to, in: query, schema: { type: string, format: date-time } }
+        - { name: before, in: query, schema: { type: string, format: date-time } }
+        - { name: limit, in: query, schema: { type: string } }
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: array, items: { type: object, additionalProperties: true } }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+
+  /account/llm/usage.csv:
+    get:
+      tags: [Model router — account]
+      operationId: accountLlmUsageCsv
+      summary: 'The same rows as CSV'
+      security:
+        - session: []
+      parameters:
+        - { name: from, in: query, schema: { type: string, format: date-time } }
+        - { name: to, in: query, schema: { type: string, format: date-time } }
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: string, description: CSV (semicolons, French amounts) }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+
+  /account/llm/alerts:
+    put:
+      tags: [Model router — account]
+      operationId: accountLlmAlerts
+      summary: 'Opt out of the alerts below 100 % (the 100 % one stays)'
+      security:
+        - session: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, properties: { optOut: { type: boolean } } }
+      responses:
+        '204': { description: Done. }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+
+  /admin/llm/usage:
+    get:
+      tags: [Model router — admin]
+      operationId: adminLlmUsage
+      summary: 'Aggregates: requests, tokens, purchase cost, billed, margin, failover rate'
+      security:
+        - session: []
+      parameters:
+        - { name: from, in: query, schema: { type: string, format: date-time } }
+        - { name: to, in: query, schema: { type: string, format: date-time } }
+        - { name: groupBy, in: query, schema: { type: string } }
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: array, items: { type: object, additionalProperties: true } }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+
+  /admin/llm/usage.csv:
+    get:
+      tags: [Model router — admin]
+      operationId: adminLlmUsageCsv
+      summary: 'The same aggregates as CSV'
+      security:
+        - session: []
+      parameters:
+        - { name: from, in: query, schema: { type: string, format: date-time } }
+        - { name: to, in: query, schema: { type: string, format: date-time } }
+        - { name: groupBy, in: query, schema: { type: string } }
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: string, description: CSV (semicolons, French amounts) }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+
+  /admin/llm/dashboard:
+    get:
+      tags: [Model router — admin]
+      operationId: adminLlmDashboard
+      summary: 'The month: cost, billed, margin, active accounts, top consumers, failovers, AI given away'
+      security:
+        - session: []
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+
+  /admin/users/{userId}/llm-usage:
+    get:
+      tags: [Model router — admin]
+      operationId: adminUserLlmUsage
+      summary: 'An account''s periods and its kept requests'
+      security:
+        - session: []
+      parameters:
+        - { name: userId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+        '404': { description: Not found. }
+
+  /admin/users/{userId}/llm-limits:
+    get:
+      tags: [Model router — admin]
+      operationId: adminUserLlmLimits
+      summary: 'An account''s own limits over its plan'
+      security:
+        - session: []
+      parameters:
+        - { name: userId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+        '404': { description: Not found. }
+    put:
+      tags: [Model router — admin]
+      operationId: adminSetUserLlmLimits
+      summary: 'Set an account''s limits (budget, rate, streams, EU only, suspension, note)'
+      description: |
+        Sensitive: needs a TOTP step-up of the last 5 minutes (403 `STEP_UP_REQUIRED`), recorded and announced to every administrator.
+      security:
+        - session: []
+      parameters:
+        - { name: userId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+        '404': { description: Not found. }
+        '409': { $ref: '#/components/responses/Conflict' }
+    delete:
+      tags: [Model router — admin]
+      operationId: adminClearUserLlmLimits
+      summary: 'Back to the plan''s limits'
+      description: |
+        Sensitive: needs a TOTP step-up of the last 5 minutes (403 `STEP_UP_REQUIRED`), recorded and announced to every administrator.
+      security:
+        - session: []
+      parameters:
+        - { name: userId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '204': { description: Done. }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+        '404': { description: Not found. }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /admin/users/{userId}/llm-keys:
+    get:
+      tags: [Model router — admin]
+      operationId: adminUserLlmKeys
+      summary: 'An account''s API keys (never the key)'
+      security:
+        - session: []
+      parameters:
+        - { name: userId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/LlmApiKey' } }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+        '404': { description: Not found. }
+
+  /admin/users/{userId}/llm-keys/{keyId}:
+    delete:
+      tags: [Model router — admin]
+      operationId: adminRevokeUserLlmKey
+      summary: 'Revoke an account''s key'
+      security:
+        - session: []
+      parameters:
+        - { name: userId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: keyId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '204': { description: Done. }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+        '404': { description: Not found. }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /admin/llm/alerts:
+    get:
+      tags: [Model router — admin]
+      operationId: adminLlmAlerts
+      summary: 'Consumption and operations alerts sent'
+      security:
+        - session: []
+      parameters:
+        - { name: from, in: query, schema: { type: string, format: date-time } }
+        - { name: to, in: query, schema: { type: string, format: date-time } }
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: array, items: { type: object, additionalProperties: true } }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+
+  /admin/llm/alerts/test:
+    post:
+      tags: [Model router — admin]
+      operationId: adminLlmAlertsTest
+      summary: 'Send every consumption email (or one) to oneself, to check how they read'
+      security:
+        - session: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, properties: { template: { type: string }, locale: { type: string, enum: [fr, en] } } }
+      responses:
+        '202': { description: Done. }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+
+  /admin/events:
+    get:
+      tags: [Admin]
+      operationId: adminEvents
+      summary: 'The administration log (who, what, when; never a secret)'
+      security:
+        - session: []
+      parameters:
+        - { name: from, in: query, schema: { type: string, format: date-time } }
+        - { name: to, in: query, schema: { type: string, format: date-time } }
+        - { name: target, in: query, schema: { type: string } }
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: array, items: { type: object, additionalProperties: true } }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+
   /account/devices:
     get:
       tags: [Desktop app]

@@ -75,7 +75,7 @@ class RouterTests extends IntegrationTest {
         mvc.perform(postJson("/admin/users/" + user + "/entitlements",
                 "{\"productCode\":\"ia-offert\",\"reason\":\"test\"}").cookie(admin)).andExpect(status().isCreated());
         // the plan of these tests is not EU-only, except where a test says so
-        jdbc.update("UPDATE llm_plan SET eu_only = false WHERE code = 'offert'");
+        jdbc.update("UPDATE llm_plan SET eu_only = false, monthly_budget_micro_eur = 1000000000, requests_per_minute = 1000, concurrent_streams = 50 WHERE code = 'offert'");
         Cookie site = session(mvc.perform(postJson("/auth/login",
                 "{\"email\":\"" + email + "\",\"password\":\"" + PASSWORD + "\"}")).andReturn());
         key = JsonPath.read(mvc.perform(postJson("/account/llm/keys", "{\"name\":\"t\"}").cookie(site)).andReturn()

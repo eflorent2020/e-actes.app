@@ -157,6 +157,26 @@ final class MailTemplates {
                             + "tant que l'accès n'est pas rétabli ; vos crédits achetés restent valables jusqu'à leur date.",
                     "Voir les offres",
                     "Vous pouvez aussi utiliser l'assistant avec la clé de votre propre fournisseur.");
+            case LLM_BUDGET_THRESHOLD -> new Copy("Assistant IA : {percent} % de vos crédits utilisés",
+                    "Vous avez utilisé {percent} % des crédits IA inclus dans votre offre ce mois-ci ({used} € sur "
+                            + "{budget} €).", "Voir ma consommation",
+                    "Les crédits inclus se renouvellent au début de la période suivante.");
+            case LLM_BUDGET_REACHED -> new Copy("Assistant IA : crédits épuisés",
+                    "Les crédits IA de votre offre sont épuisés pour cette période ({budget} €) : les nouvelles "
+                            + "demandes sont refusées jusqu'au renouvellement.", "Recharger ou changer d'offre",
+                    "Vous pouvez aussi utiliser l'assistant avec la clé de votre propre fournisseur.");
+            case LLM_ADMIN_SPEND -> new Copy("Administration : dépense IA du mois",
+                    "Le coût d'achat de l'IA a dépassé {amount} € ce mois-ci.", "",
+                    "Le détail est dans le tableau de bord de l'administration.");
+            case LLM_ADMIN_ROUTE_DOWN -> new Copy("Administration : route IA mise à l'écart",
+                    "La route {route} échoue et a été mise à l'écart ; les requêtes basculent sur les suivantes.", "",
+                    "Voir l'état des routes dans l'administration.");
+            case LLM_ADMIN_NO_ROUTE -> new Copy("Administration : aucune route IA disponible",
+                    "Une requête n'a trouvé aucune route utilisable : les clients reçoivent une erreur.", "",
+                    "Vérifiez les fournisseurs, leurs clés et les routes actives.");
+            case LLM_ADMIN_PROVIDER_KEY_REJECTED -> new Copy("Administration : clé de fournisseur refusée",
+                    "Le fournisseur refuse la clé {key} (401/403) : elle a été mise à l'écart.", "",
+                    "Remplacez-la dans l'administration (elle est probablement révoquée).");
         };
     }
 
@@ -255,6 +275,24 @@ final class MailTemplates {
                     "Your access to the alex-app.fr AI assistant ended. Your keys are kept but refused until the access "
                             + "comes back; credits you bought stay valid until their date.",
                     "See the plans", "You can also use the assistant with your own provider's key.");
+            case LLM_BUDGET_THRESHOLD -> new Copy("AI assistant: {percent} % of your credits used",
+                    "You used {percent} % of the AI credits included in your plan this month ({used} € of {budget} €).",
+                    "See my usage", "Included credits renew at the start of the next period.");
+            case LLM_BUDGET_REACHED -> new Copy("AI assistant: credits used up",
+                    "The AI credits of your plan are used up for this period ({budget} €): new requests are refused "
+                            + "until the renewal.", "Top up or change plan",
+                    "You can also use the assistant with your own provider's key.");
+            case LLM_ADMIN_SPEND -> new Copy("Administration: AI spend of the month",
+                    "The AI purchase cost went over {amount} € this month.", "", "See the administration dashboard.");
+            case LLM_ADMIN_ROUTE_DOWN -> new Copy("Administration: AI route set aside",
+                    "The route {route} fails and was set aside; requests fail over to the next ones.", "",
+                    "See the routes' health in the administration.");
+            case LLM_ADMIN_NO_ROUTE -> new Copy("Administration: no AI route available",
+                    "A request found no usable route: customers get an error.", "",
+                    "Check the providers, their keys and the active routes.");
+            case LLM_ADMIN_PROVIDER_KEY_REJECTED -> new Copy("Administration: provider key refused",
+                    "The provider refuses the key {key} (401/403): it was set aside.", "",
+                    "Replace it in the administration (it is probably revoked).");
         };
     }
 }

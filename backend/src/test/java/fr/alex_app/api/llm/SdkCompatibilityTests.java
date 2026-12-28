@@ -88,7 +88,7 @@ class SdkCompatibilityTests extends IntegrationTest {
         UUID user = jdbc.queryForObject("SELECT id FROM app_user WHERE email = ?", UUID.class, email);
         mvc.perform(postJson("/admin/users/" + user + "/entitlements", "{\"productCode\":\"ia-offert\",\"reason\":\"sdk\"}")
                 .cookie(admin));
-        jdbc.update("UPDATE llm_plan SET eu_only = false WHERE code = 'offert'");
+        jdbc.update("UPDATE llm_plan SET eu_only = false, monthly_budget_micro_eur = 1000000000, requests_per_minute = 1000, concurrent_streams = 50 WHERE code = 'offert'");
         Cookie site = session(mvc.perform(postJson("/auth/login",
                 "{\"email\":\"" + email + "\",\"password\":\"" + PASSWORD + "\"}")).andReturn());
         String key = JsonPath.read(mvc.perform(postJson("/account/llm/keys", "{\"name\":\"sdk\"}").cookie(site))

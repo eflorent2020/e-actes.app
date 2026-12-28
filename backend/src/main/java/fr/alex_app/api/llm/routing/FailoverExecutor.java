@@ -78,10 +78,12 @@ public class FailoverExecutor {
     private final UpstreamUrlGuard guard;
     private final AppSettings settings;
     private final JsonMapper json;
+    private final fr.alex_app.api.llm.metering.LlmAlerts alerts;
     private final Clock clock;
 
     public FailoverExecutor(KeySelector keys, RouteHealth health, UpstreamClient upstream, LlmSecretBox box,
-            LlmConfigRepository config, UpstreamUrlGuard guard, AppSettings settings, JsonMapper json, Clock clock) {
+            LlmConfigRepository config, UpstreamUrlGuard guard, AppSettings settings, JsonMapper json,
+            fr.alex_app.api.llm.metering.LlmAlerts alerts, Clock clock) {
         this.keys = keys;
         this.health = health;
         this.upstream = upstream;
@@ -90,6 +92,7 @@ public class FailoverExecutor {
         this.guard = guard;
         this.settings = settings;
         this.json = json;
+        this.alerts = alerts;
         this.clock = clock;
     }
 
@@ -129,6 +132,7 @@ public class FailoverExecutor {
                     if (s == 401 || s == 403) {
                         discard(r);
                         health.rejected(RouteHealth.key(key.id()), "HTTP_" + s);
+                        alerts.keyRejected(c.provider().code() + " / " + key.label());
                         config.recordKeyFailure(key.id(), "HTTP_" + s, clock.instant());
                         reason = "AUTH";
                         continue;
@@ -142,7 +146,7 @@ public class FailoverExecutor {
                     }
                     if (s >= 500) {
                         discard(r);
-                        health.failure(RouteHealth.route(c.model().id()), "HTTP_" + s);
+                        routeFailed(c, "HTTP_" + s);
                         reason = "HTTP_5XX";
                         routeFailed = true;
                         continue;
@@ -151,16 +155,16 @@ public class FailoverExecutor {
                 } catch (UpstreamUnreachable e) {
                     lastWasTimeout = e.failure() == UpstreamClient.Failure.TIMEOUT;
                     if (lastWasTimeout && !request.stream()) {
-                        health.failure(RouteHealth.route(c.model().id()), "TIMEOUT");
+                        routeFailed(c, "TIMEOUT");
                         throw timeout(attempts);
                     }
-                    health.failure(RouteHealth.route(c.model().id()), e.failure().name());
+                    routeFailed(c, e.failure().name());
                     reason = lastWasTimeout ? "TIMEOUT" : "CONNECT";
                     routeFailed = true;
                 }
             }
             if (!routeFailed && !order.isEmpty()) {
-                health.failure(RouteHealth.route(c.model().id()), "KEYS");
+                routeFailed(c, "KEYS");
             }
         }
         if (lastWasTimeout) {
@@ -168,6 +172,12 @@ public class FailoverExecutor {
         }
         throw new OpenAiException(HttpStatus.BAD_GATEWAY, "upstream_error", "server_error",
                 "The model provider failed (" + attempts + " attempt" + (attempts > 1 ? "s" : "") + ").", false, null);
+    }
+
+    private void routeFailed(Candidate c, String error) {
+        if (health.failure(RouteHealth.route(c.model().id()), error)) {
+            alerts.routeDown(c.model().routeId());
+        }
     }
 
     private static OpenAiException timeout(int attempts) {

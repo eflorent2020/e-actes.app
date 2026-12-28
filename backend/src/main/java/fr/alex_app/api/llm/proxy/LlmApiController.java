@@ -44,15 +44,17 @@ class LlmApiController {
     private final RoutePlanner planner;
     private final LlmConfigRepository config;
     private final LlmProperties properties;
+    private final fr.alex_app.api.llm.metering.LlmUsageService usage;
     private final Clock clock;
 
     LlmApiController(ChatService chat, PolicyResolver policies, RoutePlanner planner, LlmConfigRepository config,
-            LlmProperties properties, Clock clock) {
+            LlmProperties properties, fr.alex_app.api.llm.metering.LlmUsageService usage, Clock clock) {
         this.chat = chat;
         this.policies = policies;
         this.planner = planner;
         this.config = config;
         this.properties = properties;
+        this.usage = usage;
         this.clock = clock;
     }
 
@@ -80,6 +82,14 @@ class LlmApiController {
         }
         throw new OpenAiException(HttpStatus.NOT_FOUND, "model_not_found", "invalid_request_error",
                 "The model `" + routeId + "` does not exist or is not available.", false, null);
+    }
+
+    /** The account's consumption of the period (CONCEPTION-model-router.md §4.4). */
+    @GetMapping("/usage")
+    Map<String, Object> usage(HttpServletRequest request) {
+        LlmCaller caller = LlmCaller.of(request);
+        return usage.current(caller.userId(), policy(caller), caller.keyId(), caller.keyMonthlyBudgetMicroEur(),
+                caller.keyName(), caller.keyPrefix());
     }
 
     /**

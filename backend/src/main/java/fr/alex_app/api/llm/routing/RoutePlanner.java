@@ -47,11 +47,14 @@ public class RoutePlanner {
     private final LlmConfigRepository config;
     private final RouteHealth health;
     private final AppSettings settings;
+    private final fr.alex_app.api.llm.metering.LlmAlerts alerts;
 
-    public RoutePlanner(LlmConfigRepository config, RouteHealth health, AppSettings settings) {
+    public RoutePlanner(LlmConfigRepository config, RouteHealth health, AppSettings settings,
+            fr.alex_app.api.llm.metering.LlmAlerts alerts) {
         this.config = config;
         this.health = health;
         this.settings = settings;
+        this.alerts = alerts;
     }
 
     public Catalog catalog() {
@@ -102,6 +105,7 @@ public class RoutePlanner {
             if (head == null) {
                 c.models().forEach(m -> exclusion(c, m, p, keyRoutes, inputTokens)
                         .ifPresent(r -> excluded.add(new Excluded(m.routeId(), r))));
+                alerts.noRoute();
                 throw new OpenAiException(HttpStatus.SERVICE_UNAVAILABLE, "no_route_available", "server_error",
                         "No model is available for this account right now.", false, null);
             }

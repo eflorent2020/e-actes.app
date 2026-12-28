@@ -347,8 +347,8 @@ Critères d'acceptation : les tests d'intégration de la phase 5 repassent avec 
 | A — Double authentification des admins | fait | #123 |
 | 1 — Socle de configuration | fait | #124 |
 | 2 — Droits, `LLM_ROUTER`, clés API | fait | #125 |
-| 3 — Routeur | fait | PR à venir |
-| 4 — Comptage, plafonds, alertes | à faire | |
+| 3 — Routeur | fait | #126 |
+| 4 — Comptage, plafonds, alertes | fait | PR à venir |
 | 5 — Facturation du compte | à faire | |
 | 6 — Crédits IA | à faire | |
 | 7 — Exploitation | à faire | |
