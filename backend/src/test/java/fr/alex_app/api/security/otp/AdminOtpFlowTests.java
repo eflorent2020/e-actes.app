@@ -129,13 +129,13 @@ class AdminOtpFlowTests extends IntegrationTest {
         jdbc.update("UPDATE user_session SET mfa_step_up_at = now() - interval '6 minutes' WHERE user_id = ?::uuid",
                 target);
         mvc.perform(put("/admin/users/" + userId + "/roles").cookie(admin).with(csrf())
-                .contentType(MediaType.APPLICATION_JSON).content("{\"roles\":[\"CUSTOMER\"]}"))
+                .contentType(MediaType.APPLICATION_JSON).content("{\"roles\":[\"FREEBIE\"]}"))
                 .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("STEP_UP_REQUIRED"));
         mvc.perform(postJson("/auth/otp/step-up", "{\"code\":\"" + otpCode(email) + "\"}").cookie(admin))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.validUntil").exists());
         int before = emails(email, "ADMIN_SENSITIVE_ACTION");
         mvc.perform(put("/admin/users/" + userId + "/roles").cookie(admin).with(csrf())
-                .contentType(MediaType.APPLICATION_JSON).content("{\"roles\":[\"CUSTOMER\"]}"))
+                .contentType(MediaType.APPLICATION_JSON).content("{\"roles\":[\"FREEBIE\"]}"))
                 .andExpect(status().isOk());
         assertThat(emails(email, "ADMIN_SENSITIVE_ACTION")).isEqualTo(before + 1);
         assertThat(jdbc.queryForObject("SELECT count(*) FROM admin_event WHERE admin_id = ?::uuid AND target = ?",

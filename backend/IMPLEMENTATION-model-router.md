@@ -173,9 +173,9 @@ Conception : §F2 (catalogue, sans paiement), §F3 (interface `Fulfillment`), §
 - `llm/auth` : format `alx_…` + CRC32, SHA-256, `LlmKeyFilter` (cache 30 s), chaîne Spring Security dédiée
   `/llm/v1/**` (sans session ni CSRF), refus d'une clé en paramètre d'URL ; clés personnelles
   (`/account/llm/keys`, affichées une seule fois, sous-budget, routes permises, e-mail `LLM_KEY_CREATED`) ;
-  clés d'appareil (`/desktop/v1/llm/key`, rotation avec recouvrement 24 h, révocation via
+  clés d'appareil (`/desktop/llm/v1/key`, rotation avec recouvrement 24 h, révocation via
   `GrantRepository.Revoked`) ; ressource OAuth `https://api.alex-app.fr/llm` (scope `llm:keys`, rôle `LLM_ROUTER`,
-  client `alex-desktop` seulement) ; `GET /desktop/v1/llm/config`.
+  client `alex-desktop` seulement) ; `GET /desktop/llm/v1/config`.
 - Produit non vendable `ia-offert` et offre IA `offert` (données de migration) ; action combinée
   `POST` / `PATCH` / `DELETE /admin/users/{id}/llm-offer` ⚿ et `GET /admin/llm/offers` (§9.6) : droit `ADMIN` +
   surcharge de budget (la table `llm_user_limit` arrive en phase 4 : jusque-là l'action pose le droit et refuse un
@@ -185,7 +185,7 @@ Conception : §F2 (catalogue, sans paiement), §F3 (interface `Fulfillment`), §
   viennent en phase 6).
 
 Critères d'acceptation
-- Un compte sans droit : `/llm/v1/**` et `/desktop/v1/llm/*` → `403 llm_access_required`.
+- Un compte sans droit : `/llm/v1/**` et `/desktop/llm/v1/*` → `403 llm_access_required`.
 - Accès manuel → rôle posé ; fin du droit → rôle retiré **sans** déconnexion des appareils (OCR et sauvegarde
   continuent : test explicite).
 - `PUT /admin/users/{id}/roles` avec `LLM_ROUTER` ou `CUSTOMER` → 400.
@@ -345,8 +345,8 @@ Critères d'acceptation : les tests d'intégration de la phase 5 repassent avec 
 |---|---|---|
 | 0 — Lecture et vérifications | à faire | — |
 | A — Double authentification des admins | fait | #123 |
-| 1 — Socle de configuration | fait | PR à venir |
-| 2 — Droits, `LLM_ROUTER`, clés API | à faire | |
+| 1 — Socle de configuration | fait | #124 |
+| 2 — Droits, `LLM_ROUTER`, clés API | fait | PR à venir |
 | 3 — Routeur | à faire | |
 | 4 — Comptage, plafonds, alertes | à faire | |
 | 5 — Facturation du compte | à faire | |

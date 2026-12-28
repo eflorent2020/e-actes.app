@@ -143,6 +143,20 @@ final class MailTemplates {
             case ADMIN_SENSITIVE_ACTION -> new Copy("Administration : action sensible",
                     "{actor} vient de faire une action sensible : {action}.", "",
                     "Le détail est dans le journal des actions d'administration.");
+            case LLM_KEY_CREATED -> new Copy("Une clé API a été créée",
+                    "Une clé API « {name} » ({prefix}…) vient d'être créée sur votre compte alex-app.fr pour "
+                            + "l'assistant IA.",
+                    "Voir mes clés",
+                    "Si vous n'êtes pas à l'origine de cette création, révoquez la clé et changez votre mot de passe.");
+            case LLM_OFFER_GRANTED -> new Copy("L'assistant IA vous est offert",
+                    "alex-app.fr vous offre l'assistant IA jusqu'au {until} (crédits : {budget} € par mois).",
+                    "Commencer",
+                    "Créez une clé API depuis votre compte, ou connectez le plugin Obsidian.");
+            case LLM_ACCESS_ENDED -> new Copy("Votre accès à l'assistant IA a pris fin",
+                    "Votre accès à l'assistant IA d'alex-app.fr a pris fin. Vos clés sont conservées mais refusées "
+                            + "tant que l'accès n'est pas rétabli ; vos crédits achetés restent valables jusqu'à leur date.",
+                    "Voir les offres",
+                    "Vous pouvez aussi utiliser l'assistant avec la clé de votre propre fournisseur.");
         };
     }
 
@@ -231,6 +245,16 @@ final class MailTemplates {
             case ADMIN_SENSITIVE_ACTION -> new Copy("Administration: sensitive action",
                     "{actor} just made a sensitive action: {action}.", "",
                     "The details are in the administration log.");
+            case LLM_KEY_CREATED -> new Copy("An API key was created",
+                    "An API key \"{name}\" ({prefix}…) was just created on your alex-app.fr account for the AI assistant.",
+                    "See my keys", "If you did not create it, revoke the key and change your password.");
+            case LLM_OFFER_GRANTED -> new Copy("The AI assistant is offered to you",
+                    "alex-app.fr offers you the AI assistant until {until} (credits: {budget} € a month).",
+                    "Get started", "Create an API key from your account, or connect the Obsidian plugin.");
+            case LLM_ACCESS_ENDED -> new Copy("Your access to the AI assistant ended",
+                    "Your access to the alex-app.fr AI assistant ended. Your keys are kept but refused until the access "
+                            + "comes back; credits you bought stay valid until their date.",
+                    "See the plans", "You can also use the assistant with your own provider's key.");
         };
     }
 }

@@ -674,7 +674,7 @@ avec IA est une montée de niveau (§F6.2), revenir en BYOK une descente en fin 
 revient ; **portefeuille conservé** (les lots expirent à leur date) ; e-mail `LLM_ACCESS_ENDED` (solde et date
 d'expiration). À écrire dans les CGV.
 
-**Côté plugin** : `GET /desktop/v1/llm/config` répond `403 llm_access_required` sans le rôle → le plugin propose le
+**Côté plugin** : `GET /desktop/llm/v1/config` répond `403 llm_access_required` sans le rôle → le plugin propose le
 mode BYOK (configuration actuelle de Copilot avec la clé du cabinet) ou l'abonnement (lien vers le site).
 
 ### 9.6 Offrir l'IA sans paiement (admin)
@@ -1273,7 +1273,7 @@ La facturation (catalogue, droits, `RoleSync`, commandes, abonnements, paiement,
   la fin du dernier droit (résiliation, fin de grâce, `valid_until`) ; **aucun appareil déconnecté** à son retrait (OCR et
   sauvegarde continuent) ; `PUT …/roles` avec `LLM_ROUTER` → 400 ; clés refusées (`403 llm_access_required`) sans
   le rôle puis acceptées à la réactivation ; portefeuille conservé ; compte sans droit (BYOK) : `/llm/v1/**` et
-  `/desktop/v1/llm/*` → 403, aucune ligne créée.
+  `/desktop/llm/v1/*` → 403, aucune ligne créée.
 - **Réglages** : `app_setting` hors bornes → 400, valeur appliquée sans redémarrage.
 - **Clés des fournisseurs** : `PRIORITY` et `ROUND_ROBIN`, `401` → clé suivante + quarantaine longue + e-mail,
   `429` → clé suivante, `5xx` → pas de changement de clé mais bascule de route, toutes les clés en échec →
@@ -1312,7 +1312,7 @@ Chaque lot est une PR vers `develop` ; le déroulé détaillé (fichiers, critè
 2. **Droits, rôle `LLM_ROUTER` et clés API** (`V4`) : catalogue de la facturation (produits, prix, sans
    paiement), `managed_role`, `entitlement`, `RoleSync`, fulfillment `ROLE`, accès manuel admin ; `llm_api_key`
    (personnelles et d'appareil), `LlmKeyFilter`, chaîne de sécurité dédiée, ressource OAuth `llm` +
-   `/desktop/v1/llm/*`, révocation avec l'appareil, e-mail `LLM_KEY_CREATED`.
+   `/desktop/llm/v1/*`, révocation avec l'appareil, e-mail `LLM_KEY_CREATED`.
 3. **Routeur** (pas de migration) : `/llm/v1/models`, `/llm/v1/chat/completions` (non-stream, puis stream +
    keep-alive), sanitizer, raisonnement, erreurs OpenAI et `x-should-retry`, zone UE, modèle par défaut, bascule de
    clé puis de route, quarantaines, tests admin de route, simulation, santé ; tests de compatibilité SDK.
@@ -1371,13 +1371,13 @@ ajoutée aux `resources` du client `alex-desktop` (pas à `alex-assistant` : un 
 fabriquer des clés) et à `oauth_grant_resources`. Les appareils déjà connectés passent par l'état
 « consentement nécessaire » existant (comme la sauvegarde) : une nouvelle autorisation, une fois.
 
-Routes de l'appareil (`/desktop/v1/llm/*`, jeton DPoP, audience `https://api.alex-app.fr/llm`) :
+Routes de l'appareil (`/desktop/llm/v1/*`, jeton DPoP, audience `https://api.alex-app.fr/llm`) :
 
 ```
-GET    /desktop/v1/llm/config     {baseUrl, defaultModel, models: [...]}  — ce que le plugin écrit dans Copilot
-GET    /desktop/v1/llm/key        état de la clé de CET appareil : {exists, prefix, expiresAt, rotateAfter}
-POST   /desktop/v1/llm/key        crée ou fait tourner la clé de CET appareil → {key, prefix, expiresAt}
-DELETE /desktop/v1/llm/key        révoque la clé de CET appareil
+GET    /desktop/llm/v1/config     {baseUrl, defaultModel, models: [...]}  — ce que le plugin écrit dans Copilot
+GET    /desktop/llm/v1/key        état de la clé de CET appareil : {exists, prefix, expiresAt, rotateAfter}
+POST   /desktop/llm/v1/key        crée ou fait tourner la clé de CET appareil → {key, prefix, expiresAt}
+DELETE /desktop/llm/v1/key        révoque la clé de CET appareil
 ```
 
 - **Une clé active par appareil** (`grant_id` = l'appareil du jeton). `POST` alors qu'une clé existe = **rotation** :
@@ -1393,7 +1393,7 @@ DELETE /desktop/v1/llm/key        révoque la clé de CET appareil
 
 ### 19.4 Option B : ce que fera le plugin (story suivante, pour mémoire)
 
-- Bouton « Activer l'assistant alex-app.fr » : `POST /desktop/v1/llm/key`, puis configuration de Copilot
+- Bouton « Activer l'assistant alex-app.fr » : `POST /desktop/llm/v1/key`, puis configuration de Copilot
   (fournisseur « OpenAI Format », `baseUrl`, clé, modèle par défaut `auto`, activé pour OpenCode) — le plugin sait
   déjà modifier les réglages de Copilot (`src/copilot.ts` : déchargement, écriture, rechargement).
 - **Rangement de la clé** : dans le **trousseau d'Obsidian** comme Copilot le fait pour ses clés (« gardée par
@@ -1424,7 +1424,7 @@ DELETE /desktop/v1/llm/key        révoque la clé de CET appareil
 
 - Base URL `https://api.alex-app.fr/llm/v1`, `Authorization: Bearer alx_…` (clé d'appareil de §19.3, ou clé
   personnelle créée sur le site).
-- `GET /desktop/v1/llm/config` pour configurer Copilot sans rien coder en dur.
+- `GET /desktop/llm/v1/config` pour configurer Copilot sans rien coder en dur.
 - Modèle : présélectionner `auto` (le modèle par défaut, `alex_default`) ; laisser choisir une route précise.
 - Raisonnement : proposer `alex_reasoning.allowed`, présélectionner `alex_reasoning.recommended`.
 - Afficher la route servie (`x-alex-route`) quand une bascule a eu lieu (`x-alex-failover-from`).
@@ -1586,8 +1586,8 @@ CREATE TABLE llm_auto_recharge (                         -- prévu, pas en V1
 | Clé API (`Bearer alx_`) | `GET /llm/v1/models`, `GET /llm/v1/models/{id}` | découverte des routes, prix client, défaut | 4.2 |
 | | `POST /llm/v1/chat/completions` | consommation (stream / non-stream, bascule) | 4.3 |
 | | `GET /llm/v1/usage` | solde (inclus + portefeuille), limites, consommation de la période, sous-budget de la clé | 4.4 |
-| Jeton DPoP de l'appareil | `GET /desktop/v1/llm/config` | ce que le plugin écrit dans Copilot (`403` en BYOK) | 19.3 |
-| | `GET`, `POST`, `DELETE /desktop/v1/llm/key` | clé de l'appareil : état, création / rotation, révocation | 19.3 |
+| Jeton DPoP de l'appareil | `GET /desktop/llm/v1/config` | ce que le plugin écrit dans Copilot (`403` en BYOK) | 19.3 |
+| | `GET`, `POST`, `DELETE /desktop/llm/v1/key` | clé de l'appareil : état, création / rotation, révocation | 19.3 |
 | Session du site (+ CSRF) | `GET /account/llm/usage` | période en cours + 12 périodes, par clé et par route | 9.4 |
 | | `GET /account/llm/usage.csv?from&to` | export (ré-imputation interne au cabinet) | 9.4 |
 | | `GET /account/llm/requests?from&to&cursor` | journal des requêtes conservées (jamais de contenu) | 13 |

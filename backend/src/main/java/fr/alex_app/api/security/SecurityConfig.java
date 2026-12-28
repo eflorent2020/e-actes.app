@@ -52,7 +52,8 @@ public class SecurityConfig {
                         // XSRF-TOKEN cookie, so the next POST (e.g. /oauth/authorize after /oauth/authorize/check)
                         // would carry no token. The token outlives the requests of a session.
                         .sessionAuthenticationStrategy(new NullAuthenticatedSessionStrategy())
-                        .ignoringRequestMatchers("/oauth/token", "/oauth/revoke", "/backup/v1/**", "/desktop/v1/**"))
+                        .ignoringRequestMatchers("/oauth/token", "/oauth/revoke", "/backup/v1/**", "/desktop/v1/**",
+                                "/desktop/llm/v1/**"))
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .httpBasic(AbstractHttpConfigurer::disable)
                 .formLogin(AbstractHttpConfigurer::disable)

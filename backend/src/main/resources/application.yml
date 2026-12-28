@@ -71,7 +71,7 @@ alex:
         name: Alex Desktop
         dpop: true
         localhost: false
-        resources: [https://ocr.alex-app.fr, https://mcp.alex-app.fr, https://api.alex-app.fr/backup, https://api.alex-app.fr/account]
+        resources: [https://ocr.alex-app.fr, https://mcp.alex-app.fr, https://api.alex-app.fr/backup, https://api.alex-app.fr/account, https://api.alex-app.fr/llm]
       # MCP assistants (Claude Code, run by Claudian in Obsidian, whatever the model) straight to mcp: they cannot
       # sign a DPoP proof per request, so bearer tokens, for mcp only (public legal data), with a
       # http://localhost:<port>/callback.
@@ -102,6 +102,11 @@ alex:
       - uri: https://api.alex-app.fr/account
         scope: account:billing
         roles: [USER]
+      # The model router (CONCEPTION-model-router.md §19.3): the desktop app creates its own API key (never shown),
+      # served under /desktop/llm/v1. Role LLM_ROUTER (AI subscription or access given by an admin).
+      - uri: https://api.alex-app.fr/llm
+        scope: llm:keys
+        roles: [LLM_ROUTER]
   rate-limit:
     enabled: true
   # Model router (CONCEPTION-model-router.md): providers' API keys are encrypted with the master key (32 bytes,
