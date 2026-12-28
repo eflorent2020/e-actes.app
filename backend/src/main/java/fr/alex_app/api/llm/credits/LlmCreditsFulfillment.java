@@ -88,8 +88,12 @@ class LlmCreditsFulfillment implements Fulfillment {
         int days = config.get("validity_days") instanceof Number d ? d.intValue() : 365;
         Instant expires = clock.instant().plus(Duration.ofDays(days));
         if (wallet.grant(order.userId(), Wallet.Source.PURCHASE, credits, expires, order.id(), null, null) != null) {
-            mail.send(order.userId(), Template.LLM_CREDITS_ADDED, Map.of("amount", CreditMail.euros(credits),
+            Map<String, String> params = new java.util.HashMap<>(Map.of("amount", CreditMail.euros(credits),
                     "date", DAY.format(expires)));
+            if (!order.livemode()) {
+                params.put("testMode", "1");   // a billing tester's purchase (MailTemplates marks it « [TEST] »)
+            }
+            mail.send(order.userId(), Template.LLM_CREDITS_ADDED, params);
         }
     }
 

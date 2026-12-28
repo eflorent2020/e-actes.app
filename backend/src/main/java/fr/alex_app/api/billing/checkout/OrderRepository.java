@@ -14,6 +14,8 @@ import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
+import fr.alex_app.api.billing.BillingProperties;
+
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -29,6 +31,11 @@ public class OrderRepository {
             int amountHtCents, int vatCents, int totalCents, String currency, Map<String, Object> productSnapshot,
             Map<String, Object> buyerSnapshot, String externalCheckoutId, String externalPaymentId,
             Instant checkoutExpiresAt, int refundedCents, boolean refundForce, Instant createdAt, Instant paidAt) {
+
+        /** Bought on the live channel (else on the test one, by a billing tester). */
+        public boolean livemode() {
+            return !BillingProperties.testCode(provider);
+        }
     }
 
     private static final TypeReference<Map<String, Object>> MAP = new TypeReference<>() {

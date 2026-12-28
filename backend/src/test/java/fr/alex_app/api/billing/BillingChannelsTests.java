@@ -195,6 +195,18 @@ class BillingChannelsTests extends IntegrationTest {
     }
 
     @Test
+    void aClientMadeTesterKeepsManagingItsRealSubscription() throws Exception {
+        String email = uniqueEmail();
+        Cookie c = customer(email, "552100554");
+        pay(checkout(c, offerPrice, false));
+        jdbc.update("UPDATE app_user SET roles = array_append(roles, 'BILLING_TESTER') WHERE email = ?", email);
+        mvc.perform(postJson("/account/billing/portal", "{}").cookie(c)).andExpect(status().isOk());
+        // the portal of the live channel, where the subscription is: no customer created on the test one
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM payment_customer WHERE provider = 'FAKE_TEST'"
+                + " AND user_id = (SELECT id FROM app_user WHERE email = ?)", Integer.class, email)).isZero();
+    }
+
+    @Test
     void anAdminMakesABillingTester() throws Exception {
         Cookie admin = adminSession(uniqueEmail());
         String email = uniqueEmail();

@@ -12,7 +12,6 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
-import fr.alex_app.api.billing.admin.PriceCheck;
 import fr.alex_app.api.billing.payments.PaymentProvider;
 import fr.alex_app.api.billing.payments.Payments;
 

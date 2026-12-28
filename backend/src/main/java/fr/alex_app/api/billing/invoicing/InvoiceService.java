@@ -289,6 +289,37 @@ public class InvoiceService {
                 .param("from", ts(from)).param("to", ts(to)).param("kind", kind).param("u", userId).query(this::row).list();
     }
 
+    /** The accountant's export: one line per live invoice or credit note (CSV, `;`, amounts in euros). */
+    public String accountingCsv(Instant from, Instant to) {
+        StringBuilder csv = new StringBuilder("number;kind;issued_at;buyer;siren;vat_number;ht;vat;ttc;corrects;paid_at\n");
+        jdbc.sql("""
+                SELECT i.number, i.kind, i.issued_at, i.buyer_snapshot->>'company' AS buyer,
+                       i.buyer_snapshot->>'siren' AS siren, i.buyer_snapshot->>'vatNumber' AS vat_number,
+                       i.total_ht_cents, i.total_vat_cents, i.total_ttc_cents, c.number AS corrects, i.paid_at
+                FROM invoice i LEFT JOIN invoice c ON c.id = i.corrects_invoice_id
+                WHERE i.livemode AND i.issued_at >= :from AND i.issued_at < :to ORDER BY i.number""")
+                .param("from", ts(from)).param("to", ts(to)).query((rs, n) -> {
+                    csv.append(rs.getString("number")).append(';').append(rs.getString("kind")).append(';')
+                            .append(instant(rs, "issued_at")).append(';').append(cell(rs.getString("buyer"))).append(';')
+                            .append(cell(rs.getString("siren"))).append(';').append(cell(rs.getString("vat_number")))
+                            .append(';').append(euros(rs.getInt("total_ht_cents"))).append(';')
+                            .append(euros(rs.getInt("total_vat_cents"))).append(';')
+                            .append(euros(rs.getInt("total_ttc_cents"))).append(';')
+                            .append(cell(rs.getString("corrects"))).append(';')
+                            .append(instant(rs, "paid_at") == null ? "" : instant(rs, "paid_at")).append('\n');
+                    return null;
+                }).list();
+        return csv.toString();
+    }
+
+    private static String cell(String v) {
+        return v == null ? "" : v.replace(';', ',').replace('\n', ' ');
+    }
+
+    private static String euros(int cents) {
+        return java.math.BigDecimal.valueOf(cents).movePointLeft(2).toPlainString();
+    }
+
     public byte[] pdf(UUID id) {
         return jdbc.sql("SELECT pdf FROM invoice WHERE id = :id").param("id", id).query((rs, n) -> rs.getBytes(1))
                 .optional().orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND", "No such invoice."));
