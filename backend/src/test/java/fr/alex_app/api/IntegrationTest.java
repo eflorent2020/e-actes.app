@@ -31,7 +31,10 @@ import jakarta.servlet.http.Cookie;
         "alex.admin-mfa.master-key=" + IntegrationTest.OTP_MASTER_KEY,
         "alex.llm.master-key=" + IntegrationTest.OTP_MASTER_KEY,
         "alex.llm.upstream-guard=OFF",
-        "alex.llm.enabled=true" })
+        "alex.llm.enabled=true",
+        "alex.billing.provider=fake",
+        "alex.billing.webhook-secret=whsec_test",
+        "alex.billing.master-key=" + IntegrationTest.OTP_MASTER_KEY })
 @AutoConfigureMockMvc
 public abstract class IntegrationTest {
 

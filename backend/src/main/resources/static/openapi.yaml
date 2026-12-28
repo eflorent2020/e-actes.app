@@ -79,6 +79,8 @@ tags:
       The model router (CONCEPTION-model-router.md §4): base URL `https://api.alex-app.fr/llm/v1`, an `alx_` API key
       in `Authorization: Bearer`. Errors in the OpenAI format (`{"error":{"message","type","param","code"}}`), not
       RFC 9457, with `x-should-retry`.
+  - name: Payments (test provider)
+    description: The fake payment provider's pages and commands (development and tests only).
   - name: Admin security
     description: |
       Second factor of the administrators: TOTP (RFC 6238, 6 digits, 30 s) from an authenticator app, recovery
@@ -2323,6 +2325,941 @@ paths:
         '401': { $ref: '#/components/responses/OtpProblem' }
         '403': { $ref: '#/components/responses/OtpProblem' }
 
+  /account/billing/checkout:
+    post:
+      tags: [Billing]
+      operationId: billingCheckout
+      summary: 'Buy or subscribe: the provider''s payment page'
+      description: |
+        A one-off order or a subscription (with `trial` when the price has one). Needs the billing profile (409 `BILLING_PROFILE_REQUIRED`) and the seller's identity (503 `BILLING_NOT_CONFIGURED`); 409 `ALREADY_SUBSCRIBED`, `TRIAL_ALREADY_USED` (one trial per SIREN and family), `TOO_MANY_PENDING`; 403 `NOT_ELIGIBLE`; 503 `BILLING_DISABLED`. Nothing is granted until the provider's signed event.
+      security:
+        - session: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CheckoutRequest' }
+      responses:
+        '201':
+          description: Done.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CheckoutResponse' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { description: Not found. }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '403': { description: Not eligible. }
+        '503': { description: Billing not configured or disabled. }
+
+  /account/billing/orders:
+    get:
+      tags: [Billing]
+      operationId: billingOrders
+      summary: 'The account''s orders'
+      security:
+        - session: []
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/BillingOrder' } }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+
+  /account/billing/orders/{orderId}:
+    get:
+      tags: [Billing]
+      operationId: billingOrder
+      summary: 'One order (the page polls it after the payment page)'
+      security:
+        - session: []
+      parameters:
+        - { name: orderId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BillingOrder' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { description: Not found. }
+
+  /account/billing/subscriptions:
+    get:
+      tags: [Billing]
+      operationId: billingSubscriptions
+      summary: 'The account''s subscriptions'
+      security:
+        - session: []
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/BillingSubscription' } }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+
+  /account/billing/subscriptions/{subscriptionId}/change:
+    post:
+      tags: [Billing]
+      operationId: billingChangeSubscription
+      summary: 'Change offer: upgrade now (prorated), downgrade at the period''s end'
+      description: |
+        During a trial: immediate, without proration. An upgrade is applied at the provider's confirmation, with an invoice of the prorated amount.
+      security:
+        - session: []
+      parameters:
+        - { name: subscriptionId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SubscriptionChangeRequest' }
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SubscriptionChange' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { description: Not found. }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '403': { description: Not eligible. }
+
+  /account/billing/subscriptions/{subscriptionId}/pending-change:
+    delete:
+      tags: [Billing]
+      operationId: billingCancelPendingChange
+      summary: 'Cancel a scheduled downgrade'
+      security:
+        - session: []
+      parameters:
+        - { name: subscriptionId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BillingSubscription' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { description: No change scheduled. }
+
+  /account/billing/portal:
+    post:
+      tags: [Billing]
+      operationId: billingPortal
+      summary: 'The provider''s customer portal (payment method, cancellation)'
+      security:
+        - session: []
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: object, properties: { url: { type: string, format: uri } } }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+
+  /account/billing/invoices:
+    get:
+      tags: [Billing]
+      operationId: billingInvoices
+      summary: 'The account''s invoices and credit notes'
+      security:
+        - session: []
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/BillingInvoice' } }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+
+  /account/billing/invoices/{invoiceId}.pdf:
+    get:
+      tags: [Billing]
+      operationId: billingInvoicePdf
+      summary: 'Download an invoice (Factur-X: PDF/A-3 with its CII XML), holder only'
+      security:
+        - session: []
+      parameters:
+        - { name: invoiceId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: The Factur-X PDF.
+          content:
+            application/pdf:
+              schema: { type: string, format: binary }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { description: Not found (or not the holder's). }
+
+  /payments/webhook/{provider}:
+    post:
+      tags: [Billing]
+      operationId: paymentWebhook
+      summary: 'The payment provider''s events (signed)'
+      description: |
+        Raw body kept for the signature: 400 when it does not verify (nothing written); recorded once per event id; 500 when processing failed (the provider sends it again).
+      security: []  # public
+      parameters:
+        - { name: provider, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object }
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: object, properties: { status: { type: string, enum: [PROCESSED, IGNORED] } } }
+        '400': { description: Bad signature. }
+        '500': { description: Processing failed. }
+
+  /payments/fake/checkout/{checkoutId}:
+    get:
+      tags: [Payments (test provider)]
+      operationId: fakeCheckoutPage
+      summary: 'Test payment page (Pay / Refuse / Abandon / SEPA)'
+      description: |
+        Only with `ALEX_PAYMENT_PROVIDER=fake` (development, tests), never in live mode: sends the same signed event a real provider would.
+      security: []  # public
+      parameters:
+        - { name: checkoutId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: An HTML page.
+          content:
+            text/html:
+              schema: { type: string }
+
+  /payments/fake/checkout/{checkoutId}/{action}:
+    post:
+      tags: [Payments (test provider)]
+      operationId: fakeCheckoutAction
+      summary: 'Test payment page: pay, refuse, abandon, sepa'
+      description: |
+        Only with `ALEX_PAYMENT_PROVIDER=fake` (development, tests), never in live mode: sends the same signed event a real provider would.
+      security: []  # public
+      parameters:
+        - { name: checkoutId, in: path, required: true, schema: { type: string } }
+        - { name: action, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: object }
+        '404': { description: Unknown. }
+
+  /payments/fake/subscriptions/{subscriptionId}/{action}:
+    post:
+      tags: [Payments (test provider)]
+      operationId: fakeSubscriptionAction
+      summary: 'Test commands on a subscription: convert, renew, past-due, cancel, action-required, processing'
+      description: |
+        Only with `ALEX_PAYMENT_PROVIDER=fake` (development, tests), never in live mode: sends the same signed event a real provider would.
+      security: []  # public
+      parameters:
+        - { name: subscriptionId, in: path, required: true, schema: { type: string } }
+        - { name: action, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: object }
+        '404': { description: Unknown. }
+
+  /payments/fake/payments/{paymentId}/{action}:
+    post:
+      tags: [Payments (test provider)]
+      operationId: fakePaymentAction
+      summary: 'Test commands on a payment: dispute-open, dispute-won, dispute-lost'
+      description: |
+        Only with `ALEX_PAYMENT_PROVIDER=fake` (development, tests), never in live mode: sends the same signed event a real provider would.
+      security: []  # public
+      parameters:
+        - { name: paymentId, in: path, required: true, schema: { type: string } }
+        - { name: action, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: object }
+        '404': { description: Unknown. }
+
+  /payments/fake/portal/{customerId}:
+    get:
+      tags: [Payments (test provider)]
+      operationId: fakePortal
+      summary: 'Test customer portal'
+      description: |
+        Only with `ALEX_PAYMENT_PROVIDER=fake` (development, tests), never in live mode: sends the same signed event a real provider would.
+      security: []  # public
+      parameters:
+        - { name: customerId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: An HTML page.
+          content:
+            text/html:
+              schema: { type: string }
+
+  /admin/billing/subscriptions:
+    get:
+      tags: [Billing — admin]
+      operationId: adminBillingSubscriptions
+      summary: 'Subscriptions (query: status, product, userId)'
+      security:
+        - session: []
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/AdminSubscription' } }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+
+  /admin/users/{userId}/subscriptions:
+    get:
+      tags: [Billing — admin]
+      operationId: adminUserSubscriptions
+      summary: 'A user''s subscriptions'
+      security:
+        - session: []
+      parameters:
+        - { name: userId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/AdminSubscription' } }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+
+  /admin/billing/subscriptions/{subscriptionId}/cancel:
+    post:
+      tags: [Billing — admin]
+      operationId: adminCancelSubscription
+      summary: 'Cancel a subscription, at the period''s end (default) or now'
+      description: |
+        Sensitive: needs a TOTP step-up of the last 5 minutes (403 `STEP_UP_REQUIRED`), recorded and announced to every administrator.
+      security:
+        - session: []
+      parameters:
+        - { name: subscriptionId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, properties: { atPeriodEnd: { type: boolean, default: true } } }
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BillingSubscription' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+        '404': { description: Not found. }
+
+  /admin/billing/subscriptions/{subscriptionId}/extend-trial:
+    post:
+      tags: [Billing — admin]
+      operationId: adminExtendTrial
+      summary: 'Extend a trial (1 to 90 days)'
+      description: |
+        Sensitive: needs a TOTP step-up of the last 5 minutes (403 `STEP_UP_REQUIRED`), recorded and announced to every administrator.
+      security:
+        - session: []
+      parameters:
+        - { name: subscriptionId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [days], properties: { days: { type: integer, minimum: 1, maximum: 90 } } }
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BillingSubscription' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+        '404': { description: Not found. }
+
+  /admin/billing/products/{productId}/migrate-subscribers:
+    post:
+      tags: [Billing — admin]
+      operationId: adminMigrateSubscribers
+      summary: 'Move a product''s subscribers to its new price at their next period (emailed)'
+      description: |
+        Sensitive: needs a TOTP step-up of the last 5 minutes (403 `STEP_UP_REQUIRED`), recorded and announced to every administrator.
+      security:
+        - session: []
+      parameters:
+        - { name: productId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [toPriceId], properties: { toPriceId: { type: string, format: uuid } } }
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: object, properties: { subscriptions: { type: integer } } }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+        '404': { description: Not found. }
+
+  /admin/billing/trials:
+    get:
+      tags: [Billing — admin]
+      operationId: adminTrials
+      summary: 'Trials used (query: siren)'
+      security:
+        - session: []
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: array, items: { type: object } }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+
+  /admin/billing/trials/{trialId}:
+    delete:
+      tags: [Billing — admin]
+      operationId: adminResetTrial
+      summary: 'Allow a new trial for this SIREN (reason required)'
+      description: |
+        Sensitive: needs a TOTP step-up of the last 5 minutes (403 `STEP_UP_REQUIRED`), recorded and announced to every administrator.
+      security:
+        - session: []
+      parameters:
+        - { name: trialId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [reason], properties: { reason: { type: string } } }
+      responses:
+        '204': { description: Done. }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+        '404': { description: Not found. }
+
+  /admin/billing/orders:
+    get:
+      tags: [Billing — admin]
+      operationId: adminOrders
+      summary: 'Orders (query: status, from, to, userId)'
+      security:
+        - session: []
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: array, items: { type: object } }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+
+  /admin/billing/orders/{orderId}:
+    get:
+      tags: [Billing — admin]
+      operationId: adminOrder
+      summary: 'An order with its invoice and payment events'
+      security:
+        - session: []
+      parameters:
+        - { name: orderId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: object }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+        '404': { description: Not found. }
+
+  /admin/billing/orders/{orderId}/refund:
+    post:
+      tags: [Billing — admin]
+      operationId: adminRefund
+      summary: 'Refund an order (all of what remains by default); applied at the provider''s confirmation, with a credit note'
+      description: |
+        Sensitive: needs a TOTP step-up of the last 5 minutes (403 `STEP_UP_REQUIRED`), recorded and announced to every administrator.
+      security:
+        - session: []
+      parameters:
+        - { name: orderId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RefundRequest' }
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: object }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+        '404': { description: Not found. }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /admin/billing/invoices:
+    get:
+      tags: [Billing — admin]
+      operationId: adminInvoices
+      summary: 'Invoices and credit notes (query: from, to, kind, userId)'
+      security:
+        - session: []
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/InvoiceRow' } }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+
+  /admin/billing/invoices/sequence-check:
+    get:
+      tags: [Billing — admin]
+      operationId: adminInvoiceSequence
+      summary: 'Numbering per series and year (gaps should be 0)'
+      security:
+        - session: []
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: array, items: { type: object } }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+
+  /admin/billing/invoices/export:
+    get:
+      tags: [Billing — admin]
+      operationId: adminInvoiceExport
+      summary: 'The accountant''s export (CSV; query: from, to)'
+      security:
+        - session: []
+      responses:
+        '200':
+          description: CSV, `;`-separated, amounts in euros.
+          content:
+            text/csv:
+              schema: { type: string }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+
+  /admin/billing/invoices/{invoiceId}:
+    get:
+      tags: [Billing — admin]
+      operationId: adminInvoice
+      summary: 'An invoice or credit note'
+      security:
+        - session: []
+      parameters:
+        - { name: invoiceId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/InvoiceRow' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+        '404': { description: Not found. }
+
+  /admin/billing/invoices/{invoiceId}.pdf:
+    get:
+      tags: [Billing — admin]
+      operationId: adminInvoicePdf
+      summary: 'An invoice''s Factur-X PDF'
+      security:
+        - session: []
+      parameters:
+        - { name: invoiceId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: The Factur-X PDF.
+          content:
+            application/pdf:
+              schema: { type: string, format: binary }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+        '404': { description: Not found. }
+
+  /admin/billing/invoices/{invoiceId}/credit-note:
+    post:
+      tags: [Billing — admin]
+      operationId: adminCreditNote
+      summary: 'A credit note on an invoice (invoices themselves never change)'
+      description: |
+        Sensitive: needs a TOTP step-up of the last 5 minutes (403 `STEP_UP_REQUIRED`), recorded and announced to every administrator.
+      security:
+        - session: []
+      parameters:
+        - { name: invoiceId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [amountCents, reason], properties: { amountCents: { type: integer, description: 'Including VAT.' }, reason: { type: string } } }
+      responses:
+        '201':
+          description: Done.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/InvoiceRow' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+        '404': { description: Not found. }
+
+  /admin/billing/seller:
+    get:
+      tags: [Billing — admin]
+      operationId: adminSellers
+      summary: 'The seller''s identity on invoices, every version'
+      security:
+        - session: []
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Seller' } }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+    post:
+      tags: [Billing — admin]
+      operationId: adminAddSeller
+      summary: 'A new version of the seller''s identity (from now on; used versions never change)'
+      description: |
+        Sensitive: needs a TOTP step-up of the last 5 minutes (403 `STEP_UP_REQUIRED`), recorded and announced to every administrator.
+      security:
+        - session: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SellerRequest' }
+      responses:
+        '201':
+          description: Done.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Seller' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+
+  /admin/billing/seller/preview:
+    post:
+      tags: [Billing — admin]
+      operationId: adminSellerPreview
+      summary: 'A specimen invoice with the current seller (no number taken)'
+      security:
+        - session: []
+      responses:
+        '200':
+          description: The Factur-X PDF.
+          content:
+            application/pdf:
+              schema: { type: string, format: binary }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+        '503': { description: No seller yet. }
+
+  /admin/billing/einvoicing:
+    get:
+      tags: [Billing — admin]
+      operationId: adminEinvoicingPlatforms
+      summary: 'E-invoicing platforms (never the credentials)'
+      security:
+        - session: []
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/EInvoicingPlatform' } }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+    post:
+      tags: [Billing — admin]
+      operationId: adminCreateEinvoicingPlatform
+      summary: 'Declare an e-invoicing platform'
+      security:
+        - session: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/EInvoicingPlatformRequest' }
+      responses:
+        '201':
+          description: Done.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EInvoicingPlatform' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+
+  /admin/billing/einvoicing/{platformId}:
+    patch:
+      tags: [Billing — admin]
+      operationId: adminUpdateEinvoicingPlatform
+      summary: 'Change a platform''s name, URL or mode'
+      security:
+        - session: []
+      parameters:
+        - { name: platformId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/EInvoicingPlatformRequest' }
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EInvoicingPlatform' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+        '404': { description: Not found. }
+
+  /admin/billing/einvoicing/{platformId}/credentials:
+    put:
+      tags: [Billing — admin]
+      operationId: adminEinvoicingCredentials
+      summary: 'Set the platform''s credentials (write-only, encrypted)'
+      description: |
+        Sensitive: needs a TOTP step-up of the last 5 minutes (403 `STEP_UP_REQUIRED`), recorded and announced to every administrator.
+      security:
+        - session: []
+      parameters:
+        - { name: platformId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [credentials], properties: { credentials: { type: string, writeOnly: true } } }
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EInvoicingPlatform' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+        '404': { description: Not found. }
+        '503': { description: No master key. }
+
+  /admin/billing/einvoicing/{platformId}/test:
+    post:
+      tags: [Billing — admin]
+      operationId: adminTestEinvoicingPlatform
+      summary: 'Check the configuration (transmission arrives with lot 9)'
+      security:
+        - session: []
+      parameters:
+        - { name: platformId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EInvoicingPlatform' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+        '404': { description: Not found. }
+
+  /admin/billing/einvoicing/{platformId}/activate:
+    post:
+      tags: [Billing — admin]
+      operationId: adminActivateEinvoicingPlatform
+      summary: 'Make it the active platform (one at most)'
+      description: |
+        Sensitive: needs a TOTP step-up of the last 5 minutes (403 `STEP_UP_REQUIRED`), recorded and announced to every administrator.
+      security:
+        - session: []
+      parameters:
+        - { name: platformId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EInvoicingPlatform' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+        '404': { description: Not found. }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /admin/billing/events:
+    get:
+      tags: [Billing — admin]
+      operationId: adminPaymentEvents
+      summary: 'Payment events (query: status, type, from, to)'
+      security:
+        - session: []
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: array, items: { type: object } }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+
+  /admin/billing/events/{provider}/{eventId}:
+    get:
+      tags: [Billing — admin]
+      operationId: adminPaymentEvent
+      summary: 'A payment event with its payload'
+      security:
+        - session: []
+      parameters:
+        - { name: provider, in: path, required: true, schema: { type: string } }
+        - { name: eventId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: object }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+        '404': { description: Not found. }
+
+  /admin/billing/events/{provider}/{eventId}/replay:
+    post:
+      tags: [Billing — admin]
+      operationId: adminReplayPaymentEvent
+      summary: 'Process an event again (read again at the provider)'
+      security:
+        - session: []
+      parameters:
+        - { name: provider, in: path, required: true, schema: { type: string } }
+        - { name: eventId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: object, properties: { status: { type: string } } }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+        '404': { description: Not found. }
+
+  /admin/billing/provider/test:
+    post:
+      tags: [Billing — admin]
+      operationId: adminPaymentProviderTest
+      summary: 'The payment provider''s health check'
+      security:
+        - session: []
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: object }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+        '503': { description: Payments disabled. }
+
+  /admin/billing/prices/{priceId}/check:
+    post:
+      tags: [Billing — admin]
+      operationId: adminCheckPrice
+      summary: 'Our price against the provider''s'
+      security:
+        - session: []
+      parameters:
+        - { name: priceId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: object }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+        '404': { description: Not found. }
+
+  /admin/billing/dashboard:
+    get:
+      tags: [Billing — admin]
+      operationId: adminBillingDashboard
+      summary: 'Revenue excluding VAT per product and month, subscribers, unpaid, disputes, deferred revenue (query: from, to)'
+      security:
+        - session: []
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: object }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+
   /account/devices:
     get:
       tags: [Desktop app]
@@ -4336,6 +5273,138 @@ components:
       properties:
         object: { type: string, enum: [list] }
         data: { type: array, items: { $ref: '#/components/schemas/LlmModel' } }
+    CheckoutRequest:
+      type: object
+      required: [priceId]
+      properties:
+        priceId: { type: string, format: uuid }
+        trial: { type: boolean, description: 'Start with the price''s trial (payment method collected, nothing charged).' }
+    CheckoutResponse:
+      type: object
+      properties:
+        orderId: { type: string, format: uuid, nullable: true }
+        subscriptionId: { type: string, format: uuid, nullable: true }
+        checkoutUrl: { type: string, format: uri }
+    BillingOrder:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        product: { type: string }
+        status: { type: string, enum: [CREATED, PENDING_PAYMENT, PAID, FAILED, EXPIRED, PARTIALLY_REFUNDED, REFUNDED, DISPUTED] }
+        amountHtCents: { type: integer }
+        vatCents: { type: integer }
+        totalCents: { type: integer }
+        refundedCents: { type: integer }
+        createdAt: { type: string, format: date-time }
+        paidAt: { type: string, format: date-time, nullable: true }
+        invoiceId: { type: string, format: uuid, nullable: true }
+    BillingSubscription:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        product: { type: string }
+        productCode: { type: string }
+        family: { type: string }
+        tier: { type: integer }
+        priceId: { type: string, format: uuid }
+        amountHtCents: { type: integer }
+        amountTtcCents: { type: integer }
+        interval: { type: string, enum: [MONTH, YEAR] }
+        status: { type: string, enum: [TRIALING, ACTIVE, PAST_DUE, CANCELED] }
+        trialEnd: { type: string, format: date-time, nullable: true }
+        currentPeriodStart: { type: string, format: date-time, nullable: true }
+        currentPeriodEnd: { type: string, format: date-time, nullable: true }
+        cancelAtPeriodEnd: { type: boolean }
+        pendingProduct: { type: string, nullable: true }
+        pendingPriceId: { type: string, format: uuid, nullable: true }
+        pendingChangeAt: { type: string, format: date-time, nullable: true }
+        paymentProcessing: { type: boolean, description: 'A SEPA debit is being confirmed.' }
+        graceUntil: { type: string, format: date-time, nullable: true }
+    SubscriptionChangeRequest:
+      type: object
+      required: [priceId]
+      properties:
+        priceId: { type: string, format: uuid }
+    SubscriptionChange:
+      type: object
+      properties:
+        effective: { type: string, enum: [NOW, PERIOD_END] }
+        at: { type: string, format: date-time }
+    BillingInvoice:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        number: { type: string, example: F2027-000123 }
+        kind: { type: string, enum: [INVOICE, CREDIT_NOTE] }
+        totalHtCents: { type: integer }
+        totalVatCents: { type: integer }
+        totalTtcCents: { type: integer }
+        issuedAt: { type: string, format: date-time }
+        paidAt: { type: string, format: date-time, nullable: true }
+        periodStart: { type: string, format: date-time, nullable: true }
+        periodEnd: { type: string, format: date-time, nullable: true }
+    InvoiceRow:
+      allOf:
+        - $ref: '#/components/schemas/BillingInvoice'
+        - type: object
+          properties:
+            userId: { type: string, format: uuid, nullable: true }
+            orderId: { type: string, format: uuid, nullable: true }
+            subscriptionId: { type: string, format: uuid, nullable: true }
+            correctsInvoiceId: { type: string, format: uuid, nullable: true }
+            einvoiceStatus: { type: string, enum: [NOT_REQUIRED, PENDING, SENT, ACCEPTED, REJECTED] }
+    AdminSubscription:
+      type: object
+      description: The subscription row, with the provider's identifiers and the frozen copy of the buyer.
+    RefundRequest:
+      type: object
+      required: [reason]
+      properties:
+        amountCents: { type: integer, description: 'Including VAT; what remains by default.' }
+        reason: { type: string }
+        force: { type: boolean, description: 'Let the fulfillment take back more than what remains unused.' }
+    SellerRequest:
+      type: object
+      required: [legalName, legalForm, address, siren, vatRegime, latePaymentTerms, contactEmail]
+      properties:
+        validFrom: { type: string, format: date-time }
+        legalName: { type: string }
+        legalForm: { type: string }
+        shareCapital: { type: string }
+        address: { type: string }
+        siren: { type: string }
+        siret: { type: string }
+        rcs: { type: string }
+        vatNumber: { type: string, description: Required with the STANDARD regime. }
+        vatRegime: { type: string, enum: [STANDARD, FRANCHISE] }
+        vatOnDebits: { type: boolean }
+        latePaymentTerms: { type: string }
+        contactEmail: { type: string, format: email }
+    Seller:
+      allOf:
+        - $ref: '#/components/schemas/SellerRequest'
+        - type: object
+          properties:
+            id: { type: integer }
+    EInvoicingPlatformRequest:
+      type: object
+      properties:
+        code: { type: string }
+        displayName: { type: string }
+        apiBaseUrl: { type: string, format: uri }
+        mode: { type: string, enum: [TEST, LIVE] }
+    EInvoicingPlatform:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        code: { type: string }
+        displayName: { type: string }
+        apiBaseUrl: { type: string, format: uri }
+        mode: { type: string, enum: [TEST, LIVE] }
+        credentialsSet: { type: boolean }
+        active: { type: boolean }
+        lastTestAt: { type: string, format: date-time, nullable: true }
+        lastTestResult: { type: string, nullable: true }
     OtpCodeRequest:
       type: object
       description: The 6 digits of the app, or one recovery code (case, spaces and dashes ignored).

@@ -53,7 +53,7 @@ public class SecurityConfig {
                         // would carry no token. The token outlives the requests of a session.
                         .sessionAuthenticationStrategy(new NullAuthenticatedSessionStrategy())
                         .ignoringRequestMatchers("/oauth/token", "/oauth/revoke", "/backup/v1/**", "/desktop/v1/**",
-                                "/desktop/llm/v1/**"))
+                                "/desktop/llm/v1/**", "/payments/webhook/**", "/payments/fake/**"))
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .httpBasic(AbstractHttpConfigurer::disable)
                 .formLogin(AbstractHttpConfigurer::disable)

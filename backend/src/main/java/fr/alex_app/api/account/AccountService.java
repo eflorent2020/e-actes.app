@@ -60,10 +60,24 @@ public class AccountService {
     private final fr.alex_app.api.security.otp.OtpRepository otps;
     private final Clock clock;
 
+    /** The billing profile changed: copied to the payment provider (billing's CustomerSync). */
+    public record BillingProfileSaved(UUID userId) {
+    }
+
+    /**
+     * An account is about to be deleted, inside the deleting transaction: billing ends its subscriptions at the
+     * provider and keeps its accounting rows, anonymised (CONCEPTION-facturation.md §F12).
+     */
+    public record AccountDeleting(UUID userId) {
+    }
+
+    private final org.springframework.context.ApplicationEventPublisher publisher;
+
     public AccountService(UserRepository users, UserTokenRepository tokens, SessionRepository sessions,
             GrantRepository grants, PasswordService passwords, Outbox outbox, RateLimiter limiter,
             BillingRepository billing, BackupPurge backupPurge, fr.alex_app.api.security.otp.OtpRepository otps,
-            AlexProperties properties, Clock clock) {
+            AlexProperties properties, Clock clock, org.springframework.context.ApplicationEventPublisher publisher) {
+        this.publisher = publisher;
         this.users = users;
         this.tokens = tokens;
         this.sessions = sessions;
@@ -204,7 +218,9 @@ public class AccountService {
         String vatNumber = BillingRules.vatNumber(body.vatNumber());
         users.findById(userId).orElseThrow(ApiException::unauthenticated);
         Instant now = clock.instant();
-        return billing.save(userId, new Billing(company, address, siren, siret, vatNumber, null), now);
+        Billing saved = billing.save(userId, new Billing(company, address, siren, siret, vatNumber, null), now);
+        publisher.publishEvent(new BillingProfileSaved(userId));
+        return saved;
     }
 
     @Transactional
@@ -243,6 +259,7 @@ public class AccountService {
         UUID userId = tokens.consume(token, Purpose.DELETE_ACCOUNT, now).orElseThrow(ApiException::invalidToken);
         User user = users.lockById(userId).orElseThrow(ApiException::invalidToken);
         outbox.enqueue(userId, user.email(), Template.ACCOUNT_DELETED, user.locale(), Map.of(), now);
+        publisher.publishEvent(new AccountDeleting(userId));
         backupPurge.beforeAccountDeletion(userId);
         users.delete(userId);
     }

@@ -129,6 +129,14 @@ settings through `/admin/llm/**` and `/admin/settings` (`backend/CONCEPTION-mode
 provider key without downtime: add the new key, test it (`POST …/keys/{id}/test`), give it rank 1, then remove the
 old one. `/llm/v1/**` is open (metering deployed); `ALEX_LLM_ENABLED=false` closes it.
 
+**Billing (account purchases).** Payments are off in production (`ALEX_PAYMENT_PROVIDER=disabled`) until the Stripe
+adapter (lot 8); locally `docker-compose.yml` runs the fake provider (`/api/payments/fake/checkout/…`: Pay / Refuse /
+Abandon, no money). Before opening sales: enter the seller's identity (`POST /admin/billing/seller`, check the specimen
+`POST /admin/billing/seller/preview`), the products and prices (`backend/CONCEPTION-facturation.md` §F19). Invoices are
+Factur-X, numbered without gaps, immutable (a credit note corrects them). `ALEX_BILLING_MASTER_KEY` (generated once in
+`.env`) encrypts the e-invoicing platform's credentials. Backups are open to `CUSTOMER` (subscribers) and kept 30 days
+after a subscription ends.
+
 **Desktop app tokens (for ocr and mcp).** Issuer `https://api.alex-app.fr`; public keys at
 `https://api.alex-app.fr/.well-known/jwks.json` (ES256, rotated every 24 h, in memory only: an API restart
 changes them, clients refresh). Audiences `https://ocr.alex-app.fr` (scope `ocr:convert`) and

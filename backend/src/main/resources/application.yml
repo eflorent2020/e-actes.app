@@ -98,10 +98,10 @@ alex:
         roles: [CUSTOMER, FREEBIE]
         aliases: [https://mcp.alex-app.fr/mcp]
       # The backup (plugin's BACKUP-SPEC.md): served by this API under /backup/v1; the URI is the audience, not a
-      # separate host. Closed beta: BACKUP_BETA only.
+      # separate host. The beta testers and the subscribers (CONCEPTION-facturation.md §F19).
       - uri: https://api.alex-app.fr/backup
         scope: backup:rw
-        roles: [BACKUP_BETA]
+        roles: [BACKUP_BETA, CUSTOMER]
       # The account, written by the desktop app (its billing identity, from the plugin's settings): every account.
       - uri: https://api.alex-app.fr/account
         scope: account:billing
@@ -121,6 +121,15 @@ alex:
     master-key: ${ALEX_LLM_MASTER_KEY:}
     key-id: "1"
     upstream-guard: STRICT
+  # Payments (CONCEPTION-facturation.md §F8): `fake` (development, tests: no money, signed local events), `stripe`
+  # (lot 8) or `disabled`. The secret key has restricted rights; `mode` (test / live) is checked against each event.
+  # `master-key` (32 bytes, base64) encrypts the e-invoicing platform's credentials (optional until it is set up).
+  billing:
+    provider: ${ALEX_PAYMENT_PROVIDER:disabled}
+    secret-key: ${ALEX_PAYMENT_SECRET_KEY:}
+    webhook-secret: ${ALEX_PAYMENT_WEBHOOK_SECRET:}
+    mode: ${ALEX_PAYMENT_MODE:test}
+    master-key: ${ALEX_BILLING_MASTER_KEY:}
   # Administrators' second factor (CONCEPTION-admin-otp.md): TOTP for every /admin/** route, a fresh code for the
   # sensitive actions. The master key (32 bytes, base64) encrypts the TOTP secrets: without it no admin can enrol.
   admin-mfa:

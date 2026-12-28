@@ -23,6 +23,13 @@ services:
       ALEX_OTP_MASTER_KEY: ${ALEX_OTP_MASTER_KEY:?set ALEX_OTP_MASTER_KEY in .env (deploy/install.sh generates it)}
       # Encrypts the model providers' API keys (CONCEPTION-model-router.md §5.3): generated once, never changed.
       ALEX_LLM_MASTER_KEY: ${ALEX_LLM_MASTER_KEY:?set ALEX_LLM_MASTER_KEY in .env (deploy/install.sh generates it)}
+      # Payments (CONCEPTION-facturation.md §F8): disabled until the Stripe adapter (lot 8) is configured.
+      ALEX_PAYMENT_PROVIDER: ${ALEX_PAYMENT_PROVIDER:-disabled}
+      ALEX_PAYMENT_SECRET_KEY: ${ALEX_PAYMENT_SECRET_KEY:-}
+      ALEX_PAYMENT_WEBHOOK_SECRET: ${ALEX_PAYMENT_WEBHOOK_SECRET:-}
+      ALEX_PAYMENT_MODE: ${ALEX_PAYMENT_MODE:-live}
+      # Encrypts the e-invoicing platform's credentials: generated once by install.sh.
+      ALEX_BILLING_MASTER_KEY: ${ALEX_BILLING_MASTER_KEY:-}
     mem_limit: ${API_MEM_LIMIT:-512m}
     cpus: ${API_CPUS:-1}
     networks:

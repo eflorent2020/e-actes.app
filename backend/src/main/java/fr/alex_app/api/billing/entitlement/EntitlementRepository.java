@@ -56,6 +56,12 @@ public class EntitlementRepository {
                 .param("code", productCode).param("now", ts(now)).query(this::map).list();
     }
 
+    public List<Entitlement> liveOfSubscription(UUID subscriptionId, Instant now) {
+        return jdbc.sql(SELECT + """
+                 WHERE e.subscription_id = :s AND e.ended_at IS NULL AND (e.valid_until IS NULL OR e.valid_until > :now)""")
+                .param("s", subscriptionId).param("now", ts(now)).query(this::map).list();
+    }
+
     public List<String> liveRoles(UUID userId, Instant now) {
         return jdbc.sql("""
                 SELECT DISTINCT role FROM entitlement WHERE user_id = :user AND ended_at IS NULL

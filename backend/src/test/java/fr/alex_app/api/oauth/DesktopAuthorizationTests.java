@@ -175,7 +175,7 @@ class DesktopAuthorizationTests extends IntegrationTest {
     @Test
     void aServiceOutsideTheOfferIsApprovedThenUsableOnceTheRoleIsGrantedWithoutANewConsent() throws Exception {
         String email = uniqueEmail();
-        Cookie session = registeredUser(email, "USER", "CUSTOMER");
+        Cookie session = registeredUser(email, "USER", "FREEBIE");
         DesktopApp app = new DesktopApp();
         Exchange first = exchange(app, approve(session, app, null, OCR, BACKUP), OCR);
         assertThat(first.status()).isEqualTo(200);
@@ -183,7 +183,7 @@ class DesktopAuthorizationTests extends IntegrationTest {
         Exchange refused = refresh(app, first.refreshToken(), BACKUP, first.nonce());
         assertThat(refused.error()).isEqualTo("invalid_target");
         // the beta is opened to the account: the same device gets backup tokens, no new consent
-        jdbc.update("UPDATE app_user SET roles = '{USER,CUSTOMER,BACKUP_BETA}' WHERE email = ?", email);
+        jdbc.update("UPDATE app_user SET roles = '{USER,FREEBIE,BACKUP_BETA}' WHERE email = ?", email);
         Exchange ocr = refresh(app, first.refreshToken(), OCR, refused.nonce());
         Exchange backup = refresh(app, ocr.refreshToken(), BACKUP, ocr.nonce());
         assertThat(backup.status()).isEqualTo(200);
@@ -240,7 +240,7 @@ class DesktopAuthorizationTests extends IntegrationTest {
         mvc.perform(postJson("/oauth/authorize/check", request(app, OCR)).cookie(plainUser))
                 .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("RESOURCE_NOT_ALLOWED"));
 
-        Cookie customer = registeredUser(uniqueEmail(), "USER", "CUSTOMER");
+        Cookie customer = registeredUser(uniqueEmail(), "USER", "FREEBIE");
         mvc.perform(postJson("/oauth/authorize/check", request(app, OCR)
                 .replace("http://127.0.0.1:53682/callback", "http://localhost:53682/callback")).cookie(customer))
                 .andExpect(status().isBadRequest());

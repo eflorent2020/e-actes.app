@@ -255,8 +255,8 @@ class BackupFoundationTests extends IntegrationTest {
                 .header("DPoP", thief.proof("GET", url, token)).header("X-Alex-Client", CLIENT))
                 .andExpect(status().isUnauthorized());
 
-        // roles: a token without BACKUP_BETA is a 403
-        BackupDevice customer = new BackupDevice(issuer, grants, account("USER", "CUSTOMER"), "USER", "CUSTOMER");
+        // roles: a token without BACKUP_BETA nor CUSTOMER (subscribers, CONCEPTION-facturation.md §F19) is a 403
+        BackupDevice customer = new BackupDevice(issuer, grants, account("USER", "FREEBIE"), "USER", "FREEBIE");
         mvc.perform(customer.call(HttpMethod.GET, "/backup/v1/usage")).andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value("FORBIDDEN"));
 

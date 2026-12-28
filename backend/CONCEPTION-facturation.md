@@ -315,7 +315,10 @@ avec n° de TVA : autoliquidation). Aucun détail technique (tokens, modèles).
 
 **Format** : **Factur-X** (PDF/A-3 + XML CII, profil EN 16931), généré **une fois**, stocké en base (`pdf` +
 SHA-256) ; **immuable** (trigger : aucune modification hors statut de transmission, aucune suppression).
-Bibliothèque envisagée : Mustangproject (Apache 2.0, PDFBox) — nouvelle dépendance à valider ; XML validé en test.
+Bibliothèque : **Apache PDFBox 3.0.5** seule (Apache 2.0, ~3,9 Mo, police Liberation Sans intégrée, profil sRGB du
+JDK) avec le XML CII écrit par `FacturX` ; Mustangproject, envisagé d'abord, a été écarté (FOP, Batik, Saxon et
+Jackson 2 : trop lourd pour le conteneur de 512 Mo). XML contrôlé en test (bien formé, totaux, mentions) ; la
+validation par le validateur officiel EN 16931 (Schematron) reste à brancher en CI.
 
 ## F11. Facturation électronique
 

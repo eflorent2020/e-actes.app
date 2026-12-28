@@ -28,6 +28,13 @@ public class FulfillmentRegistry {
         return product.fulfillments().stream().map(byCode::get).filter(java.util.Objects::nonNull).toList();
     }
 
+    /** Both products' fulfillments, once each (a change of level). */
+    public List<Fulfillment> union(BillingProduct a, BillingProduct b) {
+        java.util.LinkedHashSet<Fulfillment> all = new java.util.LinkedHashSet<>(of(a));
+        all.addAll(of(b));
+        return List.copyOf(all);
+    }
+
     /** Unknown codes and each fulfillment's own objections. */
     public List<String> problems(BillingProduct product) {
         List<String> out = new ArrayList<>();

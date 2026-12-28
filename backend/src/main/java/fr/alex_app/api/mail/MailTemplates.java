@@ -177,6 +177,67 @@ final class MailTemplates {
             case LLM_ADMIN_PROVIDER_KEY_REJECTED -> new Copy("Administration : clé de fournisseur refusée",
                     "Le fournisseur refuse la clé {key} (401/403) : elle a été mise à l'écart.", "",
                     "Remplacez-la dans l'administration (elle est probablement révoquée).");
+            case BILLING_ORDER_PAID -> new Copy("Paiement reçu : {product}",
+                    "Votre paiement de {amount} pour « {product} » est confirmé. La facture {number} est disponible dans votre compte.",
+                    "Voir mes factures", "Merci de votre confiance.");
+            case BILLING_PAYMENT_FAILED -> new Copy("Paiement refusé : {product}",
+                    "Le paiement pour « {product} » n'a pas abouti.", "Mettre à jour mon moyen de paiement",
+                    "Aucune somme n'a été prélevée pour ce paiement.");
+            case BILLING_PAYMENT_ACTION_REQUIRED -> new Copy("Validez votre paiement : {product}",
+                    "Votre banque demande une validation pour le paiement de « {product} ».", "Valider le paiement",
+                    "Sans validation, l'abonnement passera en impayé à la fin du délai de grâce.");
+            case BILLING_TRIAL_STARTED -> new Copy("Votre essai de {product} commence",
+                    "Votre essai gratuit de « {product} » est ouvert jusqu'au {date}. Rien n'est prélevé pendant l'essai.",
+                    "Voir mon abonnement", "Sans résiliation, la première échéance sera prélevée à la fin de l'essai.");
+            case BILLING_TRIAL_ENDING -> new Copy("Votre essai de {product} se termine le {date}",
+                    "Votre essai gratuit de « {product} » se termine le {date} ; la première échéance sera alors prélevée.",
+                    "Gérer mon abonnement", "Vous pouvez résilier avant cette date depuis votre compte.");
+            case BILLING_TRIAL_CONVERTED -> new Copy("Votre abonnement {product} continue",
+                    "Votre essai s'est terminé et votre abonnement « {product} » est actif jusqu'au {date}.",
+                    "Voir mes factures", "La première facture est disponible dans votre compte.");
+            case BILLING_SUBSCRIPTION_STARTED -> new Copy("Votre abonnement {product} est actif",
+                    "Votre abonnement « {product} » est actif jusqu'au {date}, puis renouvelé automatiquement.",
+                    "Voir mon abonnement", "La facture est disponible dans votre compte.");
+            case BILLING_SUBSCRIPTION_RENEWED -> new Copy("Abonnement renouvelé : {product}",
+                    "Votre abonnement « {product} » est renouvelé jusqu'au {date}.", "Voir mes factures",
+                    "La facture de la période est disponible dans votre compte.");
+            case BILLING_SUBSCRIPTION_PAST_DUE -> new Copy("Échéance impayée : {product}",
+                    "L'échéance de votre abonnement « {product} » n'a pas pu être prélevée. Votre accès est maintenu "
+                            + "jusqu'au {date}.", "Mettre à jour mon moyen de paiement",
+                    "De nouvelles tentatives de prélèvement auront lieu d'ici là.");
+            case BILLING_SUBSCRIPTION_ENDED -> new Copy("Votre abonnement {product} a pris fin",
+                    "Votre abonnement « {product} » a pris fin.", "Voir les offres",
+                    "Vous pouvez vous réabonner à tout moment depuis votre compte.");
+            case BILLING_PLAN_CHANGE_SCHEDULED -> new Copy("Changement d'offre prévu le {date}",
+                    "Votre abonnement passera à l'offre « {product} » le {date}, à la fin de la période payée.",
+                    "Gérer mon abonnement", "Vous pouvez annuler ce changement d'ici là.");
+            case BILLING_SUBSCRIPTION_PRICE_CHANGE -> new Copy("Nouveau tarif de {product} au {date}",
+                    "Le tarif de votre abonnement « {product} » passera à {amount} TTC à partir du {date}.",
+                    "Gérer mon abonnement", "Vous pouvez résilier avant cette date depuis votre compte.");
+            case BILLING_REFUND_ISSUED -> new Copy("Remboursement de {amount}",
+                    "Un remboursement de {amount} pour « {product} » a été effectué ; l'avoir est disponible dans votre compte.",
+                    "Voir mes factures", "Le délai de crédit dépend de votre banque.");
+            case BILLING_INVOICE_ISSUED -> new Copy("Nouveau document {number}",
+                    "Le document {number} est disponible dans votre compte.", "Voir mes factures",
+                    "Il se télécharge depuis votre compte uniquement.");
+            case BILLING_ADMIN_PAYMENT_ANOMALY -> new Copy("Administration : anomalie de paiement",
+                    "Paiement inattendu pour {target} : attendu {expected}, reçu {received}.", "",
+                    "Vérifiez le paiement chez le prestataire ; rien n'a été accordé.");
+            case BILLING_ADMIN_DISPUTE -> new Copy("Administration : litige {state}",
+                    "Contestation bancaire ({state}) sur la commande {order}, montant {amount}.", "",
+                    "Répondez au litige chez le prestataire.");
+            case BILLING_ADMIN_FULFILLMENT_FAILED -> new Copy("Administration : événement de paiement en échec",
+                    "L'événement {event} ({type}) n'a pas pu être traité : {error}.", "",
+                    "Le prestataire le renverra ; il peut aussi être rejoué depuis l'administration.");
+            case BACKUP_RETENTION_STARTED -> new Copy("Vos sauvegardes sont conservées jusqu'au {date}",
+                    "Votre abonnement a pris fin : vos sauvegardes sont conservées jusqu'au {date}, puis effacées.",
+                    "Me réabonner", "En vous réabonnant d'ici là, vous les retrouvez intactes.");
+            case BACKUP_RETENTION_ENDING -> new Copy("Vos sauvegardes seront effacées le {date}",
+                    "Sans réabonnement, vos sauvegardes seront définitivement effacées le {date}.", "Me réabonner",
+                    "Cet effacement est définitif.");
+            case BACKUP_ERASED -> new Copy("Vos sauvegardes ont été effacées",
+                    "Vos sauvegardes ont été effacées, 30 jours après la fin de votre abonnement. Votre compte est conservé.",
+                    "Voir les offres", "Un nouvel abonnement repart d'une sauvegarde vide.");
         };
     }
 
@@ -293,6 +354,66 @@ final class MailTemplates {
             case LLM_ADMIN_PROVIDER_KEY_REJECTED -> new Copy("Administration: provider key refused",
                     "The provider refuses the key {key} (401/403): it was set aside.", "",
                     "Replace it in the administration (it is probably revoked).");
+            case BILLING_ORDER_PAID -> new Copy("Payment received: {product}",
+                    "Your payment of {amount} for “{product}” is confirmed. Invoice {number} is in your account.",
+                    "See my invoices", "Thank you.");
+            case BILLING_PAYMENT_FAILED -> new Copy("Payment declined: {product}",
+                    "The payment for “{product}” did not go through.", "Update my payment method",
+                    "Nothing was charged for this payment.");
+            case BILLING_PAYMENT_ACTION_REQUIRED -> new Copy("Confirm your payment: {product}",
+                    "Your bank asks you to confirm the payment of “{product}”.", "Confirm the payment",
+                    "Without it, the subscription becomes past due at the end of the grace period.");
+            case BILLING_TRIAL_STARTED -> new Copy("Your trial of {product} starts",
+                    "Your free trial of “{product}” runs until {date}. Nothing is charged during the trial.",
+                    "See my subscription", "Unless canceled, the first payment is taken at the end of the trial.");
+            case BILLING_TRIAL_ENDING -> new Copy("Your trial of {product} ends on {date}",
+                    "Your free trial of “{product}” ends on {date}; the first payment will then be taken.",
+                    "Manage my subscription", "You can cancel before that date from your account.");
+            case BILLING_TRIAL_CONVERTED -> new Copy("Your subscription {product} goes on",
+                    "Your trial ended and your subscription “{product}” is active until {date}.",
+                    "See my invoices", "The first invoice is in your account.");
+            case BILLING_SUBSCRIPTION_STARTED -> new Copy("Your subscription {product} is active",
+                    "Your subscription “{product}” is active until {date}, then renewed automatically.",
+                    "See my subscription", "The invoice is in your account.");
+            case BILLING_SUBSCRIPTION_RENEWED -> new Copy("Subscription renewed: {product}",
+                    "Your subscription “{product}” is renewed until {date}.", "See my invoices",
+                    "The period's invoice is in your account.");
+            case BILLING_SUBSCRIPTION_PAST_DUE -> new Copy("Payment past due: {product}",
+                    "The payment of your subscription “{product}” failed. Your access is kept until {date}.",
+                    "Update my payment method", "New attempts will be made until then.");
+            case BILLING_SUBSCRIPTION_ENDED -> new Copy("Your subscription {product} ended",
+                    "Your subscription “{product}” ended.", "See the offers",
+                    "You can subscribe again at any time from your account.");
+            case BILLING_PLAN_CHANGE_SCHEDULED -> new Copy("Offer change on {date}",
+                    "Your subscription moves to “{product}” on {date}, at the end of the paid period.",
+                    "Manage my subscription", "You can cancel this change until then.");
+            case BILLING_SUBSCRIPTION_PRICE_CHANGE -> new Copy("New price of {product} from {date}",
+                    "The price of your subscription “{product}” becomes {amount} incl. VAT from {date}.",
+                    "Manage my subscription", "You can cancel before that date from your account.");
+            case BILLING_REFUND_ISSUED -> new Copy("Refund of {amount}",
+                    "A refund of {amount} for “{product}” was made; the credit note is in your account.",
+                    "See my invoices", "The delay depends on your bank.");
+            case BILLING_INVOICE_ISSUED -> new Copy("New document {number}",
+                    "Document {number} is in your account.", "See my invoices",
+                    "It is downloaded from your account only.");
+            case BILLING_ADMIN_PAYMENT_ANOMALY -> new Copy("Administration: payment anomaly",
+                    "Unexpected payment for {target}: expected {expected}, received {received}.", "",
+                    "Check the payment at the provider; nothing was granted.");
+            case BILLING_ADMIN_DISPUTE -> new Copy("Administration: dispute {state}",
+                    "Bank dispute ({state}) on order {order}, amount {amount}.", "",
+                    "Answer the dispute at the provider.");
+            case BILLING_ADMIN_FULFILLMENT_FAILED -> new Copy("Administration: payment event failed",
+                    "Event {event} ({type}) could not be processed: {error}.", "",
+                    "The provider will send it again; it can also be replayed from the administration.");
+            case BACKUP_RETENTION_STARTED -> new Copy("Your backups are kept until {date}",
+                    "Your subscription ended: your backups are kept until {date}, then erased.",
+                    "Subscribe again", "Subscribe again before then to find them intact.");
+            case BACKUP_RETENTION_ENDING -> new Copy("Your backups will be erased on {date}",
+                    "Without a new subscription, your backups will be erased for good on {date}.", "Subscribe again",
+                    "This erasure is final.");
+            case BACKUP_ERASED -> new Copy("Your backups were erased",
+                    "Your backups were erased, 30 days after the end of your subscription. Your account is kept.",
+                    "See the offers", "A new subscription starts from an empty backup.");
         };
     }
 }

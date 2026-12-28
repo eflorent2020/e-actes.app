@@ -75,6 +75,10 @@ services:
       ALEX_OTP_MASTER_KEY: ${ALEX_OTP_MASTER_KEY:-bG9jYWwtZGV2LW9ubHktb3RwLW1hc3Rlci1rZXktMzI=}
       # Model router: encrypts the providers' API keys (local development key; production: .env).
       ALEX_LLM_MASTER_KEY: ${ALEX_LLM_MASTER_KEY:-bG9jYWwtZGV2LW9ubHktbGxtLW1hc3Rlci1rZXktMzI=}
+      # Payments (CONCEPTION-facturation.md §F8): the fake provider locally (no money, signed local events).
+      ALEX_PAYMENT_PROVIDER: ${ALEX_PAYMENT_PROVIDER:-fake}
+      ALEX_PAYMENT_WEBHOOK_SECRET: ${ALEX_PAYMENT_WEBHOOK_SECRET:-local-dev-only-webhook-secret}
+      ALEX_BILLING_MASTER_KEY: ${ALEX_BILLING_MASTER_KEY:-bG9jYWwtZGV2LW9ubHktYmlsbGluZy1tYXN0ZXItMzI=}
       # Backup objects: the local Garage (profile localdb, initialised by scripts/garage-init.sh); in production
       # any S3-compatible host, from .env.
       ALEX_BACKUP_S3_ENDPOINT: ${ALEX_BACKUP_S3_ENDPOINT:-http://garage:3900}
