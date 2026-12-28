@@ -27,7 +27,7 @@ const FAQ = [
   },
   {
     q: 'Quel assistant IA est utilisé ?',
-    a: 'Celui que vous choisissez : alex-app.fr ne vend pas d’IA, vous apportez la vôtre. L’application vous fournit l’interface de travail avec l’assistant, dans Obsidian ; vous y branchez le modèle de votre choix. Nous recommandons Mistral Large 4, avec la clé d’accès du cabinet ; Claude, avec votre compte Claude, est aussi possible. alex-app.fr lui prépare le contexte (règles du cabinet, organisation des dossiers, compétences) et limite ce qu’il peut lire et écrire.',
+    a: 'Deux possibilités. L’offre avec IA d’alex-app.fr donne accès aux modèles de Mistral AI, exécutés en Europe, sans compte à ouvrir chez un fournisseur : 20 € de crédits par mois sont inclus et le modèle utilisé est indiqué pour chaque requête. Vous pouvez aussi utiliser votre propre compte chez un fournisseur ; nous recommandons alors Mistral 5 Flash, hébergé dans l’Union européenne, avec la conservation nulle des échanges activée. Dans les deux cas, alex-app.fr prépare le contexte (règles du cabinet, organisation des dossiers, compétences) et limite ce que l’assistant peut lire et écrire.',
   },
   {
     q: 'Faut-il créer un compte Alex ?',
@@ -196,8 +196,8 @@ export const routeMeta: RouteMeta = {
         <p class="perimeter">
           <ea-icon name="shield" [size]="16" />
           L’assistant ne peut lire et écrire que dans
-          <span class="path">Bac à sable/</span> et <span class="path">Documentation/</span>.
-          Les règles de permission sont écrites par l’application.
+          <span class="path">Bac à sable/</span> et <span class="path">Documentation/</span>. Les
+          règles de permission sont écrites par l’application.
         </p>
         <p style="margin-top: 1.75rem">
           <a class="btn btn--onDark" [routerLink]="ROUTES.assistant">
@@ -228,7 +228,9 @@ export const routeMeta: RouteMeta = {
         <div class="feature">
           <div>
             <p class="eyebrow">Gestion du cabinet</p>
-            <h2 class="feature__title" id="cabinet">Tout le dossier est <em>un ensemble de notes</em>.</h2>
+            <h2 class="feature__title" id="cabinet">
+              Tout le dossier est <em>un ensemble de notes</em>.
+            </h2>
             <p class="lede">
               Dossiers, procédures, actes, pièces, délais, audiences, courriels et personnes sont
               des notes Markdown aux propriétés typées. Rien n’est caché dans une base de données :
