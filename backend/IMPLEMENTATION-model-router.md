@@ -218,8 +218,10 @@ Conception : §F1, §F5 à §F15, §F16 (`V5`), §F17, §F18.
 - **Essai** (§F6.1) : `TRIALING`, `onTrialStarted`, un essai par SIREN et par famille (`trial_usage`), profil de
   facturation exigé, pas de facture, rappel J − 7 (`TrialReminderJob`), conversion automatique, résiliation
   pendant l'essai ; le `FakeProvider` simule l'enregistrement de la carte et la conversion.
-- Fulfillment `BACKUP_QUOTA` (module `backup`) et ouverture de la ressource de sauvegarde au rôle `CUSTOMER`
-  (`application.yml`) : l'offre 2 comprend OCR, MCP et sauvegarde (§F19).
+- Fulfillment `BACKUP_QUOTA` (module `backup`, 10 Go par offre) et ouverture de la ressource de sauvegarde au rôle
+  `CUSTOMER` (`application.yml`) : l'offre 2 comprend OCR, MCP et sauvegarde ; **conservation 30 jours** après la
+  fin de l'abonnement (`backup_retention`, rappels, annulation au réabonnement, effacement par
+  `BackupPurge.purgeAccountBackups` qui garde le compte) (§F19).
 - **Niveaux** (§F6.2) : montée immédiate au prorata (facture de régularisation contrôlée), descente programmée
   en fin de période, annulation ; `onSubscriptionChanged` sur l'union des fulfillments.
 - **Récurrent** (§F6.3) : `PAYMENT_ACTION_REQUIRED`, `PAYMENT_PROCESSING` (SEPA), relances pendant la grâce ;

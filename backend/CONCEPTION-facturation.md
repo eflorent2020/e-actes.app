@@ -100,7 +100,7 @@ public interface Fulfillment {
 |---|---|---|
 | `ROLE` | `billing.entitlement` | crée / termine **un droit par rôle** de `grants_roles` et synchronise les rôles (§F4) ; au changement d'offre, ne touche qu'à la différence |
 | `LLM_ALLOWANCE` | `llm.credits` | ouvre la **période** de crédits inclus aux dates de l'abonnement (§20.2 du routeur) ; pendant l'essai, avec l'offre IA d'essai (`config.trial_llm_plan`) ; en change ou la clôt à un changement d'offre |
-| `BACKUP_QUOTA` | `backup` | fixe `app_user.backup_quota_bytes` au quota de l'offre (`config.backup_quota_bytes`) au début (essai compris) et au changement d'offre ; le remet à 0 à la fin ; un quota posé à la main par l'admin plus élevé est conservé (le plus grand des deux) |
+| `BACKUP_QUOTA` | `backup` | fixe `app_user.backup_quota_bytes` au quota de l'offre (`config.backup_quota_bytes`, 10 Go) au début (essai compris) et au changement d'offre ; un quota posé à la main par l'admin plus élevé est conservé (le plus grand des deux) ; à la fin : quota à 0 et **sauvegardes conservées 30 jours** puis effacées (§F19) ; une nouvelle souscription dans les 30 jours annule l'effacement |
 | `LLM_CREDITS` | `llm.credits` | crée le **lot** de crédits ; retire le restant au remboursement ; gèle / dégèle / débite au litige (§20.4 du routeur) |
 
 **Changement d'offre** : `onSubscriptionChanged` est appelé sur **l'union** des fulfillments de l'ancien et du
@@ -753,8 +753,8 @@ anonymiser), `AccountController.PUT /account/billing` (file `CustomerSync`), `Ou
 
 | Produit | `kind` / famille / `tier` | `fulfillments` / `grants_roles` | `config` | `eligible_roles` | Prix |
 |---|---|---|---|---|---|
-| `cabinet-byok` | `SUBSCRIPTION` / `BASE` / 1 | `{ROLE, BACKUP_QUOTA}` / `{CUSTOMER}` | `{"backup_quota_bytes": …}` | `{USER}` | mensuel, `trial_days = 90` |
-| `cabinet-ia-essentiel` | `SUBSCRIPTION` / `BASE` / 2 | `{ROLE, BACKUP_QUOTA, LLM_ALLOWANCE}` / `{CUSTOMER, LLM_ROUTER}` | `{"backup_quota_bytes": …, "llm_plan": "essentiel", "trial_llm_plan": "essai"}` | `{USER}` | mensuel, `trial_days = 90` |
+| `cabinet-byok` | `SUBSCRIPTION` / `BASE` / 1 | `{ROLE, BACKUP_QUOTA}` / `{CUSTOMER}` | `{"backup_quota_bytes": 10000000000}` | `{USER}` | mensuel, `trial_days = 90` |
+| `cabinet-ia-essentiel` | `SUBSCRIPTION` / `BASE` / 2 | `{ROLE, BACKUP_QUOTA, LLM_ALLOWANCE}` / `{CUSTOMER, LLM_ROUTER}` | `{"backup_quota_bytes": 10000000000, "llm_plan": "essentiel", "trial_llm_plan": "essai"}` | `{USER}` | mensuel, `trial_days = 90` |
 | `credits-ia-…` | `ONE_OFF` / `LLM_CREDITS` | `{LLM_CREDITS}` | `{"credits_micro_eur": …, "validity_days": 365}` | `{LLM_ROUTER}` | ponctuel |
 | `cabinet-historique` | `SUBSCRIPTION` / `BASE` / 1, non vendable | `{ROLE}` / `{CUSTOMER}` | — | — | — (reprise de l'existant ; quota de sauvegarde inchangé) |
 
@@ -768,12 +768,36 @@ Offres IA (routeur, §9.1) :
 Tout est saisi par l'admin (§F13) ; les prix Stripe correspondants sont créés en phase 8 et contrôlés par
 `checkPrice`.
 
-**Sauvegarde dans l'offre** : la ressource OAuth de la sauvegarde (`https://api.alex-app.fr/backup`, aujourd'hui
-réservée à `BACKUP_BETA`) s'ouvre au rôle `CUSTOMER` (`alex.oauth.resources` : `roles: [BACKUP_BETA, CUSTOMER]`),
-ce qui **termine la bêta fermée** pour les abonnés. À la fin d'un abonnement, `CUSTOMER` retiré → appareils
-déconnectés (`REVOKE_DEVICES`) et quota remis à 0 : la sauvegarde applique alors son comportement existant d'un
-quota dépassé (BACKUP-SPEC.md) — à vérifier en phase 0, et à écrire dans les CGV (durée de conservation des
-sauvegardes après résiliation).
+**Sauvegarde dans l'offre** : **10 Go** (10 × 10⁹ octets) pour chacune des deux offres, essai compris. La
+ressource OAuth de la sauvegarde (`https://api.alex-app.fr/backup`, aujourd'hui réservée à `BACKUP_BETA`) s'ouvre au
+rôle `CUSTOMER` (`alex.oauth.resources` : `roles: [BACKUP_BETA, CUSTOMER]`), ce qui **termine la bêta fermée** pour
+les abonnés.
 
-Questions restantes : quota de sauvegarde de chaque offre ; durée de conservation des sauvegardes après
-résiliation.
+**Fin d'abonnement : conservation 30 jours** (`backup.retention-after-end`, réglage `app_setting`, 30 j) :
+1. `onSubscriptionEnded` (résiliation effective, fin de grâce d'un impayé, essai résilié) : `CUSTOMER` retiré
+   (appareils déconnectés, `REVOKE_DEVICES`), quota remis à 0 (plus aucun envoi), et ligne
+   `backup_retention (user_id, ended_at, purge_after = ended_at + 30 j)`. Les sauvegardes restent intactes.
+2. E-mails : `BACKUP_RETENTION_STARTED` à la fin (date d'effacement, comment se réabonner) et
+   `BACKUP_RETENTION_ENDING` à J − 7.
+3. **Réabonnement avant `purge_after`** : `onSubscriptionStarted` annule la ligne, rétablit le quota ; l'appareil
+   se reconnecte et retrouve ses sauvegardes.
+4. À `purge_after` : effacement de toutes les sauvegardes du compte par le mécanisme existant de la suppression de
+   compte (file `backup_purge` des préfixes S3 et suppression des lignes, `BackupPurge`), étendu par une méthode
+   `purgeAccountBackups(userId)` qui **garde le compte** ; e-mail `BACKUP_ERASED`.
+5. Suppression du compte pendant les 30 jours : effacement immédiat (comportement actuel, BACKUP-SPEC.md §10).
+
+Un compte qui a encore `CUSTOMER` par un autre droit (accès admin, reprise « historique ») n'entre pas en
+conservation. À écrire dans les CGV : 10 Go par offre, conservation 30 jours après la fin de l'abonnement, puis
+effacement définitif.
+
+Table (module `backup`, migration `V5`) :
+
+```sql
+CREATE TABLE backup_retention (
+    user_id uuid PRIMARY KEY REFERENCES app_user(id) ON DELETE CASCADE,
+    ended_at timestamptz NOT NULL,
+    purge_after timestamptz NOT NULL,
+    reminder_sent_at timestamptz,
+    CHECK (purge_after > ended_at)
+);
+```
