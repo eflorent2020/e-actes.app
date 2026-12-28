@@ -3,3 +3,6 @@ declare module '*?raw' {
   const content: string;
   export default content;
 }
+
+/** Feuilles de style importées paresseusement (Vite les injecte), p. ex. celle d'uPlot dans les graphiques admin. */
+declare module '*.css';
