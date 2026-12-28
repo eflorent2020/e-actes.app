@@ -19,6 +19,9 @@ import jakarta.servlet.http.HttpServletResponse;
 /**
  * Turns a valid session cookie into the request's authentication (roles become ROLE_* authorities). An unknown or
  * expired cookie is simply ignored: the request stays anonymous and protected endpoints answer 401.
+ *
+ * An administrator whose session has not passed the second factor yet (CONCEPTION-admin-otp.md §A2) only reaches
+ * the second-factor routes, the logout, the CSRF cookie and `GET /account`; anything else answers 401 MFA_REQUIRED.
  */
 public class SessionAuthenticationFilter extends OncePerRequestFilter {
 
@@ -41,14 +44,29 @@ public class SessionAuthenticationFilter extends OncePerRequestFilter {
         String token = cookies.read(request);
         if (token != null) {
             Instant now = clock.instant();
-            sessions.find(token, now).ifPresent(session -> {
+            var found = sessions.find(token, now);
+            if (found.isPresent()) {
+                var session = found.get();
                 sessions.touch(session.id(), config.ttl(), now);
-                AuthUser user = new AuthUser(session.userId(), session.email(), session.roles(), session.id());
+                AuthUser user = new AuthUser(session.userId(), session.email(), session.roles(), session.id(),
+                        session.mfaVerifiedAt(), session.mfaStepUpAt(), session.otpActive());
                 var authorities = session.roles().stream().map(r -> new SimpleGrantedAuthority("ROLE_" + r)).toList();
                 SecurityContextHolder.getContext()
                         .setAuthentication(UsernamePasswordAuthenticationToken.authenticated(user, null, authorities));
-            });
+                if (user.mfaPending() && !allowedWhilePending(request)) {
+                    SecurityConfig.problem(response, 401, "MFA_REQUIRED",
+                            "Enter the code of your authenticator app first.");
+                    return;
+                }
+            }
         }
         chain.doFilter(request, response);
+    }
+
+    /** What a session waiting for the second factor may do. (pure, tested) */
+    static boolean allowedWhilePending(HttpServletRequest request) {
+        String path = request.getRequestURI().substring(request.getContextPath().length());
+        return path.startsWith("/auth/otp/") || path.equals("/auth/logout") || path.equals("/auth/csrf")
+                || (path.equals("/account") && "GET".equals(request.getMethod()));
     }
 }

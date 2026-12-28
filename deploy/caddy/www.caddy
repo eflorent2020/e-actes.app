@@ -8,12 +8,30 @@
 #   api.alex-app.fr/*      -> /api/*     (the public API host: https://api.alex-app.fr/healthz)
 
 www.alex-app.fr {
-	encode zstd gzip
+	@compressible not path /api/llm/*
+	encode @compressible zstd gzip
 
 	header {
 		Strict-Transport-Security "max-age=31536000; includeSubDomains"
 		X-Content-Type-Options nosniff
 		Referrer-Policy strict-origin-when-cross-origin
+	}
+
+	# The model router (backend/CONCEPTION-model-router.md §11.2): server-sent events of up to 10 minutes. No
+	# compression (a compressor may hold chunks back), flushed at once, kept open through a `caddy reload` (a
+	# deployment of any site on this host), and the whole maximum duration for a non-streamed answer's headers.
+	handle /api/llm/* {
+		request_body {
+			max_size 4MB
+		}
+		reverse_proxy alex-api:8080 {
+			flush_interval -1
+			stream_close_delay 11m
+			transport http {
+				dial_timeout 5s
+				response_header_timeout 11m
+			}
+		}
 	}
 
 	handle /api/* {
@@ -26,7 +44,9 @@ www.alex-app.fr {
 }
 
 api.alex-app.fr {
-	encode zstd gzip
+	# /llm/* is rewritten to /api/llm/* before these matchers apply (rewrite runs before encode and handle).
+	@compressible not path /api/llm/*
+	encode @compressible zstd gzip
 
 	header {
 		Strict-Transport-Security "max-age=31536000; includeSubDomains"
@@ -37,7 +57,25 @@ api.alex-app.fr {
 	# Already-prefixed paths (/api/...) pass unchanged, so links built for www also work here.
 	@unprefixed not path /api /api/*
 	rewrite @unprefixed /api{uri}
-	reverse_proxy alex-api:8080
+
+	# The model router: as on www.
+	handle /api/llm/* {
+		request_body {
+			max_size 4MB
+		}
+		reverse_proxy alex-api:8080 {
+			flush_interval -1
+			stream_close_delay 11m
+			transport http {
+				dial_timeout 5s
+				response_header_timeout 11m
+			}
+		}
+	}
+
+	handle {
+		reverse_proxy alex-api:8080
+	}
 }
 
 # Redirection de l'apex : le record A `@` de la zone Gandi doit pointer vers ce host

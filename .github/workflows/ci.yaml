@@ -71,6 +71,17 @@ jobs:
           cmp /tmp/plugin-vectors.json src/test/resources/backup-vectors/v1.json \
             || { echo "::error::backend/src/test/resources/backup-vectors/v1.json differs from the plugin's test/fixtures/backup-vectors-v1.json (develop)"; exit 1; }
 
+      # The official OpenAI SDK, run against the model router by SdkCompatibilityTests (skipped without it).
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+      - name: OpenAI SDK for the compatibility test
+        run: npm ci --prefix ../scripts/llm-sdk-compat --no-audit --no-fund
+
+      # The published contract is valid OpenAPI 3.1 (SpecContractTests checks it matches the code's routes).
+      - name: OpenAPI document valid
+        run: pipx run openapi-spec-validator==0.7.1 src/main/resources/static/openapi.yaml
+
       - name: Maven verify
         run: ./mvnw -B -ntp verify
 

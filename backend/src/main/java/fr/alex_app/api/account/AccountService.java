@@ -57,11 +57,27 @@ public class AccountService {
     private final BillingRepository billing;
     private final AlexProperties properties;
     private final BackupPurge backupPurge;
+    private final fr.alex_app.api.security.otp.OtpRepository otps;
     private final Clock clock;
+
+    /** The billing profile changed: copied to the payment provider (billing's CustomerSync). */
+    public record BillingProfileSaved(UUID userId) {
+    }
+
+    /**
+     * An account is about to be deleted, inside the deleting transaction: billing ends its subscriptions at the
+     * provider and keeps its accounting rows, anonymised (CONCEPTION-facturation.md §F12).
+     */
+    public record AccountDeleting(UUID userId) {
+    }
+
+    private final org.springframework.context.ApplicationEventPublisher publisher;
 
     public AccountService(UserRepository users, UserTokenRepository tokens, SessionRepository sessions,
             GrantRepository grants, PasswordService passwords, Outbox outbox, RateLimiter limiter,
-            BillingRepository billing, BackupPurge backupPurge, AlexProperties properties, Clock clock) {
+            BillingRepository billing, BackupPurge backupPurge, fr.alex_app.api.security.otp.OtpRepository otps,
+            AlexProperties properties, Clock clock, org.springframework.context.ApplicationEventPublisher publisher) {
+        this.publisher = publisher;
         this.users = users;
         this.tokens = tokens;
         this.sessions = sessions;
@@ -71,6 +87,7 @@ public class AccountService {
         this.limiter = limiter;
         this.billing = billing;
         this.backupPurge = backupPurge;
+        this.otps = otps;
         this.properties = properties;
         this.clock = clock;
     }
@@ -147,7 +164,11 @@ public class AccountService {
             users.rehashPassword(user.id(), passwords.hash(password));
         }
         users.recordLoginSuccess(user.id(), now);
-        return new LoggedIn(profile(user), sessions.create(user.id(), userAgent, properties.session().ttl(), now));
+        Account account = profile(user);
+        boolean mfa = user.roles().contains("ADMIN") && otps.active(user.id());
+        account = new Account(account.id(), account.email(), account.roles(), account.locale(),
+                account.emailVerified(), account.createdAt(), account.passwordChangedAt(), account.billing(), mfa);
+        return new LoggedIn(account, sessions.create(user.id(), userAgent, properties.session().ttl(), now));
     }
 
     @Transactional
@@ -197,7 +218,9 @@ public class AccountService {
         String vatNumber = BillingRules.vatNumber(body.vatNumber());
         users.findById(userId).orElseThrow(ApiException::unauthenticated);
         Instant now = clock.instant();
-        return billing.save(userId, new Billing(company, address, siren, siret, vatNumber, null), now);
+        Billing saved = billing.save(userId, new Billing(company, address, siren, siret, vatNumber, null), now);
+        publisher.publishEvent(new BillingProfileSaved(userId));
+        return saved;
     }
 
     @Transactional
@@ -236,6 +259,7 @@ public class AccountService {
         UUID userId = tokens.consume(token, Purpose.DELETE_ACCOUNT, now).orElseThrow(ApiException::invalidToken);
         User user = users.lockById(userId).orElseThrow(ApiException::invalidToken);
         outbox.enqueue(userId, user.email(), Template.ACCOUNT_DELETED, user.locale(), Map.of(), now);
+        publisher.publishEvent(new AccountDeleting(userId));
         backupPurge.beforeAccountDeletion(userId);
         users.delete(userId);
     }

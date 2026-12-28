@@ -56,7 +56,46 @@ tags:
   - name: Account
     description: The logged-in user's own account, including its deletion.
   - name: Admin
-    description: User administration (role ADMIN).
+    description: |
+      User administration (role ADMIN). Every `/admin/**` route needs a session verified by the administrator's
+      second factor (tag Admin security): 403 `MFA_ENROLLMENT_REQUIRED` without one, 401 `MFA_REQUIRED` when the
+      session has not passed it or passed it more than 12 hours ago. Sensitive actions also need a step-up less than
+      5 minutes old (403 `STEP_UP_REQUIRED`), are recorded and announced to every administrator.
+  - name: Model router — admin
+    description: |
+      Configuration of the model router (CONCEPTION-model-router.md §5.4): providers and their API keys
+      (write-only, encrypted), routes (model at a provider, purchase price, margin, priority = default and failover
+      order), AI plans (limits), exchange rates. Role ADMIN with its second factor.
+  - name: Billing
+    description: |
+      The account's billing (CONCEPTION-facturation.md): catalogue, purchases and subscriptions (trial, change of
+      level, portal), invoices and credit notes (Factur-X, holder only), rights that carry the managed roles
+      (CUSTOMER, LLM_ROUTER), and the payment provider's signed events. Nothing is granted on a browser return:
+      only on the provider's verified event.
+  - name: Billing — admin
+    description: |
+      Products, prices, rights granted by hand, subscriptions, trials, orders and refunds, invoices (never changed:
+      credit notes), the seller, the e-invoicing platform, payment events, dashboard (role ADMIN with its second
+      factor).
+  - name: Model router — account
+    description: |
+      The account's side of the model router: API keys (role LLM_ROUTER to create one), usage, alerts, the AI
+      credits wallet.
+  - name: Backup
+    description: |
+      The encrypted backup of the desktop app (plugin's BACKUP-SPEC.md): DPoP tokens of the resource
+      `https://api.alex-app.fr/backup` (roles BACKUP_BETA or CUSTOMER), and the account's view on the site.
+  - name: Model router (OpenAI-compatible)
+    description: |
+      The model router (CONCEPTION-model-router.md §4): base URL `https://api.alex-app.fr/llm/v1`, an `alx_` API key
+      in `Authorization: Bearer`. Errors in the OpenAI format (`{"error":{"message","type","param","code"}}`), not
+      RFC 9457, with `x-should-retry`.
+  - name: Payments (test provider)
+    description: The fake payment provider's pages and commands (development and tests only).
+  - name: Admin security
+    description: |
+      Second factor of the administrators: TOTP (RFC 6238, 6 digits, 30 s) from an authenticator app, recovery
+      codes, step-up before sensitive actions (CONCEPTION-admin-otp.md). Only accounts with the ADMIN role.
   - name: Desktop app
     description: |
       OAuth 2.0 for the desktop app: consent on the site, then tokens. Only one client exists,
@@ -388,7 +427,7 @@ paths:
         - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
       responses:
         '204': { description: Executed. }
-        '404': { description: No such request waiting (cancelled, expired or already done). }
+        '404': { description: 'No such request waiting (cancelled, expired or already done).' }
 
   /account/backup/confirmations/{id}:cancel:
     post:
@@ -423,6 +462,163 @@ paths:
       responses:
         '204': { description: Asked. }
         '404': { description: No such quarantine. }
+
+  /auth/otp/status:
+    get:
+      tags: [Admin security]
+      operationId: otpStatus
+      summary: Second factor state of the session's account
+      security:
+        - session: []
+      responses:
+        '200':
+          description: Also answered to a pending session.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OtpStatus' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+
+  /auth/otp/verify:
+    post:
+      tags: [Admin security]
+      operationId: otpVerify
+      summary: Pass the second factor (login, or again after 12 hours)
+      description: Replaces the session cookie by a new one (the old value stops working).
+      security:
+        - session: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/OtpCodeRequest' }
+      responses:
+        '204':
+          description: Session verified.
+          headers:
+            Set-Cookie: { $ref: '#/components/headers/SessionCookie' }
+        '400': { $ref: '#/components/responses/InvalidOtp' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+        '429': { $ref: '#/components/responses/OtpLocked' }
+
+  /auth/otp/step-up:
+    post:
+      tags: [Admin security]
+      operationId: otpStepUp
+      summary: A fresh code before a sensitive action (valid 5 minutes for the session)
+      security:
+        - session: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/OtpCodeRequest' }
+      responses:
+        '200':
+          description: Step-up done.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [validUntil]
+                properties:
+                  validUntil: { type: string, format: date-time }
+        '400': { $ref: '#/components/responses/InvalidOtp' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '429': { $ref: '#/components/responses/OtpLocked' }
+
+  /auth/otp/enroll:
+    post:
+      tags: [Admin security]
+      operationId: otpEnroll
+      summary: Start setting up (or replacing) the authenticator app
+      description: |
+        The password again. Replacing an active factor also needs a step-up (409 `OTP_ALREADY_ENROLLED` otherwise);
+        the old secret keeps working until the new one is confirmed. The setup expires after 10 minutes.
+      security:
+        - session: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [password]
+              properties:
+                password: { type: string, maxLength: 256 }
+      responses:
+        '200':
+          description: The secret, shown this once (the site draws the QR code of `otpauthUri`).
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [otpauthUri, secretBase32, expiresAt]
+                properties:
+                  otpauthUri: { type: string, example: 'otpauth://totp/alex-app.fr%3Ajean%40example.fr?secret=…&issuer=alex-app.fr&algorithm=SHA1&digits=6&period=30' }
+                  secretBase32: { type: string }
+                  expiresAt: { type: string, format: date-time }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/NotAdmin' }
+        '409': { $ref: '#/components/responses/OtpProblem' }
+        '503': { $ref: '#/components/responses/OtpProblem' }
+    delete:
+      tags: [Admin security]
+      operationId: otpCancelEnrollment
+      summary: Cancel a setup in progress
+      security:
+        - session: []
+      responses:
+        '204': { description: 'Cancelled (the active factor, if any, is unchanged).' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+
+  /auth/otp/enroll/confirm:
+    post:
+      tags: [Admin security]
+      operationId: otpConfirmEnrollment
+      summary: Confirm the setup with a first code
+      description: The factor becomes active, the session verified (new cookie), and 10 recovery codes are returned.
+      security:
+        - session: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code]
+              properties:
+                code: { type: string, pattern: '^[0-9]{6}$' }
+      responses:
+        '200':
+          description: The recovery codes, shown this once.
+          headers:
+            Set-Cookie: { $ref: '#/components/headers/SessionCookie' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OtpRecoveryCodes' }
+        '400': { $ref: '#/components/responses/InvalidOtp' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/NotAdmin' }
+        '429': { $ref: '#/components/responses/OtpLocked' }
+
+  /auth/otp/recovery-codes:
+    post:
+      tags: [Admin security]
+      operationId: otpRegenerateRecoveryCodes
+      summary: New recovery codes (the old ones stop working)
+      security:
+        - session: []
+      responses:
+        '200':
+          description: The recovery codes, shown this once.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OtpRecoveryCodes' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+        '409': { $ref: '#/components/responses/OtpProblem' }
 
   /admin/users:
     get:
@@ -489,6 +685,2717 @@ paths:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
               example: { type: about:blank, title: Conflict, status: 409, code: CANNOT_DEMOTE_SELF }
+
+  /admin/users/{userId}/otp:
+    get:
+      tags: [Admin security]
+      operationId: adminOtpView
+      summary: Another account's second factor
+      security:
+        - session: []
+      parameters:
+        - { name: userId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Never the secret.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [enrolled, recoveryCodesRemaining]
+                properties:
+                  enrolled: { type: boolean }
+                  activatedAt: { type: [string, 'null'], format: date-time }
+                  lastUsedAt: { type: [string, 'null'], format: date-time }
+                  recoveryCodesRemaining: { type: integer }
+                  lockedUntil: { type: [string, 'null'], format: date-time }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+    delete:
+      tags: [Admin security]
+      operationId: adminOtpReset
+      summary: Reset another administrator's lost second factor (sensitive)
+      description: Removes the factor and its recovery codes and closes every session of that account.
+      security:
+        - session: []
+      parameters:
+        - { name: userId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason: { type: string, maxLength: 500 }
+      responses:
+        '204': { description: Reset. }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+        '404': { description: No such user. }
+        '409': { $ref: '#/components/responses/OtpProblem' }
+
+  /admin/users/{userId}/otp/unlock:
+    post:
+      tags: [Admin security]
+      operationId: adminOtpUnlock
+      summary: Lift a lock after too many wrong codes (sensitive)
+      security:
+        - session: []
+      parameters:
+        - { name: userId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '204': { description: Unlocked. }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+
+  /admin/llm/providers:
+    get:
+      tags: [Model router — admin]
+      operationId: llmListProviders
+      summary: List model providers
+      security:
+        - session: []
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/LlmProviderView' } }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+    post:
+      tags: [Model router — admin]
+      operationId: llmCreateProvider
+      summary: Create a provider (disabled until it has an active key)
+      description: |
+        `baseUrl` must be https and resolve to public addresses only (anti-SSRF).
+      security:
+        - session: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LlmProviderRequest' }
+      responses:
+        '201':
+          description: Done.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LlmProviderView' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /admin/llm/providers/{providerId}:
+    get:
+      tags: [Model router — admin]
+      operationId: llmGetProvider
+      summary: One provider
+      security:
+        - session: []
+      parameters:
+        - { name: providerId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LlmProviderView' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+        '404': { description: Not found. }
+    patch:
+      tags: [Model router — admin]
+      operationId: llmUpdateProvider
+      summary: Change a provider (null fields unchanged)
+      description: |
+        Enabling needs an active key (409 `PROVIDER_HAS_NO_KEY`).
+      security:
+        - session: []
+      parameters:
+        - { name: providerId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LlmProviderRequest' }
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LlmProviderView' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+        '404': { description: Not found. }
+        '409': { $ref: '#/components/responses/Conflict' }
+    delete:
+      tags: [Model router — admin]
+      operationId: llmDeleteProvider
+      summary: 'Delete a provider no route uses (409 `IN_USE` otherwise)'
+      security:
+        - session: []
+      parameters:
+        - { name: providerId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '204': { description: Done. }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+        '404': { description: Not found. }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /admin/llm/providers/{providerId}/test:
+    post:
+      tags: [Model router — admin]
+      operationId: llmTestProvider
+      summary: 'Test every active key: GET {baseUrl}/models, models of the routes present'
+      security:
+        - session: []
+      parameters:
+        - { name: providerId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/LlmKeyTest' } }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+        '404': { description: Not found. }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /admin/llm/providers/{providerId}/keys:
+    get:
+      tags: [Model router — admin]
+      operationId: llmListProviderKeys
+      summary: Keys of a provider (label, rank, last 4 characters; never the key)
+      security:
+        - session: []
+      parameters:
+        - { name: providerId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/LlmProviderKey' } }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+        '404': { description: Not found. }
+    post:
+      tags: [Model router — admin]
+      operationId: llmAddProviderKey
+      summary: Add a key (write-only, encrypted)
+      description: |
+        Sensitive: needs a TOTP step-up of the last 5 minutes (403 `STEP_UP_REQUIRED`), recorded and announced to every administrator.
+      security:
+        - session: []
+      parameters:
+        - { name: providerId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LlmProviderKeyRequest' }
+      responses:
+        '201':
+          description: Done.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LlmProviderKey' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+        '404': { description: Not found. }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /admin/llm/providers/{providerId}/keys/{keyId}:
+    patch:
+      tags: [Model router — admin]
+      operationId: llmUpdateProviderKey
+      summary: Change a key's label, rank, limit, activation, or replace its secret
+      description: |
+        Sensitive: needs a TOTP step-up of the last 5 minutes (403 `STEP_UP_REQUIRED`), recorded and announced to every administrator.
+      security:
+        - session: []
+      parameters:
+        - { name: providerId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: keyId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LlmProviderKeyRequest' }
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LlmProviderKey' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+        '404': { description: Not found. }
+        '409': { $ref: '#/components/responses/Conflict' }
+    delete:
+      tags: [Model router — admin]
+      operationId: llmDeleteProviderKey
+      summary: Remove a key (not the last active key of an enabled provider)
+      description: |
+        Sensitive: needs a TOTP step-up of the last 5 minutes (403 `STEP_UP_REQUIRED`), recorded and announced to every administrator.
+      security:
+        - session: []
+      parameters:
+        - { name: providerId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: keyId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '204': { description: Done. }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+        '404': { description: Not found. }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /admin/llm/providers/{providerId}/keys/{keyId}/test:
+    post:
+      tags: [Model router — admin]
+      operationId: llmTestProviderKey
+      summary: Test one key
+      security:
+        - session: []
+      parameters:
+        - { name: providerId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: keyId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LlmKeyTest' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+        '404': { description: Not found. }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /admin/llm/models:
+    get:
+      tags: [Model router — admin]
+      operationId: llmListRoutes
+      summary: Routes, by priority (rank 1 = default), with purchase price, margin and customer price
+      security:
+        - session: []
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/LlmRouteView' } }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+    post:
+      tags: [Model router — admin]
+      operationId: llmCreateRoute
+      summary: Create a route (margin 13000 = ×1.30 by default, last rank if none)
+      security:
+        - session: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LlmRouteRequest' }
+      responses:
+        '201':
+          description: Done.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LlmRouteView' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /admin/llm/models/priorities:
+    put:
+      tags: [Model router — admin]
+      operationId: llmReorderRoutes
+      summary: Reorder every route at once (rank 1 = default)
+      security:
+        - session: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LlmRouteOrder' }
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/LlmRouteView' } }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /admin/llm/models/margin:
+    patch:
+      tags: [Model router — admin]
+      operationId: llmSetMargin
+      summary: Set the margin of every route, or of one provider's routes
+      description: |
+        Sensitive: needs a TOTP step-up of the last 5 minutes (403 `STEP_UP_REQUIRED`), recorded and announced to every administrator.
+      security:
+        - session: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LlmMarginRequest' }
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: object, properties: { routes: { type: integer } } }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /admin/llm/models/{modelId}:
+    get:
+      tags: [Model router — admin]
+      operationId: llmGetRoute
+      summary: One route
+      security:
+        - session: []
+      parameters:
+        - { name: modelId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LlmRouteView' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+        '404': { description: Not found. }
+    patch:
+      tags: [Model router — admin]
+      operationId: llmUpdateRoute
+      summary: Change a route (null fields unchanged)
+      security:
+        - session: []
+      parameters:
+        - { name: modelId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LlmRouteRequest' }
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LlmRouteView' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+        '404': { description: Not found. }
+        '409': { $ref: '#/components/responses/Conflict' }
+    delete:
+      tags: [Model router — admin]
+      operationId: llmDeleteRoute
+      summary: 'Delete a route never used (409 `IN_USE` otherwise: disable it)'
+      security:
+        - session: []
+      parameters:
+        - { name: modelId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '204': { description: Done. }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+        '404': { description: Not found. }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /admin/llm/models/{modelId}/default:
+    put:
+      tags: [Model router — admin]
+      operationId: llmMakeDefaultRoute
+      summary: Move a route to rank 1 (the others slide)
+      security:
+        - session: []
+      parameters:
+        - { name: modelId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/LlmRouteView' } }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+        '404': { description: Not found. }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /admin/llm/models/{modelId}/price-preview:
+    get:
+      tags: [Model router — admin]
+      operationId: llmRoutePricePreview
+      summary: Purchase price, margin and customer price, per plan
+      security:
+        - session: []
+      parameters:
+        - { name: modelId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LlmPricePreview' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+        '404': { description: Not found. }
+
+  /admin/llm/plans:
+    get:
+      tags: [Model router — admin]
+      operationId: llmListPlans
+      summary: 'AI plans (limits only: the price is the product''s)'
+      security:
+        - session: []
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/LlmPlan' } }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+    post:
+      tags: [Model router — admin]
+      operationId: llmCreatePlan
+      summary: Create a plan
+      description: |
+        Refused when its price factor would make a route sell below cost (`BELOW_COST`).
+      security:
+        - session: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LlmPlanRequest' }
+      responses:
+        '201':
+          description: Done.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LlmPlan' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /admin/llm/plans/{planId}:
+    get:
+      tags: [Model router — admin]
+      operationId: llmGetPlan
+      summary: One plan
+      security:
+        - session: []
+      parameters:
+        - { name: planId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LlmPlan' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+        '404': { description: Not found. }
+    patch:
+      tags: [Model router — admin]
+      operationId: llmUpdatePlan
+      summary: Change a plan
+      security:
+        - session: []
+      parameters:
+        - { name: planId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LlmPlanRequest' }
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LlmPlan' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+        '404': { description: Not found. }
+        '409': { $ref: '#/components/responses/Conflict' }
+    delete:
+      tags: [Model router — admin]
+      operationId: llmDeletePlan
+      summary: Delete a plan
+      security:
+        - session: []
+      parameters:
+        - { name: planId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '204': { description: Done. }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+        '404': { description: Not found. }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /admin/llm/fx-rates:
+    get:
+      tags: [Model router — admin]
+      operationId: llmListFxRates
+      summary: Exchange rates (history)
+      security:
+        - session: []
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/LlmFxRate' } }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+    post:
+      tags: [Model router — admin]
+      operationId: llmAddFxRate
+      summary: Add a dated rate (never changed afterwards)
+      security:
+        - session: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LlmFxRequest' }
+      responses:
+        '201':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/LlmFxRate' } }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /admin/settings:
+    get:
+      tags: [Admin]
+      operationId: listSettings
+      summary: 'Runtime settings: value, default, bounds, author'
+      security:
+        - session: []
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Setting' } }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+    patch:
+      tags: [Admin]
+      operationId: updateSettings
+      summary: Change settings (every key checked first; null = back to the default)
+      security:
+        - session: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SettingsPatch' }
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Setting' } }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /billing/catalog:
+    get:
+      tags: [Billing]
+      operationId: publicCatalog
+      summary: 'Products on sale, for the sales page (no session)'
+      description: |
+        Active products on sale with their active prices (HT, VAT, TTC, trial days). No internal field (configuration, references at the payment provider).
+      security: []  # public
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/PublicProduct' } }
+
+  /account/billing/products:
+    get:
+      tags: [Billing]
+      operationId: accountProducts
+      summary: 'Products on sale, with whether this account may buy each'
+      security:
+        - session: []
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/AccountProduct' } }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+
+  /account/billing/entitlements:
+    get:
+      tags: [Billing]
+      operationId: accountEntitlements
+      summary: 'The rights of the account (role, source, product, end)'
+      security:
+        - session: []
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Entitlement' } }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+
+  /admin/billing/products:
+    get:
+      tags: [Billing — admin]
+      operationId: adminListProducts
+      summary: 'Every product with its prices'
+      security:
+        - session: []
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/AdminProduct' } }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+    post:
+      tags: [Billing — admin]
+      operationId: adminCreateProduct
+      summary: 'Create a product'
+      description: |
+        `config` is checked by the product's fulfillments (e.g. `llm_plan` must name an AI plan). Sensitive: needs a TOTP step-up of the last 5 minutes (403 `STEP_UP_REQUIRED`), recorded and announced to every administrator.
+      security:
+        - session: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ProductRequest' }
+      responses:
+        '201':
+          description: Done.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminProduct' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+        '404': { description: Not found. }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /admin/billing/products/{productId}:
+    get:
+      tags: [Billing — admin]
+      operationId: adminGetProduct
+      summary: 'One product with its prices'
+      security:
+        - session: []
+      parameters:
+        - { name: productId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminProduct' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+        '404': { description: Not found. }
+    patch:
+      tags: [Billing — admin]
+      operationId: adminUpdateProduct
+      summary: 'Change a product (null fields unchanged; code and kind never change)'
+      description: |
+        Sensitive: needs a TOTP step-up of the last 5 minutes (403 `STEP_UP_REQUIRED`), recorded and announced to every administrator.
+      security:
+        - session: []
+      parameters:
+        - { name: productId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ProductRequest' }
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminProduct' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+        '404': { description: Not found. }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /admin/billing/products/{productId}/prices:
+    post:
+      tags: [Billing — admin]
+      operationId: adminAddPrice
+      summary: 'Add a price (a price never changes afterwards)'
+      description: |
+        Sensitive: needs a TOTP step-up of the last 5 minutes (403 `STEP_UP_REQUIRED`), recorded and announced to every administrator.
+      security:
+        - session: []
+      parameters:
+        - { name: productId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PriceRequest' }
+      responses:
+        '201':
+          description: Done.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminProduct' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+        '404': { description: Not found. }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /admin/billing/prices/{priceId}:
+    patch:
+      tags: [Billing — admin]
+      operationId: adminUpdatePrice
+      summary: 'Activate or deactivate a price, or set its reference at the payment provider'
+      description: |
+        Amount, VAT, interval and trial are immutable (409 `PRICE_IMMUTABLE`): add a new price instead. Activating a price deactivates the other one of the same product and interval. Sensitive: needs a TOTP step-up of the last 5 minutes (403 `STEP_UP_REQUIRED`), recorded and announced to every administrator.
+      security:
+        - session: []
+      parameters:
+        - { name: priceId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PriceRequest' }
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminProduct' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+        '404': { description: Not found. }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /admin/users/{userId}/entitlements:
+    get:
+      tags: [Billing — admin]
+      operationId: adminListEntitlements
+      summary: 'Rights of an account'
+      security:
+        - session: []
+      parameters:
+        - { name: userId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Entitlement' } }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+        '404': { description: Not found. }
+    post:
+      tags: [Billing — admin]
+      operationId: adminGrantEntitlement
+      summary: 'Grant a product by hand (trial, partner, gesture)'
+      description: |
+        One right per role of the product; the managed roles follow (CUSTOMER: devices revoked when it goes; LLM_ROUTER: devices kept). Sensitive: needs a TOTP step-up of the last 5 minutes (403 `STEP_UP_REQUIRED`), recorded and announced to every administrator.
+      security:
+        - session: []
+      parameters:
+        - { name: userId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/EntitlementGrant' }
+      responses:
+        '201':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Entitlement' } }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+        '404': { description: Not found. }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /admin/users/{userId}/entitlements/{entitlementId}:
+    delete:
+      tags: [Billing — admin]
+      operationId: adminEndEntitlement
+      summary: 'End a right granted by hand (every row of that grant)'
+      description: |
+        Sensitive: needs a TOTP step-up of the last 5 minutes (403 `STEP_UP_REQUIRED`), recorded and announced to every administrator.
+      security:
+        - session: []
+      parameters:
+        - { name: userId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: entitlementId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '204': { description: Done. }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+        '404': { description: Not found. }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /account/llm/keys:
+    get:
+      tags: [Model router — account]
+      operationId: listLlmKeys
+      summary: 'API keys of the account (prefix, kind, dates; never the key)'
+      security:
+        - session: []
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/LlmApiKey' } }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+    post:
+      tags: [Model router — account]
+      operationId: createLlmKey
+      summary: 'Create a personal API key, shown this once'
+      description: |
+        Needs the role LLM_ROUTER. The key (`alx_…`) is in this answer only (`Cache-Control: no-store`); only its SHA-256 is kept. An email tells the owner.
+      security:
+        - session: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LlmKeyRequest' }
+      responses:
+        '201':
+          description: Done.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LlmKeyCreated' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { description: '`LLM_ACCESS_REQUIRED`: no AI subscription (BYOK).' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /account/llm/keys/{keyId}:
+    patch:
+      tags: [Model router — account]
+      operationId: updateLlmKey
+      summary: 'Rename a key, set its own monthly budget or allowed routes'
+      security:
+        - session: []
+      parameters:
+        - { name: keyId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LlmKeyRequest' }
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LlmApiKey' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { description: No such key. }
+    delete:
+      tags: [Model router — account]
+      operationId: revokeLlmKey
+      summary: 'Revoke a key (personal or device)'
+      security:
+        - session: []
+      parameters:
+        - { name: keyId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '204': { description: Done. }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { description: No such key. }
+
+  /desktop/llm/v1/config:
+    get:
+      tags: [Desktop app]
+      operationId: desktopLlmConfig
+      summary: 'What the plugin writes in its assistant (base URL, default model)'
+      description: |
+        DPoP token for `https://api.alex-app.fr/llm` (scope `llm:keys`, role LLM_ROUTER), same checks as the backup (live device, plugin version).
+      security:
+        - backupDpop: []
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: object, properties: { baseUrl: { type: string }, defaultModel: { type: string } } }
+        '401': { $ref: '#/components/responses/BackupUnauthorized' }
+        '403': { $ref: '#/components/responses/BackupForbidden' }
+
+  /desktop/llm/v1/key:
+    get:
+      tags: [Desktop app]
+      operationId: desktopLlmKeyStatus
+      summary: 'The API key of this device: exists, prefix, expiry, when to rotate'
+      security:
+        - backupDpop: []
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: object, properties: { exists: { type: boolean }, prefix: { type: [string, 'null'] }, expiresAt: { type: [string, 'null'], format: date-time }, rotateAfter: { type: [string, 'null'], format: date-time } } }
+        '401': { $ref: '#/components/responses/BackupUnauthorized' }
+        '403': { $ref: '#/components/responses/BackupForbidden' }
+    post:
+      tags: [Desktop app]
+      operationId: desktopLlmKeyCreate
+      summary: 'Create or rotate the key of this device (never shown to the user)'
+      description: |
+        A rotation keeps the previous key working 24 hours. The key goes when the device is revoked. 5 per hour per device.
+      security:
+        - backupDpop: []
+      responses:
+        '201':
+          description: Done.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LlmKeyCreated' }
+        '401': { $ref: '#/components/responses/BackupUnauthorized' }
+        '403': { $ref: '#/components/responses/BackupForbidden' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+    delete:
+      tags: [Desktop app]
+      operationId: desktopLlmKeyRevoke
+      summary: 'Revoke the key of this device'
+      security:
+        - backupDpop: []
+      responses:
+        '204': { description: Done. }
+        '401': { $ref: '#/components/responses/BackupUnauthorized' }
+        '403': { $ref: '#/components/responses/BackupForbidden' }
+
+  /admin/llm/offers:
+    get:
+      tags: [Model router — admin]
+      operationId: adminLlmOffers
+      summary: 'Accounts the AI is offered to (budget, end, granted by)'
+      security:
+        - session: []
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/LlmOffer' } }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+
+  /admin/users/{userId}/llm-offer:
+    post:
+      tags: [Model router — admin]
+      operationId: adminLlmOfferGrant
+      summary: 'Offer the AI to an account that did not pay, in one action'
+      description: |
+        A right on the product `ia-offert` (LLM_ROUTER, plan `offert`), the monthly budget of the account, an end date (12 months at most). No order, no invoice. Sensitive: needs a TOTP step-up of the last 5 minutes (403 `STEP_UP_REQUIRED`), recorded and announced to every administrator.
+      security:
+        - session: []
+      parameters:
+        - { name: userId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LlmOfferRequest' }
+      responses:
+        '201':
+          description: Done.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LlmOffer' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+        '404': { description: Not found. }
+        '409': { $ref: '#/components/responses/Conflict' }
+    patch:
+      tags: [Model router — admin]
+      operationId: adminLlmOfferChange
+      summary: 'Change the budget or the end of an offer'
+      description: |
+        Sensitive: needs a TOTP step-up of the last 5 minutes (403 `STEP_UP_REQUIRED`), recorded and announced to every administrator.
+      security:
+        - session: []
+      parameters:
+        - { name: userId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LlmOfferRequest' }
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LlmOffer' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+        '404': { description: Not found. }
+        '409': { $ref: '#/components/responses/Conflict' }
+    delete:
+      tags: [Model router — admin]
+      operationId: adminLlmOfferEnd
+      summary: 'End an offer now (devices kept)'
+      description: |
+        Sensitive: needs a TOTP step-up of the last 5 minutes (403 `STEP_UP_REQUIRED`), recorded and announced to every administrator.
+      security:
+        - session: []
+      parameters:
+        - { name: userId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '204': { description: Done. }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+        '404': { description: Not found. }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /llm/v1/models:
+    get:
+      tags: [Model router (OpenAI-compatible)]
+      operationId: llmModels
+      summary: 'Models (routes) this key may use, default first'
+      description: |
+        OpenAI format plus `alex_*` fields: provider, region, reasoning (recommended, allowed), limits, the account's price per million tokens (margin and plan factor applied). Never a purchase price nor a margin.
+      security:
+        - llmApiKey: []
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LlmModelList' }
+        '401': { $ref: '#/components/responses/OpenAiError' }
+        '403': { $ref: '#/components/responses/OpenAiError' }
+        '503': { $ref: '#/components/responses/OpenAiError' }
+
+  /llm/v1/models/{routeId}:
+    get:
+      tags: [Model router (OpenAI-compatible)]
+      operationId: llmModel
+      summary: One model
+      security:
+        - llmApiKey: []
+      parameters:
+        - { name: routeId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LlmModel' }
+        '404': { $ref: '#/components/responses/OpenAiError' }
+
+  /llm/v1/chat/completions:
+    post:
+      tags: [Model router (OpenAI-compatible)]
+      operationId: llmChatCompletions
+      summary: 'Chat Completions through the router'
+      description: |
+        `model`: a route id or `auto` (the default route). The body is whitelisted; `max_tokens` is capped; `reasoning_effort` must be one the route allows (else 400 `invalid_reasoning_effort`), the recommended one by default; usage is always requested upstream and relayed only if `stream_options.include_usage`. Failover before the first byte: next key on 401/403/429, next route on 5xx or no headers in time; header `x-alex-failover: off` refuses it. Answer headers: `x-request-id`, `x-alex-route`, `x-alex-failover-from`, `x-alex-attempts`, `x-alex-reasoning-effort`, `x-should-retry: false`. Streams carry `: keep-alive` comments while the provider is silent.
+
+        **Always send `stream: true` for reasoning routes**: a non-streamed answer sends nothing until it is complete, minutes later, and any intermediary may cut it. Credits: the included credits of the period first, then the bought ones by expiry; none left → 429 `insufficient_quota` with the top-up link. A server restart refuses new requests (503 `server_restarting`, retry) and ends a stream still open after 100 s with a last `server_restarting` error event.
+      security:
+        - llmApiKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ChatCompletionRequest' }
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true, description: 'The provider''s answer, relayed (JSON), or an SSE stream (text/event-stream) when stream is true.' }
+        '400': { $ref: '#/components/responses/OpenAiError' }
+        '401': { $ref: '#/components/responses/OpenAiError' }
+        '403': { $ref: '#/components/responses/OpenAiError' }
+        '503': { $ref: '#/components/responses/OpenAiError' }
+        '404': { $ref: '#/components/responses/OpenAiError' }
+        '413': { $ref: '#/components/responses/OpenAiError' }
+        '502': { $ref: '#/components/responses/OpenAiError' }
+        '504': { $ref: '#/components/responses/OpenAiError' }
+
+  /admin/llm/models/{modelId}/test:
+    post:
+      tags: [Model router — admin]
+      operationId: llmTestRoute
+      summary: 'Real call of one route, without failover'
+      security:
+        - session: []
+      parameters:
+        - { name: modelId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, properties: { prompt: { type: string }, stream: { type: boolean }, reasoningEffort: { type: string } } }
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true, description: 'ok, httpStatus, latencyFirstByteMs, durationMs, usage, costMicroEur, billedMicroEur, reply (500 characters, never stored), error' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+        '404': { description: Not found. }
+
+  /admin/llm/models/test-all:
+    post:
+      tags: [Model router — admin]
+      operationId: llmTestAllRoutes
+      summary: 'The test above on every enabled route'
+      security:
+        - session: []
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: array, items: { type: object, additionalProperties: true } }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+
+  /admin/llm/routing/simulate:
+    post:
+      tags: [Model router — admin]
+      operationId: llmSimulateRouting
+      summary: 'Routes a request would try, in order, and why the others are left out (no call)'
+      security:
+        - session: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, properties: { userId: { type: string, format: uuid }, plan: { type: string }, model: { type: string }, inputTokens: { type: integer } } }
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+
+  /admin/llm/health:
+    get:
+      tags: [Model router — admin]
+      operationId: llmHealth
+      summary: 'State of every route and provider key (failures, quarantine, last error)'
+      security:
+        - session: []
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: array, items: { type: object, additionalProperties: true } }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+
+  /admin/llm/models/{modelId}/health/reset:
+    post:
+      tags: [Model router — admin]
+      operationId: llmResetRouteHealth
+      summary: 'Take a route out of quarantine'
+      security:
+        - session: []
+      parameters:
+        - { name: modelId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '204': { description: Done. }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+
+  /admin/llm/providers/{providerId}/keys/{keyId}/health/reset:
+    post:
+      tags: [Model router — admin]
+      operationId: llmResetKeyHealth
+      summary: 'Take a provider key out of quarantine'
+      security:
+        - session: []
+      parameters:
+        - { name: providerId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: keyId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '204': { description: Done. }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+
+  /llm/v1/usage:
+    get:
+      tags: [Model router (OpenAI-compatible)]
+      operationId: llmUsage
+      summary: 'The account''s consumption of the period (included credits, credits bought, limits)'
+      description: |
+        Billed amounts only (margin included). `key` describes the calling key's own budget, when it has one.
+      security:
+        - llmApiKey: []
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/OpenAiError' }
+        '403': { $ref: '#/components/responses/OpenAiError' }
+
+  /account/llm/usage:
+    get:
+      tags: [Model router — account]
+      operationId: accountLlmUsage
+      summary: 'Periods of the account (12 last), the current one by key and by model'
+      security:
+        - session: []
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+
+  /account/llm/requests:
+    get:
+      tags: [Model router — account]
+      operationId: accountLlmRequests
+      summary: 'The kept request rows (metadata only, never a prompt)'
+      security:
+        - session: []
+      parameters:
+        - { name: from, in: query, schema: { type: string, format: date-time } }
+        - { name: to, in: query, schema: { type: string, format: date-time } }
+        - { name: before, in: query, schema: { type: string, format: date-time } }
+        - { name: limit, in: query, schema: { type: string } }
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: array, items: { type: object, additionalProperties: true } }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+
+  /account/llm/usage.csv:
+    get:
+      tags: [Model router — account]
+      operationId: accountLlmUsageCsv
+      summary: 'The same rows as CSV'
+      security:
+        - session: []
+      parameters:
+        - { name: from, in: query, schema: { type: string, format: date-time } }
+        - { name: to, in: query, schema: { type: string, format: date-time } }
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: string, description: CSV (semicolons, French amounts) }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+
+  /account/llm/alerts:
+    put:
+      tags: [Model router — account]
+      operationId: accountLlmAlerts
+      summary: 'Opt out of the alerts below 100 % (the 100 % one stays)'
+      security:
+        - session: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, properties: { optOut: { type: boolean } } }
+      responses:
+        '204': { description: Done. }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+
+  /admin/llm/usage:
+    get:
+      tags: [Model router — admin]
+      operationId: adminLlmUsage
+      summary: 'Aggregates: requests, tokens, purchase cost, billed, margin, failover rate'
+      security:
+        - session: []
+      parameters:
+        - { name: from, in: query, schema: { type: string, format: date-time } }
+        - { name: to, in: query, schema: { type: string, format: date-time } }
+        - { name: groupBy, in: query, schema: { type: string } }
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: array, items: { type: object, additionalProperties: true } }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+
+  /admin/llm/usage.csv:
+    get:
+      tags: [Model router — admin]
+      operationId: adminLlmUsageCsv
+      summary: 'The same aggregates as CSV'
+      security:
+        - session: []
+      parameters:
+        - { name: from, in: query, schema: { type: string, format: date-time } }
+        - { name: to, in: query, schema: { type: string, format: date-time } }
+        - { name: groupBy, in: query, schema: { type: string } }
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: string, description: CSV (semicolons, French amounts) }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+
+  /admin/llm/dashboard:
+    get:
+      tags: [Model router — admin]
+      operationId: adminLlmDashboard
+      summary: 'The month: cost, billed, margin, active accounts, top consumers, failovers, AI given away'
+      security:
+        - session: []
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+
+  /admin/users/{userId}/llm-usage:
+    get:
+      tags: [Model router — admin]
+      operationId: adminUserLlmUsage
+      summary: 'An account''s periods and its kept requests'
+      security:
+        - session: []
+      parameters:
+        - { name: userId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+        '404': { description: Not found. }
+
+  /admin/users/{userId}/llm-limits:
+    get:
+      tags: [Model router — admin]
+      operationId: adminUserLlmLimits
+      summary: 'An account''s own limits over its plan'
+      security:
+        - session: []
+      parameters:
+        - { name: userId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+        '404': { description: Not found. }
+    put:
+      tags: [Model router — admin]
+      operationId: adminSetUserLlmLimits
+      summary: 'Set an account''s limits (budget, rate, streams, EU only, suspension, note)'
+      description: |
+        Sensitive: needs a TOTP step-up of the last 5 minutes (403 `STEP_UP_REQUIRED`), recorded and announced to every administrator.
+      security:
+        - session: []
+      parameters:
+        - { name: userId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+        '404': { description: Not found. }
+        '409': { $ref: '#/components/responses/Conflict' }
+    delete:
+      tags: [Model router — admin]
+      operationId: adminClearUserLlmLimits
+      summary: 'Back to the plan''s limits'
+      description: |
+        Sensitive: needs a TOTP step-up of the last 5 minutes (403 `STEP_UP_REQUIRED`), recorded and announced to every administrator.
+      security:
+        - session: []
+      parameters:
+        - { name: userId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '204': { description: Done. }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+        '404': { description: Not found. }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /admin/users/{userId}/llm-keys:
+    get:
+      tags: [Model router — admin]
+      operationId: adminUserLlmKeys
+      summary: 'An account''s API keys (never the key)'
+      security:
+        - session: []
+      parameters:
+        - { name: userId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/LlmApiKey' } }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+        '404': { description: Not found. }
+
+  /admin/users/{userId}/llm-keys/{keyId}:
+    delete:
+      tags: [Model router — admin]
+      operationId: adminRevokeUserLlmKey
+      summary: 'Revoke an account''s key'
+      security:
+        - session: []
+      parameters:
+        - { name: userId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: keyId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '204': { description: Done. }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+        '404': { description: Not found. }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /admin/llm/alerts:
+    get:
+      tags: [Model router — admin]
+      operationId: adminLlmAlerts
+      summary: 'Consumption and operations alerts sent'
+      security:
+        - session: []
+      parameters:
+        - { name: from, in: query, schema: { type: string, format: date-time } }
+        - { name: to, in: query, schema: { type: string, format: date-time } }
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: array, items: { type: object, additionalProperties: true } }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+
+  /admin/llm/alerts/test:
+    post:
+      tags: [Model router — admin]
+      operationId: adminLlmAlertsTest
+      summary: 'Send every consumption email (or one) to oneself, to check how they read'
+      security:
+        - session: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, properties: { template: { type: string }, locale: { type: string, enum: [fr, en] } } }
+      responses:
+        '202': { description: Done. }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+
+  /admin/events:
+    get:
+      tags: [Admin]
+      operationId: adminEvents
+      summary: 'The administration log (who, what, when; never a secret)'
+      security:
+        - session: []
+      parameters:
+        - { name: from, in: query, schema: { type: string, format: date-time } }
+        - { name: to, in: query, schema: { type: string, format: date-time } }
+        - { name: target, in: query, schema: { type: string } }
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: array, items: { type: object, additionalProperties: true } }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+
+  /account/billing/checkout:
+    post:
+      tags: [Billing]
+      operationId: billingCheckout
+      summary: 'Buy or subscribe: the provider''s payment page'
+      description: |
+        A one-off order or a subscription (with `trial` when the price has one). Needs the billing profile (409 `BILLING_PROFILE_REQUIRED`) and the seller's identity (503 `BILLING_NOT_CONFIGURED`); 409 `ALREADY_SUBSCRIBED`, `TRIAL_ALREADY_USED` (one trial per SIREN and family), `TOO_MANY_PENDING`; 403 `NOT_ELIGIBLE`; 503 `BILLING_DISABLED`. Nothing is granted until the provider's signed event.
+      security:
+        - session: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CheckoutRequest' }
+      responses:
+        '201':
+          description: Done.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CheckoutResponse' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { description: Not found. }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '403': { description: Not eligible. }
+        '503': { description: Billing not configured or disabled. }
+
+  /account/billing/orders:
+    get:
+      tags: [Billing]
+      operationId: billingOrders
+      summary: 'The account''s orders'
+      security:
+        - session: []
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/BillingOrder' } }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+
+  /account/billing/orders/{orderId}:
+    get:
+      tags: [Billing]
+      operationId: billingOrder
+      summary: 'One order (the page polls it after the payment page)'
+      security:
+        - session: []
+      parameters:
+        - { name: orderId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BillingOrder' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { description: Not found. }
+
+  /account/billing/subscriptions:
+    get:
+      tags: [Billing]
+      operationId: billingSubscriptions
+      summary: 'The account''s subscriptions'
+      security:
+        - session: []
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/BillingSubscription' } }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+
+  /account/billing/subscriptions/{subscriptionId}/change:
+    post:
+      tags: [Billing]
+      operationId: billingChangeSubscription
+      summary: 'Change offer: upgrade now (prorated), downgrade at the period''s end'
+      description: |
+        During a trial: immediate, without proration. An upgrade is applied at the provider's confirmation, with an invoice of the prorated amount.
+      security:
+        - session: []
+      parameters:
+        - { name: subscriptionId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SubscriptionChangeRequest' }
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SubscriptionChange' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { description: Not found. }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '403': { description: Not eligible. }
+
+  /account/billing/subscriptions/{subscriptionId}/pending-change:
+    delete:
+      tags: [Billing]
+      operationId: billingCancelPendingChange
+      summary: 'Cancel a scheduled downgrade'
+      security:
+        - session: []
+      parameters:
+        - { name: subscriptionId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BillingSubscription' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { description: No change scheduled. }
+
+  /account/billing/portal:
+    post:
+      tags: [Billing]
+      operationId: billingPortal
+      summary: 'The provider''s customer portal (payment method, cancellation)'
+      security:
+        - session: []
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: object, properties: { url: { type: string, format: uri } } }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+
+  /account/billing/invoices:
+    get:
+      tags: [Billing]
+      operationId: billingInvoices
+      summary: 'The account''s invoices and credit notes'
+      security:
+        - session: []
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/BillingInvoice' } }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+
+  /account/billing/invoices/{invoiceId}.pdf:
+    get:
+      tags: [Billing]
+      operationId: billingInvoicePdf
+      summary: 'Download an invoice (Factur-X: PDF/A-3 with its CII XML), holder only'
+      security:
+        - session: []
+      parameters:
+        - { name: invoiceId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: The Factur-X PDF.
+          content:
+            application/pdf:
+              schema: { type: string, format: binary }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { description: Not found (or not the holder's). }
+
+  /payments/webhook/{provider}:
+    post:
+      tags: [Billing]
+      operationId: paymentWebhook
+      summary: 'The payment provider''s events (signed)'
+      description: |
+        Raw body kept for the signature: 400 when it does not verify (nothing written); recorded once per event id; 500 when processing failed (the provider sends it again).
+      security: []  # public
+      parameters:
+        - { name: provider, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object }
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: object, properties: { status: { type: string, enum: [PROCESSED, IGNORED] } } }
+        '400': { description: Bad signature. }
+        '500': { description: Processing failed. }
+
+  /payments/fake/checkout/{checkoutId}:
+    get:
+      tags: [Payments (test provider)]
+      operationId: fakeCheckoutPage
+      summary: 'Test payment page (Pay / Refuse / Abandon / SEPA)'
+      description: |
+        Only with `ALEX_PAYMENT_PROVIDER=fake` (development, tests), never in live mode: sends the same signed event a real provider would.
+      security: []  # public
+      parameters:
+        - { name: checkoutId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: An HTML page.
+          content:
+            text/html:
+              schema: { type: string }
+
+  /payments/fake/checkout/{checkoutId}/{action}:
+    post:
+      tags: [Payments (test provider)]
+      operationId: fakeCheckoutAction
+      summary: 'Test payment page: pay, refuse, abandon, sepa'
+      description: |
+        Only with `ALEX_PAYMENT_PROVIDER=fake` (development, tests), never in live mode: sends the same signed event a real provider would.
+      security: []  # public
+      parameters:
+        - { name: checkoutId, in: path, required: true, schema: { type: string } }
+        - { name: action, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: object }
+        '404': { description: Unknown. }
+
+  /payments/fake/subscriptions/{subscriptionId}/{action}:
+    post:
+      tags: [Payments (test provider)]
+      operationId: fakeSubscriptionAction
+      summary: 'Test commands on a subscription: convert, renew, past-due, cancel, action-required, processing'
+      description: |
+        Only with `ALEX_PAYMENT_PROVIDER=fake` (development, tests), never in live mode: sends the same signed event a real provider would.
+      security: []  # public
+      parameters:
+        - { name: subscriptionId, in: path, required: true, schema: { type: string } }
+        - { name: action, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: object }
+        '404': { description: Unknown. }
+
+  /payments/fake/payments/{paymentId}/{action}:
+    post:
+      tags: [Payments (test provider)]
+      operationId: fakePaymentAction
+      summary: 'Test commands on a payment: dispute-open, dispute-won, dispute-lost'
+      description: |
+        Only with `ALEX_PAYMENT_PROVIDER=fake` (development, tests), never in live mode: sends the same signed event a real provider would.
+      security: []  # public
+      parameters:
+        - { name: paymentId, in: path, required: true, schema: { type: string } }
+        - { name: action, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: object }
+        '404': { description: Unknown. }
+
+  /payments/fake/portal/{customerId}:
+    get:
+      tags: [Payments (test provider)]
+      operationId: fakePortal
+      summary: 'Test customer portal'
+      description: |
+        Only with `ALEX_PAYMENT_PROVIDER=fake` (development, tests), never in live mode: sends the same signed event a real provider would.
+      security: []  # public
+      parameters:
+        - { name: customerId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: An HTML page.
+          content:
+            text/html:
+              schema: { type: string }
+
+  /admin/billing/subscriptions:
+    get:
+      tags: [Billing — admin]
+      operationId: adminBillingSubscriptions
+      summary: 'Subscriptions (query: status, product, userId)'
+      security:
+        - session: []
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/AdminSubscription' } }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+
+  /admin/users/{userId}/subscriptions:
+    get:
+      tags: [Billing — admin]
+      operationId: adminUserSubscriptions
+      summary: 'A user''s subscriptions'
+      security:
+        - session: []
+      parameters:
+        - { name: userId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/AdminSubscription' } }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+
+  /admin/billing/subscriptions/{subscriptionId}/cancel:
+    post:
+      tags: [Billing — admin]
+      operationId: adminCancelSubscription
+      summary: 'Cancel a subscription, at the period''s end (default) or now'
+      description: |
+        Sensitive: needs a TOTP step-up of the last 5 minutes (403 `STEP_UP_REQUIRED`), recorded and announced to every administrator.
+      security:
+        - session: []
+      parameters:
+        - { name: subscriptionId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, properties: { atPeriodEnd: { type: boolean, default: true } } }
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BillingSubscription' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+        '404': { description: Not found. }
+
+  /admin/billing/subscriptions/{subscriptionId}/extend-trial:
+    post:
+      tags: [Billing — admin]
+      operationId: adminExtendTrial
+      summary: 'Extend a trial (1 to 90 days)'
+      description: |
+        Sensitive: needs a TOTP step-up of the last 5 minutes (403 `STEP_UP_REQUIRED`), recorded and announced to every administrator.
+      security:
+        - session: []
+      parameters:
+        - { name: subscriptionId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [days], properties: { days: { type: integer, minimum: 1, maximum: 90 } } }
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BillingSubscription' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+        '404': { description: Not found. }
+
+  /admin/billing/products/{productId}/migrate-subscribers:
+    post:
+      tags: [Billing — admin]
+      operationId: adminMigrateSubscribers
+      summary: 'Move a product''s subscribers to its new price at their next period (emailed)'
+      description: |
+        Sensitive: needs a TOTP step-up of the last 5 minutes (403 `STEP_UP_REQUIRED`), recorded and announced to every administrator.
+      security:
+        - session: []
+      parameters:
+        - { name: productId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [toPriceId], properties: { toPriceId: { type: string, format: uuid } } }
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: object, properties: { subscriptions: { type: integer } } }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+        '404': { description: Not found. }
+
+  /admin/billing/trials:
+    get:
+      tags: [Billing — admin]
+      operationId: adminTrials
+      summary: 'Trials used (query: siren)'
+      security:
+        - session: []
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: array, items: { type: object } }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+
+  /admin/billing/trials/{trialId}:
+    delete:
+      tags: [Billing — admin]
+      operationId: adminResetTrial
+      summary: 'Allow a new trial for this SIREN (reason required)'
+      description: |
+        Sensitive: needs a TOTP step-up of the last 5 minutes (403 `STEP_UP_REQUIRED`), recorded and announced to every administrator.
+      security:
+        - session: []
+      parameters:
+        - { name: trialId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [reason], properties: { reason: { type: string } } }
+      responses:
+        '204': { description: Done. }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+        '404': { description: Not found. }
+
+  /admin/billing/orders:
+    get:
+      tags: [Billing — admin]
+      operationId: adminOrders
+      summary: 'Orders (query: status, from, to, userId)'
+      security:
+        - session: []
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: array, items: { type: object } }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+
+  /admin/billing/orders/{orderId}:
+    get:
+      tags: [Billing — admin]
+      operationId: adminOrder
+      summary: 'An order with its invoice and payment events'
+      security:
+        - session: []
+      parameters:
+        - { name: orderId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: object }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+        '404': { description: Not found. }
+
+  /admin/billing/orders/{orderId}/refund:
+    post:
+      tags: [Billing — admin]
+      operationId: adminRefund
+      summary: 'Refund an order (all of what remains by default); applied at the provider''s confirmation, with a credit note'
+      description: |
+        Sensitive: needs a TOTP step-up of the last 5 minutes (403 `STEP_UP_REQUIRED`), recorded and announced to every administrator.
+      security:
+        - session: []
+      parameters:
+        - { name: orderId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RefundRequest' }
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: object }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+        '404': { description: Not found. }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /admin/billing/invoices:
+    get:
+      tags: [Billing — admin]
+      operationId: adminInvoices
+      summary: 'Invoices and credit notes (query: from, to, kind, userId)'
+      security:
+        - session: []
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/InvoiceRow' } }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+
+  /admin/billing/invoices/sequence-check:
+    get:
+      tags: [Billing — admin]
+      operationId: adminInvoiceSequence
+      summary: 'Numbering per series and year (gaps should be 0)'
+      security:
+        - session: []
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: array, items: { type: object } }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+
+  /admin/billing/invoices/export:
+    get:
+      tags: [Billing — admin]
+      operationId: adminInvoiceExport
+      summary: 'The accountant''s export (CSV; query: from, to)'
+      security:
+        - session: []
+      responses:
+        '200':
+          description: CSV, `;`-separated, amounts in euros.
+          content:
+            text/csv:
+              schema: { type: string }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+
+  /admin/billing/invoices/{invoiceId}:
+    get:
+      tags: [Billing — admin]
+      operationId: adminInvoice
+      summary: 'An invoice or credit note'
+      security:
+        - session: []
+      parameters:
+        - { name: invoiceId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/InvoiceRow' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+        '404': { description: Not found. }
+
+  /admin/billing/invoices/{invoiceId}.pdf:
+    get:
+      tags: [Billing — admin]
+      operationId: adminInvoicePdf
+      summary: 'An invoice''s Factur-X PDF'
+      security:
+        - session: []
+      parameters:
+        - { name: invoiceId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: The Factur-X PDF.
+          content:
+            application/pdf:
+              schema: { type: string, format: binary }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+        '404': { description: Not found. }
+
+  /admin/billing/invoices/{invoiceId}/credit-note:
+    post:
+      tags: [Billing — admin]
+      operationId: adminCreditNote
+      summary: 'A credit note on an invoice (invoices themselves never change)'
+      description: |
+        Sensitive: needs a TOTP step-up of the last 5 minutes (403 `STEP_UP_REQUIRED`), recorded and announced to every administrator.
+      security:
+        - session: []
+      parameters:
+        - { name: invoiceId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [amountCents, reason], properties: { amountCents: { type: integer, description: 'Including VAT.' }, reason: { type: string } } }
+      responses:
+        '201':
+          description: Done.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/InvoiceRow' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+        '404': { description: Not found. }
+
+  /admin/billing/seller:
+    get:
+      tags: [Billing — admin]
+      operationId: adminSellers
+      summary: 'The seller''s identity on invoices, every version'
+      security:
+        - session: []
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Seller' } }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+    post:
+      tags: [Billing — admin]
+      operationId: adminAddSeller
+      summary: 'A new version of the seller''s identity (from now on; used versions never change)'
+      description: |
+        Sensitive: needs a TOTP step-up of the last 5 minutes (403 `STEP_UP_REQUIRED`), recorded and announced to every administrator.
+      security:
+        - session: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SellerRequest' }
+      responses:
+        '201':
+          description: Done.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Seller' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+
+  /admin/billing/seller/preview:
+    post:
+      tags: [Billing — admin]
+      operationId: adminSellerPreview
+      summary: 'A specimen invoice with the current seller (no number taken)'
+      security:
+        - session: []
+      responses:
+        '200':
+          description: The Factur-X PDF.
+          content:
+            application/pdf:
+              schema: { type: string, format: binary }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+        '503': { description: No seller yet. }
+
+  /admin/billing/einvoicing:
+    get:
+      tags: [Billing — admin]
+      operationId: adminEinvoicingPlatforms
+      summary: 'E-invoicing platforms (never the credentials)'
+      security:
+        - session: []
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/EInvoicingPlatform' } }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+    post:
+      tags: [Billing — admin]
+      operationId: adminCreateEinvoicingPlatform
+      summary: 'Declare an e-invoicing platform'
+      security:
+        - session: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/EInvoicingPlatformRequest' }
+      responses:
+        '201':
+          description: Done.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EInvoicingPlatform' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+
+  /admin/billing/einvoicing/{platformId}:
+    patch:
+      tags: [Billing — admin]
+      operationId: adminUpdateEinvoicingPlatform
+      summary: 'Change a platform''s name, URL or mode'
+      security:
+        - session: []
+      parameters:
+        - { name: platformId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/EInvoicingPlatformRequest' }
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EInvoicingPlatform' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+        '404': { description: Not found. }
+
+  /admin/billing/einvoicing/{platformId}/credentials:
+    put:
+      tags: [Billing — admin]
+      operationId: adminEinvoicingCredentials
+      summary: 'Set the platform''s credentials (write-only, encrypted)'
+      description: |
+        Sensitive: needs a TOTP step-up of the last 5 minutes (403 `STEP_UP_REQUIRED`), recorded and announced to every administrator.
+      security:
+        - session: []
+      parameters:
+        - { name: platformId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [credentials], properties: { credentials: { type: string, writeOnly: true } } }
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EInvoicingPlatform' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+        '404': { description: Not found. }
+        '503': { description: No master key. }
+
+  /admin/billing/einvoicing/{platformId}/test:
+    post:
+      tags: [Billing — admin]
+      operationId: adminTestEinvoicingPlatform
+      summary: 'Check the configuration (transmission arrives with lot 9)'
+      security:
+        - session: []
+      parameters:
+        - { name: platformId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EInvoicingPlatform' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+        '404': { description: Not found. }
+
+  /admin/billing/einvoicing/{platformId}/activate:
+    post:
+      tags: [Billing — admin]
+      operationId: adminActivateEinvoicingPlatform
+      summary: 'Make it the active platform (one at most)'
+      description: |
+        Sensitive: needs a TOTP step-up of the last 5 minutes (403 `STEP_UP_REQUIRED`), recorded and announced to every administrator.
+      security:
+        - session: []
+      parameters:
+        - { name: platformId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EInvoicingPlatform' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+        '404': { description: Not found. }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /admin/billing/events:
+    get:
+      tags: [Billing — admin]
+      operationId: adminPaymentEvents
+      summary: 'Payment events (query: status, type, from, to)'
+      security:
+        - session: []
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: array, items: { type: object } }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+
+  /admin/billing/events/{provider}/{eventId}:
+    get:
+      tags: [Billing — admin]
+      operationId: adminPaymentEvent
+      summary: 'A payment event with its payload'
+      security:
+        - session: []
+      parameters:
+        - { name: provider, in: path, required: true, schema: { type: string } }
+        - { name: eventId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: object }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+        '404': { description: Not found. }
+
+  /admin/billing/events/{provider}/{eventId}/replay:
+    post:
+      tags: [Billing — admin]
+      operationId: adminReplayPaymentEvent
+      summary: 'Process an event again (read again at the provider)'
+      security:
+        - session: []
+      parameters:
+        - { name: provider, in: path, required: true, schema: { type: string } }
+        - { name: eventId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: object, properties: { status: { type: string } } }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+        '404': { description: Not found. }
+
+  /admin/billing/provider/test:
+    post:
+      tags: [Billing — admin]
+      operationId: adminPaymentProviderTest
+      summary: 'The payment provider''s health check'
+      security:
+        - session: []
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: object }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+        '503': { description: Payments disabled. }
+
+  /admin/billing/prices/{priceId}/check:
+    post:
+      tags: [Billing — admin]
+      operationId: adminCheckPrice
+      summary: 'Our price against the provider''s'
+      security:
+        - session: []
+      parameters:
+        - { name: priceId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: object }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+        '404': { description: Not found. }
+
+  /admin/billing/dashboard:
+    get:
+      tags: [Billing — admin]
+      operationId: adminBillingDashboard
+      summary: 'Revenue excluding VAT per product and month, subscribers, unpaid, disputes, deferred revenue (query: from, to)'
+      security:
+        - session: []
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: object }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+
+  /account/llm/wallet:
+    get:
+      tags: [Model router — account]
+      operationId: llmWallet
+      summary: 'AI credits: balance, lots (origin, remainder, expiry), ledger page by page (query: cursor)'
+      security:
+        - session: []
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LlmWallet' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+
+  /admin/users/{userId}/llm-wallet:
+    get:
+      tags: [Model router — admin]
+      operationId: adminLlmWallet
+      summary: 'A user''s AI credits wallet (query: cursor)'
+      security:
+        - session: []
+      parameters:
+        - { name: userId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LlmWallet' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+        '404': { description: Not found. }
+
+  /admin/users/{userId}/llm-credits:
+    post:
+      tags: [Model router — admin]
+      operationId: adminGrantLlmCredits
+      summary: 'Give AI credits (a dated lot; not a sale: no invoice)'
+      description: |
+        Sensitive: needs a TOTP step-up of the last 5 minutes (403 `STEP_UP_REQUIRED`), recorded and announced to every administrator.
+      security:
+        - session: []
+      parameters:
+        - { name: userId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LlmCreditGrant' }
+      responses:
+        '201':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: object, properties: { lotId: { type: string, format: uuid }, expiresAt: { type: string, format: date-time } } }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+        '404': { description: Not found. }
+
+  /admin/users/{userId}/llm-credits/adjust:
+    post:
+      tags: [Model router — admin]
+      operationId: adminAdjustLlmCredits
+      summary: 'A signed correction of the wallet: negative from the lots by expiry (excess as a debt); positive only repays a debt'
+      description: |
+        Sensitive: needs a TOTP step-up of the last 5 minutes (403 `STEP_UP_REQUIRED`), recorded and announced to every administrator.
+      security:
+        - session: []
+      parameters:
+        - { name: userId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [amountMicroEur, reason], properties: { amountMicroEur: { type: integer, format: int64 }, reason: { type: string } } }
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LlmWallet' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+        '404': { description: Not found. }
+
+  /admin/llm/credits/liability:
+    get:
+      tags: [Model router — admin]
+      operationId: adminLlmCreditsLiability
+      summary: 'AI credits of a month (query: month=YYYY-MM): movements by kind and origin, remainder, deferred revenue'
+      security:
+        - session: []
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: object }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+
+  /admin/llm/credits/check:
+    get:
+      tags: [Model router — admin]
+      operationId: adminLlmCreditsCheck
+      summary: 'The ledger''s invariants (Σ movements = balance and remainders): the mismatches, empty when all is well'
+      security:
+        - session: []
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: array, items: { type: object } }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
 
   /account/devices:
     get:
@@ -1434,7 +4341,7 @@ paths:
             schema:
               type: object
               properties:
-                displayLabel: { type: string, nullable: true, maxLength: 64 }
+                displayLabel: { type: [string, 'null'], maxLength: 64 }
       responses:
         '204': { description: Saved. }
         '400': { $ref: '#/components/responses/BackupProblem' }
@@ -1823,12 +4730,16 @@ components:
       schema: { type: string }
 
   securitySchemes:
+    llmApiKey:
+      type: http
+      scheme: bearer
+      description: An API key of the model router (`alx_…`), personal or of a device; role LLM_ROUTER.
     backupDpop:
       type: http
       scheme: DPoP
       description: |
         Access token for the resource `https://api.alex-app.fr/backup` (scope `backup:rw`, client `alex-desktop`,
-        role BACKUP_BETA during the beta), DPoP-bound. The device (OAuth grant) must still be live: checked on every
+        role BACKUP_BETA or CUSTOMER), DPoP-bound. The device (OAuth grant) must still be live: checked on every
         request, so a revocation applies at once (403 `DEVICE_REVOKED`).
     session:
       type: apiKey
@@ -1848,6 +4759,50 @@ components:
       schema: { type: string }
 
   responses:
+    OpenAiError:
+      description: |
+        OpenAI format: `invalid_api_key` (401), `llm_access_required`, `model_not_allowed`, `region_not_allowed`,
+        `account_suspended` (403), `model_not_found` (404), `invalid_request_error`, `invalid_reasoning_effort` (400),
+        `request_too_large` (413), `upstream_error` (502), `upstream_timeout` (504), `no_route_available`,
+        `router_disabled` (503).
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              error:
+                type: object
+                properties:
+                  message: { type: string }
+                  type: { type: string }
+                  param: { type: [string, 'null'] }
+                  code: { type: string }
+    Conflict:
+      description: 'A rule refused the change (`ALREADY_EXISTS`, `IN_USE`, `PROVIDER_HAS_NO_KEY`, `LAST_ACTIVE_KEY`, `PRIORITY_TAKEN`…).'
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    InvalidOtp:
+      description: '`INVALID_OTP` (wrong, expired or already used code) or `ENROLLMENT_EXPIRED`.'
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          example: { type: about:blank, status: 400, code: INVALID_OTP }
+    OtpLocked:
+      description: '`OTP_LOCKED`: too many wrong codes, locked for 15 minutes (Retry-After).'
+      headers:
+        Retry-After: { schema: { type: integer } }
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    OtpProblem:
+      description: |
+        `MFA_REQUIRED` (401: session not verified, or verified more than 12 hours ago), `MFA_ENROLLMENT_REQUIRED`
+        (403: no second factor yet), `STEP_UP_REQUIRED` (403: sensitive action without a code of the last 5 minutes),
+        `OTP_ALREADY_ENROLLED` / `OTP_NOT_ENROLLED` / `CANNOT_RESET_SELF` (409), `OTP_NOT_CONFIGURED` (503).
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
     BackupUnauthorized:
       description: Invalid or missing access token or DPoP proof (WWW-Authenticate DPoP error="invalid_token").
       content:
@@ -2021,10 +4976,12 @@ components:
         to the email address. Stored as an Argon2id hash.
     Role:
       type: string
-      enum: [USER, ADMIN, CUSTOMER, FREEBIE, BACKUP_BETA]
+      enum: [USER, ADMIN, CUSTOMER, FREEBIE, BACKUP_BETA, LLM_ROUTER]
       description: |
         Every account has USER. ADMIN administers users. CUSTOMER is a paying customer; FREEBIE is free access
-        granted by an admin. BACKUP_BETA opens the backup (closed beta). Add values here and in the database CHECK
+        granted by an admin. BACKUP_BETA opens the backup (closed beta). LLM_ROUTER opens the model router.
+        CUSTOMER and LLM_ROUTER are managed roles: they follow the account's rights (subscriptions, grants by an
+        admin) and `PUT /admin/users/{userId}/roles` refuses to change them (400 `MANAGED_ROLE`). Add values here and in the database CHECK
         together.
     Locale:
       type: string
@@ -2131,12 +5088,527 @@ components:
         emailVerified: { type: boolean }
         createdAt: { type: string, format: date-time }
         passwordChangedAt: { type: string, format: date-time }
+        mfaRequired:
+          type: boolean
+          description: |
+            Only in the answer of `POST /auth/login`: true for an administrator with a second factor, whose session
+            stays pending (only `/auth/otp/*`, `/auth/logout`, `/auth/csrf` and `GET /account`) until
+            `POST /auth/otp/verify`.
         # The key is always written; null until the lawyer fills the form. Admin listings omit it (AdminUser).
         billing:
           description: The billing profile of this account, null while it was never filled.
           oneOf:
             - $ref: '#/components/schemas/BillingProfile'
             - type: 'null'
+    LlmProviderRequest:
+      type: object
+      description: Creation needs every field but `dataRetention`, the timeouts and `keyStrategy`; a PATCH changes the non-null ones (`code` never changes).
+      properties:
+        code: { type: string, pattern: '^[a-z0-9][a-z0-9-]{1,63}$' }
+        displayName: { type: string }
+        legalEntity: { type: string, description: The company that processes the data (sub-processor register). }
+        country: { type: string, pattern: '^[A-Z]{2}$' }
+        region: { type: string, enum: [FR, EU, US, OTHER], description: Where the model runs. FR counts as EU. }
+        dataRetention: { type: string }
+        baseUrl: { type: string, format: uri, example: 'https://api.mistral.ai/v1' }
+        keyStrategy: { type: string, enum: [PRIORITY, STICKY, ROUND_ROBIN] }
+        priceCurrency: { type: string, enum: [EUR, USD] }
+        timeoutHeadersSeconds: { type: integer, minimum: 1, maximum: 600 }
+        timeoutFirstByteSeconds: { type: integer, minimum: 1, maximum: 900 }
+        timeoutIdleSeconds: { type: integer, minimum: 1, maximum: 900 }
+        enabled: { type: boolean }
+    LlmProviderView:
+      type: object
+      properties:
+        provider: { type: object, additionalProperties: true, description: The stored provider (no secret). }
+        activeKeys: { type: integer }
+    LlmProviderKeyRequest:
+      type: object
+      properties:
+        label: { type: string, maxLength: 64 }
+        secret: { type: string, maxLength: 512, writeOnly: true, description: The provider's API key; never returned. }
+        priority: { type: integer, minimum: 1 }
+        rpmLimit: { type: [integer, 'null'], minimum: 1 }
+        enabled: { type: boolean }
+    LlmProviderKey:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        providerId: { type: string, format: uuid }
+        label: { type: string }
+        priority: { type: integer }
+        secretLast4: { type: string }
+        rpmLimit: { type: [integer, 'null'] }
+        enabled: { type: boolean }
+        lastUsedAt: { type: [string, 'null'], format: date-time }
+        lastFailureAt: { type: [string, 'null'], format: date-time }
+        lastFailureCode: { type: [string, 'null'] }
+    LlmKeyTest:
+      type: object
+      properties:
+        keyId: { type: string, format: uuid }
+        label: { type: string }
+        result:
+          type: object
+          properties:
+            ok: { type: boolean }
+            httpStatus: { type: integer }
+            latencyMs: { type: integer }
+            upstreamModelCount: { type: integer }
+            missingUpstreamModels: { type: array, items: { type: string } }
+            error: { type: [string, 'null'] }
+    LlmRouteRequest:
+      type: object
+      description: Prices are purchase prices in micro-units of the provider's currency per million tokens.
+      properties:
+        routeId: { type: string, pattern: '^[a-z0-9][a-z0-9.-]{1,63}$' }
+        displayName: { type: string }
+        description: { type: string }
+        providerId: { type: string, format: uuid }
+        upstreamModel: { type: string }
+        recommendedReasoningEffort: { type: [string, 'null'] }
+        allowedReasoningEfforts: { type: array, items: { type: string, enum: [none, minimal, low, medium, high, xhigh] } }
+        maxOutputTokens: { type: integer, minimum: 1 }
+        contextWindow: { type: integer, minimum: 1 }
+        extraParams: { type: object, additionalProperties: true, description: Forced parameters (not model, messages, stream, n, user, tools). }
+        costInput: { type: integer, minimum: 0 }
+        costCachedInput: { type: integer, minimum: 0 }
+        costOutput: { type: integer, minimum: 0 }
+        marginBp: { type: integer, minimum: 10000, default: 13000 }
+        minChargeMicroEur: { type: integer, minimum: 0 }
+        allowedPlans: { type: array, items: { type: string } }
+        priority: { type: integer, minimum: 1 }
+        failoverTarget: { type: boolean }
+        enabled: { type: boolean }
+    LlmRouteView:
+      type: object
+      properties:
+        model: { type: object, additionalProperties: true }
+        providerCode: { type: string }
+        priceCurrency: { type: string }
+        fxMicroEurPerUnit: { type: [integer, 'null'] }
+        customerEurPerMtok: { type: object, additionalProperties: { type: number }, description: 'input, cached_input, output (margin applied, plan factor ×1).' }
+    LlmRouteOrder:
+      type: object
+      required: [order]
+      properties:
+        order: { type: array, items: { type: string, format: uuid } }
+    LlmMarginRequest:
+      type: object
+      required: [marginBp]
+      properties:
+        marginBp: { type: integer, minimum: 10000 }
+        providerId: { type: [string, 'null'], format: uuid }
+    LlmPricePreview:
+      type: object
+      additionalProperties: true
+    LlmPlanRequest:
+      type: object
+      properties:
+        code: { type: string }
+        displayName: { type: string }
+        monthlyBudgetMicroEur: { type: integer, minimum: 0 }
+        priceFactorBp: { type: integer, minimum: 5000, maximum: 20000 }
+        requestsPerMinute: { type: integer, minimum: 1 }
+        concurrentStreams: { type: integer, minimum: 1 }
+        maxRequestBytes: { type: integer, minimum: 1 }
+        euOnly: { type: boolean }
+        alertThresholds: { type: array, items: { type: integer, enum: [50, 75, 80, 90, 95, 100] } }
+    LlmPlan:
+      allOf:
+        - $ref: '#/components/schemas/LlmPlanRequest'
+        - type: object
+          properties:
+            id: { type: string, format: uuid }
+    LlmFxRequest:
+      type: object
+      required: [currency, eurPerUnitMicro]
+      properties:
+        currency: { type: string, enum: [USD] }
+        validFrom: { type: string, format: date-time }
+        eurPerUnitMicro: { type: integer, minimum: 1, example: 920000 }
+    LlmFxRate:
+      allOf:
+        - $ref: '#/components/schemas/LlmFxRequest'
+    Setting:
+      type: object
+      properties:
+        key: { type: string }
+        kind: { type: string, enum: [DURATION, INTEGER] }
+        value: {}
+        defaultValue: {}
+        min: {}
+        max: {}
+        description: { type: string }
+        updatedBy: { type: [string, 'null'], format: uuid }
+        updatedAt: { type: [string, 'null'], format: date-time }
+    SettingsPatch:
+      type: object
+      additionalProperties: true
+      description: 'Setting key → new value (ISO-8601 duration such as PT10M, or an integer), or null for the default.'
+    PublicPrice:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        amountHtCents: { type: integer }
+        vatCents: { type: integer }
+        amountTtcCents: { type: integer }
+        currency: { type: string }
+        billingInterval: { type: string, enum: [NONE, MONTH, YEAR] }
+        trialDays: { type: integer }
+    PublicProduct:
+      type: object
+      properties:
+        code: { type: string }
+        displayName: { type: string }
+        description: { type: [string, 'null'] }
+        kind: { type: string, enum: [SUBSCRIPTION, ONE_OFF] }
+        family: { type: string }
+        tier: { type: integer }
+        prices: { type: array, items: { $ref: '#/components/schemas/PublicPrice' } }
+    AccountProduct:
+      type: object
+      properties:
+        product: { $ref: '#/components/schemas/PublicProduct' }
+        eligible: { type: boolean }
+        reason: { type: [string, 'null'], description: 'Why not: ROLE_REQUIRED…' }
+    ProductRequest:
+      type: object
+      properties:
+        code: { type: string }
+        displayName: { type: string }
+        description: { type: string }
+        kind: { type: string, enum: [SUBSCRIPTION, ONE_OFF] }
+        family: { type: string, example: BASE }
+        tier: { type: integer }
+        fulfillments: { type: array, items: { type: string, enum: [ROLE, LLM_ALLOWANCE, LLM_CREDITS, BACKUP_QUOTA] } }
+        grantsRoles: { type: array, items: { $ref: '#/components/schemas/Role' } }
+        config: { type: object, additionalProperties: true }
+        eligibleRoles: { type: array, items: { $ref: '#/components/schemas/Role' } }
+        purchasable: { type: boolean }
+        active: { type: boolean }
+        sortOrder: { type: integer }
+    PriceRequest:
+      type: object
+      properties:
+        amountHtCents: { type: integer, minimum: 0 }
+        vatRateBp: { type: integer, minimum: 0, maximum: 10000, default: 2000 }
+        billingInterval: { type: string, enum: [NONE, MONTH, YEAR] }
+        externalPriceRef: { type: string }
+        trialDays: { type: integer, minimum: 0, maximum: 365 }
+        trialRequiresPaymentMethod: { type: boolean, default: true }
+        active: { type: boolean }
+    AdminProduct:
+      type: object
+      properties:
+        product: { type: object, additionalProperties: true }
+        prices: { type: array, items: { type: object, additionalProperties: true } }
+    Entitlement:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        userId: { type: string, format: uuid }
+        role: { $ref: '#/components/schemas/Role' }
+        productCode: { type: string }
+        source: { type: string, enum: [SUBSCRIPTION, ADMIN] }
+        validFrom: { type: string, format: date-time }
+        validUntil: { type: [string, 'null'], format: date-time }
+        endedAt: { type: [string, 'null'], format: date-time }
+        reason: { type: [string, 'null'] }
+        grantGroup: { type: string, format: uuid }
+    EntitlementGrant:
+      type: object
+      required: [productCode, reason]
+      properties:
+        productCode: { type: string, example: ia-offert }
+        validUntil: { type: [string, 'null'], format: date-time }
+        reason: { type: string, maxLength: 500 }
+    LlmKeyRequest:
+      type: object
+      properties:
+        name: { type: string, maxLength: 64 }
+        expiresInDays: { type: integer, enum: [30, 90, 365], default: 90 }
+        monthlyBudgetMicroEur: { type: [integer, 'null'], minimum: 0 }
+        allowedRoutes: { type: [array, 'null'], items: { type: string } }
+    LlmKeyCreated:
+      type: object
+      required: [id, key, prefix, expiresAt]
+      properties:
+        id: { type: string, format: uuid }
+        key: { type: string, pattern: '^alx_[A-Za-z0-9_-]{43}_[0-9A-Za-z]{6}$', description: Shown this once. }
+        prefix: { type: string }
+        expiresAt: { type: string, format: date-time }
+    LlmApiKey:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        prefix: { type: string }
+        kind: { type: string, enum: [PERSONAL, DEVICE] }
+        grantId: { type: [string, 'null'], format: uuid }
+        monthlyBudgetMicroEur: { type: [integer, 'null'] }
+        allowedRoutes: { type: [array, 'null'], items: { type: string } }
+        createdAt: { type: string, format: date-time }
+        lastUsedAt: { type: [string, 'null'], format: date-time }
+        expiresAt: { type: string, format: date-time }
+        revokedAt: { type: [string, 'null'], format: date-time }
+        revokedReason: { type: [string, 'null'] }
+    LlmOfferRequest:
+      type: object
+      properties:
+        monthlyBudgetMicroEur: { type: integer, minimum: 0, example: 10000000 }
+        validUntil: { type: string, format: date-time }
+        giftCreditsMicroEur: { type: integer, minimum: 0, description: Credits on top (arrives with the credits wallet). }
+        reason: { type: string, maxLength: 500 }
+    LlmOffer:
+      type: object
+      properties:
+        userId: { type: string, format: uuid }
+        email: { type: string }
+        entitlementId: { type: string, format: uuid }
+        validFrom: { type: string, format: date-time }
+        validUntil: { type: string, format: date-time }
+        monthlyBudgetMicroEur: { type: [integer, 'null'] }
+        reason: { type: string }
+        grantedBy: { type: [string, 'null'], format: uuid }
+    ChatCompletionRequest:
+      type: object
+      required: [messages]
+      additionalProperties: true
+      properties:
+        model: { type: string, example: auto }
+        messages: { type: array, minItems: 1, items: { type: object, additionalProperties: true } }
+        stream: { type: boolean }
+        stream_options: { type: object, properties: { include_usage: { type: boolean } } }
+        max_tokens: { type: integer, minimum: 1 }
+        max_completion_tokens: { type: integer, minimum: 1 }
+        reasoning_effort: { type: string, enum: [none, minimal, low, medium, high, xhigh] }
+        tools: { type: array, items: { type: object, additionalProperties: true } }
+        tool_choice: {}
+        response_format: { type: object, additionalProperties: true }
+        temperature: { type: number }
+        top_p: { type: number }
+        stop: {}
+        seed: { type: integer }
+        n: { type: integer, enum: [1] }
+    LlmModel:
+      type: object
+      additionalProperties: true
+      properties:
+        id: { type: string }
+        object: { type: string, enum: [model] }
+        created: { type: integer }
+        owned_by: { type: string }
+        alex_default: { type: boolean }
+        alex_upstream_model: { type: string }
+        alex_provider: { type: string }
+        alex_region: { type: string }
+        alex_reasoning: { type: object, properties: { recommended: { type: [string, 'null'] }, allowed: { type: array, items: { type: string } } } }
+        alex_price_eur_per_mtok: { type: object, properties: { input: { type: number }, cached_input: { type: number }, output: { type: number } } }
+    LlmModelList:
+      type: object
+      properties:
+        object: { type: string, enum: [list] }
+        data: { type: array, items: { $ref: '#/components/schemas/LlmModel' } }
+    CheckoutRequest:
+      type: object
+      required: [priceId]
+      properties:
+        priceId: { type: string, format: uuid }
+        trial: { type: boolean, description: 'Start with the price''s trial (payment method collected, nothing charged).' }
+    CheckoutResponse:
+      type: object
+      properties:
+        orderId: { type: [string, 'null'], format: uuid }
+        subscriptionId: { type: [string, 'null'], format: uuid }
+        checkoutUrl: { type: string, format: uri }
+    BillingOrder:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        product: { type: string }
+        status: { type: string, enum: [CREATED, PENDING_PAYMENT, PAID, FAILED, EXPIRED, PARTIALLY_REFUNDED, REFUNDED, DISPUTED] }
+        amountHtCents: { type: integer }
+        vatCents: { type: integer }
+        totalCents: { type: integer }
+        refundedCents: { type: integer }
+        createdAt: { type: string, format: date-time }
+        paidAt: { type: [string, 'null'], format: date-time }
+        invoiceId: { type: [string, 'null'], format: uuid }
+    BillingSubscription:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        product: { type: string }
+        productCode: { type: string }
+        family: { type: string }
+        tier: { type: integer }
+        priceId: { type: string, format: uuid }
+        amountHtCents: { type: integer }
+        amountTtcCents: { type: integer }
+        interval: { type: string, enum: [MONTH, YEAR] }
+        status: { type: string, enum: [TRIALING, ACTIVE, PAST_DUE, CANCELED] }
+        trialEnd: { type: [string, 'null'], format: date-time }
+        currentPeriodStart: { type: [string, 'null'], format: date-time }
+        currentPeriodEnd: { type: [string, 'null'], format: date-time }
+        cancelAtPeriodEnd: { type: boolean }
+        pendingProduct: { type: [string, 'null'] }
+        pendingPriceId: { type: [string, 'null'], format: uuid }
+        pendingChangeAt: { type: [string, 'null'], format: date-time }
+        paymentProcessing: { type: boolean, description: 'A SEPA debit is being confirmed.' }
+        graceUntil: { type: [string, 'null'], format: date-time }
+    SubscriptionChangeRequest:
+      type: object
+      required: [priceId]
+      properties:
+        priceId: { type: string, format: uuid }
+    SubscriptionChange:
+      type: object
+      properties:
+        effective: { type: string, enum: [NOW, PERIOD_END] }
+        at: { type: string, format: date-time }
+    BillingInvoice:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        number: { type: string, example: F2027-000123 }
+        kind: { type: string, enum: [INVOICE, CREDIT_NOTE] }
+        totalHtCents: { type: integer }
+        totalVatCents: { type: integer }
+        totalTtcCents: { type: integer }
+        issuedAt: { type: string, format: date-time }
+        paidAt: { type: [string, 'null'], format: date-time }
+        periodStart: { type: [string, 'null'], format: date-time }
+        periodEnd: { type: [string, 'null'], format: date-time }
+    InvoiceRow:
+      allOf:
+        - $ref: '#/components/schemas/BillingInvoice'
+        - type: object
+          properties:
+            userId: { type: [string, 'null'], format: uuid }
+            orderId: { type: [string, 'null'], format: uuid }
+            subscriptionId: { type: [string, 'null'], format: uuid }
+            correctsInvoiceId: { type: [string, 'null'], format: uuid }
+            einvoiceStatus: { type: string, enum: [NOT_REQUIRED, PENDING, SENT, ACCEPTED, REJECTED] }
+    AdminSubscription:
+      type: object
+      description: The subscription row, with the provider's identifiers and the frozen copy of the buyer.
+    RefundRequest:
+      type: object
+      required: [reason]
+      properties:
+        amountCents: { type: integer, description: 'Including VAT; what remains by default.' }
+        reason: { type: string }
+        force: { type: boolean, description: 'Let the fulfillment take back more than what remains unused.' }
+    SellerRequest:
+      type: object
+      required: [legalName, legalForm, address, siren, vatRegime, latePaymentTerms, contactEmail]
+      properties:
+        validFrom: { type: string, format: date-time }
+        legalName: { type: string }
+        legalForm: { type: string }
+        shareCapital: { type: string }
+        address: { type: string }
+        siren: { type: string }
+        siret: { type: string }
+        rcs: { type: string }
+        vatNumber: { type: string, description: Required with the STANDARD regime. }
+        vatRegime: { type: string, enum: [STANDARD, FRANCHISE] }
+        vatOnDebits: { type: boolean }
+        latePaymentTerms: { type: string }
+        contactEmail: { type: string, format: email }
+    Seller:
+      allOf:
+        - $ref: '#/components/schemas/SellerRequest'
+        - type: object
+          properties:
+            id: { type: integer }
+    EInvoicingPlatformRequest:
+      type: object
+      properties:
+        code: { type: string }
+        displayName: { type: string }
+        apiBaseUrl: { type: string, format: uri }
+        mode: { type: string, enum: [TEST, LIVE] }
+    EInvoicingPlatform:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        code: { type: string }
+        displayName: { type: string }
+        apiBaseUrl: { type: string, format: uri }
+        mode: { type: string, enum: [TEST, LIVE] }
+        credentialsSet: { type: boolean }
+        active: { type: boolean }
+        lastTestAt: { type: [string, 'null'], format: date-time }
+        lastTestResult: { type: [string, 'null'] }
+    LlmWallet:
+      type: object
+      properties:
+        available_micro_eur: { type: integer, format: int64, description: 'Negative after a refund forced beyond what remained: consumption blocked.' }
+        reserved_micro_eur: { type: integer, format: int64 }
+        spendable_micro_eur: { type: integer, format: int64 }
+        lots:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: string, format: uuid }
+              source: { type: string, enum: [PURCHASE, ADMIN_GRANT, COMPENSATION] }
+              credits_micro_eur: { type: integer, format: int64 }
+              remaining_micro_eur: { type: integer, format: int64 }
+              frozen: { type: boolean, description: A dispute is open. }
+              expires_at: { type: string, format: date-time }
+              created_at: { type: string, format: date-time }
+        movements:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: integer, format: int64 }
+              lot_id: { type: [string, 'null'], format: uuid }
+              kind: { type: string, enum: [GRANT, CONSUME, EXPIRE, REFUND, DISPUTE_LOST, ADJUST] }
+              amount_micro_eur: { type: integer, format: int64 }
+              order_id: { type: [string, 'null'], format: uuid }
+              reason: { type: [string, 'null'] }
+              created_at: { type: string, format: date-time }
+        next_cursor: { type: [integer, 'null'], format: int64 }
+    LlmCreditGrant:
+      type: object
+      required: [amountMicroEur, reason]
+      properties:
+        amountMicroEur: { type: integer, format: int64, minimum: 1 }
+        validityDays: { type: integer, minimum: 1, maximum: 1095, description: 'Default: llm.credits.validity-default.' }
+        reason: { type: string }
+        source: { type: string, enum: [ADMIN_GRANT, COMPENSATION], default: ADMIN_GRANT }
+    OtpCodeRequest:
+      type: object
+      description: The 6 digits of the app, or one recovery code (case, spaces and dashes ignored).
+      properties:
+        code: { type: string, pattern: '^[0-9]{6}$' }
+        recoveryCode: { type: string, maxLength: 32, example: ABCDE-FGHJK }
+    OtpRecoveryCodes:
+      type: object
+      required: [recoveryCodes]
+      properties:
+        recoveryCodes:
+          type: array
+          minItems: 10
+          maxItems: 10
+          items: { type: string, pattern: '^[A-Z2-9]{5}-[A-Z2-9]{5}$' }
+    OtpStatus:
+      type: object
+      required: [required, enrolled, pendingEnrollment, sessionVerified, recoveryCodesRemaining]
+      properties:
+        required: { type: boolean, description: The account is an administrator and the second factor is enforced. }
+        enrolled: { type: boolean }
+        pendingEnrollment: { type: boolean }
+        sessionVerified: { type: boolean }
+        verifiedAt: { type: [string, 'null'], format: date-time }
+        verificationValidUntil: { type: [string, 'null'], format: date-time }
+        stepUpValidUntil: { type: [string, 'null'], format: date-time }
+        recoveryCodesRemaining: { type: integer }
+        lockedUntil: { type: [string, 'null'], format: date-time }
     AdminUser:
       allOf:
         - $ref: '#/components/schemas/Account'
@@ -2370,7 +5842,7 @@ components:
               prevCommitN: { type: integer, format: int64 }
               prevEpoch: { type: integer, format: int64 }
               prevMeta: { type: string, format: byte }
-              prevObjectId: { type: string, format: byte, nullable: true }
+              prevObjectId: { type: [string, 'null'], format: byte }
               prevDeleted: { type: boolean }
     AccountBackup:
       type: object
@@ -2383,7 +5855,7 @@ components:
         the space used per day over 90 days with volumes uploaded and downloaded, the last 50 events, the pairings
         in progress.
       properties:
-        vault: { type: object, nullable: true }
+        vault: { type: [object, 'null'] }
         devices: { type: array, items: { type: object } }
         usage: { type: array, items: { type: object } }
         events: { type: array, items: { type: object } }
@@ -2393,8 +5865,7 @@ components:
           type: array
           items: { $ref: '#/components/schemas/BackupConfirmation' }
         quarantine:
-          type: object
-          nullable: true
+          type: [object, 'null']
           properties:
             n: { type: integer, format: int64 }
             decision: { type: string, enum: [PENDING, RESTORE] }
@@ -2407,9 +5878,9 @@ components:
         name: { type: string }
         self: { type: boolean }
         holdsKey: { type: boolean }
-        os: { type: string, nullable: true }
-        diskEncryption: { type: string, nullable: true }
-        clientVersion: { type: string, nullable: true }
-        lastPushAt: { type: string, format: date-time, nullable: true }
-        lastPullAt: { type: string, format: date-time, nullable: true }
-        lastUsedAt: { type: string, format: date-time, nullable: true }
+        os: { type: [string, 'null'] }
+        diskEncryption: { type: [string, 'null'] }
+        clientVersion: { type: [string, 'null'] }
+        lastPushAt: { type: [string, 'null'], format: date-time }
+        lastPullAt: { type: [string, 'null'], format: date-time }
+        lastUsedAt: { type: [string, 'null'], format: date-time }

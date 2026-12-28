@@ -6,6 +6,14 @@
 spring:
   application:
     name: alex-api
+  # Graceful shutdown (CONCEPTION-model-router.md §11.4): 2 minutes for the requests in flight, the AI streams still
+  # open then end with a `server_restarting` event; docker-compose.prod.yml gives the container 150 s.
+  lifecycle:
+    timeout-per-shutdown-phase: 2m
+  mvc:
+    async:
+      # Long reasoning streams of the model router (CONCEPTION-model-router.md §11.1): above llm.max-duration (10 min).
+      request-timeout: 11m
   threads:
     virtual:
       enabled: true
@@ -71,7 +79,7 @@ alex:
         name: Alex Desktop
         dpop: true
         localhost: false
-        resources: [https://ocr.alex-app.fr, https://mcp.alex-app.fr, https://api.alex-app.fr/backup, https://api.alex-app.fr/account]
+        resources: [https://ocr.alex-app.fr, https://mcp.alex-app.fr, https://api.alex-app.fr/backup, https://api.alex-app.fr/account, https://api.alex-app.fr/llm]
       # MCP assistants (Claude Code, run by Claudian in Obsidian, whatever the model) straight to mcp: they cannot
       # sign a DPoP proof per request, so bearer tokens, for mcp only (public legal data), with a
       # http://localhost:<port>/callback.
@@ -94,16 +102,55 @@ alex:
         roles: [CUSTOMER, FREEBIE]
         aliases: [https://mcp.alex-app.fr/mcp]
       # The backup (plugin's BACKUP-SPEC.md): served by this API under /backup/v1; the URI is the audience, not a
-      # separate host. Closed beta: BACKUP_BETA only.
+      # separate host. The beta testers and the subscribers (CONCEPTION-facturation.md §F19).
       - uri: https://api.alex-app.fr/backup
         scope: backup:rw
-        roles: [BACKUP_BETA]
+        roles: [BACKUP_BETA, CUSTOMER]
       # The account, written by the desktop app (its billing identity, from the plugin's settings): every account.
       - uri: https://api.alex-app.fr/account
         scope: account:billing
         roles: [USER]
+      # The model router (CONCEPTION-model-router.md §19.3): the desktop app creates its own API key (never shown),
+      # served under /desktop/llm/v1. Role LLM_ROUTER (AI subscription or access given by an admin).
+      - uri: https://api.alex-app.fr/llm
+        scope: llm:keys
+        roles: [LLM_ROUTER]
   rate-limit:
     enabled: true
+  # Model router (CONCEPTION-model-router.md): providers' API keys are encrypted with the master key (32 bytes,
+  # base64). `enabled` opens /llm/v1/** (ALEX_LLM_ENABLED=false closes it). `upstream-guard` STRICT: https and public
+  # addresses only for the providers' URLs.
+  llm:
+    enabled: ${ALEX_LLM_ENABLED:true}
+    master-key: ${ALEX_LLM_MASTER_KEY:}
+    key-id: "1"
+    upstream-guard: STRICT
+  # Payments (CONCEPTION-facturation.md §F8): `fake` (development, tests: no money, signed local events), `stripe`
+  # (lot 8) or `disabled`. The secret key has restricted rights; `mode` (test / live) is checked against each event.
+  # `master-key` (32 bytes, base64) encrypts the e-invoicing platform's credentials (optional until it is set up).
+  billing:
+    provider: ${ALEX_PAYMENT_PROVIDER:disabled}
+    secret-key: ${ALEX_PAYMENT_SECRET_KEY:}
+    webhook-secret: ${ALEX_PAYMENT_WEBHOOK_SECRET:}
+    mode: ${ALEX_PAYMENT_MODE:test}
+    master-key: ${ALEX_BILLING_MASTER_KEY:}
+    # Stripe (lot 8): the customer portal's configuration (invoice history hidden: alex-app.fr's invoices are the
+    # only ones) and this server's webhook URL, checked by the admin's health check.
+    stripe:
+      portal-configuration: ${ALEX_STRIPE_PORTAL_CONFIGURATION:}
+      webhook-url: ${ALEX_STRIPE_WEBHOOK_URL:https://api.alex-app.fr/payments/webhook/stripe}
+  # Administrators' second factor (CONCEPTION-admin-otp.md): TOTP for every /admin/** route, a fresh code for the
+  # sensitive actions. The master key (32 bytes, base64) encrypts the TOTP secrets: without it no admin can enrol.
+  admin-mfa:
+    required: true
+    master-key: ${ALEX_OTP_MASTER_KEY:}
+    key-id: "1"
+    max-age: 12h
+    step-up-ttl: 5m
+    enrollment-ttl: 10m
+    max-failures: 5
+    failure-window: 5m
+    lock-duration: 15m
   ops:
     # At 6:00 (Paris) the admins are emailed if the database backup of the day is missing (deploy/db-backup.sh).
     db-backup-watch: ${ALEX_DB_BACKUP_WATCH:false}

@@ -27,12 +27,23 @@ import jakarta.servlet.http.Cookie;
         "alex.mail.mode=disabled",
         "alex.rate-limit.enabled=false",
         "alex.public-url=https://www.test",
-        "alex.oauth.issuer=https://api.test" })
+        "alex.oauth.issuer=https://api.test",
+        "alex.admin-mfa.master-key=" + IntegrationTest.OTP_MASTER_KEY,
+        "alex.llm.master-key=" + IntegrationTest.OTP_MASTER_KEY,
+        "alex.llm.upstream-guard=OFF",
+        "alex.llm.enabled=true",
+        "alex.billing.provider=fake",
+        "alex.billing.webhook-secret=whsec_test",
+        "alex.billing.master-key=" + IntegrationTest.OTP_MASTER_KEY })
 @AutoConfigureMockMvc
 public abstract class IntegrationTest {
 
     public static final String SESSION = "__Host-alex_session";
     public static final String PASSWORD = "correct horse battery staple";
+    /** 32 bytes, base64: the TOTP secrets' master key of the tests. */
+    public static final String OTP_MASTER_KEY = "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=";
+    /** The TOTP secret (Base32) of each administrator a test enrolled, by email. */
+    protected static final java.util.Map<String, String> OTP_SECRETS = new java.util.concurrent.ConcurrentHashMap<>();
 
     /** Connected as the restricted `alex` role, as in production (Row Level Security applies to it). */
     static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:19.0-alpine")
@@ -79,6 +90,32 @@ public abstract class IntegrationTest {
     protected int emails(String email, String template) {
         return jdbc.queryForObject("SELECT count(*) FROM email_outbox WHERE recipient = ? AND template = ?",
                 Integer.class, email, template);
+    }
+
+    /**
+     * An administrator with an active second factor: registers, enrols (CONCEPTION-admin-otp.md) and returns the
+     * verified session cookie, with a step-up just done (sensitive actions allowed for 5 minutes).
+     */
+    protected Cookie adminSession(String email) throws Exception {
+        Cookie plain = registeredUser(email, "USER", "ADMIN");
+        MvcResult enrolled = mvc.perform(postJson("/auth/otp/enroll", "{\"password\":\"" + PASSWORD + "\"}")
+                .cookie(plain)).andReturn();
+        String secret = com.jayway.jsonpath.JsonPath.read(enrolled.getResponse().getContentAsString(), "$.secretBase32");
+        OTP_SECRETS.put(email, secret);
+        MvcResult confirmed = mvc.perform(postJson("/auth/otp/enroll/confirm", "{\"code\":\"" + otpCode(email) + "\"}")
+                .cookie(plain)).andReturn();
+        if (confirmed.getResponse().getStatus() != 200) {
+            throw new IllegalStateException("enrolment failed: " + confirmed.getResponse().getContentAsString());
+        }
+        return session(confirmed);
+    }
+
+    /** A valid code of an enrolled administrator, usable now (the anti-replay step is reset first). */
+    protected String otpCode(String email) {
+        jdbc.update("UPDATE user_otp SET last_used_step = 0 WHERE user_id = (SELECT id FROM app_user WHERE email = ?)",
+                email);
+        return fr.alex_app.api.security.otp.Totp.code(fr.alex_app.api.security.otp.Base32.decode(OTP_SECRETS.get(email)),
+                java.time.Instant.now());
     }
 
     /** Registers, confirms, and returns the session cookie the confirmation sets. */

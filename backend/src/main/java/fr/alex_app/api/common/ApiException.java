@@ -36,9 +36,20 @@ public class ApiException extends RuntimeException {
                 List.of(new FieldError(field, code, message)), null);
     }
 
+    /** Several field errors at once (every field checked before answering). */
+    public static ApiException validation(List<FieldError> errors) {
+        return new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", errors.get(0).message(), List.copyOf(errors),
+                null);
+    }
+
     public static ApiException rateLimited(Duration retryAfter) {
         return new ApiException(HttpStatus.TOO_MANY_REQUESTS, "RATE_LIMITED", "Too many attempts, try again later.",
                 List.of(), retryAfter);
+    }
+
+    /** 429 with a code of its own (e.g. a locked second factor) and Retry-After. */
+    public static ApiException tooManyRequests(String code, String detail, Duration retryAfter) {
+        return new ApiException(HttpStatus.TOO_MANY_REQUESTS, code, detail, List.of(), retryAfter);
     }
 
     public static ApiException invalidToken() {
