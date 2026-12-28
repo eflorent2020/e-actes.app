@@ -219,6 +219,13 @@ final class MailTemplates {
                     "L'échéance de votre abonnement « {product} » n'a pas pu être prélevée. Votre accès est maintenu "
                             + "jusqu'au {date}.", "Mettre à jour mon moyen de paiement",
                     "De nouvelles tentatives de prélèvement auront lieu d'ici là.");
+            case BILLING_SUBSCRIPTION_CANCEL_SCHEDULED -> new Copy("Résiliation enregistrée : {product}",
+                    "Votre résiliation de l'abonnement « {product} » est enregistrée. Il reste actif jusqu'au {date}, puis "
+                            + "prend fin ; aucune échéance ne sera plus prélevée.", "Voir mon abonnement",
+                    "Vous pouvez annuler cette résiliation jusqu'à cette date depuis votre compte.");
+            case BILLING_SUBSCRIPTION_CANCEL_REVOKED -> new Copy("Résiliation annulée : {product}",
+                    "Votre abonnement « {product} » continue : la résiliation demandée est annulée.", "Voir mon abonnement",
+                    "Il sera renouvelé automatiquement à chaque échéance.");
             case BILLING_SUBSCRIPTION_ENDED -> new Copy("Votre abonnement {product} a pris fin",
                     "Votre abonnement « {product} » a pris fin.", "Voir les offres",
                     "Vous pouvez vous réabonner à tout moment depuis votre compte.");
@@ -411,6 +418,13 @@ final class MailTemplates {
             case BILLING_SUBSCRIPTION_PAST_DUE -> new Copy("Payment past due: {product}",
                     "The payment of your subscription “{product}” failed. Your access is kept until {date}.",
                     "Update my payment method", "New attempts will be made until then.");
+            case BILLING_SUBSCRIPTION_CANCEL_SCHEDULED -> new Copy("Cancellation recorded: {product}",
+                    "Your cancellation of “{product}” is recorded. It stays active until {date}, then ends; nothing more "
+                            + "will be charged.", "See my subscription",
+                    "You can withdraw this cancellation until then from your account.");
+            case BILLING_SUBSCRIPTION_CANCEL_REVOKED -> new Copy("Cancellation withdrawn: {product}",
+                    "Your subscription “{product}” goes on: the cancellation is withdrawn.", "See my subscription",
+                    "It renews automatically at each period.");
             case BILLING_SUBSCRIPTION_ENDED -> new Copy("Your subscription {product} ended",
                     "Your subscription “{product}” ended.", "See the offers",
                     "You can subscribe again at any time from your account.");

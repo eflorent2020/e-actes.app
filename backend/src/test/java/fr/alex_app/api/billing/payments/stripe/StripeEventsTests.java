@@ -61,6 +61,24 @@ class StripeEventsTests {
     }
 
     @Test
+    void aCancellationAskedInThePortal() {
+        String update = """
+                {"id":"e","type":"customer.subscription.updated","data":{"object":{"id":"sub_1","status":"active",
+                 "cancel_at_period_end":%s,"cancel_at":%s,"metadata":{"subscription_row":"r-1"},"items":{"data":[]}},
+                 "previous_attributes":%s}}""";
+        PaymentEvent asked = t(update.formatted("true", "null", "{\"cancel_at_period_end\":false}"));
+        assertThat(asked.kind()).isEqualTo(Kind.CANCEL_SCHEDULED);
+        assertThat(asked.subscriptionId()).isEqualTo("sub_1");
+        assertThat(t(update.formatted("false", "1800000000", "{\"cancel_at\":null}")).kind())
+                .isEqualTo(Kind.CANCEL_SCHEDULED);
+        assertThat(t(update.formatted("false", "null", "{\"cancel_at_period_end\":true}")).kind())
+                .isEqualTo(Kind.CANCEL_REVOKED);
+        // another change of the subscription (its card, its metadata): nothing
+        assertThat(t(update.formatted("true", "null", "{\"default_payment_method\":\"pm_0\"}")).kind())
+                .isEqualTo(Kind.IGNORED);
+    }
+
+    @Test
     void subscriptionsInvoicesRefundsDisputes() {
         PaymentEvent trial = t("""
                 {"id":"e","type":"customer.subscription.created","livemode":true,"data":{"object":{"id":"sub_1",

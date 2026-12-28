@@ -152,7 +152,8 @@ collects: alex-app.fr issues the invoices (Factur-X).
    (`trial_days`), not on the Stripe price. A top-up may have no Stripe price (an inline amount is sent).
 3. *Webhook endpoint* `https://api.alex-app.fr/payments/webhook/stripe`, API version as above, events:
    `checkout.session.completed`, `checkout.session.expired`, `checkout.session.async_payment_succeeded`,
-   `checkout.session.async_payment_failed`, `customer.subscription.created`, `customer.subscription.deleted`,
+   `checkout.session.async_payment_failed`, `customer.subscription.created`, `customer.subscription.updated`
+   (a cancellation asked or withdrawn in the portal), `customer.subscription.deleted`,
    `invoice.paid`, `invoice.payment_failed`, `invoice.payment_action_required`, `charge.refunded`,
    `charge.dispute.created`, `charge.dispute.closed`, `payment_intent.processing`. Its signing secret is
    `ALEX_PAYMENT_WEBHOOK_SECRET`. `POST /admin/billing/provider/test` checks the endpoint, its version and its events.
@@ -162,7 +163,8 @@ collects: alex-app.fr issues the invoices (Factur-X).
    `ALEX_STRIPE_PORTAL_CONFIGURATION`.
 5. *Retries and SCA*: Billing → Revenue recovery: Smart Retries within the grace period
    (`billing.subscription.grace-period`, 14 days), "cancel the subscription" after the last attempt; 3-D Secure emails
-   off (we send `BILLING_PAYMENT_ACTION_REQUIRED` with Stripe's hosted link). SEPA Debit enabled if wanted.
+   off (we send `BILLING_PAYMENT_ACTION_REQUIRED` with Stripe's hosted link). Card and SEPA Debit enabled (Settings →
+   Payment methods): the checkout offers only `ALEX_STRIPE_PAYMENT_METHODS`, whatever else the account allows.
 6. *Public business details* (Settings → Business → Public details), what Stripe shows on the payment page, the
    customer's emails and the bank statement: terms of service `https://www.alex-app.fr/conditions-generales`, privacy
    policy `https://www.alex-app.fr/confidentialite`, support email `support@alex-app.fr` and phone (the firm's),
@@ -285,6 +287,7 @@ location /api/llm/ {
 | `ALEX_PAYMENT_PROVIDER` | `disabled` (prod), `fake` (local) | `fake`, `stripe` or `disabled` |
 | `ALEX_STRIPE_PORTAL_CONFIGURATION` | — | Stripe customer portal configuration (invoice history hidden) |
 | `ALEX_STRIPE_TERMS_CONSENT` | `false` | `true`: Stripe's payment page also asks to accept the terms (URL set in Stripe first) |
+| `ALEX_STRIPE_PAYMENT_METHODS` | `card,sepa_debit` | the means of payment on Stripe's page (CGUV art. 4.2), each enabled in Stripe |
 | `ALEX_STRIPE_WEBHOOK_URL` | `https://api.alex-app.fr/payments/webhook/stripe` | checked by the provider's health check |
 | `ALEX_PAYMENT_SECRET_KEY` | — | the provider's secret key, **restricted rights** |
 | `ALEX_PAYMENT_WEBHOOK_SECRET` | — | the signing secret of `POST /api/payments/webhook/{provider}` |

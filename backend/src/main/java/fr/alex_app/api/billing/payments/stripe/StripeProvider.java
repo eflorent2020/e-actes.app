@@ -139,6 +139,11 @@ public class StripeProvider implements PaymentProvider {
         if (properties.stripe().termsConsent()) {
             f.add("consent_collection[terms_of_service]", "required");
         }
+        // the means of payment of the terms (card, SEPA), not every method enabled on the account
+        List<String> methods = properties.stripe().paymentMethods();
+        for (int i = 0; i < methods.size(); i++) {
+            f.add("payment_method_types[" + i + "]", methods.get(i));
+        }
     }
 
     @Override

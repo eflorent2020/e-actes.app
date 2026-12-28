@@ -84,6 +84,7 @@ services:
       ALEX_PAYMENT_MODE: ${ALEX_PAYMENT_MODE:-test}
       ALEX_STRIPE_PORTAL_CONFIGURATION: ${ALEX_STRIPE_PORTAL_CONFIGURATION:-}
       ALEX_STRIPE_TERMS_CONSENT: ${ALEX_STRIPE_TERMS_CONSENT:-false}
+      ALEX_STRIPE_PAYMENT_METHODS: ${ALEX_STRIPE_PAYMENT_METHODS:-card,sepa_debit}
       ALEX_BILLING_MASTER_KEY: ${ALEX_BILLING_MASTER_KEY:-bG9jYWwtZGV2LW9ubHktYmlsbGluZy1tYXN0ZXItMzI=}
       # Backup objects: the local Garage (profile localdb, initialised by scripts/garage-init.sh); in production
       # any S3-compatible host, from .env.
