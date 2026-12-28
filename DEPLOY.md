@@ -105,6 +105,24 @@ docker exec alex_mcp-db-1 psql -U legi legi \
 ```
 Admins then grant `CUSTOMER` / `FREEBIE` through `PUT /admin/users/{id}/roles`.
 
+**Admins' second factor (TOTP).** Every `/admin/**` route needs the code of an authenticator app
+(`backend/CONCEPTION-admin-otp.md`). After the first login, an admin opens "Sécurité du compte" on the site, scans
+the QR code and keeps the 10 recovery codes. The secrets are encrypted with `ALEX_OTP_MASTER_KEY` (generated once
+in `.env` by `install.sh`; changing it forces every admin to enrol again). A lost phone without recovery codes:
+another admin resets it (`DELETE /admin/users/{id}/otp`). **Only one admin**, from the host:
+```bash
+docker exec alex_mcp-db-1 psql -U legi legi <<'SQL'
+BEGIN;
+DELETE FROM alex.user_otp_recovery_code WHERE user_id = (SELECT id FROM alex.app_user WHERE email = 'you@example.fr');
+DELETE FROM alex.user_otp WHERE user_id = (SELECT id FROM alex.app_user WHERE email = 'you@example.fr');
+DELETE FROM alex.user_session WHERE user_id = (SELECT id FROM alex.app_user WHERE email = 'you@example.fr');
+INSERT INTO alex.admin_event (admin_id, target, action, detail)
+SELECT id, 'user:' || id, 'OTP_RESET_FROM_HOST', '{"by":"host"}' FROM alex.app_user WHERE email = 'you@example.fr';
+COMMIT;
+SQL
+```
+then log in and enrol again.
+
 **Desktop app tokens (for ocr and mcp).** Issuer `https://api.alex-app.fr`; public keys at
 `https://api.alex-app.fr/.well-known/jwks.json` (ES256, rotated every 24 h, in memory only: an API restart
 changes them, clients refresh). Audiences `https://ocr.alex-app.fr` (scope `ocr:convert`) and

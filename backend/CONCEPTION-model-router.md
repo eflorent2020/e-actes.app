@@ -301,7 +301,7 @@ admins** reçoivent un e-mail `ADMIN_SENSITIVE_ACTION` (qui, quoi, quand) :
 - nouvelle version de l'identité du vendeur ; modification d'un prix de recharge ou d'offre, d'une marge
   (`PATCH …/margin`) ;
 - accès manuel au routeur (droits, §F4), IA offerte (§9.6).
-Sans re-vérification récente : `403 step_up_required`. Un test vérifie chaque route de cette liste.
+Sans re-vérification récente : `403 STEP_UP_REQUIRED`. Un test vérifie chaque route de cette liste.
 
 **Fournisseurs**
 
@@ -949,7 +949,7 @@ une migration appliquée. Découpage :
 | Migration | Lot | Contenu |
 |---|---|---|
 | `V2__admin_otp.sql` | A | double authentification des admins ([`CONCEPTION-admin-otp.md`](CONCEPTION-admin-otp.md), §A7) |
-| `V3__llm_config.sql` | 1 | `llm_provider`, `llm_provider_key`, `llm_model`, `llm_fx_rate`, `llm_plan`, `admin_event`, `app_setting` |
+| `V3__llm_config.sql` | 1 | `llm_provider`, `llm_provider_key`, `llm_model`, `llm_fx_rate`, `llm_plan`, `app_setting` |
 | `V4__entitlements_keys.sql` | 2 | facturation : `billing_product`, `billing_price`, `managed_role`, `entitlement`, rôle `LLM_ROUTER` (§F16) ; routeur : `llm_api_key`, ressource `oauth_grant_resources` |
 | `V5__llm_metering.sql` | 4 | `llm_usage`, `llm_usage_period`, `llm_key_usage_period`, `llm_user_limit`, `llm_alert`, `llm_ops_alert` |
 | `V6__billing.sql` | 5 | facturation : commandes, abonnements, clients et événements de paiement, vendeur, numérotation, factures, plateforme de facturation électronique, file de synchronisation (§F16) |
@@ -1290,7 +1290,7 @@ La facturation (catalogue, droits, `RoleSync`, commandes, abonnements, paiement,
   - **validation** : `base_url` non https ou IP privée → 400, marge < ×1,00 → 400, priorités incomplètes ou en
     double → 400, suppression d'un fournisseur ou d'une route utilisés → 409 ;
   - **secrets** : la clé fournisseur n'apparaît dans **aucune** réponse ni dans `admin_event` ;
-  - **actions sensibles** : chacune refusée sans re-vérification TOTP récente (`403 step_up_required`),
+  - **actions sensibles** : chacune refusée sans re-vérification TOTP récente (`403 STEP_UP_REQUIRED`),
     acceptée avec, e-mail à tous les admins ;
   - **audit** : chaque écriture produit exactement un `admin_event` ;
   - **tests admin** contre le faux fournisseur : `providers/{id}/test` (succès, clé refusée, modèle manquant),
@@ -1306,8 +1306,8 @@ Chaque lot est une PR vers `develop` ; le déroulé détaillé (fichiers, critè
 [`IMPLEMENTATION-model-router.md`](IMPLEMENTATION-model-router.md).
 
 1. **Socle de configuration du routeur** (`V3`) : fournisseurs, clés multiples, routes, change, offres IA,
-   `admin_event`, `app_setting` ; `SecretBox`, `UpstreamUrlGuard`, `Pricing`, `AppSettings`, confirmation du mot
-   de passe des actions sensibles ; API admin fournisseurs / routes / offres / change / réglages ;
+   `app_setting` ; `SecretBox`, `UpstreamUrlGuard`, `Pricing`, `AppSettings`, actions sensibles annotées
+   (re-vérification TOTP de la phase A) ; API admin fournisseurs / routes / offres / change / réglages ;
    `providers/{id}/test`.
 2. **Droits, rôle `LLM_ROUTER` et clés API** (`V4`) : catalogue de la facturation (produits, prix, sans
    paiement), `managed_role`, `entitlement`, `RoleSync`, fulfillment `ROLE`, accès manuel admin ; `llm_api_key`

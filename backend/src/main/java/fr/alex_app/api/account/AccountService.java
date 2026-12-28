@@ -57,11 +57,13 @@ public class AccountService {
     private final BillingRepository billing;
     private final AlexProperties properties;
     private final BackupPurge backupPurge;
+    private final fr.alex_app.api.security.otp.OtpRepository otps;
     private final Clock clock;
 
     public AccountService(UserRepository users, UserTokenRepository tokens, SessionRepository sessions,
             GrantRepository grants, PasswordService passwords, Outbox outbox, RateLimiter limiter,
-            BillingRepository billing, BackupPurge backupPurge, AlexProperties properties, Clock clock) {
+            BillingRepository billing, BackupPurge backupPurge, fr.alex_app.api.security.otp.OtpRepository otps,
+            AlexProperties properties, Clock clock) {
         this.users = users;
         this.tokens = tokens;
         this.sessions = sessions;
@@ -71,6 +73,7 @@ public class AccountService {
         this.limiter = limiter;
         this.billing = billing;
         this.backupPurge = backupPurge;
+        this.otps = otps;
         this.properties = properties;
         this.clock = clock;
     }
@@ -147,7 +150,11 @@ public class AccountService {
             users.rehashPassword(user.id(), passwords.hash(password));
         }
         users.recordLoginSuccess(user.id(), now);
-        return new LoggedIn(profile(user), sessions.create(user.id(), userAgent, properties.session().ttl(), now));
+        Account account = profile(user);
+        boolean mfa = user.roles().contains("ADMIN") && otps.active(user.id());
+        account = new Account(account.id(), account.email(), account.roles(), account.locale(),
+                account.emailVerified(), account.createdAt(), account.passwordChangedAt(), account.billing(), mfa);
+        return new LoggedIn(account, sessions.create(user.id(), userAgent, properties.session().ttl(), now));
     }
 
     @Transactional

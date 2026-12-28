@@ -56,7 +56,15 @@ tags:
   - name: Account
     description: The logged-in user's own account, including its deletion.
   - name: Admin
-    description: User administration (role ADMIN).
+    description: |
+      User administration (role ADMIN). Every `/admin/**` route needs a session verified by the administrator's
+      second factor (tag Admin security): 403 `MFA_ENROLLMENT_REQUIRED` without one, 401 `MFA_REQUIRED` when the
+      session has not passed it or passed it more than 12 hours ago. Sensitive actions also need a step-up less than
+      5 minutes old (403 `STEP_UP_REQUIRED`), are recorded and announced to every administrator.
+  - name: Admin security
+    description: |
+      Second factor of the administrators: TOTP (RFC 6238, 6 digits, 30 s) from an authenticator app, recovery
+      codes, step-up before sensitive actions (CONCEPTION-admin-otp.md). Only accounts with the ADMIN role.
   - name: Desktop app
     description: |
       OAuth 2.0 for the desktop app: consent on the site, then tokens. Only one client exists,
@@ -424,6 +432,163 @@ paths:
         '204': { description: Asked. }
         '404': { description: No such quarantine. }
 
+  /auth/otp/status:
+    get:
+      tags: [Admin security]
+      operationId: otpStatus
+      summary: Second factor state of the session's account
+      security:
+        - session: []
+      responses:
+        '200':
+          description: Also answered to a pending session.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OtpStatus' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+
+  /auth/otp/verify:
+    post:
+      tags: [Admin security]
+      operationId: otpVerify
+      summary: Pass the second factor (login, or again after 12 hours)
+      description: Replaces the session cookie by a new one (the old value stops working).
+      security:
+        - session: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/OtpCodeRequest' }
+      responses:
+        '204':
+          description: Session verified.
+          headers:
+            Set-Cookie: { $ref: '#/components/headers/SessionCookie' }
+        '400': { $ref: '#/components/responses/InvalidOtp' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+        '429': { $ref: '#/components/responses/OtpLocked' }
+
+  /auth/otp/step-up:
+    post:
+      tags: [Admin security]
+      operationId: otpStepUp
+      summary: A fresh code before a sensitive action (valid 5 minutes for the session)
+      security:
+        - session: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/OtpCodeRequest' }
+      responses:
+        '200':
+          description: Step-up done.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [validUntil]
+                properties:
+                  validUntil: { type: string, format: date-time }
+        '400': { $ref: '#/components/responses/InvalidOtp' }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '429': { $ref: '#/components/responses/OtpLocked' }
+
+  /auth/otp/enroll:
+    post:
+      tags: [Admin security]
+      operationId: otpEnroll
+      summary: Start setting up (or replacing) the authenticator app
+      description: |
+        The password again. Replacing an active factor also needs a step-up (409 `OTP_ALREADY_ENROLLED` otherwise);
+        the old secret keeps working until the new one is confirmed. The setup expires after 10 minutes.
+      security:
+        - session: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [password]
+              properties:
+                password: { type: string, maxLength: 256 }
+      responses:
+        '200':
+          description: The secret, shown this once (the site draws the QR code of `otpauthUri`).
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [otpauthUri, secretBase32, expiresAt]
+                properties:
+                  otpauthUri: { type: string, example: 'otpauth://totp/alex-app.fr%3Ajean%40example.fr?secret=…&issuer=alex-app.fr&algorithm=SHA1&digits=6&period=30' }
+                  secretBase32: { type: string }
+                  expiresAt: { type: string, format: date-time }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/NotAdmin' }
+        '409': { $ref: '#/components/responses/OtpProblem' }
+        '503': { $ref: '#/components/responses/OtpProblem' }
+    delete:
+      tags: [Admin security]
+      operationId: otpCancelEnrollment
+      summary: Cancel a setup in progress
+      security:
+        - session: []
+      responses:
+        '204': { description: Cancelled (the active factor, if any, is unchanged). }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+
+  /auth/otp/enroll/confirm:
+    post:
+      tags: [Admin security]
+      operationId: otpConfirmEnrollment
+      summary: Confirm the setup with a first code
+      description: The factor becomes active, the session verified (new cookie), and 10 recovery codes are returned.
+      security:
+        - session: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code]
+              properties:
+                code: { type: string, pattern: '^[0-9]{6}$' }
+      responses:
+        '200':
+          description: The recovery codes, shown this once.
+          headers:
+            Set-Cookie: { $ref: '#/components/headers/SessionCookie' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OtpRecoveryCodes' }
+        '400': { $ref: '#/components/responses/InvalidOtp' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/NotAdmin' }
+        '429': { $ref: '#/components/responses/OtpLocked' }
+
+  /auth/otp/recovery-codes:
+    post:
+      tags: [Admin security]
+      operationId: otpRegenerateRecoveryCodes
+      summary: New recovery codes (the old ones stop working)
+      security:
+        - session: []
+      responses:
+        '200':
+          description: The recovery codes, shown this once.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OtpRecoveryCodes' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+        '409': { $ref: '#/components/responses/OtpProblem' }
+
   /admin/users:
     get:
       tags: [Admin]
@@ -489,6 +654,70 @@ paths:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
               example: { type: about:blank, title: Conflict, status: 409, code: CANNOT_DEMOTE_SELF }
+
+  /admin/users/{userId}/otp:
+    get:
+      tags: [Admin security]
+      operationId: adminOtpView
+      summary: Another account's second factor
+      security:
+        - session: []
+      parameters:
+        - { name: userId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Never the secret.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [enrolled, recoveryCodesRemaining]
+                properties:
+                  enrolled: { type: boolean }
+                  activatedAt: { type: [string, 'null'], format: date-time }
+                  lastUsedAt: { type: [string, 'null'], format: date-time }
+                  recoveryCodesRemaining: { type: integer }
+                  lockedUntil: { type: [string, 'null'], format: date-time }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+    delete:
+      tags: [Admin security]
+      operationId: adminOtpReset
+      summary: Reset another administrator's lost second factor (sensitive)
+      description: Removes the factor and its recovery codes and closes every session of that account.
+      security:
+        - session: []
+      parameters:
+        - { name: userId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason: { type: string, maxLength: 500 }
+      responses:
+        '204': { description: Reset. }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
+        '404': { description: No such user. }
+        '409': { $ref: '#/components/responses/OtpProblem' }
+
+  /admin/users/{userId}/otp/unlock:
+    post:
+      tags: [Admin security]
+      operationId: adminOtpUnlock
+      summary: Lift a lock after too many wrong codes (sensitive)
+      security:
+        - session: []
+      parameters:
+        - { name: userId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '204': { description: Unlocked. }
+        '401': { $ref: '#/components/responses/OtpProblem' }
+        '403': { $ref: '#/components/responses/OtpProblem' }
 
   /account/devices:
     get:
@@ -1848,6 +2077,27 @@ components:
       schema: { type: string }
 
   responses:
+    InvalidOtp:
+      description: '`INVALID_OTP` (wrong, expired or already used code) or `ENROLLMENT_EXPIRED`.'
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          example: { type: about:blank, status: 400, code: INVALID_OTP }
+    OtpLocked:
+      description: '`OTP_LOCKED`: too many wrong codes, locked for 15 minutes (Retry-After).'
+      headers:
+        Retry-After: { schema: { type: integer } }
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    OtpProblem:
+      description: |
+        `MFA_REQUIRED` (401: session not verified, or verified more than 12 hours ago), `MFA_ENROLLMENT_REQUIRED`
+        (403: no second factor yet), `STEP_UP_REQUIRED` (403: sensitive action without a code of the last 5 minutes),
+        `OTP_ALREADY_ENROLLED` / `OTP_NOT_ENROLLED` / `CANNOT_RESET_SELF` (409), `OTP_NOT_CONFIGURED` (503).
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
     BackupUnauthorized:
       description: Invalid or missing access token or DPoP proof (WWW-Authenticate DPoP error="invalid_token").
       content:
@@ -2131,12 +2381,46 @@ components:
         emailVerified: { type: boolean }
         createdAt: { type: string, format: date-time }
         passwordChangedAt: { type: string, format: date-time }
+        mfaRequired:
+          type: boolean
+          description: |
+            Only in the answer of `POST /auth/login`: true for an administrator with a second factor, whose session
+            stays pending (only `/auth/otp/*`, `/auth/logout`, `/auth/csrf` and `GET /account`) until
+            `POST /auth/otp/verify`.
         # The key is always written; null until the lawyer fills the form. Admin listings omit it (AdminUser).
         billing:
           description: The billing profile of this account, null while it was never filled.
           oneOf:
             - $ref: '#/components/schemas/BillingProfile'
             - type: 'null'
+    OtpCodeRequest:
+      type: object
+      description: The 6 digits of the app, or one recovery code (case, spaces and dashes ignored).
+      properties:
+        code: { type: string, pattern: '^[0-9]{6}$' }
+        recoveryCode: { type: string, maxLength: 32, example: ABCDE-FGHJK }
+    OtpRecoveryCodes:
+      type: object
+      required: [recoveryCodes]
+      properties:
+        recoveryCodes:
+          type: array
+          minItems: 10
+          maxItems: 10
+          items: { type: string, pattern: '^[A-Z2-9]{5}-[A-Z2-9]{5}$' }
+    OtpStatus:
+      type: object
+      required: [required, enrolled, pendingEnrollment, sessionVerified, recoveryCodesRemaining]
+      properties:
+        required: { type: boolean, description: The account is an administrator and the second factor is enforced. }
+        enrolled: { type: boolean }
+        pendingEnrollment: { type: boolean }
+        sessionVerified: { type: boolean }
+        verifiedAt: { type: [string, 'null'], format: date-time }
+        verificationValidUntil: { type: [string, 'null'], format: date-time }
+        stepUpValidUntil: { type: [string, 'null'], format: date-time }
+        recoveryCodesRemaining: { type: integer }
+        lockedUntil: { type: [string, 'null'], format: date-time }
     AdminUser:
       allOf:
         - $ref: '#/components/schemas/Account'

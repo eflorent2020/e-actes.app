@@ -19,8 +19,13 @@ import fr.alex_app.api.common.Tokens;
 @Repository
 public class SessionRepository {
 
-    /** A live session with what the request needs about its user. */
-    public record Session(long id, UUID userId, String email, List<String> roles, Instant lastSeenAt) {
+    /**
+     * A live session with what the request needs about its user. `mfaVerifiedAt` / `mfaStepUpAt`: when the
+     * administrator's second factor was last checked on this session (CONCEPTION-admin-otp.md); `otpActive`: the
+     * user has an active second factor.
+     */
+    public record Session(long id, UUID userId, String email, List<String> roles, Instant lastSeenAt,
+            Instant mfaVerifiedAt, Instant mfaStepUpAt, boolean otpActive) {
     }
 
     private final JdbcClient jdbc;
@@ -45,12 +50,15 @@ public class SessionRepository {
             return Optional.empty();
         }
         return jdbc.sql("""
-                SELECT s.id, s.user_id, s.last_seen_at, u.email, u.roles
+                SELECT s.id, s.user_id, s.last_seen_at, s.mfa_verified_at, s.mfa_step_up_at, u.email, u.roles,
+                       (o.status = 'ACTIVE') AS otp_active
                 FROM user_session s JOIN app_user u ON u.id = s.user_id
+                LEFT JOIN user_otp o ON o.user_id = s.user_id
                 WHERE s.token_hash = :hash AND s.expires_at > :now AND u.email_verified_at IS NOT NULL""")
                 .param("hash", Tokens.hash(token)).param("now", ts(now))
                 .query((rs, row) -> new Session(rs.getLong("id"), rs.getObject("user_id", UUID.class),
-                        rs.getString("email"), textArray(rs, "roles"), instant(rs, "last_seen_at")))
+                        rs.getString("email"), textArray(rs, "roles"), instant(rs, "last_seen_at"),
+                        instant(rs, "mfa_verified_at"), instant(rs, "mfa_step_up_at"), rs.getBoolean("otp_active")))
                 .optional();
     }
 
@@ -61,6 +69,32 @@ public class SessionRepository {
                 WHERE id = :id AND last_seen_at < :threshold""")
                 .param("id", sessionId).param("now", ts(now)).param("expires", ts(now.plus(ttl)))
                 .param("threshold", ts(now.minus(Duration.ofHours(1)))).update();
+    }
+
+    /**
+     * Replaces a session by a new one (new cookie value) once the second factor is checked: a value seen before the
+     * check (session fixation) is worthless after it. Returns the new cookie value.
+     */
+    public String rotateVerified(long sessionId, Duration ttl, Instant now) {
+        String token = Tokens.newToken();
+        int created = jdbc.sql("""
+                INSERT INTO user_session (user_id, token_hash, user_agent, created_at, last_seen_at, expires_at,
+                                          mfa_verified_at, mfa_step_up_at)
+                SELECT user_id, :hash, user_agent, created_at, :now, :expires, :now, :now
+                FROM user_session WHERE id = :id""")
+                .param("hash", Tokens.hash(token)).param("now", ts(now)).param("expires", ts(now.plus(ttl)))
+                .param("id", sessionId).update();
+        if (created != 1) {
+            throw new IllegalStateException("session " + sessionId + " vanished");
+        }
+        delete(sessionId);
+        return token;
+    }
+
+    /** A fresh second-factor check on a session already verified (sensitive actions). */
+    public void markStepUp(long sessionId, Instant now) {
+        jdbc.sql("UPDATE user_session SET mfa_step_up_at = :now WHERE id = :id")
+                .param("now", ts(now)).param("id", sessionId).update();
     }
 
     public void delete(long sessionId) {

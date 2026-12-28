@@ -425,7 +425,7 @@ vendeur, facturation électronique, tableau de bord, réglages.
 
 ## F16. Tables
 
-Migration **`V3`** (lot 1 du routeur, premier à en avoir besoin) : `admin_event`, `app_setting`. Migration **`V4`**
+Migration **`V2`** (phase A, double authentification) : `admin_event` ; **`V3`** (lot 1 du routeur) : `app_setting`. Migration **`V4`**
 (lot 2 : le catalogue et les droits sont nécessaires avant le paiement, pour les accès accordés par l'admin) :
 `billing_product`, `billing_price`, `managed_role`, `entitlement`, rôle `LLM_ROUTER`. Migration **`V6`** (lot 5) :
 tout le reste.

@@ -6,7 +6,10 @@ import org.springframework.web.util.HtmlUtils;
 
 import fr.alex_app.api.mail.Outbox.Template;
 
-/** Subject and bodies of each transactional email, in French and English. `{link}` is the only variable. */
+/**
+ * Subject and bodies of each transactional email, in French and English. `link` becomes the button; any other
+ * parameter replaces its `{name}` in the texts (escaped in the HTML part).
+ */
 final class MailTemplates {
 
     record Rendered(String subject, String text, String html) {
@@ -19,7 +22,7 @@ final class MailTemplates {
     }
 
     static Rendered render(Template template, String locale, Map<String, String> params) {
-        Copy copy = "en".equals(locale) ? english(template) : french(template);
+        Copy copy = fill("en".equals(locale) ? english(template) : french(template), params);
         String link = params.get("link");
         StringBuilder text = new StringBuilder(copy.intro()).append("\n\n");
         StringBuilder html = new StringBuilder("<p>").append(HtmlUtils.htmlEscape(copy.intro())).append("</p>");
@@ -32,6 +35,21 @@ final class MailTemplates {
         text.append(copy.outro()).append("\n\n— alex-app.fr");
         html.append("<p>").append(HtmlUtils.htmlEscape(copy.outro())).append("</p><p>— alex-app.fr</p>");
         return new Rendered(copy.subject(), text.toString(), html.toString());
+    }
+
+    private static Copy fill(Copy copy, Map<String, String> params) {
+        String subject = copy.subject();
+        String intro = copy.intro();
+        String outro = copy.outro();
+        for (Map.Entry<String, String> p : params.entrySet()) {
+            if (!"link".equals(p.getKey())) {
+                String token = "{" + p.getKey() + "}";
+                subject = subject.replace(token, p.getValue());
+                intro = intro.replace(token, p.getValue());
+                outro = outro.replace(token, p.getValue());
+            }
+        }
+        return new Copy(subject, intro, copy.action(), outro);
     }
 
     private static Copy french(Template template) {
@@ -106,6 +124,25 @@ final class MailTemplates {
             case OPS_DB_BACKUP_MISSING -> new Copy("Exploitation : sauvegarde de la base manquante",
                     "Aucune sauvegarde de la base n'a été faite aujourd'hui (tâche alex-db-backup, 3 h).", "",
                     "Voir journalctl -u alex-db-backup.service sur l'hôte, puis DEPLOY.md, « Database backup ».");
+            case ADMIN_OTP_ENABLED -> new Copy("Administration : double authentification activée",
+                    "La double authentification de l'administrateur {actor} vient d'être activée (ou son appareil "
+                            + "remplacé).", "",
+                    "Si ce n'était pas prévu, réinitialisez son second facteur depuis l'administration.");
+            case ADMIN_OTP_RESET -> new Copy("Administration : double authentification réinitialisée",
+                    "{actor} vient de réinitialiser la double authentification de l'administrateur {target}. Ses "
+                            + "sessions ont été fermées.", "",
+                    "Si ce n'était pas prévu, vérifiez le journal des actions d'administration.");
+            case ADMIN_OTP_RECOVERY_USED -> new Copy("Un code de récupération a été utilisé",
+                    "Un code de récupération de votre double authentification vient d'être utilisé. Il vous en reste "
+                            + "{remaining}.", "",
+                    "Si ce n'était pas vous, faites réinitialiser votre second facteur par un autre administrateur.");
+            case ADMIN_OTP_FAILURES -> new Copy("Double authentification bloquée",
+                    "Trop de codes faux ont été saisis pour votre double authentification : elle est bloquée "
+                            + "15 minutes.", "",
+                    "Si ce n'était pas vous, changez votre mot de passe tout de suite.");
+            case ADMIN_SENSITIVE_ACTION -> new Copy("Administration : action sensible",
+                    "{actor} vient de faire une action sensible : {action}.", "",
+                    "Le détail est dans le journal des actions d'administration.");
         };
     }
 
@@ -178,6 +215,22 @@ final class MailTemplates {
             case OPS_DB_BACKUP_MISSING -> new Copy("Operations: database backup missing",
                     "No database backup was made today (alex-db-backup job, 3:00).", "",
                     "See journalctl -u alex-db-backup.service on the host, then DEPLOY.md, \"Database backup\".");
+            case ADMIN_OTP_ENABLED -> new Copy("Administration: two-factor authentication enabled",
+                    "Two-factor authentication of the administrator {actor} was just enabled (or its device replaced).",
+                    "", "If this was not planned, reset their second factor from the administration.");
+            case ADMIN_OTP_RESET -> new Copy("Administration: two-factor authentication reset",
+                    "{actor} just reset the two-factor authentication of the administrator {target}. Their sessions "
+                            + "were closed.", "",
+                    "If this was not planned, check the administration log.");
+            case ADMIN_OTP_RECOVERY_USED -> new Copy("A recovery code was used",
+                    "A recovery code of your two-factor authentication was just used. {remaining} left.", "",
+                    "If it was not you, have another administrator reset your second factor.");
+            case ADMIN_OTP_FAILURES -> new Copy("Two-factor authentication locked",
+                    "Too many wrong codes were entered for your two-factor authentication: it is locked for 15 minutes.",
+                    "", "If it was not you, change your password right away.");
+            case ADMIN_SENSITIVE_ACTION -> new Copy("Administration: sensitive action",
+                    "{actor} just made a sensitive action: {action}.", "",
+                    "The details are in the administration log.");
         };
     }
 }

@@ -108,10 +108,10 @@ par toutes les phases suivantes. Indépendante du routeur.
 
 Critères d'acceptation
 - Un compte non admin ne voit aucun changement (test de non-régression).
-- Un admin sans facteur n'accède à aucune route `/admin/**` (`403 mfa_enrollment_required`) mais garde son espace
+- Un admin sans facteur n'accède à aucune route `/admin/**` (`403 MFA_ENROLLMENT_REQUIRED`) mais garde son espace
   client.
-- Un admin vérifié accède à `/admin/**` ; après 12 h, `401 mfa_required` ; une action ⚿ sans re-vérification de
-  moins de 5 min → `403 step_up_required`.
+- Un admin vérifié accède à `/admin/**` ; après 12 h, `401 MFA_REQUIRED` ; une action ⚿ sans re-vérification de
+  moins de 5 min → `403 STEP_UP_REQUIRED`.
 - Vecteurs RFC 6238 et RFC 4648 passent ; un code ne sert qu'une fois ; 5 échecs verrouillent 15 min.
 
 Tests : §A9 en entier.
@@ -142,7 +142,7 @@ Hors périmètre : tout appel de complétion, toute route client.
 Critères d'acceptation
 - Une clé de fournisseur posée n'est relisible par aucune route ni présente dans `admin_event`.
 - `PUT /admin/llm/models/priorities` réordonne tout en une transaction (contrainte différée).
-- Les actions ⚿ de la phase sont refusées sans re-vérification TOTP récente (`403 step_up_required`).
+- Les actions ⚿ de la phase sont refusées sans re-vérification TOTP récente (`403 STEP_UP_REQUIRED`).
 
 Tests : `Pricing` (recouvrements, change, marge, facteur, plancher, arrondi), `SecretBox` (AAD, rotation),
 `UpstreamUrlGuard` (regex, IP privées), `AppSettings` (bornes), sécurité admin (401 / 403 / CSRF), validations
@@ -344,7 +344,7 @@ Critères d'acceptation : les tests d'intégration de la phase 5 repassent avec 
 | Phase | État | PR |
 |---|---|---|
 | 0 — Lecture et vérifications | à faire | — |
-| A — Double authentification des admins | à faire | |
+| A — Double authentification des admins | fait | PR à venir |
 | 1 — Socle de configuration | à faire | |
 | 2 — Droits, `LLM_ROUTER`, clés API | à faire | |
 | 3 — Routeur | à faire | |

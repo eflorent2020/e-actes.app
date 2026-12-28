@@ -47,19 +47,19 @@ la confirmation du nouveau.
    attente** (`mfa_verified_at` nul) et la réponse indique `{"mfaRequired": true}`.
 2. `POST /auth/otp/verify {code}` (ou `{recoveryCode}`) → session vérifiée.
 3. Une session en attente ne donne accès qu'à : `/auth/otp/*`, `/auth/logout`, `/auth/csrf`, `GET /account` (pour
-   que le site sache où il en est). Tout le reste répond `401 mfa_required`.
+   que le site sache où il en est). Tout le reste répond `401 MFA_REQUIRED`.
 
 **Admin sans facteur** (premier déploiement, nouvel admin) : la connexion aboutit, l'espace client fonctionne,
-mais `/admin/**` répond `403 mfa_enrollment_required` jusqu'à l'inscription. Le site redirige vers l'inscription.
+mais `/admin/**` répond `403 MFA_ENROLLMENT_REQUIRED` jusqu'à l'inscription. Le site redirige vers l'inscription.
 
 **Re-vérification avant une action sensible ⚿**
-1. L'action répond `403 step_up_required` si la dernière re-vérification date de plus de 5 minutes.
+1. L'action répond `403 STEP_UP_REQUIRED` si la dernière re-vérification date de plus de 5 minutes.
 2. Le site ouvre une fenêtre « Code de l'application d'authentification », envoie `POST /auth/otp/step-up {code}` →
    `{validUntil}`, puis **rejoue** la requête.
 3. Une re-vérification vaut pour toutes les actions sensibles de la session pendant 5 minutes.
 
 **Session admin de longue durée** : `/admin/**` exige une vérification de moins de 12 h (`admin.mfa.max-age`) ;
-au-delà, `401 mfa_required` et nouvelle saisie du code (la session n'est pas fermée).
+au-delà, `401 MFA_REQUIRED` et nouvelle saisie du code (la session n'est pas fermée).
 
 ## A3. Secours et réinitialisation
 
@@ -82,7 +82,7 @@ au-delà, `401 mfa_required` et nouvelle saisie du code (la session n'est pas fe
   antérieur est refusé, même valide (un code intercepté ne sert pas deux fois).
 - **Comparaison** à temps constant ; tolérance ± 1 pas (dérive d'horloge du téléphone) ; horloge serveur `Clock`
   (testable avec `MutableClock`).
-- **Force brute** : 5 échecs en 5 minutes → facteur verrouillé 15 minutes (`429 otp_locked`, `Retry-After`) ;
+- **Force brute** : 5 échecs en 5 minutes → facteur verrouillé 15 minutes (`429 OTP_LOCKED`, `Retry-After`) ;
   e-mail `ADMIN_OTP_FAILURES` à l'admin ; compteur en base (survit au redémarrage) en plus du `RateLimiter`.
 - **Codes de récupération** : 10 codes de 10 caractères (Base32, ~50 bits), **hachés** comme les mots de passe
   (`PasswordService`), comparés un à un.
@@ -98,7 +98,7 @@ au-delà, `401 mfa_required` et nouvelle saisie du code (la session n'est pas fe
 Remplace la confirmation du mot de passe (`X-Confirm-Password`) prévue dans les deux documents de conception :
 - un attribut `@SensitiveAdminAction` sur les méthodes des contrôleurs admin concernées ;
 - un intercepteur vérifie `mfa_step_up_at > now − admin.mfa.step-up-ttl` (5 min) sur la session, sinon
-  `403 step_up_required` ;
+  `403 STEP_UP_REQUIRED` ;
 - la liste des actions ⚿ est celle des deux documents (clés et identifiants, prix, marges, remboursements, avoirs,
   gestes, ajustements, droits accordés à la main, IA offerte, vendeur, réinitialisation du facteur d'un autre
   admin) ; elle est vérifiée par un test qui parcourt les routes `/admin/**` annotées ;
@@ -124,16 +124,16 @@ Toutes en session + CSRF. Erreurs RFC 9457 avec `code` stable.
 
 `otpauthUri` : `otpauth://totp/alex-app.fr:<email>?secret=<BASE32>&issuer=alex-app.fr&algorithm=SHA1&digits=6&period=30`.
 
-**Codes d'erreur** : `401 mfa_required` (session en attente ou vérification de plus de 12 h), `403
-mfa_enrollment_required` (admin sans facteur), `403 step_up_required` (action ⚿ sans re-vérification récente),
-`400 invalid_otp` (code faux, expiré ou déjà utilisé), `400 enrollment_expired`, `429 otp_locked` (avec
-`Retry-After`), `409 otp_already_enrolled` (inscription sans re-vérification alors qu'un facteur existe).
+**Codes d'erreur** : `401 MFA_REQUIRED` (session en attente ou vérification de plus de 12 h), `403
+MFA_ENROLLMENT_REQUIRED` (admin sans facteur), `403 STEP_UP_REQUIRED` (action ⚿ sans re-vérification récente),
+`400 INVALID_OTP` (code faux, expiré ou déjà utilisé), `400 ENROLLMENT_EXPIRED`, `429 OTP_LOCKED` (avec
+`Retry-After`), `409 OTP_ALREADY_ENROLLED` (inscription sans re-vérification alors qu'un facteur existe).
 
 **Écrans du site** (story frontend) : étape « code » à la connexion d'un admin (avec lien « utiliser un code de
 récupération ») ; page « Sécurité du compte » (inscription avec QR code, codes de récupération affichés une fois
 et téléchargeables, régénération, changement d'appareil) ; fenêtre de re-vérification interceptant
-`403 step_up_required` et rejouant la requête ; fiche admin d'un autre admin (état du facteur, réinitialisation,
-déverrouillage) ; redirection vers l'inscription sur `403 mfa_enrollment_required`.
+`403 STEP_UP_REQUIRED` et rejouant la requête ; fiche admin d'un autre admin (état du facteur, réinitialisation,
+déverrouillage) ; redirection vers l'inscription sur `403 MFA_ENROLLMENT_REQUIRED`.
 
 ## A7. Données
 
@@ -168,7 +168,13 @@ CREATE INDEX user_otp_recovery_code_live ON user_otp_recovery_code (user_id) WHE
 
 ALTER TABLE user_session ADD COLUMN mfa_verified_at timestamptz;
 ALTER TABLE user_session ADD COLUMN mfa_step_up_at timestamptz;
+
+-- journal des actions d'administration, commun à toutes les fonctions admin (routeur, facturation)
+CREATE TABLE admin_event (id bigserial PRIMARY KEY, admin_id uuid, target text, action text, detail jsonb,
+                          created_at timestamptz);
 ```
+
+Les codes d'erreur suivent la convention du dépôt (`MFA_REQUIRED`, majuscules), comme les autres erreurs RFC 9457.
 
 Réglages (`app_setting` s'il existe déjà, sinon `application.yml` puis migration vers `app_setting`) :
 `admin.mfa.required` (vrai), `admin.mfa.max-age` (12 h), `admin.mfa.step-up-ttl` (5 min),
@@ -201,14 +207,14 @@ vérifie le facteur, pour que les tests actuels repassent).
 
 - `Totp` : vecteurs de la RFC 6238 (annexe B, SHA-1), tolérance ± 1 pas, refus à ± 2, `Base32` (vecteurs RFC 4648).
 - Anti-rejeu : un même code refusé la seconde fois ; un code du pas précédent refusé après un code du pas courant.
-- Verrouillage : 5 échecs → `429 otp_locked`, levée après 15 min (horloge simulée) ou par un autre admin.
+- Verrouillage : 5 échecs → `429 OTP_LOCKED`, levée après 15 min (horloge simulée) ou par un autre admin.
 - Inscription : secret jamais relu ensuite ; expiration à 10 min ; confirmation avec un mauvais code refusée ;
   remplacement d'appareil (ancien secret valable jusqu'à confirmation) ; re-vérification exigée si un facteur
   existe.
 - Connexion : admin avec facteur → session en attente, seules les routes permises répondent, `/admin/**` →
-  `401 mfa_required` ; après vérification → accès ; identifiant de session renouvelé.
-- Admin sans facteur → `/admin/**` → `403 mfa_enrollment_required`, espace client normal.
-- Durée : vérification de plus de 12 h → `401 mfa_required` sur `/admin/**`.
+  `401 MFA_REQUIRED` ; après vérification → accès ; identifiant de session renouvelé.
+- Admin sans facteur → `/admin/**` → `403 MFA_ENROLLMENT_REQUIRED`, espace client normal.
+- Durée : vérification de plus de 12 h → `401 MFA_REQUIRED` sur `/admin/**`.
 - Re-vérification : chaque route annotée ⚿ refuse sans re-vérification de moins de 5 min, accepte avec ; test qui
   liste les routes annotées et compare à la liste attendue.
 - Codes de récupération : usage unique, e-mail à l'usage, régénération invalide les anciens.

@@ -104,6 +104,18 @@ alex:
         roles: [USER]
   rate-limit:
     enabled: true
+  # Administrators' second factor (CONCEPTION-admin-otp.md): TOTP for every /admin/** route, a fresh code for the
+  # sensitive actions. The master key (32 bytes, base64) encrypts the TOTP secrets: without it no admin can enrol.
+  admin-mfa:
+    required: true
+    master-key: ${ALEX_OTP_MASTER_KEY:}
+    key-id: "1"
+    max-age: 12h
+    step-up-ttl: 5m
+    enrollment-ttl: 10m
+    max-failures: 5
+    failure-window: 5m
+    lock-duration: 15m
   ops:
     # At 6:00 (Paris) the admins are emailed if the database backup of the day is missing (deploy/db-backup.sh).
     db-backup-watch: ${ALEX_DB_BACKUP_WATCH:false}

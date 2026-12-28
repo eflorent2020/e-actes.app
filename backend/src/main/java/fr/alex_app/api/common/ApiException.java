@@ -41,6 +41,11 @@ public class ApiException extends RuntimeException {
                 List.of(), retryAfter);
     }
 
+    /** 429 with a code of its own (e.g. a locked second factor) and Retry-After. */
+    public static ApiException tooManyRequests(String code, String detail, Duration retryAfter) {
+        return new ApiException(HttpStatus.TOO_MANY_REQUESTS, code, detail, List.of(), retryAfter);
+    }
+
     public static ApiException invalidToken() {
         return new ApiException(HttpStatus.BAD_REQUEST, "INVALID_TOKEN",
                 "This link is invalid, already used or expired. Ask for a new one.");

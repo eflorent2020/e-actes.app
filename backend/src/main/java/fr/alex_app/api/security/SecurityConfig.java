@@ -65,7 +65,8 @@ public class SecurityConfig {
                         .requestMatchers("/admin/**").hasRole("ADMIN")
                         // the emailed deletion link may be opened on another device: the token is the proof
                         .requestMatchers("/account/deletion/confirm").permitAll()
-                        .requestMatchers("/account/**", "/auth/logout", "/oauth/authorize", "/oauth/authorize/check")
+                        .requestMatchers("/account/**", "/auth/logout", "/auth/otp/**", "/oauth/authorize",
+                                "/oauth/authorize/check")
                         .authenticated()
                         .anyRequest().permitAll())
                 .exceptionHandling(e -> e

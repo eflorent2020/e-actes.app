@@ -303,7 +303,7 @@ class BackupFoundationTests extends IntegrationTest {
 
     @Test
     void anAdminSetsTheBackupQuota() throws Exception {
-        Cookie admin = registeredUser(uniqueEmail(), "USER", "ADMIN");
+        Cookie admin = adminSession(uniqueEmail());
         UUID user = account("USER", "BACKUP_BETA");
         mvc.perform(put("/admin/users/" + user + "/backup-quota").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"quotaBytes\":5368709120}").with(csrf()).cookie(admin))

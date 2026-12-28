@@ -167,7 +167,7 @@ class AccountFlowTests extends IntegrationTest {
     @Test
     void adminsManageRolesButCannotDemoteThemselves() throws Exception {
         String adminEmail = uniqueEmail();
-        Cookie admin = registeredUser(adminEmail, "USER", "ADMIN");
+        Cookie admin = adminSession(adminEmail);
         String email = uniqueEmail();
         Cookie user = registeredUser(email);
         String userId = jdbc.queryForObject("SELECT id::text FROM app_user WHERE email = ?", String.class, email);

@@ -40,6 +40,7 @@ class BackupAdminController {
     }
 
     @PutMapping("/admin/users/{userId}/backup-quota")
+    @fr.alex_app.api.security.otp.SensitiveAdminAction("change the backup quota of a user")
     @Transactional
     Quota setQuota(@PathVariable UUID userId, @Valid @RequestBody QuotaRequest body) {
         int updated = jdbc.sql("UPDATE app_user SET backup_quota_bytes = :q, updated_at = :now WHERE id = :id")
