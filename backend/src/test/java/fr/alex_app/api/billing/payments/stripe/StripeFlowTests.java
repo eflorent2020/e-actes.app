@@ -65,6 +65,7 @@ class StripeFlowTests extends IntegrationTest {
         registry.add("alex.billing.mode", () -> "test");
         registry.add("alex.billing.stripe.api-base", () -> "http://127.0.0.1:" + STRIPE.getAddress().getPort());
         registry.add("alex.billing.stripe.webhook-url", () -> "https://api.test/payments/webhook/stripe");
+        registry.add("alex.billing.stripe.terms-consent", () -> "true");
     }
 
     @AfterAll
@@ -175,9 +176,14 @@ class StripeFlowTests extends IntegrationTest {
 
     /** A Stripe event, signed as Stripe signs it, to our webhook. */
     private String webhook(String type, String object, boolean livemode) throws Exception {
+        return webhook(type, object, "{}", livemode);
+    }
+
+    private String webhook(String type, String object, String previous, boolean livemode) throws Exception {
         String body = """
-                {"id":"evt_%s","object":"event","api_version":"%s","type":"%s","livemode":%s,"data":{"object":%s}}"""
-                .formatted(UUID.randomUUID(), StripeProvider.API_VERSION, type, livemode, object);
+                {"id":"evt_%s","object":"event","api_version":"%s","type":"%s","livemode":%s,"data":{"object":%s,
+                 "previous_attributes":%s}}"""
+                .formatted(UUID.randomUUID(), StripeProvider.API_VERSION, type, livemode, object, previous);
         long t = Instant.now().getEpochSecond();
         MvcResult r = mvc.perform(post("/payments/webhook/stripe").contentType(MediaType.APPLICATION_JSON).content(body)
                 .header("Stripe-Signature", "t=" + t + ",v1=" + StripeProvider.hmac(SECRET, t + "." + body))).andReturn();
@@ -196,7 +202,7 @@ class StripeFlowTests extends IntegrationTest {
     void anOrderIsPaidOnStripesSignedEventOnlyThenRefunded() throws Exception {
         String email = uniqueEmail();
         Cookie c = customer(email);
-        MvcResult r = mvc.perform(postJson("/account/billing/checkout", "{\"priceId\":\"" + topUpPrice + "\"}").cookie(c))
+        MvcResult r = mvc.perform(postJson("/account/billing/checkout", "{\"termsVersion\":\"2027-01-01\",\"priceId\":\"" + topUpPrice + "\"}").cookie(c))
                 .andExpect(status().isCreated()).andReturn();
         String order = JsonPath.read(r.getResponse().getContentAsString(), "$.orderId");
         Map<String, String> session = last("/v1/checkout/sessions");
@@ -204,7 +210,9 @@ class StripeFlowTests extends IntegrationTest {
         assertThat(session.get("auth")).isEqualTo("Bearer rk_test_restricted");
         assertThat(session.get("idempotency")).isEqualTo("checkout-" + order);
         assertThat(session.get("body")).contains("mode=payment", "metadata[order_id]=" + order,
-                "payment_intent_data[metadata][order_id]=" + order, "line_items[0][price_data][unit_amount]=6000");
+                "payment_intent_data[metadata][order_id]=" + order, "line_items[0][price_data][unit_amount]=6000",
+                "consent_collection[terms_of_service]=required", "allowed_payment_method_types[0]=card",
+                "allowed_payment_method_types[1]=sepa_debit");
         assertThat(last("/v1/customers").get("body")).contains("name=Cabinet S", "metadata[siren]=552100554");
 
         String paid = """
@@ -250,7 +258,7 @@ class StripeFlowTests extends IntegrationTest {
     @Test
     void aSepaOrderWaitsForTheAsyncConfirmation() throws Exception {
         Cookie c = customer(uniqueEmail());
-        String order = JsonPath.read(mvc.perform(postJson("/account/billing/checkout", "{\"priceId\":\"" + topUpPrice + "\"}")
+        String order = JsonPath.read(mvc.perform(postJson("/account/billing/checkout", "{\"termsVersion\":\"2027-01-01\",\"priceId\":\"" + topUpPrice + "\"}")
                 .cookie(c)).andReturn().getResponse().getContentAsString(), "$.orderId");
         String session = """
                 {"mode":"payment","payment_status":"%s","payment_intent":"pi_sepa_%s","amount_total":6000,"currency":"eur",
@@ -266,13 +274,14 @@ class StripeFlowTests extends IntegrationTest {
     void aTrialWithTheCardAskedConvertsThenChangesLevel() throws Exception {
         String email = uniqueEmail();
         Cookie c = customer(email);
-        MvcResult r = mvc.perform(postJson("/account/billing/checkout", "{\"priceId\":\"" + offer2Price + "\",\"trial\":true}")
+        MvcResult r = mvc.perform(postJson("/account/billing/checkout", "{\"termsVersion\":\"2027-01-01\",\"priceId\":\"" + offer2Price + "\",\"trial\":true}")
                 .cookie(c)).andExpect(status().isCreated()).andReturn();
         String row = JsonPath.read(r.getResponse().getContentAsString(), "$.subscriptionId");
         assertThat(last("/v1/checkout/sessions").get("body")).contains("mode=subscription", "line_items[0][price]=price_b2",
                 "subscription_data[trial_period_days]=90", "payment_method_collection=always",
                 "subscription_data[trial_settings][end_behavior][missing_payment_method]=cancel",
-                "subscription_data[metadata][subscription_row]=" + row, "subscription_data[metadata][price_id]=" + offer2Price);
+                "subscription_data[metadata][subscription_row]=" + row, "subscription_data[metadata][price_id]=" + offer2Price,
+                "consent_collection[terms_of_service]=required");
         String sub = "sub_" + row.substring(0, 8);
         long now = Instant.now().getEpochSecond();
         assertThat(webhook("customer.subscription.created", """
@@ -281,6 +290,22 @@ class StripeFlowTests extends IntegrationTest {
                 .formatted(sub, now + 90 * 86400, row, offer2Price, now, now + 90 * 86400), false)).contains("PROCESSED");
         assertThat(rowStatus("billing_subscription", row)).isEqualTo("TRIALING");
         assertThat(roles(email)).contains("CUSTOMER");
+
+        // a cancellation asked in the customer portal, then withdrawn: recorded, confirmed by email (CGUV 6.1)
+        String updated = """
+                {"id":"%s","status":"trialing","cancel_at_period_end":%s,"metadata":{"subscription_row":"%s"},
+                 "items":{"data":[]}}""";
+        assertThat(webhook("customer.subscription.updated", updated.formatted(sub, true, row),
+                "{\"cancel_at_period_end\":false}", false)).contains("PROCESSED");
+        assertThat(jdbc.queryForObject("SELECT cancel_at_period_end FROM billing_subscription WHERE id = ?::uuid",
+                Boolean.class, row)).isTrue();
+        assertThat(webhook("customer.subscription.updated", updated.formatted(sub, false, row),
+                "{\"cancel_at_period_end\":true}", false)).contains("PROCESSED");
+        assertThat(jdbc.queryForObject("SELECT cancel_at_period_end FROM billing_subscription WHERE id = ?::uuid",
+                Boolean.class, row)).isFalse();
+        assertThat(jdbc.queryForObject("""
+                SELECT count(*) FROM email_outbox WHERE template IN ('BILLING_SUBSCRIPTION_CANCEL_SCHEDULED',
+                    'BILLING_SUBSCRIPTION_CANCEL_REVOKED') AND recipient = ?""", Integer.class, email)).isEqualTo(2);
         String invoice = """
                 {"billing_reason":"%s","amount_paid":%d,"currency":"eur","hosted_invoice_url":"https://invoice.stripe.test/x",
                  "parent":{"subscription_details":{"subscription":"%s","metadata":{"subscription_row":"%s","price_id":"%s"}}},

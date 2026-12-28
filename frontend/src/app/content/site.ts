@@ -32,6 +32,12 @@ export const LINKS = {
 } as const;
 
 /**
+ * Version des conditions générales d'utilisation et de vente en vigueur : le `version` du frontmatter de
+ * src/content/conditions-generales.md, envoyé avec chaque achat (l'API refuse une autre version).
+ */
+export const TERMS_VERSION = '2027-01-01';
+
+/**
  * Éditeur et hébergeur (article 6 III de la LCEN), les mêmes que pour mcp.alex-app.fr.
  */
 export const EDITOR = {

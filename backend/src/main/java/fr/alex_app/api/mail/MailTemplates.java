@@ -32,8 +32,22 @@ final class MailTemplates {
             html.append("<p><a href=\"").append(href).append("\">").append(HtmlUtils.htmlEscape(copy.action()))
                     .append("</a></p><p style=\"color:#666;font-size:13px\">").append(href).append("</p>");
         }
-        text.append(copy.outro()).append("\n\n— alex-app.fr");
-        html.append("<p>").append(HtmlUtils.htmlEscape(copy.outro())).append("</p><p>— alex-app.fr</p>");
+        text.append(copy.outro()).append("\n\n");
+        html.append("<p>").append(HtmlUtils.htmlEscape(copy.outro())).append("</p>");
+        String terms = params.get("termsUrl");
+        if (terms != null) {
+            // the terms accepted with the purchase, on a durable medium: the email keeps their version and address
+            String line = "en".equals(locale)
+                    ? "General terms of use and sale accepted (version of " + params.get("termsVersion") + "):"
+                    : "Conditions générales d'utilisation et de vente acceptées (version du " + params.get("termsVersion")
+                            + ") :";
+            text.append(line).append("\n").append(terms).append("\n\n");
+            String href = HtmlUtils.htmlEscape(terms);
+            html.append("<p style=\"color:#666;font-size:13px\">").append(HtmlUtils.htmlEscape(line))
+                    .append(" <a href=\"").append(href).append("\">").append(href).append("</a></p>");
+        }
+        text.append("— alex-app.fr");
+        html.append("<p>— alex-app.fr</p>");
         return new Rendered(copy.subject(), text.toString(), html.toString());
     }
 
@@ -205,6 +219,13 @@ final class MailTemplates {
                     "L'échéance de votre abonnement « {product} » n'a pas pu être prélevée. Votre accès est maintenu "
                             + "jusqu'au {date}.", "Mettre à jour mon moyen de paiement",
                     "De nouvelles tentatives de prélèvement auront lieu d'ici là.");
+            case BILLING_SUBSCRIPTION_CANCEL_SCHEDULED -> new Copy("Résiliation enregistrée : {product}",
+                    "Votre résiliation de l'abonnement « {product} » est enregistrée. Il reste actif jusqu'au {date}, puis "
+                            + "prend fin ; aucune échéance ne sera plus prélevée.", "Voir mon abonnement",
+                    "Vous pouvez annuler cette résiliation jusqu'à cette date depuis votre compte.");
+            case BILLING_SUBSCRIPTION_CANCEL_REVOKED -> new Copy("Résiliation annulée : {product}",
+                    "Votre abonnement « {product} » continue : la résiliation demandée est annulée.", "Voir mon abonnement",
+                    "Il sera renouvelé automatiquement à chaque échéance.");
             case BILLING_SUBSCRIPTION_ENDED -> new Copy("Votre abonnement {product} a pris fin",
                     "Votre abonnement « {product} » a pris fin.", "Voir les offres",
                     "Vous pouvez vous réabonner à tout moment depuis votre compte.");
@@ -397,6 +418,13 @@ final class MailTemplates {
             case BILLING_SUBSCRIPTION_PAST_DUE -> new Copy("Payment past due: {product}",
                     "The payment of your subscription “{product}” failed. Your access is kept until {date}.",
                     "Update my payment method", "New attempts will be made until then.");
+            case BILLING_SUBSCRIPTION_CANCEL_SCHEDULED -> new Copy("Cancellation recorded: {product}",
+                    "Your cancellation of “{product}” is recorded. It stays active until {date}, then ends; nothing more "
+                            + "will be charged.", "See my subscription",
+                    "You can withdraw this cancellation until then from your account.");
+            case BILLING_SUBSCRIPTION_CANCEL_REVOKED -> new Copy("Cancellation withdrawn: {product}",
+                    "Your subscription “{product}” goes on: the cancellation is withdrawn.", "See my subscription",
+                    "It renews automatically at each period.");
             case BILLING_SUBSCRIPTION_ENDED -> new Copy("Your subscription {product} ended",
                     "Your subscription “{product}” ended.", "See the offers",
                     "You can subscribe again at any time from your account.");

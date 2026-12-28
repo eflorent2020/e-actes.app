@@ -4012,6 +4012,8 @@ export interface components {
     CheckoutRequest: {
       /** Format: uuid */
       priceId: string;
+      /** @description The version of the general terms of use and sale the buyer accepted (`2027-01-01`, page /conditions-generales). Missing: 422 `TERMS_NOT_ACCEPTED`; another version: 422 `TERMS_OUTDATED`. Kept with the order or the subscription. */
+      termsVersion: string;
       /** @description Start with the price's trial (payment method collected, nothing charged). */
       trial?: boolean;
     };

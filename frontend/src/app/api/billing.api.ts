@@ -42,8 +42,13 @@ export class BillingApi {
   }
 
   /** Commande (recharge) ou souscription : l'URL de la page du prestataire. */
-  checkout(priceId: string, trial: boolean): Observable<CheckoutResponse> {
-    return this.api.post<CheckoutResponse>('/account/billing/checkout', { priceId, trial });
+  /** `termsVersion` : la version des conditions générales que l'acheteur a acceptée. */
+  checkout(priceId: string, trial: boolean, termsVersion: string): Observable<CheckoutResponse> {
+    return this.api.post<CheckoutResponse>('/account/billing/checkout', {
+      priceId,
+      trial,
+      termsVersion,
+    });
   }
 
   orders(): Observable<BillingOrder[]> {

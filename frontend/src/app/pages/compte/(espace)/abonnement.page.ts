@@ -393,12 +393,21 @@ export default class AbonnementPage implements OnInit {
 
   protected loadProducts(): void {
     this.productsError.set(null);
+    // Paiements fermés (GET /billing/status) : le bandeau d'attente, aucun parcours d'achat ouvert.
+    this.billing.status().subscribe({
+      next: (s) => {
+        if (s.paymentsOpen) return;
+        this.disabled.set(true);
+        this.buying.set(null);
+      },
+      error: () => undefined,
+    });
     this.billing.products().subscribe({
       next: (list) => {
         this.products.set(list);
         // Offre choisie sur /offres : son parcours s'ouvre, s'il n'y a pas déjà d'abonnement.
         const chosen = list.find((p) => p.product?.code === this.offre() && p.eligible);
-        if (chosen && !this.subscription()) this.buying.set(chosen);
+        if (chosen && !this.subscription() && !this.disabled()) this.buying.set(chosen);
       },
       error: (err) => {
         this.products.set([]);

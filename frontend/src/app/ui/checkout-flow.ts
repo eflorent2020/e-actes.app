@@ -15,6 +15,7 @@ import { BillingApi } from '../api/billing.api';
 import type { AccountProduct } from '../api/types';
 import { authErrorMessage, hasCode } from '../auth/auth-errors';
 import { AuthService } from '../auth/auth.service';
+import { TERMS_VERSION } from '../content/site';
 import { ROUTES } from '../routes';
 import { EaAlert } from './alert';
 import { EaBillingProfileForm } from './billing-profile-form';
@@ -153,7 +154,7 @@ export class EaCheckoutFlow {
     this.error.set(null);
     this.profileMissing.set(false);
     this.busy.set(true);
-    this.billing.checkout(price.id, this.withTrial()).subscribe({
+    this.billing.checkout(price.id, this.withTrial(), TERMS_VERSION).subscribe({
       next: (r) => {
         if (r.checkoutUrl) window.location.assign(r.checkoutUrl);
         else this.busy.set(false);

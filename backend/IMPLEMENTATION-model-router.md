@@ -331,7 +331,7 @@ Critères d'acceptation : les tests d'intégration de la phase 5 repassent avec 
 ## TODO
 
 - **Phase 8 — validation en mode test Stripe** (critère d'acceptation non encore vérifié) : clé restreinte
-  `rk_test_…` et Stripe CLI (`stripe listen --api-version 2025-03-31.basil --forward-to …/payments/webhook/stripe`),
+  `rk_test_…` et Stripe CLI (`stripe listen --forward-to …/payments/webhook/stripe`, événements dans la version par défaut du compte, `2026-12-16.endive`),
   puis les parcours de `DEPLOY.md` (section Stripe, « Test mode end to end ») : cartes de test, SEPA, 3-D Secure,
   Test clocks (fin d'essai, renouvellement), litiges. D'ici là, `ALEX_PAYMENT_PROVIDER=disabled` en production.
 

@@ -62,9 +62,9 @@ Renvois : « §F… » = ce document ; « §4 », « §9.5 », « §20 »… = d
 `trial_days` (90 pour la page de vente ; 0 = pas d'essai) et `trial_requires_payment_method` (vrai : **carte
 demandée dès le début de l'essai**, condition du prélèvement automatique à son terme).
 
-- **TVA chez le prestataire** : le prix y est configuré **hors taxes** avec la TVA ajoutée (Stripe :
-  `tax_behavior = exclusive` + taux de 20 %) ; `checkPrice` (§F8) vérifie montant HT, devise, intervalle, durée
-  d'essai et comportement de taxe avant activation.
+- **TVA chez le prestataire** : le prix y est le montant **TTC** prélevé (Stripe : `tax_behavior = inclusive`,
+  Stripe Tax non utilisé : alex-app.fr émet les factures) ; `checkPrice` (§F8) vérifie montant TTC, devise,
+  intervalle et activité avant activation. L'essai est posé par le checkout (`trial_days`), pas sur le prix.
 
 - Un prix **utilisé** (commande, abonnement, facture) n'est **jamais modifié** : un changement de tarif crée un
   nouveau prix (les prix sont aussi immuables chez Stripe). Au plus un prix actif par produit et intervalle.

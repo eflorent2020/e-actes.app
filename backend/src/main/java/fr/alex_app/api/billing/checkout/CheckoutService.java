@@ -14,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import fr.alex_app.api.account.BillingRepository;
 import fr.alex_app.api.billing.BillingMail;
+import fr.alex_app.api.billing.BillingTerms;
 import fr.alex_app.api.billing.BillingSettings;
 import fr.alex_app.api.billing.catalog.BillingPrice;
 import fr.alex_app.api.billing.catalog.BillingProduct;
@@ -44,7 +45,8 @@ import fr.alex_app.api.mail.Outbox.Template;
 @Service
 public class CheckoutService {
 
-    public record CheckoutRequest(UUID priceId, Boolean trial) {
+    /** `termsVersion`: the version of the general terms the buyer accepted ({@link BillingTerms#VERSION}). */
+    public record CheckoutRequest(UUID priceId, Boolean trial, String termsVersion) {
     }
 
     public record CheckoutResponse(UUID orderId, UUID subscriptionId, String checkoutUrl) {
@@ -101,6 +103,13 @@ public class CheckoutService {
         if (r == null || r.priceId() == null) {
             throw ApiException.validation("priceId", "REQUIRED", "A price.");
         }
+        if (r.termsVersion() == null || r.termsVersion().isBlank()) {
+            throw ApiException.validation("termsVersion", "TERMS_NOT_ACCEPTED", "Accept the general terms of sale.");
+        }
+        if (!BillingTerms.VERSION.equals(r.termsVersion())) {
+            throw ApiException.validation("termsVersion", "TERMS_OUTDATED",
+                    "The general terms of sale have changed: reload the page and accept the version in force.");
+        }
         BillingPrice price = products.price(r.priceId()).filter(BillingPrice::active)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND", "No such price on sale."));
         BillingProduct product = products.product(price.productId()).filter(p -> p.active() && p.purchasable())
@@ -115,6 +124,9 @@ public class CheckoutService {
             }
         }
         Map<String, Object> buyer = buyer(userId);
+        // the proof of acceptance, kept with the order or the subscription (a dispute, a change of terms)
+        buyer.put("termsVersion", BillingTerms.VERSION);
+        buyer.put("termsAcceptedAt", clock.instant().toString());
         invoices.seller(clock.instant()).orElseThrow(InvoiceService::notConfigured);
         PaymentProvider provider = payments.provider();
         String customer = customers.ensure(provider, userId);
