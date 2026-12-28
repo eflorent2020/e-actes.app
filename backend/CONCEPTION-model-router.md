@@ -1,6 +1,6 @@
 # CONCEPTION — Model router (API compatible OpenAI)
 
-Statut : **proposition v2** (à valider avant implémentation) · Périmètre : `backend/` (Java) + configuration du
+Statut : **proposition v3** (à valider avant implémentation) · Périmètre : `backend/` (Java) + configuration du
 reverse proxy (`deploy/caddy/`, `frontend/Caddyfile`, `DEPLOY.md`) · Date : 2026-12-28
 
 L'API Java devient un **routeur de modèles** : elle expose aux clients une API **compatible OpenAI**
@@ -65,7 +65,7 @@ Le plugin Obsidian (story séparée) sera un simple client OpenAI configuré sur
  alex-api  /api/llm/v1/…
    ├─ 1. LlmKeyFilter        clé → user_id, rôles (SHA-256, cache court)
    ├─ 2. Policy              route autorisée ? zone UE ? raisonnement autorisé ? débit ? streams ?
-   ├─ 3. Reservation (tx 1)  réserve le montant maximal estimé (avec marge) sur le mois
+   ├─ 3. Reservation (tx 1)  réserve le montant maximal estimé (avec marge) sur la période
    ├─ 4. Upstream call       HttpClient → fournisseur (aucune connexion DB tenue)
    │       └ SSE relayé tel quel, keep-alive pendant les silences, `usage` lu au passage
    └─ 5. Settlement (tx 2)   coût d'achat + montant facturé, journal, seuils d'alerte → Outbox
@@ -193,7 +193,7 @@ la période, `wallet` = crédits achetés ou offerts (§20) ; `remaining` = somm
 | 403 | `model_not_allowed` / `region_not_allowed` | Offre ou contrainte UE. |
 | 404 | `model_not_found` | Route inconnue ou inactive. |
 | 429 | `rate_limit_exceeded` | Débit ou streams simultanés (`Retry-After`). |
-| 429 | `insufficient_quota` | Budget mensuel épuisé (code utilisé par OpenAI : les clients savent l'afficher). |
+| 429 | `insufficient_quota` | Crédits épuisés : crédits inclus de la période **et** portefeuille (code utilisé par OpenAI : les clients savent l'afficher). |
 | 502 / 504 | `upstream_error` / `upstream_timeout` | Toutes les routes essayées ont échoué (le message indique le nombre de tentatives, jamais les détails internes). |
 | 503 | `no_route_available` | Aucune route utilisable : toutes désactivées, hors zone, hors offre ou en quarantaine (§5.5). |
 
@@ -251,7 +251,7 @@ moment de la requête.
 
 ### 5.3 Chiffrement des clés fournisseurs
 
-- AES-256-GCM, clé maître `ALEX_LLM_MASTER_KEY` (32 octets base64, environnement), `api_key_kid` pour la
+- AES-256-GCM, clé maître `ALEX_LLM_MASTER_KEY` (32 octets base64, environnement), `secret_kid` pour la
   rotation (plusieurs clés maîtres acceptées en lecture, une seule en écriture).
 - Chaque clé d'un fournisseur (`llm_provider_key`, §5.6) est chiffrée séparément ; AAD = `provider_key.id` : un
   chiffré ne peut pas être recopié sur une autre clé ni un autre fournisseur.
@@ -303,7 +303,7 @@ l'admin. Chaque écriture est tracée dans `llm_admin_event` (qui, quoi, quand, 
 | GET / PATCH / DELETE | `/admin/llm/plans/{id}` | Détail / modification / suppression (refusée si un rôle y est rattaché). |
 | GET / POST | `/admin/llm/fx-rates` | Historique / nouveau taux daté. |
 | GET / PUT / DELETE | `/admin/users/{userId}/llm-limits` | Surcharge du compte (budget, débit, UE, suspension, note). |
-| GET | `/admin/users/{userId}/llm-usage` | Consommation du compte (mois courant + 12 mois, détail des requêtes conservées). |
+| GET | `/admin/users/{userId}/llm-usage` | Consommation du compte (période en cours + 12 périodes, détail des requêtes conservées). |
 | GET | `/admin/users/{userId}/llm-keys` | Clés du compte (préfixe, dates, jamais la clé). |
 | DELETE | `/admin/users/{userId}/llm-keys/{keyId}` | Révocation par l'admin (`revoked_reason = ADMIN`). |
 
@@ -352,8 +352,9 @@ Les routes en quarantaine passent en fin de liste (essayées seulement si rien d
 |---|---|
 | Connexion refusée, DNS, TLS | Oui |
 | Pas d'en-têtes HTTP dans `timeout_headers` (20 s, requêtes en streaming : un fournisseur sain répond 200 immédiatement) | Oui |
-| HTTP 5xx, 429 (saturation chez le fournisseur) | Oui |
-| HTTP 401 / 403 (notre clé refusée) | Oui, + fournisseur entier en quarantaine + alerte admin |
+| HTTP 5xx | Oui |
+| HTTP 429 (saturation) | D'abord **clé suivante** (§5.6), puis route suivante |
+| HTTP 401 / 403 (notre clé refusée) | D'abord **clé suivante** sur la même route (§5.6) ; route suivante seulement quand toutes les clés du fournisseur sont refusées |
 | HTTP 400, 404, 413, 422 (requête du client) | **Non** : l'erreur est rendue au client |
 | Délai dépassé en **non-streaming** (réponse longue indiscernable d'une panne) | **Non** : `504` |
 | Erreur **après** le premier octet relayé | **Non** : erreur SSE en fin de flux (§4.5) |
@@ -407,7 +408,7 @@ clé : requêtes et tokens par minute) d'une clé.
 - `eu_only` est porté par l'**offre** (`llm_plan.eu_only`) et peut être **durci** par compte
   (`llm_user_limit.eu_only = true`) ; un compte ne peut pas l'assouplir si son offre l'impose.
 - Effets : `/models` masque les routes hors UE ; `chat/completions` les refuse (`403 region_not_allowed`) ; le
-  **bascule** ne peut jamais sortir de la zone autorisée.
+  la **bascule** ne peut jamais sortir de la zone autorisée.
 - Contrôle de cohérence : une route ouverte à une offre `eu_only` mais servie hors UE est signalée par l'API
   admin (avertissement, pas blocage).
 
@@ -477,7 +478,8 @@ Les coefficients sont des **entiers en points de base** (`10000` = ×1) : aucun 
 d'achat comme pour le montant facturé.
 
 Contrainte : `margin_bp ≥ 10000` (jamais de vente à perte par erreur de saisie) ; `price_factor_bp` entre
-`5000` et `20000`. L'admin voit, pour chaque route, le prix d'achat, la marge et le prix client (`price-preview`).
+`5000` et `20000`, et l'API admin refuse toute combinaison `margin_bp × price_factor_bp < 10000 × 10000` (une
+remise d'offre ne doit pas non plus faire vendre à perte). L'admin voit, pour chaque route, le prix d'achat, la marge et le prix client (`price-preview`).
 
 ### 8.2 Ce qui est stocké par requête (`llm_usage`)
 
