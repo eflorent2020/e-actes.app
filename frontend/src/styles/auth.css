@@ -1821,3 +1821,92 @@ a.admin__link:focus-visible {
   color: var(--ink-2);
   font-size: var(--fs-200);
 }
+
+/* Pastille d'un onglet (badge d'état, SPEC-10-espace-client.md §1) */
+.tabs__badge {
+  padding: 0.05rem 0.45rem;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  font-size: var(--fs-100);
+  font-weight: 600;
+}
+
+/* Vue d'ensemble du compte (SPEC-10-espace-client.md §2) */
+.actions {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0 0 1.5rem;
+  padding: 0;
+  list-style: none;
+}
+
+.actions__item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 0.75rem;
+  padding: 0.7rem 0.9rem;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-md);
+  background: var(--card);
+  color: var(--ink);
+  font-size: var(--fs-300);
+}
+
+.actions__item > span {
+  flex: 1 1 16rem;
+}
+
+.actions__item--danger {
+  border-color: var(--danger);
+  background: var(--danger-soft);
+}
+
+.actions__item--warn {
+  border-color: var(--warn);
+  background: var(--warn-soft);
+}
+
+.stat__line {
+  color: var(--ink-2);
+  font-size: var(--fs-200);
+}
+
+.section-title {
+  margin: 2rem 0 0.75rem;
+  font-size: var(--fs-500);
+}
+
+.docs {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.docs li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  padding: 0.5rem 0;
+  border-block-end: 1px solid var(--line);
+}
+
+.docs__name {
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: var(--fs-300);
+}
+
+.docs__meta {
+  flex: 1;
+  color: var(--ink-3);
+  font-size: var(--fs-200);
+}
+
+.account-page .stats {
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+}
