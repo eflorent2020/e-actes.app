@@ -5,7 +5,8 @@ en phases livrables, chacune une PR vers `develop`, testée et autonome.
 
 Conception de référence (à lire, elle fait foi en cas de doute) :
 - [`CONCEPTION-model-router.md`](CONCEPTION-model-router.md) — le routeur et les crédits IA (« §1 » à « §22 ») ;
-- [`CONCEPTION-facturation.md`](CONCEPTION-facturation.md) — la facturation du compte (« §F1 » à « §F19 »).
+- [`CONCEPTION-facturation.md`](CONCEPTION-facturation.md) — la facturation du compte (« §F1 » à « §F19 ») ;
+- [`CONCEPTION-admin-otp.md`](CONCEPTION-admin-otp.md) — la double authentification des admins (« §A1 » à « §A10 »).
 
 **Utilisation** : ouvrir une session dans `e-actes.app`, coller la section « Règles communes » puis la section de
 la phase, par exemple : « Exécute la phase 3 de `backend/IMPLEMENTATION-model-router.md` ». Ne jamais enchaîner
@@ -80,13 +81,48 @@ But : réduire les surprises avant la phase 1.
   (Factur-X, §F10).
 - Livrable : un court rapport (dans la conversation) des écarts trouvés ; aucune modification.
 
-## Phase 1 — Socle de configuration du routeur (lot 1, `V2`)
+## Phase A — Double authentification des administrateurs (préalable, migration propre)
 
-Conception : §5.1 à §5.4 (sauf tests de route), §5.6 (stockage des clés), §8.1 (`Pricing`), §20.8, §F13
-(`app_setting`), §5.4 « Actions sensibles », §14 (`V2`).
+Conception : [`CONCEPTION-admin-otp.md`](CONCEPTION-admin-otp.md) en entier. À livrer **avant la phase 1** : elle
+protège aussi l'administration existante (rôles, quotas de sauvegarde) et fournit la re-vérification ⚿ utilisée
+par toutes les phases suivantes. Indépendante du routeur.
 
 À faire
-- `V2__llm_config.sql` : `llm_provider`, `llm_provider_key`, `llm_model`, `llm_fx_rate`, `llm_plan`, `admin_event`,
+- Migration `V2__admin_otp.sql` (§A7) : `user_otp`, `user_otp_recovery_code`, colonnes `mfa_verified_at` et
+  `mfa_step_up_at` de `user_session` (les migrations du routeur commencent à `V3`).
+- `security/otp` : `Totp`, `Base32` (sans dépendance), `OtpSecretBox` (`ALEX_OTP_MASTER_KEY`), `OtpService`
+  (inscription, confirmation, vérification, re-vérification, anti-rejeu, verrouillage, codes de récupération),
+  `OtpController` (`/auth/otp/*`), `OtpAdminController` (`/admin/users/{id}/otp`), `AdminMfaFilter`,
+  annotation `@SensitiveAdminAction` + intercepteur.
+- `AuthController.login` : session **en attente** pour un admin avec facteur, réponse `{mfaRequired}` ;
+  `SessionAuthenticationFilter` : accès restreint d'une session en attente, renouvellement de l'identifiant à la
+  vérification.
+- Réglages `admin.mfa.*` dans `application.yml` (`app_setting` n'existe pas encore : la phase 1 les y déplacera).
+- E-mails `ADMIN_OTP_ENABLED`, `ADMIN_OTP_RECOVERY_USED`, `ADMIN_OTP_FAILURES`, `ADMIN_OTP_RESET`,
+  `ADMIN_SENSITIVE_ACTION`.
+- Actions ⚿ existantes : `PUT /admin/users/{id}/roles`, `PUT /admin/users/{id}/backup-quota` et la
+  réinitialisation du facteur d'un autre admin.
+- Aide de test : inscrire et vérifier le facteur d'un admin de test ; tous les tests admin existants l'utilisent.
+- `openapi.yaml` (tag « Admin security », nouveaux codes d'erreur), `DEPLOY.md` (`ALEX_OTP_MASTER_KEY`,
+  procédure de réinitialisation à un seul admin).
+
+Critères d'acceptation
+- Un compte non admin ne voit aucun changement (test de non-régression).
+- Un admin sans facteur n'accède à aucune route `/admin/**` (`403 mfa_enrollment_required`) mais garde son espace
+  client.
+- Un admin vérifié accède à `/admin/**` ; après 12 h, `401 mfa_required` ; une action ⚿ sans re-vérification de
+  moins de 5 min → `403 step_up_required`.
+- Vecteurs RFC 6238 et RFC 4648 passent ; un code ne sert qu'une fois ; 5 échecs verrouillent 15 min.
+
+Tests : §A9 en entier.
+
+## Phase 1 — Socle de configuration du routeur (lot 1, `V3`)
+
+Conception : §5.1 à §5.4 (sauf tests de route), §5.6 (stockage des clés), §8.1 (`Pricing`), §20.8, §F13
+(`app_setting`), §5.4 « Actions sensibles », §14 (`V3`).
+
+À faire
+- `V3__llm_config.sql` : `llm_provider`, `llm_provider_key`, `llm_model`, `llm_fx_rate`, `llm_plan`, `admin_event`,
   `app_setting`.
 - `llm/config` : repositories, `SecretBox` (AES-256-GCM, `ALEX_LLM_MASTER_KEY`, `kid`, AAD = id de la clé),
   `UpstreamUrlGuard` (https, refus des IP privées / loopback / link-local après résolution DNS).
@@ -94,8 +130,8 @@ Conception : §5.1 à §5.4 (sauf tests de route), §5.6 (stockage des clés), �
   `CEILING` ; refus `margin × facteur < 1`.
 - `common/settings/AppSettings` : réglages typés, défauts dans le code, bornes, cache rechargé à l'écriture ;
   `GET` / `PATCH /admin/settings`.
-- Confirmation du mot de passe des actions sensibles (`X-Confirm-Password`, valable 5 min par session) et e-mail
-  `ADMIN_SENSITIVE_ACTION` à tous les admins ; `admin_event` pour toute écriture.
+- Actions sensibles : annoter `@SensitiveAdminAction` (re-vérification TOTP de la phase A) ; `admin_event` pour
+  toute écriture ; déplacer les réglages `admin.mfa.*` dans `app_setting`.
 - API admin : fournisseurs, clés des fournisseurs (écriture seule), routes (dont `priorities`, `default`,
   `margin`, `price-preview`), offres IA, taux de change ; `POST /admin/llm/providers/{id}/test` et
   `…/keys/{keyId}/test` (`GET /models` chez le fournisseur).
@@ -106,19 +142,19 @@ Hors périmètre : tout appel de complétion, toute route client.
 Critères d'acceptation
 - Une clé de fournisseur posée n'est relisible par aucune route ni présente dans `admin_event`.
 - `PUT /admin/llm/models/priorities` réordonne tout en une transaction (contrainte différée).
-- Les actions ⚿ de la phase sont refusées sans confirmation (`403 confirmation_required`).
+- Les actions ⚿ de la phase sont refusées sans re-vérification TOTP récente (`403 step_up_required`).
 
 Tests : `Pricing` (recouvrements, change, marge, facteur, plancher, arrondi), `SecretBox` (AAD, rotation),
 `UpstreamUrlGuard` (regex, IP privées), `AppSettings` (bornes), sécurité admin (401 / 403 / CSRF), validations
 (400 / 409), audit, test de fournisseur contre un faux serveur HTTP local.
 
-## Phase 2 — Droits, rôle `LLM_ROUTER` et clés API (lot 2, `V3`)
+## Phase 2 — Droits, rôle `LLM_ROUTER` et clés API (lot 2, `V4`)
 
-Conception : §F2 (catalogue, sans paiement), §F3 (interface `Fulfillment`), §F4, §9.4, §9.5, §19.3, §19.5, §14 (`V3`),
-§F16 (`V3`).
+Conception : §F2 (catalogue, sans paiement), §F3 (interface `Fulfillment`), §F4, §9.4, §9.5, §19.3, §19.5, §14 (`V4`),
+§F16 (`V4`).
 
 À faire
-- `V3__entitlements_keys.sql` : `billing_product` (`tier`, `grants_roles` en liste), `billing_price` (`trial_days`,
+- `V4__entitlements_keys.sql` : `billing_product` (`tier`, `grants_roles` en liste), `billing_price` (`trial_days`,
   `trial_requires_payment_method`), `managed_role` (`LLM_ROUTER` → `KEEP_DEVICES`, `CUSTOMER` → `REVOKE_DEVICES`),
   `entitlement`, contrainte des rôles connus ; **reprise** : produit `cabinet-historique` et un droit `ADMIN`
   « historique » pour chaque `CUSTOMER` existant (§F4) ; `llm_api_key` ; contrainte `oauth_grant_resources`
@@ -185,13 +221,13 @@ Critères d'acceptation : §5.5 (tableau des déclencheurs de bascule) entièrem
 fournisseur silencieux 40 s → keep-alive reçus et réponse complète ; aucun champ interdit dans une réponse
 client.
 
-## Phase 4 — Comptage, plafonds et alertes (lot 4, `V4`)
+## Phase 4 — Comptage, plafonds et alertes (lot 4, `V5`)
 
 Conception : §7.2, §8.2, §8.3 (crédits inclus seulement), §8.4, §9.1 à §9.3, §10, §13 (rétention du journal),
 §20.2 (périodes calendaires).
 
 À faire
-- `V4__llm_metering.sql` : `llm_usage`, `llm_usage_period`, `llm_key_usage_period`, `llm_user_limit`, `llm_alert`,
+- `V5__llm_metering.sql` : `llm_usage`, `llm_usage_period`, `llm_key_usage_period`, `llm_user_limit`, `llm_alert`,
   `llm_ops_alert`.
 - `llm/metering/Reservations` : Tx 1 / Tx 2 courtes, verrou de la période, réservation au prix du candidat le
   plus cher, sous-budget de clé ; interface prête à recevoir le portefeuille (phase 6).
@@ -207,12 +243,12 @@ Conception : §7.2, §8.2, §8.3 (crédits inclus seulement), §8.4, §9.1 à §
 Critères d'acceptation : deux requêtes parallèles au bord du budget → une seule passe ; déconnexion en plein
 stream → `ESTIMATED` ; `PENDING` balayé ; purge conforme aux trois cas de §13.
 
-## Phase 5 — Facturation du compte, sans prestataire réel (lot 5, `V5`)
+## Phase 5 — Facturation du compte, sans prestataire réel (lot 5, `V6`)
 
-Conception : §F1, §F5 à §F15, §F16 (`V5`), §F17, §F18.
+Conception : §F1, §F5 à §F15, §F16 (`V6`), §F17, §F18.
 
 À faire
-- `V5__billing.sql`.
+- `V6__billing.sql`.
 - `billing/payments` : port `PaymentProvider`, `FakeProvider` (page locale Payer / Refuser / Abandonner, commandes
   de test : renouveler, impayé, litige, événements **signés**), `PaymentWebhookController`
   (`/payments/webhook/{provider}` public, hors CSRF, corps brut), `PaymentEventProcessor` (normalisation,
@@ -244,12 +280,12 @@ dans un fulfillment annule tout et marque l'événement `FAILED`.
 
 Tests : §F18 en entier.
 
-## Phase 6 — Crédits IA (lot 6, `V6`)
+## Phase 6 — Crédits IA (lot 6, `V7`)
 
 Conception : §20 en entier, §8.3 (portefeuille), §10.1 (alertes avec portefeuille).
 
 À faire
-- `V6__llm_credits.sql`.
+- `V7__llm_credits.sql`.
 - `llm/credits` : `Wallet`, `CreditLedger` (invariants nocturnes), `CreditExpiryJob`, `PeriodService`
   (périodes ouvertes par l'abonnement), `LlmAllowanceFulfillment` complet, `LlmCreditsFulfillment`
   (lot, remboursement, litige, contrôle au checkout), `LlmDeferredRevenue`.
@@ -308,6 +344,7 @@ Critères d'acceptation : les tests d'intégration de la phase 5 repassent avec 
 | Phase | État | PR |
 |---|---|---|
 | 0 — Lecture et vérifications | à faire | — |
+| A — Double authentification des admins | à faire | |
 | 1 — Socle de configuration | à faire | |
 | 2 — Droits, `LLM_ROUTER`, clés API | à faire | |
 | 3 — Routeur | à faire | |

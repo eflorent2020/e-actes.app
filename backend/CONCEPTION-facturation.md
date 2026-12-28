@@ -130,8 +130,8 @@ refuse un rôle géré (`400`, « passer par les droits »).
 
 | Rôle | Géré depuis | Au retrait |
 |---|---|---|
-| `LLM_ROUTER` | V1 (`V3`) | `KEEP_DEVICES` : les appareils restent connectés (OCR, sauvegarde) ; les clés `alx_` sont refusées tant que le rôle manque (§9.5 du routeur) |
-| `CUSTOMER` | V1 (`V3`) | `REVOKE_DEVICES` : comportement actuel (`revokeAllForUser(…, "ROLES_CHANGED")`), l'OCR et MCP sont réellement perdus |
+| `LLM_ROUTER` | V1 (`V4`) | `KEEP_DEVICES` : les appareils restent connectés (OCR, sauvegarde) ; les clés `alx_` sont refusées tant que le rôle manque (§9.5 du routeur) |
+| `CUSTOMER` | V1 (`V4`) | `REVOKE_DEVICES` : comportement actuel (`revokeAllForUser(…, "ROLES_CHANGED")`), l'OCR et MCP sont réellement perdus |
 
 **Reprise de l'existant** : la migration qui rend `CUSTOMER` géré crée, pour chaque compte qui l'a déjà, un droit
 `ADMIN` sans échéance (motif « historique », produit `cabinet-historique` non vendable) : `RoleSync` ne leur retire
@@ -364,8 +364,8 @@ facturation :
 | `billing.event-payload-retention` | 13 mois | ≥ 6 mois |
 
 Les actions sensibles (identité du vendeur, prix, remboursements, avoirs, droits accordés à la main, identifiants
-de la plateforme) exigent la **confirmation du mot de passe** et préviennent tous les admins (même mécanisme que
-§5.4 du routeur). Toute écriture est tracée dans `admin_event`.
+de la plateforme) exigent une **re-vérification par code TOTP** et préviennent tous les admins (double
+authentification des admins : [`CONCEPTION-admin-otp.md`](CONCEPTION-admin-otp.md), §A5). Toute écriture est tracée dans `admin_event`.
 
 ## F14. E-mails
 
@@ -399,7 +399,7 @@ Admins : `BILLING_ADMIN_PAYMENT_ANOMALY`, `BILLING_ADMIN_DISPUTE`, `BILLING_ADMI
 
 **Public** : `POST /payments/webhook/{provider}` (signé) ; `GET /billing/catalog`.
 
-**Admin** (rôle `ADMIN`, session + CSRF ; **⚿** = confirmation du mot de passe)
+**Admin** (rôle `ADMIN`, session vérifiée par TOTP + CSRF ; **⚿** = re-vérification TOTP de moins de 5 min)
 
 | Domaine | Lecture | Écriture |
 |---|---|---|
@@ -425,13 +425,13 @@ vendeur, facturation électronique, tableau de bord, réglages.
 
 ## F16. Tables
 
-Migration **`V2`** (lot 1 du routeur, premier à en avoir besoin) : `admin_event`, `app_setting`. Migration **`V3`**
+Migration **`V3`** (lot 1 du routeur, premier à en avoir besoin) : `admin_event`, `app_setting`. Migration **`V4`**
 (lot 2 : le catalogue et les droits sont nécessaires avant le paiement, pour les accès accordés par l'admin) :
-`billing_product`, `billing_price`, `managed_role`, `entitlement`, rôle `LLM_ROUTER`. Migration **`V5`** (lot 5) :
+`billing_product`, `billing_price`, `managed_role`, `entitlement`, rôle `LLM_ROUTER`. Migration **`V6`** (lot 5) :
 tout le reste.
 
 ```sql
--- ===== V3 : catalogue, droits (admin_event et app_setting : V2, voir plus bas) =====
+-- ===== V4 : catalogue, droits (admin_event et app_setting : V3, voir plus bas) =====
 
 ALTER TABLE app_user DROP CONSTRAINT app_user_roles_known;
 ALTER TABLE app_user ADD CONSTRAINT app_user_roles_known
@@ -488,7 +488,7 @@ CREATE TABLE entitlement (
     role text NOT NULL REFERENCES managed_role(role),
     product_id uuid NOT NULL REFERENCES billing_product(id),    -- dit le rôle et, pour l'IA, l'offre
     source text NOT NULL CHECK (source IN ('SUBSCRIPTION', 'ADMIN')),
-    subscription_id uuid,                        -- FK ajoutée en V5
+    subscription_id uuid,                        -- FK ajoutée en V6
     valid_from timestamptz NOT NULL DEFAULT now(),
     valid_until timestamptz,
     ended_at timestamptz,
@@ -499,7 +499,7 @@ CREATE TABLE entitlement (
 );
 CREATE INDEX entitlement_live ON entitlement (user_id) WHERE ended_at IS NULL;
 
--- ===== V2 (créées avec la configuration du routeur) =====
+-- ===== V3 (créées avec la configuration du routeur) =====
 
 CREATE TABLE admin_event (                       -- journal des actions admin (routeur et facturation)
     id bigserial PRIMARY KEY,
@@ -517,7 +517,7 @@ CREATE TABLE app_setting (
     updated_at timestamptz NOT NULL DEFAULT now()
 );
 
--- ===== V5 : paiement, commandes, abonnements, factures =====
+-- ===== V6 : paiement, commandes, abonnements, factures =====
 
 CREATE TABLE payment_customer (
     user_id uuid NOT NULL REFERENCES app_user(id) ON DELETE CASCADE,
@@ -705,7 +705,7 @@ billing/
   payments/stripe/  StripeProvider (lot 8)
   invoicing/    InvoiceService (émission, numérotation, avoirs), FacturXRenderer, SellerRepository, InvoiceController
   einvoicing/   EInvoicingPlatform (port), EInvoicingService (lot 9)
-  admin/        BillingAdminController(s), AdminConfirmation (confirmation du mot de passe), AdminEvents
+  admin/        BillingAdminController(s) (actions ⚿ annotées `@SensitiveAdminAction`), AdminEvents
   reporting/    DeferredRevenueSource (interface), BillingDashboard, InvoiceExport
 common/
   settings/     AppSettings (réglages typés, bornes, cache), SettingsAdminController
@@ -791,7 +791,7 @@ Un compte qui a encore `CUSTOMER` par un autre droit (accès admin, reprise « h
 conservation. À écrire dans les CGV : 10 Go par offre, conservation 30 jours après la fin de l'abonnement, puis
 effacement définitif.
 
-Table (module `backup`, migration `V5`) :
+Table (module `backup`, migration `V6`) :
 
 ```sql
 CREATE TABLE backup_retention (

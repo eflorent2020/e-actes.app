@@ -44,7 +44,7 @@ le routeur et les **crédits IA** (§20). Mode d'emploi de l'implémentation :
 | Information du client | Le client voit le **nom du prestataire et la zone** (« Mistral AI · Europe »), le modèle et **son** prix en crédits ; **jamais** ce que le fournisseur facture à alex-app.fr (prix d'achat, marge, clé utilisée, identifiants internes). |
 | Accès au routeur | **Rôle géré `LLM_ROUTER`**, porté par un **droit** (`entitlement`, §F4) : l'abonnement IA ou un accès accordé par l'admin ; son retrait ne déconnecte aucun appareil. Sans ce rôle, le client utilise **sa propre clé** chez un fournisseur (BYOK) et le routeur reste **inactif** pour lui. `CUSTOMER` / `FREEBIE` ne donnent pas accès au routeur ; ils permettent de souscrire (§9.5). |
 | Paramètres métier | **En base, modifiables par l'API admin** (rôle `ADMIN`), jamais en dur ni dans la configuration de l'application : identité de facturation d'alex-app.fr, prix (recharges, abonnements, routes, marges), plateforme de facturation électronique, limites (offres, comptes, clés des fournisseurs, réglages d'exploitation). Chaque modification est tracée (§F13, §20.8). |
-| Administration | API d'admin complète (§5.4), **endpoints de test** inclus : connexion fournisseur, appel réel d'une route, simulation du routage, test de toutes les routes, e-mail d'alerte de test. |
+| Administration | **Double authentification TOTP obligatoire** pour toute l'administration ([`CONCEPTION-admin-otp.md`](CONCEPTION-admin-otp.md)) ; API d'admin complète (§5.4), **endpoints de test** inclus : connexion fournisseur, appel réel d'une route, simulation du routage, test de toutes les routes, e-mail d'alerte de test. |
 
 ## 2. Hors périmètre (V1)
 
@@ -289,18 +289,19 @@ Toutes sous `/admin/llm/**` (et `/admin/users/{userId}/llm-*`), rôle `ADMIN`, s
 (`SecurityConfig` : `/admin/**` → `hasRole("ADMIN")`). Erreurs RFC 9457 (`ApiException`), comme le reste de
 l'admin. Chaque écriture est tracée dans `admin_event` (qui, quoi, quand, avant/après, **sans secret**).
 
-**Actions sensibles** : l'API n'a pas de double authentification. Pour les actions qui touchent à l'argent ou aux
-secrets, l'admin **confirme son mot de passe** (`X-Confirm-Password`, vérifié par `PasswordService`, valable 5
-minutes pour la session : pas besoin de le ressaisir à chaque clic), et **tous les admins** reçoivent un e-mail
-`LLM_ADMIN_SENSITIVE_ACTION` (qui, quoi, quand) :
+**Double authentification** : toutes les routes `/admin/**` exigent une session admin vérifiée par un code TOTP
+(application d'authentification) — [`CONCEPTION-admin-otp.md`](CONCEPTION-admin-otp.md).
+
+**Actions sensibles ⚿** : pour les actions qui touchent à l'argent ou aux secrets, l'admin **re-saisit un code
+TOTP** (re-vérification, valable 5 minutes pour la session, §A5 de la double authentification), et **tous les
+admins** reçoivent un e-mail `ADMIN_SENSITIVE_ACTION` (qui, quoi, quand) :
 - pose, remplacement ou retrait d'une clé de fournisseur ; identifiants de la plateforme de facturation
   électronique ;
 - remboursement, avoir manuel, geste commercial (`llm-credits`), ajustement du portefeuille ;
 - nouvelle version de l'identité du vendeur ; modification d'un prix de recharge ou d'offre, d'une marge
   (`PATCH …/margin`) ;
-- accès manuel au routeur (droits, §F4).
-Sans confirmation : `403 confirmation_required`. Un test vérifie chaque route de cette liste. La double
-authentification des admins reste recommandée (story séparée, utile au-delà du routeur).
+- accès manuel au routeur (droits, §F4), IA offerte (§9.6).
+Sans re-vérification récente : `403 step_up_required`. Un test vérifie chaque route de cette liste.
 
 **Fournisseurs**
 
@@ -942,18 +943,19 @@ lignes commentées sont indispensables.
 
 ## 14. Schéma (brouillon)
 
-**Une migration par lot**, pas une seule `V2` : les lots sont livrés séparément et Flyway interdit de modifier
+**Une migration par lot**, pas une seule `V3` : les lots sont livrés séparément et Flyway interdit de modifier
 une migration appliquée. Découpage :
 
 | Migration | Lot | Contenu |
 |---|---|---|
-| `V2__llm_config.sql` | 1 | `llm_provider`, `llm_provider_key`, `llm_model`, `llm_fx_rate`, `llm_plan`, `admin_event`, `app_setting` |
-| `V3__entitlements_keys.sql` | 2 | facturation : `billing_product`, `billing_price`, `managed_role`, `entitlement`, rôle `LLM_ROUTER` (§F16) ; routeur : `llm_api_key`, ressource `oauth_grant_resources` |
-| `V4__llm_metering.sql` | 4 | `llm_usage`, `llm_usage_period`, `llm_key_usage_period`, `llm_user_limit`, `llm_alert`, `llm_ops_alert` |
-| `V5__billing.sql` | 5 | facturation : commandes, abonnements, clients et événements de paiement, vendeur, numérotation, factures, plateforme de facturation électronique, file de synchronisation (§F16) |
-| `V6__llm_credits.sql` | 6 | crédits IA : `llm_wallet`, `llm_credit_lot`, `llm_credit_movement`, `llm_auto_recharge` (§20.9) |
+| `V2__admin_otp.sql` | A | double authentification des admins ([`CONCEPTION-admin-otp.md`](CONCEPTION-admin-otp.md), §A7) |
+| `V3__llm_config.sql` | 1 | `llm_provider`, `llm_provider_key`, `llm_model`, `llm_fx_rate`, `llm_plan`, `admin_event`, `app_setting` |
+| `V4__entitlements_keys.sql` | 2 | facturation : `billing_product`, `billing_price`, `managed_role`, `entitlement`, rôle `LLM_ROUTER` (§F16) ; routeur : `llm_api_key`, ressource `oauth_grant_resources` |
+| `V5__llm_metering.sql` | 4 | `llm_usage`, `llm_usage_period`, `llm_key_usage_period`, `llm_user_limit`, `llm_alert`, `llm_ops_alert` |
+| `V6__billing.sql` | 5 | facturation : commandes, abonnements, clients et événements de paiement, vendeur, numérotation, factures, plateforme de facturation électronique, file de synchronisation (§F16) |
+| `V7__llm_credits.sql` | 6 | crédits IA : `llm_wallet`, `llm_credit_lot`, `llm_credit_movement`, `llm_auto_recharge` (§20.9) |
 
-`admin_event` et `app_setting` sont communs au routeur et à la facturation (créés en `V2`, le premier lot qui en a
+`admin_event` et `app_setting` sont communs au routeur et à la facturation (créés en `V3`, le premier lot qui en a
 besoin ; décrits en §F16).
 
 Le lot 3 (routeur) n'ajoute pas de table. Les blocs ci-dessous sont présentés par thème, pas par migration.
@@ -1167,8 +1169,8 @@ CREATE TABLE llm_ops_alert (
     PRIMARY KEY (kind, subject, sent_at)
 );
 
--- Accès (rôle géré LLM_ROUTER, droits, catalogue) et journal admin : CONCEPTION-facturation.md §F16 (V3).
--- Crédits IA (portefeuille, lots, grand livre) : §20.9 (V6).
+-- Accès (rôle géré LLM_ROUTER, droits, catalogue) et journal admin : CONCEPTION-facturation.md §F16 (V4).
+-- Crédits IA (portefeuille, lots, grand livre) : §20.9 (V7).
 ```
 
 Changement d'une table existante (clé d'appareil, §19.3) : la contrainte `oauth_grant_resources` est recréée
@@ -1288,7 +1290,7 @@ La facturation (catalogue, droits, `RoleSync`, commandes, abonnements, paiement,
   - **validation** : `base_url` non https ou IP privée → 400, marge < ×1,00 → 400, priorités incomplètes ou en
     double → 400, suppression d'un fournisseur ou d'une route utilisés → 409 ;
   - **secrets** : la clé fournisseur n'apparaît dans **aucune** réponse ni dans `admin_event` ;
-  - **actions sensibles** : chacune refusée sans confirmation du mot de passe (`403 confirmation_required`),
+  - **actions sensibles** : chacune refusée sans re-vérification TOTP récente (`403 step_up_required`),
     acceptée avec, e-mail à tous les admins ;
   - **audit** : chaque écriture produit exactement un `admin_event` ;
   - **tests admin** contre le faux fournisseur : `providers/{id}/test` (succès, clé refusée, modèle manquant),
@@ -1303,24 +1305,24 @@ La facturation (catalogue, droits, `RoleSync`, commandes, abonnements, paiement,
 Chaque lot est une PR vers `develop` ; le déroulé détaillé (fichiers, critères d'acceptation, tests) est dans
 [`IMPLEMENTATION-model-router.md`](IMPLEMENTATION-model-router.md).
 
-1. **Socle de configuration du routeur** (`V2`) : fournisseurs, clés multiples, routes, change, offres IA,
+1. **Socle de configuration du routeur** (`V3`) : fournisseurs, clés multiples, routes, change, offres IA,
    `admin_event`, `app_setting` ; `SecretBox`, `UpstreamUrlGuard`, `Pricing`, `AppSettings`, confirmation du mot
    de passe des actions sensibles ; API admin fournisseurs / routes / offres / change / réglages ;
    `providers/{id}/test`.
-2. **Droits, rôle `LLM_ROUTER` et clés API** (`V3`) : catalogue de la facturation (produits, prix, sans
+2. **Droits, rôle `LLM_ROUTER` et clés API** (`V4`) : catalogue de la facturation (produits, prix, sans
    paiement), `managed_role`, `entitlement`, `RoleSync`, fulfillment `ROLE`, accès manuel admin ; `llm_api_key`
    (personnelles et d'appareil), `LlmKeyFilter`, chaîne de sécurité dédiée, ressource OAuth `llm` +
    `/desktop/v1/llm/*`, révocation avec l'appareil, e-mail `LLM_KEY_CREATED`.
 3. **Routeur** (pas de migration) : `/llm/v1/models`, `/llm/v1/chat/completions` (non-stream, puis stream +
    keep-alive), sanitizer, raisonnement, erreurs OpenAI et `x-should-retry`, zone UE, modèle par défaut, bascule de
    clé puis de route, quarantaines, tests admin de route, simulation, santé ; tests de compatibilité SDK.
-4. **Comptage, plafonds et alertes** (`V4`) : réservation / régularisation sur les crédits inclus, `llm_usage*`,
+4. **Comptage, plafonds et alertes** (`V5`) : réservation / régularisation sur les crédits inclus, `llm_usage*`,
    débit, streams, `PendingSweeper`, `/llm/v1/usage`, `/account/llm/*`, alertes utilisateur et admins,
    supervision.
-5. **Facturation du compte, sans prestataire réel** (`V5`, §F) : commandes, abonnements, `PaymentProvider` +
+5. **Facturation du compte, sans prestataire réel** (`V6`, §F) : commandes, abonnements, `PaymentProvider` +
    `FakeProvider`, webhook, factures et avoirs Factur-X, vendeur, numérotation, API client et admin de §F15,
    anonymisation à la suppression de compte.
-6. **Crédits IA** (`V6`) : portefeuille, lots, grand livre, fulfillments `LLM_ALLOWANCE` et `LLM_CREDITS`,
+6. **Crédits IA** (`V7`) : portefeuille, lots, grand livre, fulfillments `LLM_ALLOWANCE` et `LLM_CREDITS`,
    périodes ouvertes par l'abonnement, réservation étendue au portefeuille, e-mails, rapport des crédits non
    consommés.
 7. **Exploitation** : Caddy (edge et local), `stop_grace_period`, `DEPLOY.md` (Caddy, nginx, variables), rétention,
@@ -1522,7 +1524,7 @@ Les prix d'achat et marges des routes, les offres IA (limites) et les clés des 
 **Plugin Obsidian** : aucun paiement dans le plugin ; il ouvre `/compte/assistant-ia` (`topup_url` de
 `/llm/v1/usage`) ; le message de `429 insufficient_quota` contient ce lien.
 
-### 20.9 Tables (`V6`)
+### 20.9 Tables (`V7`)
 
 ```sql
 CREATE TABLE llm_credit_lot (
@@ -1598,8 +1600,8 @@ CREATE TABLE llm_auto_recharge (                         -- prévu, pas en V1
 ### 21.2 Côté admin : ce qui se lit, ce qui s'écrit
 
 Principe : on **écrit la configuration et les décisions** ; on **ne modifie jamais l'historique** (consommation,
-grand livre, commandes, factures, événements) — on le corrige par un **nouveau** mouvement tracé. **⚿** =
-confirmation du mot de passe (§5.4).
+grand livre, commandes, factures, événements) — on le corrige par un **nouveau** mouvement tracé. Tout
+`/admin/**` exige la double authentification ; **⚿** = re-vérification par code TOTP (§5.4).
 
 | Domaine | Lecture | Écriture | § |
 |---|---|---|---|
@@ -1651,7 +1653,8 @@ Hors périmètre de ce document (Java seulement), listés pour que les stories f
 | **Réglages** d'exploitation | `/admin/settings` |
 | **Journal** des actions admin et des alertes | `/admin/events`, `/admin/llm/alerts` |
 
-Les actions sensibles (§5.4) ouvrent une demande de mot de passe.
+Toutes les pages admin exigent la double authentification ; les actions sensibles (§5.4) ouvrent la fenêtre de
+re-vérification (écrans : §A6 de [`CONCEPTION-admin-otp.md`](CONCEPTION-admin-otp.md)).
 
 ---
 
