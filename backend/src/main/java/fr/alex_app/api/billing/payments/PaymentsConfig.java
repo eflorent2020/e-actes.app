@@ -28,13 +28,20 @@ class PaymentsConfig {
                 build(properties, properties.testChannel(), processor, json, clock, api));
     }
 
-    private static PaymentProvider build(BillingProperties properties, BillingProperties.Channel channel,
+    static PaymentProvider build(BillingProperties properties, BillingProperties.Channel channel,
             ObjectProvider<PaymentEventProcessor> processor, JsonMapper json, Clock clock, String api) {
         if (!channel.enabled()) {
             return null;
         }
         return switch (channel.provider().strip().toLowerCase(java.util.Locale.ROOT)) {
-            case "fake" -> new FakeProvider(channel, processor, json, clock, api);
+            case "fake" -> {
+                // a payment page that pays without money: development and tests only
+                if (!properties.fakeAllowed()) {
+                    throw new IllegalStateException("the fake payment provider needs ALEX_PAYMENT_FAKE_ALLOWED=true"
+                            + " (development, tests); never in production");
+                }
+                yield new FakeProvider(channel, processor, json, clock, api);
+            }
             case "stripe" -> new StripeProvider(properties, channel, json, clock);
             default -> throw new IllegalStateException("unknown payment provider " + channel.provider());
         };

@@ -6,11 +6,12 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * The payment channels (CONCEPTION-facturation.md §F8, MODOP-Stripe.md): the **live** channel
  * (`alex.billing.provider`, its secret key, webhook secret) for every account, and the **test** channel
  * (`alex.billing.test.*`) for the billing testers (roles ADMIN, BILLING_TESTER). Each is `fake`, `stripe` or
- * `disabled`. Infrastructure secrets only: everything else is in the database.
+ * `disabled`. The `fake` provider (no money) needs `fakeAllowed` (development, tests): never in production.
+ * Infrastructure secrets only: everything else is in the database.
  */
 @ConfigurationProperties("alex.billing")
 public record BillingProperties(String provider, String secretKey, String webhookSecret, String masterKey,
-        Stripe stripe, Test test) {
+        boolean fakeAllowed, Stripe stripe, Test test) {
 
     /**
      * Stripe, both channels: API base (tests point it to a local fake), the live customer portal configuration,
