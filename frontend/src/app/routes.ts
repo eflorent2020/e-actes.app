@@ -25,6 +25,7 @@
  *   /compte/supprimer?token=…   Le lien email de suppression du compte (POST au clic, sans session)
  *   /admin               Administration (gabarit pages/admin.page.ts : rôle ADMIN, second facteur) — cockpit
  *   /admin/securite      Second facteur de l'administrateur : inscription, codes de secours
+ *   /admin/composants    Banc d'essai des composants de données (données fictives, hors menu)
  *   /offres              Page de vente — écran d'attente, noindex jusqu'au lot F2
  *   /compte/inscription  Création de compte, confirmation par email
  *   /compte/mot-de-passe-oublie   Demande de lien de réinitialisation
@@ -59,6 +60,7 @@ export const ROUTES = {
   offres: '/offres',
   admin: '/admin',
   adminSecurite: '/admin/securite',
+  adminComposants: '/admin/composants',
   connexion: '/compte/connexion',
   inscription: '/compte/inscription',
   motDePasseOublie: '/compte/mot-de-passe-oublie',
