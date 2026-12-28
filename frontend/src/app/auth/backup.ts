@@ -61,20 +61,19 @@ export function liveDevices(list: Device[]): Device[] {
 
 /** Une ligne de description : ce que l'appareil fait, et sa dernière activité. */
 export function deviceLine(d: Device): string {
-  const backup = d.resources.includes('https://api.alex-app.fr/backup')
-    ? 'sauvegarde chiffrée'
-    : null;
   const uses = [
-    backup,
+    d.resources.includes('https://api.alex-app.fr/backup') ? 'sauvegarde chiffrée' : null,
     d.resources.some((r) => r.includes('ocr')) ? 'OCR' : null,
-    d.resources.some((r) => r.includes('mcp')) ? 'assistant' : null,
+    d.resources.some((r) => r.includes('mcp')) ? 'outils juridiques (MCP)' : null,
+    d.resources.includes('https://api.alex-app.fr/llm') ? 'assistant IA' : null,
   ]
     .filter(Boolean)
     .join(', ');
   const seen = d.lastUsedAt
     ? `utilisé le ${textStamp(d.lastUsedAt)}`
     : `relié le ${textStamp(d.createdAt)}`;
-  return uses ? `${uses} — ${seen}` : seen;
+  const until = d.expiresAt ? `, autorisé jusqu’au ${textStamp(d.expiresAt)}` : '';
+  return uses ? `${uses} — ${seen}${until}` : `${seen}${until}`;
 }
 
 /** Taille lisible, en unités binaires comme le quota (Gio, Mio, Kio). */
