@@ -81,6 +81,6 @@ public class BackupRevocation {
                 .param("user", owner.id()).param("grant", e.grantId()).param("d", "{\"wipe\":" + e.wipe() + "}").param("now", ts(now)).update();
         URI base = properties.publicUrl();
         outbox.enqueue(owner.id(), owner.email(), Outbox.Template.DEVICE_REVOKED, owner.locale(),
-                Map.of("link", UriComponentsBuilder.fromUri(base).path("/compte").build().toUriString()), now);
+                Map.of("link", UriComponentsBuilder.fromUri(base).path("/compte/appareils").build().toUriString()), now);
     }
 }

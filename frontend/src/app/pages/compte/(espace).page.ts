@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, PLATFORM_ID, effect, inject } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
-import { ActivatedRoute, Router, RouterLink, RouterOutlet } from '@angular/router';
+import { Router, RouterLink, RouterOutlet } from '@angular/router';
 import type { RouteMeta } from '@analogjs/router';
 
 import { AuthService } from '../../auth/auth.service';
@@ -10,7 +10,7 @@ import { ROUTES } from '../../routes';
 import { EaAppShell } from '../../ui/app-shell';
 import { EaIcon } from '../../ui/icon';
 import { EaSkeleton } from '../../ui/states';
-import { ACCOUNT_TABS, legacyFragmentRoute } from './tabs';
+import { ACCOUNT_TABS } from './tabs';
 
 export const routeMeta: RouteMeta = {
   canActivate: [authGuard],
@@ -60,9 +60,6 @@ export default class CompteEspaceLayout {
 
   constructor() {
     if (!isPlatformBrowser(inject(PLATFORM_ID))) return;
-    // Anciens liens /compte#appareils (courriels, plugin) : la rubrique a désormais sa route.
-    const legacy = legacyFragmentRoute(inject(ActivatedRoute).snapshot.fragment);
-    if (legacy) void this.router.navigateByUrl(legacy, { replaceUrl: true });
     // La sonde conclut à l'absence de session (ou la session expire) : connexion, puis retour ici.
     effect(() => {
       if (this.auth.checked() && !this.auth.account()) {

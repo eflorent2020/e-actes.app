@@ -684,6 +684,8 @@
   margin-block-end: 1.5rem;
   overflow-x: auto;
   overflow-y: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
 }
 
 .tabs__tab {
@@ -1056,4 +1058,68 @@
 
 .overview__text--todo {
   color: var(--accent-ink);
+}
+
+/* Action destructive (suppression du compte…) : rouge, jamais le bouton par défaut d'un formulaire */
+.btn--danger {
+  --btn-bg: var(--danger);
+  --btn-fg: #fff;
+  --btn-bd: var(--danger);
+}
+
+.btn--danger:hover {
+  --btn-bg: #e0333a;
+  --btn-bd: #e0333a;
+}
+
+/* Dialogue de confirmation (src/app/ui/confirm-dialog.ts) */
+.dialog {
+  width: min(32rem, calc(100vw - 2rem));
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-xl);
+  background: var(--paper-3);
+  color: var(--ink-2);
+  box-shadow: var(--shadow-lg);
+}
+
+.dialog::backdrop {
+  background: rgba(5, 3, 12, 0.7);
+}
+
+.dialog__body {
+  display: grid;
+  gap: 1rem;
+  padding: 1.5rem;
+}
+
+.dialog__title {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--fs-500);
+}
+
+.dialog__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.6rem;
+}
+
+.settings-block {
+  display: grid;
+  gap: 1rem;
+  padding-block: 0.5rem 2rem;
+  border-block-end: 1px solid var(--line);
+  margin-block-end: 2rem;
+}
+
+.settings-block:last-child {
+  border-block-end: 0;
+}
+
+.settings-block h2 {
+  margin: 0;
+  font-size: var(--fs-500);
 }

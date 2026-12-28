@@ -24,6 +24,7 @@ const isPrivate = (route: string) =>
 export const NOINDEX_ROUTES: readonly string[] = [
   '/404',
   ROUTES.autoriser,
+  ROUTES.offres, // écran d'attente jusqu'au lot F2
   ...PRERENDER_ROUTES.filter(isPrivate),
 ];
 

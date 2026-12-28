@@ -98,7 +98,7 @@ But : réduire les surprises avant la phase 1. Rapport dans la conversation.
     `x-…` ?) — décider comment l'interface les signale (§4.3) ;
   - `/account/deletion` (demande et confirmation par jeton) pour `/compte/supprimer`.
 - Recenser les liens d'e-mails réellement émis par le backend (`MailTemplates`, `Outbox.Template`) et leurs
-  chemins : la liste du §1 / §2.2 est-elle complète ? Les alias à prévoir ?
+  chemins : la liste du §1 / §2.2 est-elle complète ?
 - Vérifier ce qu'offre Angular 22 installé (`httpResource`, intercepteurs fonctionnels, `withFetch` en pré-rendu)
   et comment Analog pré-rend une route enfant et une route paramétrée (`/admin/utilisateurs/:id` : coquille
   unique ? pas de pré-rendu + règle Caddy ?) — proposer la solution pour les routes à paramètre.
@@ -151,8 +151,8 @@ But : l'espace client passe des fragments aux routes enfants, avec un gabarit et
 - `ea-tabs` lié au routeur (`role=tablist`, flèches / Home / End — reprendre `tabs.ts` et ses tests).
 - `ea-skeleton`, `ea-empty`, `ea-error` (avec « Réessayer ») et le bandeau « service désactivé » (§6).
 - Routes `/compte` (vue d'ensemble minimale : identité, rôles, liens vers les sous-écrans), `/compte/profil`
-  (ex-onglet Facturation), `/compte/appareils`, `/compte/sauvegardes` ; `/compte#appareils` & co. redirigent côté
-  client vers la route (§2.1).
+  (ex-onglet Facturation), `/compte/appareils`, `/compte/sauvegardes` ; pas de redirection des anciens fragments
+  (§2.1).
 - `authGuard` (session requise, sinon `/compte/connexion?retour=<chemin>` ; **retour restreint aux chemins
   internes**, validé par une fonction testée) ; état « vérification de session » pré-rendu sans données.
 - État partagé `state/session` et `state/account-summary` (§3.3) : chargé une fois, invalidable.
@@ -165,7 +165,7 @@ Critères d'acceptation
 - `retour=https://ailleurs.example` ou `retour=//ailleurs` est ignoré.
 - Le HTML pré-rendu de `/compte/*` ne contient aucune donnée de compte.
 
-Tests : validation du paramètre `retour` (regex → obligatoire), redirection des fragments, `ea-tabs` (clavier).
+Tests : validation du paramètre `retour` (regex → obligatoire), `ea-tabs` (clavier).
 
 ## Phase 3 — Liens d'e-mails réparés (§1, §2.2)
 
@@ -176,12 +176,12 @@ But : plus aucun lien d'e-mail ne mène à une 404.
   rappel des conséquences, états jeton invalide / expiré / déjà utilisé, déconnexion et message final.
 - `/compte/securite` : changement de mot de passe et **demande** de suppression du compte (via
   `ea-confirm-dialog`, saisie de confirmation) — sans les sessions (B8, lot F2).
-- Écrans d'attente **honnêtes** pour les routes dont le contenu arrive en F2 / F3 : `/compte/abonnement` (alias
-  `/compte/abonnements`), `/compte/achats`, `/compte/factures`, `/compte/assistant-ia`, `/offres` (public,
+- Écrans d'attente **honnêtes** pour les routes dont le contenu arrive en F2 / F3 : `/compte/abonnement`,
+  `/compte/achats`, `/compte/factures`, `/compte/assistant-ia`, `/offres` (public,
   indexé) — titre, une phrase utile, lien vers ce qui existe déjà (contact, compte), état `ea-empty`. Aucun faux
   chiffre, aucune donnée inventée.
-- Alias résolus côté client **et** listés dans `routes.ts` (pré-rendus), ou redirection Caddy si la phase 0 l'a
-  préféré.
+- Pas d'alias ni de redirection : les liens du backend pointent directement vers les nouvelles routes
+  (`/compte/abonnement`, `/compte/sauvegardes`, `/compte/appareils`).
 - Chaque lien relevé en phase 0 vérifié contre le build (`dist/analog/public/<route>/index.html` existe).
 
 Critères d'acceptation

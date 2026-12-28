@@ -15,8 +15,15 @@
  *   /compte/connexion    Login (cookie de session, API same-origin /api)
  *   /compte              Mon compte, vue d'ensemble (gabarit pages/compte/(espace).page.ts : session requise)
  *   /compte/profil       Identité de facturation (raison sociale, adresse, SIREN, SIRET, TVA) ; ?retour=
- *   /compte/appareils    Apps de bureau reliées (ancien /compte#appareils, redirigé côté client)
- *   /compte/sauvegardes  Sauvegarde chiffrée (ancien /compte#sauvegardes)
+ *   /compte/appareils    Apps de bureau reliées
+ *   /compte/sauvegardes  Sauvegarde chiffrée
+ *   /compte/securite     Mot de passe, demande de suppression du compte
+ *   /compte/abonnement   Offre, essai — écran d'attente
+ *   /compte/achats       Commandes ponctuelles, retour de paiement ?commande= — écran d'attente
+ *   /compte/factures     Factures et avoirs — écran d'attente
+ *   /compte/assistant-ia Assistant IA : consommation, crédits, clés — écran d'attente
+ *   /compte/supprimer?token=…   Le lien email de suppression du compte (POST au clic, sans session)
+ *   /offres              Page de vente — écran d'attente, noindex jusqu'au lot F2
  *   /compte/inscription  Création de compte, confirmation par email
  *   /compte/mot-de-passe-oublie   Demande de lien de réinitialisation
  *   /compte/nouveau-mot-de-passe?token=…  La page du lien email (POST au clic uniquement)
@@ -41,6 +48,13 @@ export const ROUTES = {
   compteProfil: '/compte/profil',
   compteAppareils: '/compte/appareils',
   compteSauvegardes: '/compte/sauvegardes',
+  compteSecurite: '/compte/securite',
+  compteAbonnement: '/compte/abonnement',
+  compteAchats: '/compte/achats',
+  compteFactures: '/compte/factures',
+  compteAssistantIa: '/compte/assistant-ia',
+  supprimer: '/compte/supprimer',
+  offres: '/offres',
   connexion: '/compte/connexion',
   inscription: '/compte/inscription',
   motDePasseOublie: '/compte/mot-de-passe-oublie',
@@ -57,6 +71,25 @@ export const RESSOURCES = [
   'apportez-votre-ia',
   'accord-de-traitement-des-donnees',
   'qu-est-ce-que-la-licence-gplv3',
+] as const;
+
+/**
+ * Les chemins que les emails du backend envoient (MailTemplates, CheckoutService…, relevés en phase 0 de
+ * IMPLEMENTATION-socle.md) : chacun doit être pré-rendu (routes.spec.ts).
+ */
+export const EMAIL_LINK_PATHS = [
+  '/compte',
+  '/compte/abonnement',
+  '/compte/sauvegardes',
+  '/compte/appareils',
+  '/compte/achats',
+  '/compte/factures',
+  '/compte/assistant-ia',
+  '/compte/supprimer',
+  '/compte/confirmer',
+  '/compte/nouveau-mot-de-passe',
+  '/compte/mot-de-passe-oublie',
+  '/offres',
 ] as const;
 
 export const PRERENDER_ROUTES: string[] = [
