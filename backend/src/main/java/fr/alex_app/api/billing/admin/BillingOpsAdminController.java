@@ -45,6 +45,8 @@ import fr.alex_app.api.common.AdminEvents;
 import fr.alex_app.api.common.ApiException;
 import fr.alex_app.api.security.AuthUser;
 import fr.alex_app.api.security.otp.SensitiveAdminAction;
+import fr.alex_app.api.billing.catalog.CatalogSync;
+import fr.alex_app.api.billing.catalog.PriceCheck;
 
 /**
  * The billing's administration (CONCEPTION-facturation.md §F13, §F15): subscriptions, trials, orders and refunds,
@@ -71,7 +73,7 @@ class BillingOpsAdminController {
     private final EInvoicingService einvoicing;
     private final PaymentEventProcessor processor;
     private final Payments payments;
-    private final fr.alex_app.api.billing.catalog.CatalogSync catalogSync;
+    private final CatalogSync catalogSync;
     private final TestDataPurge testData;
     private final ProductRepository products;
     private final BillingDashboard dashboard;
@@ -81,7 +83,7 @@ class BillingOpsAdminController {
 
     BillingOpsAdminController(SubscriptionRepository subscriptionRows, SubscriptionService subscriptions,
             OrderRepository orders, CheckoutService checkout, InvoiceService invoices, EInvoicingService einvoicing,
-            PaymentEventProcessor processor, Payments payments, fr.alex_app.api.billing.catalog.CatalogSync catalogSync,
+            PaymentEventProcessor processor, Payments payments, CatalogSync catalogSync,
             TestDataPurge testData,            ProductRepository products, BillingDashboard dashboard,
             AdminEvents events, JdbcClient jdbc, Clock clock) {
         this.subscriptionRows = subscriptionRows;
@@ -206,27 +208,9 @@ class BillingOpsAdminController {
     /** The accountant's export: one line per invoice or credit note (CSV, `;`, amounts in euros). */
     @GetMapping(path = "/admin/billing/invoices/export", produces = "text/csv")
     ResponseEntity<byte[]> export(@RequestParam Instant from, @RequestParam Instant to) {
-        StringBuilder csv = new StringBuilder("number;kind;issued_at;buyer;siren;vat_number;ht;vat;ttc;corrects;paid_at\n");
-        jdbc.sql("""
-                SELECT i.number, i.kind, i.issued_at, i.buyer_snapshot->>'company' AS buyer,
-                       i.buyer_snapshot->>'siren' AS siren, i.buyer_snapshot->>'vatNumber' AS vat_number,
-                       i.total_ht_cents, i.total_vat_cents, i.total_ttc_cents, c.number AS corrects, i.paid_at
-                FROM invoice i LEFT JOIN invoice c ON c.id = i.corrects_invoice_id
-                WHERE i.livemode AND i.issued_at >= :from AND i.issued_at < :to ORDER BY i.number""")
-                .param("from", ts(from)).param("to", ts(to)).query((rs, n) -> {
-                    csv.append(rs.getString("number")).append(';').append(rs.getString("kind")).append(';')
-                            .append(instant(rs, "issued_at")).append(';').append(cell(rs.getString("buyer"))).append(';')
-                            .append(cell(rs.getString("siren"))).append(';').append(cell(rs.getString("vat_number")))
-                            .append(';').append(euros(rs.getInt("total_ht_cents"))).append(';')
-                            .append(euros(rs.getInt("total_vat_cents"))).append(';')
-                            .append(euros(rs.getInt("total_ttc_cents"))).append(';')
-                            .append(cell(rs.getString("corrects"))).append(';')
-                            .append(instant(rs, "paid_at") == null ? "" : instant(rs, "paid_at")).append('\n');
-                    return null;
-                }).list();
         return ResponseEntity.ok().contentType(new MediaType("text", "csv", StandardCharsets.UTF_8))
                 .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"factures.csv\"")
-                .body(csv.toString().getBytes(StandardCharsets.UTF_8));
+                .body(invoices.accountingCsv(from, to).getBytes(StandardCharsets.UTF_8));
     }
 
     @GetMapping("/admin/billing/invoices/{invoiceId}")
@@ -414,13 +398,5 @@ class BillingOpsAdminController {
             @RequestParam(required = false) Instant to) {
         Instant end = to == null ? clock.instant().plusSeconds(1) : to;
         return dashboard.dashboard(from == null ? end.minus(Duration.ofDays(366)) : from, end);
-    }
-
-    private static String cell(String v) {
-        return v == null ? "" : v.replace(';', ',').replace('\n', ' ');
-    }
-
-    private static String euros(int cents) {
-        return java.math.BigDecimal.valueOf(cents).movePointLeft(2).toPlainString();
     }
 }

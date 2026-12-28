@@ -36,9 +36,9 @@ public class BillingMail {
     private static final Set<Template> CONFIRMATIONS = EnumSet.of(Template.BILLING_ORDER_PAID,
             Template.BILLING_TRIAL_STARTED, Template.BILLING_SUBSCRIPTION_STARTED);
 
-    /** As {@link #send(UUID, Template, String, Map)}, for a purchase of a channel: marked when it is the test one. */
-    public void send(UUID userId, Template template, String page, Map<String, String> params, String providerCode) {
-        if (!BillingProperties.testCode(providerCode)) {
+    /** As {@link #send(UUID, Template, String, Map)}, about a purchase: marked « [TEST] » when not `livemode`. */
+    public void send(UUID userId, Template template, String page, Map<String, String> params, boolean livemode) {
+        if (livemode) {
             send(userId, template, page, params);
             return;
         }

@@ -1,10 +1,8 @@
-package fr.alex_app.api.billing.admin;
+package fr.alex_app.api.billing.catalog;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-
-import fr.alex_app.api.billing.catalog.BillingPrice;
 
 /** Our price against the provider's (§F13 `POST /admin/billing/prices/{id}/check`). (pure, tested) */
 public final class PriceCheck {

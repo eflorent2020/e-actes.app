@@ -207,6 +207,24 @@ class CreditsTests extends IntegrationTest {
     // ------------------------------------------------------------------
 
     @Test
+    void aTestersTopUpSaysItIsATest() throws Exception {
+        String email = uniqueEmail();
+        Cookie c = customer(email);
+        UUID user = id(email);
+        jdbc.update("UPDATE app_user SET roles = array_append(roles, 'BILLING_TESTER') WHERE id = ?", user);
+        offer(user, 20_000_000);
+        MvcResult r = mvc.perform(postJson("/account/billing/checkout",
+                "{\"termsVersion\":\"2027-01-01\",\"priceId\":\"" + topUpPrice + "\"}").cookie(c)).andReturn();
+        assertThat(r.getResponse().getStatus()).as(r.getResponse().getContentAsString()).isEqualTo(201);
+        String url = JsonPath.read(r.getResponse().getContentAsString(), "$.checkoutUrl");
+        ((fr.alex_app.api.billing.payments.FakeProvider) channels.test().orElseThrow())
+                .checkoutAction(url.substring(url.lastIndexOf('/') + 1), "pay");
+        assertThat(jdbc.queryForObject(
+                "SELECT params->>'testMode' FROM email_outbox WHERE template = 'LLM_CREDITS_ADDED' AND user_id = ?",
+                String.class, user)).isEqualTo("1");
+    }
+
+    @Test
     void theAiSubscriptionOpensItsTrialPeriodThenThePaidOne() throws Exception {
         String email = uniqueEmail();
         Cookie c = customer(email);

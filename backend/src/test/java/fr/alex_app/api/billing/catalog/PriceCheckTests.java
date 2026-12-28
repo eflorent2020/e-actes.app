@@ -1,4 +1,4 @@
-package fr.alex_app.api.billing.admin;
+package fr.alex_app.api.billing.catalog;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -8,7 +8,6 @@ import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
 
-import fr.alex_app.api.billing.catalog.BillingPrice;
 
 /** §F13: our price against the provider's. */
 class PriceCheckTests {

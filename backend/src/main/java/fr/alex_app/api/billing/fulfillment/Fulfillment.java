@@ -16,8 +16,9 @@ import fr.alex_app.api.billing.entitlement.Entitlement;
 public interface Fulfillment {
 
     /** A one-off order, as paid (product and its config frozen at purchase time). */
+    /** `livemode` false: bought on the test channel, by a billing tester (its emails say so). */
     record Order(UUID id, UUID userId, BillingProduct product, Map<String, Object> productSnapshot, int amountHtCents,
-            int totalCents, int refundedCents, Instant paidAt) {
+            int totalCents, int refundedCents, Instant paidAt, boolean livemode) {
     }
 
     /** A subscription and the period concerned. */

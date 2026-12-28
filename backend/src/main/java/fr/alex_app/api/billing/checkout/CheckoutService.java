@@ -14,7 +14,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import fr.alex_app.api.account.BillingRepository;
 import fr.alex_app.api.billing.BillingMail;
-import fr.alex_app.api.billing.BillingProperties;
 import fr.alex_app.api.billing.BillingTerms;
 import fr.alex_app.api.billing.BillingSettings;
 import fr.alex_app.api.billing.catalog.BillingPrice;
@@ -225,7 +224,7 @@ public class CheckoutService {
             case PAYMENT_FAILED -> {
                 orders.status(o.id(), next, now);
                 mail.send(o.userId(), Template.BILLING_PAYMENT_FAILED, "/compte/achats", Map.of("product", name(o)),
-                        o.provider());
+                        o.livemode());
             }
             case CHECKOUT_EXPIRED -> orders.status(o.id(), next, now);
             case REFUNDED -> {
@@ -237,7 +236,7 @@ public class CheckoutService {
                 orders.refunded(o.id(), o.refundedCents() + delta, next, now);
                 creditNote(o, delta, "remboursement");
                 mail.send(o.userId(), Template.BILLING_REFUND_ISSUED, "/compte/factures",
-                        Map.of("amount", euros(delta), "product", name(o)), o.provider());
+                        Map.of("amount", euros(delta), "product", name(o)), o.livemode());
             }
             case DISPUTE_OPENED -> {
                 fulfillments.of(product).forEach(f -> f.onDispute(fulfillmentOrder(o, product), Fulfillment.DisputeState.OPENED));
@@ -279,9 +278,9 @@ public class CheckoutService {
         int rate = ((Number) o.productSnapshot().getOrDefault("vatRateBp", 2000)).intValue();
         InvoiceService.InvoiceRow invoice = invoices.issue(new InvoiceService.Request(o.userId(), o.id(), null,
                 o.buyerSnapshot(), List.of(new FacturX.Line(name(o), 1, o.amountHtCents(), rate)), now, null, null,
-                !BillingProperties.testCode(o.provider())));
+                o.livemode()));
         mail.send(o.userId(), Template.BILLING_ORDER_PAID, "/compte/factures",
-                Map.of("product", name(o), "number", invoice.number(), "amount", euros(o.totalCents())), o.provider());
+                Map.of("product", name(o), "number", invoice.number(), "amount", euros(o.totalCents())), o.livemode());
         return Outcome.PROCESSED;
     }
 
@@ -356,7 +355,7 @@ public class CheckoutService {
 
     static Fulfillment.Order fulfillmentOrder(Order o, BillingProduct product) {
         return new Fulfillment.Order(o.id(), o.userId(), product, o.productSnapshot(), o.amountHtCents(), o.totalCents(),
-                o.refundedCents(), o.paidAt());
+                o.refundedCents(), o.paidAt(), o.livemode());
     }
 
     private static String name(Order o) {
