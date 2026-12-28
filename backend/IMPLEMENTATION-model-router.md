@@ -328,6 +328,13 @@ d'événements, clé restreinte) dans `DEPLOY.md`.
 Critères d'acceptation : les tests d'intégration de la phase 5 repassent avec l'adaptateur Stripe en **mode test**
 (Stripe CLI pour relayer les événements) ; aucun traitement d'un événement `livemode` différent du mode configuré.
 
+## TODO
+
+- **Phase 8 — validation en mode test Stripe** (critère d'acceptation non encore vérifié) : clé restreinte
+  `rk_test_…` et Stripe CLI (`stripe listen --api-version 2025-03-31.basil --forward-to …/payments/webhook/stripe`),
+  puis les parcours de `DEPLOY.md` (section Stripe, « Test mode end to end ») : cartes de test, SEPA, 3-D Secure,
+  Test clocks (fin d'essai, renouvellement), litiges. D'ici là, `ALEX_PAYMENT_PROVIDER=disabled` en production.
+
 ## Phases suivantes (hors V1)
 
 - **9** — Transmission à une plateforme agréée de facturation électronique (avant le 1er septembre 2027) :
@@ -343,7 +350,7 @@ Critères d'acceptation : les tests d'intégration de la phase 5 repassent avec 
 
 | Phase | État | PR |
 |---|---|---|
-| 0 — Lecture et vérifications | à faire | — |
+| 0 — Lecture et vérifications | fait (rapport dans la conversation, sans PR) | — |
 | A — Double authentification des admins | fait | #123 |
 | 1 — Socle de configuration | fait | #124 |
 | 2 — Droits, `LLM_ROUTER`, clés API | fait | #125 |
@@ -351,5 +358,5 @@ Critères d'acceptation : les tests d'intégration de la phase 5 repassent avec 
 | 4 — Comptage, plafonds, alertes | fait | #127 |
 | 5 — Facturation du compte | fait | #128 |
 | 6 — Crédits IA | fait | #129 |
-| 7 — Exploitation | fait | #130 |
-| 8 — Adaptateur Stripe | fait (mode test Stripe à dérouler, DEPLOY.md) | #131 |
+| 7 — Exploitation | fait ; stream de 6 min vérifié sur la pile `docker compose` complète | #130 |
+| 8 — Adaptateur Stripe | code livré (#131) ; **TODO** : validation en mode test Stripe | #131 |
