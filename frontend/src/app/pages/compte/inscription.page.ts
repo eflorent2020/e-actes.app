@@ -107,7 +107,10 @@ export const routeMeta: RouteMeta = {
               <input type="checkbox" formControlName="acceptTerms" />
               <span
                 >J’accepte les
-                <a [routerLink]="ROUTES.mentionsLegales">conditions d’utilisation</a> et la
+                <a [routerLink]="ROUTES.conditionsGenerales" target="_blank"
+                  >conditions générales d’utilisation et de vente</a
+                >
+                et la
                 <a [routerLink]="ROUTES.confidentialite">politique de confidentialité</a>.</span
               >
             </label>

@@ -117,6 +117,7 @@ import { ROUTES } from '../routes';
           </p>
           <ul class="site-footer__legal">
             <li><a [routerLink]="ROUTES.mentionsLegales">Mentions légales</a></li>
+            <li><a [routerLink]="ROUTES.conditionsGenerales">Conditions générales</a></li>
             <li><a [routerLink]="ROUTES.confidentialite">Confidentialité</a></li>
             <li>
               <a [href]="'mailto:' + links.mail.contact">{{ links.mail.contact }}</a>

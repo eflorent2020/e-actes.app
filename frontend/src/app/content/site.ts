@@ -36,10 +36,17 @@ export const LINKS = {
  */
 export const EDITOR = {
   name: 'Maître Isabelle Rostaing-Tayard',
+  /** Mention obligatoire de l'entrepreneur individuel (article R. 526-26 du Code de commerce). */
+  status: 'Entrepreneur individuel (EI)',
+  tradeName: 'alex-app.fr',
   profession: 'avocat au Barreau de Lyon (toque 1919), exerçant à titre individuel',
   address: '123 rue Garibaldi, 69006 Lyon',
   email: 'contact@alex-app.fr',
+  phone: '04 78 38 07 38',
+  phoneHref: 'tel:+33478380738',
+  bar: 'Ordre des avocats du Barreau de Lyon, 176 rue de Créqui, 69003 Lyon',
   siren: '529 672 735',
+  siret: '529 672 735 00030',
   vat: 'FR 10 529 672 735',
   director: 'Isabelle Rostaing-Tayard',
 } as const;
