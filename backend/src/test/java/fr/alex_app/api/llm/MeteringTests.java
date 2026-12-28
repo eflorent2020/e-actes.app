@@ -136,7 +136,24 @@ class MeteringTests extends IntegrationTest {
                 .andExpect(jsonPath("$.by_model[0].model").value(route));
         mvc.perform(get("/account/llm/usage").cookie(site)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.periods[0].spent_micro_eur").value(42))
-                .andExpect(jsonPath("$.by_key[0].spent_micro_eur").value(42));
+                .andExpect(jsonPath("$.by_key[0].spent_micro_eur").value(42))
+                .andExpect(jsonPath("$.by_day[0].model").value(route))
+                .andExpect(jsonPath("$.by_day[0].spent_micro_eur").value(42))
+                .andExpect(jsonPath("$.alerts_opt_out").value(false))
+                .andExpect(jsonPath("$.alert_thresholds").isArray());
+        // what to copy into Copilot: the route, its region and the client's price; never a purchase price
+        String config = mvc.perform(get("/account/llm/config").cookie(site)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.access").value(true))
+                .andExpect(jsonPath("$.defaultModel").value("auto"))
+                .andExpect(jsonPath("$.recommendedModel").value(route))
+                .andExpect(jsonPath("$.baseUrl").value(org.hamcrest.Matchers.endsWith("/llm/v1")))
+                .andExpect(jsonPath("$.models[0].regionLabel").value("Europe"))
+                .andExpect(jsonPath("$.models[0].priceEurPerMtok.output").isNumber())
+                .andReturn().getResponse().getContentAsString();
+        assertThat(config).doesNotContain("cost").doesNotContain("margin").doesNotContain("fake-large");
+        Cookie noAi = registeredUser(uniqueEmail());
+        mvc.perform(get("/account/llm/config").cookie(noAi)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.access").value(false)).andExpect(jsonPath("$.models.length()").value(0));
         mvc.perform(get("/account/llm/requests").cookie(site)).andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].billed_micro_eur").value(42)).andExpect(jsonPath("$[0].cost_micro_eur").doesNotExist());
         assertThat(mvc.perform(get("/account/llm/usage.csv").cookie(site)).andReturn().getResponse().getContentAsString())

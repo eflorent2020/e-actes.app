@@ -22,10 +22,22 @@ import { EaIcon } from './icon';
         <button type="button" class="btn btn--secondary btn--sm" (click)="copy()">
           <ea-icon name="copy" [size]="14" /> {{ copied() ? 'Copié' : 'Copier' }}
         </button>
+        @if (extraCopy(); as extra) {
+          <button type="button" class="btn btn--secondary btn--sm" (click)="copyExtra(extra.text)">
+            <ea-icon name="copy" [size]="14" /> {{ extra.label }}
+          </button>
+        }
         @if (fileName(); as name) {
           <button type="button" class="btn btn--secondary btn--sm" (click)="download(name)">
             <ea-icon name="download" [size]="14" /> Télécharger
           </button>
+        }
+        @if (altSave(); as alt) {
+          @if (!saved()) {
+            <button type="button" class="btn btn--ghost btn--sm" (click)="saved.set(true)">
+              {{ alt }}
+            </button>
+          }
         }
         <button
           type="button"
@@ -40,7 +52,9 @@ import { EaIcon } from './icon';
         @if (saved()) {
           Conservé. Vous pouvez fermer : ce contenu ne sera plus jamais affiché.
         } @else {
-          Copiez ou téléchargez avant de continuer.
+          {{
+            fileName() ? 'Copiez ou téléchargez avant de continuer.' : 'Copiez avant de continuer.'
+          }}
         }
       </p>
     </div>
@@ -58,6 +72,10 @@ export class EaSecretOnce {
   /** Nom du fichier proposé au téléchargement ; null : pas de téléchargement. */
   readonly fileName = input<string | null>(null);
   readonly doneLabel = input('J’ai conservé ces informations');
+  /** Une seconde copie possible (ex. « Copier la configuration Copilot », clé comprise). */
+  readonly extraCopy = input<{ label: string; text: string } | null>(null);
+  /** Libellé d'une sortie sans copie (« Je l'ai notée autrement ») ; null : la copie est obligatoire. */
+  readonly altSave = input<string | null>(null);
   readonly done = output<void>();
 
   protected readonly text = computed(() => this.lines().join('\n'));
@@ -71,6 +89,16 @@ export class EaSecretOnce {
       this.saved.set(true);
     } catch {
       /* presse-papiers refusé : le téléchargement reste possible */
+    }
+  }
+
+  protected async copyExtra(text: string): Promise<void> {
+    try {
+      await navigator.clipboard.writeText(text);
+      this.copied.set(true);
+      this.saved.set(true);
+    } catch {
+      /* presse-papiers refusé */
     }
   }
 

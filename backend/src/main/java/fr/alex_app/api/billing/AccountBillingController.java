@@ -31,9 +31,13 @@ import fr.alex_app.api.security.AuthUser;
 @RequestMapping("/account/billing")
 class AccountBillingController {
 
+    /**
+     * `subject`: the descriptions of the lines (« Cabinet — IA Essentiel · janvier 2027 ») ; a credit note names the
+     * invoice it corrects (`correctsInvoiceId`, `correctsNumber`).
+     */
     record InvoiceView(UUID id, String number, String kind, int totalHtCents, int totalVatCents, int totalTtcCents,
             java.time.Instant issuedAt, java.time.Instant paidAt, java.time.Instant periodStart,
-            java.time.Instant periodEnd) {
+            java.time.Instant periodEnd, String subject, UUID correctsInvoiceId, String correctsNumber) {
     }
 
     private final CheckoutService checkout;
@@ -86,9 +90,13 @@ class AccountBillingController {
 
     @GetMapping("/invoices")
     List<InvoiceView> invoices(@AuthenticationPrincipal AuthUser user) {
-        return invoices.forUser(user.id()).stream().map(i -> new InvoiceView(i.id(), i.number(), i.kind(),
-                i.totalHtCents(), i.totalVatCents(), i.totalTtcCents(), i.issuedAt(), i.paidAt(), i.periodStart(),
-                i.periodEnd())).toList();
+        var summaries = invoices.summariesForUser(user.id());
+        return invoices.forUser(user.id()).stream().map(i -> {
+            var s = summaries.getOrDefault(i.id(), new InvoiceService.Summary(null, null, null));
+            return new InvoiceView(i.id(), i.number(), i.kind(), i.totalHtCents(), i.totalVatCents(),
+                    i.totalTtcCents(), i.issuedAt(), i.paidAt(), i.periodStart(), i.periodEnd(), s.subject(),
+                    s.correctsInvoiceId(), s.correctsNumber());
+        }).toList();
     }
 
     /** The PDF to its holder only (404 otherwise: no hint that the invoice exists). */

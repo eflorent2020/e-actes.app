@@ -1,9 +1,20 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import type { RouteMeta } from '@analogjs/router';
 
 import { AccountApi } from '../../../api/account.api';
+import type { SiteSession } from '../../../api/types';
+import { browserLabel } from '../../../auth/user-agent';
+import { EaDate } from '../../../ui/data/display';
+import { EaError, EaSkeleton } from '../../../ui/states';
 import { AuthService } from '../../../auth/auth.service';
 import { applyServerErrors, authErrorMessage, hasCode } from '../../../auth/auth-errors';
 import {
@@ -33,7 +44,7 @@ export const routeMeta: RouteMeta = {
 @Component({
   selector: 'ea-compte-securite',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, EaAlert, EaField, EaConfirmDialog],
+  imports: [ReactiveFormsModule, EaAlert, EaField, EaConfirmDialog, EaDate, EaError, EaSkeleton],
   template: `
     <section class="settings-block" aria-labelledby="pwd-title">
       <h2 id="pwd-title">Mot de passe</h2>
@@ -43,7 +54,8 @@ export const routeMeta: RouteMeta = {
         }
         @if (pwdDone()) {
           <ea-alert kind="ok">
-            Mot de passe changé. Vos autres sessions ont été fermées ; un email vous le confirme.
+            Mot de passe changé. Vos autres sessions et appareils ont été déconnectés ; un email
+            vous le confirme.
           </ea-alert>
         }
         <ea-field
@@ -77,6 +89,49 @@ export const routeMeta: RouteMeta = {
       </form>
     </section>
 
+    <section class="settings-block" aria-labelledby="sessions-title">
+      <h2 id="sessions-title">Sessions ouvertes</h2>
+      <p class="field__hint">
+        Les navigateurs connectés à votre compte. Les applications de bureau se gèrent dans
+        Appareils.
+      </p>
+      @if (sessionsDone(); as message) {
+        <ea-alert kind="ok">{{ message }}</ea-alert>
+      }
+      @if (sessions() === null) {
+        <ea-skeleton [lines]="2" label="Chargement des sessions…" />
+      } @else if (sessionsFailed()) {
+        <ea-error message="Les sessions n’ont pas pu être chargées." (retry)="loadSessions()" />
+      } @else {
+        <ul class="docs" role="list">
+          @for (s of sessions(); track s.id) {
+            <li>
+              <span class="docs__name">{{ label(s.userAgent) }}</span>
+              <span class="docs__meta">
+                @if (s.current) {
+                  <strong>cette session</strong> ·
+                }
+                ouverte le <ea-date [value]="s.createdAt" mode="short" />, active
+                <ea-date [value]="s.lastSeenAt" />
+              </span>
+              @if (!s.current) {
+                <button type="button" class="btn btn--ghost btn--sm" (click)="end(s)">
+                  Se déconnecter
+                </button>
+              }
+            </li>
+          }
+        </ul>
+        @if (others() > 0) {
+          <div>
+            <button type="button" class="btn btn--secondary" (click)="confirmEndAll.set(true)">
+              Se déconnecter partout ailleurs
+            </button>
+          </div>
+        }
+      }
+    </section>
+
     <section class="settings-block" aria-labelledby="delete-title">
       <h2 id="delete-title">Supprimer le compte</h2>
       @if (deletionSent()) {
@@ -87,10 +142,16 @@ export const routeMeta: RouteMeta = {
           </p>
         </ea-alert>
       } @else {
-        <p class="field__hint">
-          Efface le compte, l’identité de facturation, les autorisations des applications de bureau
-          et la sauvegarde chiffrée. Vos fichiers restent sur vos postes.
-        </p>
+        <ul class="field__hint">
+          <li>vos abonnements sont résiliés et vos crédits IA perdus ;</li>
+          <li>la sauvegarde chiffrée est effacée immédiatement ;</li>
+          <li>les applications de bureau sont déconnectées ;</li>
+          <li>
+            les factures déjà émises sont conservées 10 ans au nom de l’acheteur (obligation
+            légale).
+          </li>
+        </ul>
+        <p class="field__hint">Vos fichiers restent sur vos postes.</p>
         <form class="form" [formGroup]="deletion" (ngSubmit)="askDeletion()" novalidate>
           @if (delError(); as message) {
             <ea-alert kind="error">{{ message }}</ea-alert>
@@ -108,6 +169,21 @@ export const routeMeta: RouteMeta = {
         </form>
       }
     </section>
+
+    <ea-confirm-dialog
+      title="Se déconnecter partout ailleurs ?"
+      confirmLabel="Fermer les autres sessions"
+      [danger]="false"
+      [open]="confirmEndAll()"
+      [busy]="sessionsBusy()"
+      (confirmed)="endAll()"
+      (cancelled)="confirmEndAll.set(false)"
+    >
+      <p>
+        Les {{ others() }} autres sessions seront fermées ; celle-ci reste ouverte. Changez votre
+        mot de passe si vous ne reconnaissez pas une session.
+      </p>
+    </ea-confirm-dialog>
 
     <ea-confirm-dialog
       title="Supprimer votre compte ?"
@@ -149,7 +225,18 @@ export default class SecuritePage {
   protected readonly delError = signal<string | null>(null);
   protected readonly deletionSent = signal(false);
 
+  protected readonly sessions = signal<SiteSession[] | null>(null);
+  protected readonly sessionsFailed = signal(false);
+  protected readonly sessionsBusy = signal(false);
+  protected readonly sessionsDone = signal<string | null>(null);
+  protected readonly confirmEndAll = signal(false);
+  protected readonly others = computed(
+    () => (this.sessions() ?? []).filter((s) => !s.current).length,
+  );
+  protected readonly label = browserLabel;
+
   constructor() {
+    this.loadSessions();
     const { newPassword, confirm } = this.password.controls;
     confirm.setValidators([Validators.required, matchValidator(newPassword)]);
     newPassword.valueChanges
@@ -181,6 +268,45 @@ export default class SecuritePage {
           return;
         }
         if (!applyServerErrors(this.password, err)) this.pwdError.set(authErrorMessage(err));
+      },
+    });
+  }
+
+  protected loadSessions(): void {
+    this.sessionsFailed.set(false);
+    this.account.sessions().subscribe({
+      next: (list) => this.sessions.set(list),
+      error: () => {
+        this.sessionsFailed.set(true);
+        this.sessions.set([]);
+      },
+    });
+  }
+
+  protected end(s: SiteSession): void {
+    this.sessionsDone.set(null);
+    this.account.endSession(s.id).subscribe({
+      next: () => {
+        this.sessionsDone.set(`Session « ${browserLabel(s.userAgent)} » fermée.`);
+        this.loadSessions();
+      },
+      error: () => this.loadSessions(),
+    });
+  }
+
+  protected endAll(): void {
+    this.sessionsBusy.set(true);
+    this.account.endOtherSessions().subscribe({
+      next: () => {
+        this.sessionsBusy.set(false);
+        this.confirmEndAll.set(false);
+        this.sessionsDone.set('Toutes les autres sessions sont fermées.');
+        this.loadSessions();
+      },
+      error: () => {
+        this.sessionsBusy.set(false);
+        this.confirmEndAll.set(false);
+        this.loadSessions();
       },
     });
   }

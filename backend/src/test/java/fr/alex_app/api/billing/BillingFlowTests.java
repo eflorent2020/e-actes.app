@@ -378,6 +378,15 @@ class BillingFlowTests extends IntegrationTest {
         assertThat(recorder.refunded.get()).isEqualTo(refunded + 1000);
         assertThat(invoices(email, "CREDIT_NOTE")).isEqualTo(1);
         assertThat(emails(email, "BILLING_REFUND_ISSUED")).isEqualTo(1);
+        // the sales page knows payments are open (the fake provider here), without a session
+        mvc.perform(get("/billing/status")).andExpect(status().isOk()).andExpect(jsonPath("$.paymentsOpen").value(true));
+        // the account's list: the credit note names the invoice it corrects, every document has its subject
+        String corrected = jdbc.queryForObject("SELECT number FROM invoice WHERE order_id = ?::uuid AND kind = 'INVOICE'",
+                String.class, order);
+        mvc.perform(get("/account/billing/invoices").cookie(c)).andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.kind == 'CREDIT_NOTE')].correctsNumber").value(corrected))
+                .andExpect(jsonPath("$[?(@.kind == 'INVOICE')].correctsNumber").value(org.hamcrest.Matchers.contains((Object) null)))
+                .andExpect(jsonPath("$[0].subject").isNotEmpty());
         mvc.perform(postJson("/admin/billing/orders/" + order + "/refund",
                 "{\"amountCents\":6000,\"reason\":\"trop\"}").cookie(admin)).andExpect(status().isBadRequest());
         mvc.perform(postJson("/admin/billing/orders/" + order + "/refund", "{\"reason\":\"le reste\"}").cookie(admin))
@@ -469,6 +478,9 @@ class BillingFlowTests extends IntegrationTest {
         assertThat(jdbc.queryForObject("SELECT count(*) FROM backup_retention WHERE user_id = ?", Integer.class, id(email)))
                 .isEqualTo(1);
         assertThat(emails(email, "BACKUP_RETENTION_STARTED")).isEqualTo(1);
+        // the account page says when the backups will be erased
+        mvc.perform(get("/account/backup").cookie(c)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.purgeAfter").isNotEmpty());
 
         // subscribing again within the 30 days cancels the erasure
         subscribe(c, offer2Price);

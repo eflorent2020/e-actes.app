@@ -172,10 +172,13 @@ public final class BackupDtos {
     public record QuarantineDone(@NotNull Long n) {
     }
 
-    /** The account page (session): what waits for the lawyer. */
+    /**
+     * The account page (session): what waits for the lawyer. `purgeAfter`: after the subscription ended, when the
+     * backups will be erased (backup.retention-after-end), null otherwise.
+     */
     public record AccountBackup(boolean mirror, List<Confirmation> confirmations, Quarantined quarantine,
             BackupOverview.VaultView vault, List<BackupOverview.DeviceView> devices, List<BackupOverview.UsagePoint> usage,
-            List<BackupOverview.EventLine> events, List<BackupOverview.PairingLine> pairings) {
+            List<BackupOverview.EventLine> events, List<BackupOverview.PairingLine> pairings, Instant purgeAfter) {
     }
 
     public record Quarantined(long n, String decision, int files, Instant since) {

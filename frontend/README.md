@@ -16,7 +16,9 @@ npm run e2e        # Playwright journeys + axe, against the local stack (below)
 **End-to-end** (`e2e/*.e2e.ts`, `playwright.config.ts`): the local stack must run — `docker compose up -d`
 (API in `ALEX_MAIL_MODE=log`: the journeys read the emailed links in its log, and set roles with `psql` in the
 `db` container) — and the site on `E2E_BASE_URL` (default `http://localhost:4200`, `npm start`). Locally the
-installed Chrome is used. Each run creates two accounts: the API allows 10 emails per hour and per IP, so restart
+installed Chrome is used. The client journeys seed the demo catalogue, trial plan and fictitious seller
+(`../scripts/dev-seed-catalog.sql`, local stack only — also handy to work on the account pages by hand:
+`docker exec -i alex-db-1 psql -U alex -d alex < scripts/dev-seed-catalog.sql`). Each run creates a few accounts: the API allows 10 emails per hour and per IP, so restart
 the `api` container to run it more often.
 
 The API is same-origin: call `/api/...` with `HttpClient`.

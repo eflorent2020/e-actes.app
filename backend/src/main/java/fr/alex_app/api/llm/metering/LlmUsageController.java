@@ -45,15 +45,17 @@ class LlmUsageController {
     }
 
     private final LlmUsageService usage;
+    private final fr.alex_app.api.llm.policy.PolicyResolver policies;
     private final ApiKeyService keys;
     private final JdbcClient jdbc;
     private final AdminEvents events;
     private final Outbox outbox;
     private final Clock clock;
 
-    LlmUsageController(LlmUsageService usage, ApiKeyService keys, JdbcClient jdbc, AdminEvents events, Outbox outbox,
-            Clock clock) {
+    LlmUsageController(LlmUsageService usage, fr.alex_app.api.llm.policy.PolicyResolver policies, ApiKeyService keys,
+            JdbcClient jdbc, AdminEvents events, Outbox outbox, Clock clock) {
         this.usage = usage;
+        this.policies = policies;
         this.keys = keys;
         this.jdbc = jdbc;
         this.events = events;
@@ -65,7 +67,10 @@ class LlmUsageController {
 
     @GetMapping("/account/llm/usage")
     Map<String, Object> mine(@AuthenticationPrincipal AuthUser user) {
-        return usage.history(user.id());
+        Map<String, Object> out = new java.util.LinkedHashMap<>(usage.history(user.id()));
+        // The plan's thresholds (80, 100…): the site shows them next to the « not before 100 % » switch.
+        out.put("alert_thresholds", policies.resolve(user.id()).map(p -> p.plan().alertThresholds()).orElse(List.of()));
+        return out;
     }
 
     @GetMapping("/account/llm/requests")

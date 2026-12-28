@@ -76,6 +76,12 @@ export class ApiClient {
     );
   }
 
+  patch<T>(path: string, body: unknown, query?: Query, opts?: WriteOptions): Observable<T> {
+    return this.write(() =>
+      this.http.patch<T>(this.url(path), body, { params: params(query), context: context(opts) }),
+    );
+  }
+
   delete<T>(path: string, query?: Query, opts?: WriteOptions): Observable<T> {
     return this.write(() =>
       this.http.delete<T>(this.url(path), { params: params(query), context: context(opts) }),

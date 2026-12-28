@@ -53,7 +53,15 @@ describe('appareils', () => {
   });
 
   it('dit ce que fait l’appareil', () => {
-    expect(deviceLine(d('a', null))).toMatch(/^sauvegarde chiffrée, OCR — relié le /);
+    expect(deviceLine(d('a', null))).toMatch(
+      /^sauvegarde chiffrée, OCR — relié le .*, autorisé jusqu’au /,
+    );
+    expect(
+      deviceLine({
+        ...d('b', null),
+        resources: ['https://mcp.alex-app.fr', 'https://api.alex-app.fr/llm'],
+      }),
+    ).toMatch(/^outils juridiques \(MCP\), assistant IA — /);
   });
 });
 

@@ -1,8 +1,6 @@
 package fr.alex_app.api.llm.proxy;
 
-import java.math.BigDecimal;
 import java.time.Clock;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -21,10 +19,8 @@ import fr.alex_app.api.llm.LlmProperties;
 import fr.alex_app.api.llm.OpenAiErrors;
 import fr.alex_app.api.llm.OpenAiErrors.OpenAiException;
 import fr.alex_app.api.llm.auth.LlmCaller;
-import fr.alex_app.api.llm.config.LlmConfigRepository;
 import fr.alex_app.api.llm.policy.Policy;
 import fr.alex_app.api.llm.policy.PolicyResolver;
-import fr.alex_app.api.llm.pricing.Pricing;
 import fr.alex_app.api.llm.routing.RoutePlanner;
 import fr.alex_app.api.llm.routing.RoutePlanner.Candidate;
 import jakarta.servlet.http.HttpServletRequest;
@@ -42,17 +38,17 @@ class LlmApiController {
     private final ChatService chat;
     private final PolicyResolver policies;
     private final RoutePlanner planner;
-    private final LlmConfigRepository config;
+    private final ModelDescriber models;
     private final LlmProperties properties;
     private final fr.alex_app.api.llm.metering.LlmUsageService usage;
     private final Clock clock;
 
-    LlmApiController(ChatService chat, PolicyResolver policies, RoutePlanner planner, LlmConfigRepository config,
+    LlmApiController(ChatService chat, PolicyResolver policies, RoutePlanner planner, ModelDescriber models,
             LlmProperties properties, fr.alex_app.api.llm.metering.LlmUsageService usage, Clock clock) {
         this.chat = chat;
         this.policies = policies;
         this.planner = planner;
-        this.config = config;
+        this.models = models;
         this.properties = properties;
         this.usage = usage;
         this.clock = clock;
@@ -65,7 +61,7 @@ class LlmApiController {
         List<Candidate> visible = planner.visible(planner.catalog(), policy, caller.keyAllowedRoutes());
         List<Map<String, Object>> data = new java.util.ArrayList<>();
         for (int i = 0; i < visible.size(); i++) {
-            data.add(describe(visible.get(i), i == 0, policy));
+            data.add(models.describe(visible.get(i), i == 0, policy));
         }
         return Map.of("object", "list", "data", data);
     }
@@ -77,7 +73,7 @@ class LlmApiController {
         List<Candidate> visible = planner.visible(planner.catalog(), policy, caller.keyAllowedRoutes());
         for (int i = 0; i < visible.size(); i++) {
             if (visible.get(i).model().routeId().equals(routeId)) {
-                return describe(visible.get(i), i == 0, policy);
+                return models.describe(visible.get(i), i == 0, policy);
             }
         }
         throw new OpenAiException(HttpStatus.NOT_FOUND, "model_not_found", "invalid_request_error",
@@ -133,39 +129,5 @@ class LlmApiController {
                     "This account's AI access is suspended.", false, null);
         }
         return p;
-    }
-
-    /** One route as /models shows it: OpenAI fields, then `alex_*` (provider, region, reasoning, the client's price). */
-    private Map<String, Object> describe(Candidate c, boolean isDefault, Policy policy) {
-        var m = c.model();
-        var p = c.provider();
-        Map<String, Object> out = new LinkedHashMap<>();
-        out.put("id", m.routeId());
-        out.put("object", "model");
-        out.put("created", m.createdAt().getEpochSecond());
-        out.put("owned_by", p.code());
-        out.put("alex_default", isDefault);
-        out.put("alex_priority", m.priority());
-        out.put("alex_display_name", m.displayName());
-        out.put("alex_description", m.description());
-        out.put("alex_upstream_model", m.upstreamModel());
-        out.put("alex_provider", p.displayName());
-        out.put("alex_region", p.region().inEu() ? "EU" : p.region().name());
-        out.put("alex_region_label", p.region().inEu() ? "Europe" : p.region() == fr.alex_app.api.llm.config.LlmConfig.Region.US ? "États-Unis" : "Hors UE");
-        Map<String, Object> reasoning = new LinkedHashMap<>();
-        reasoning.put("recommended", m.recommendedReasoningEffort());
-        reasoning.put("allowed", m.allowedReasoningEfforts());
-        out.put("alex_reasoning", reasoning);
-        out.put("alex_context_window", m.contextWindow());
-        out.put("alex_max_output_tokens", m.maxOutputTokens());
-        Long fx = config.fxRate(p.priceCurrency(), clock.instant()).orElse(null);
-        if (fx != null) {
-            Map<String, BigDecimal> price = new LinkedHashMap<>();
-            price.put("input", Pricing.customerEurPerMtok(m.costInput(), fx, m.marginBp(), policy.priceFactorBp()));
-            price.put("cached_input", Pricing.customerEurPerMtok(m.costCachedInput(), fx, m.marginBp(), policy.priceFactorBp()));
-            price.put("output", Pricing.customerEurPerMtok(m.costOutput(), fx, m.marginBp(), policy.priceFactorBp()));
-            out.put("alex_price_eur_per_mtok", price);
-        }
-        return out;
     }
 }

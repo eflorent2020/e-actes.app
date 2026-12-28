@@ -120,11 +120,14 @@ public class ConfirmationService {
                 .query((rs, n) -> new Quarantined(rs.getLong(1), rs.getString(2), rs.getInt(3),
                         rs.getTimestamp(4) == null ? null : rs.getTimestamp(4).toInstant()))
                 .optional().orElse(null);
+        Instant purgeAfter = jdbc.sql("SELECT purge_after FROM backup_retention WHERE user_id = :user")
+                .param("user", userId).query((rs, n) -> rs.getTimestamp(1).toInstant()).optional().orElse(null);
         if (!mirror) {
-            return new AccountBackup(false, pending, q, null, List.of(), List.of(), overview.events(userId), List.of());
+            return new AccountBackup(false, pending, q, null, List.of(), List.of(), overview.events(userId), List.of(),
+                    purgeAfter);
         }
         return new AccountBackup(true, pending, q, overview.vault(userId), overview.devices(userId), overview.usage(userId),
-                overview.events(userId), overview.pairings(userId));
+                overview.events(userId), overview.pairings(userId), purgeAfter);
     }
 
     /** The lawyer confirms: the replacement or the deletion is executed now. */
