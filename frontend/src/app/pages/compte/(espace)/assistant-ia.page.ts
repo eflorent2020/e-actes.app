@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  signal,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import type { RouteMeta } from '@analogjs/router';
 
@@ -8,6 +15,11 @@ import { EaNotice } from '../../../ui/states';
 import { EaAiAlerts } from '../assistant/alerts';
 import { aiAccessEnded } from '../assistant/assistant.logic';
 import { EaAiConsumption } from '../assistant/consumption';
+import { EaAiCopilot } from '../assistant/copilot';
+import { EaAiCredits } from '../assistant/credits';
+import { EaAiKeys } from '../assistant/keys';
+import { LlmApi } from '../../../api/llm.api';
+import type { LlmClientConfig } from '../../../api/types';
 
 export const routeMeta: RouteMeta = {
   title: 'Assistant IA · Mon compte · alex-app.fr',
@@ -27,7 +39,7 @@ export const routeMeta: RouteMeta = {
 @Component({
   selector: 'ea-compte-assistant-ia',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, EaNotice, EaAiConsumption, EaAiAlerts],
+  imports: [RouterLink, EaNotice, EaAiConsumption, EaAiAlerts, EaAiCredits, EaAiKeys, EaAiCopilot],
   template: `
     @if (!summary.hasAi()) {
       <section class="settings-block" aria-labelledby="byok-title">
@@ -69,6 +81,26 @@ export const routeMeta: RouteMeta = {
         <ea-ai-consumption />
       </section>
 
+      <section class="settings-block" id="credits" aria-labelledby="credits-title">
+        <h2 id="credits-title">Crédits</h2>
+        <ea-ai-credits />
+      </section>
+
+      <section class="settings-block" id="cles" aria-labelledby="keys-title">
+        <h2 id="keys-title">Clés API</h2>
+        <p class="field__hint">
+          Pour votre sécurité, une clé n’est affichée qu’à sa création : nous n’en gardons qu’une
+          empreinte. Perdue ? « Je ne retrouve plus ma clé » en crée une nouvelle aux mêmes
+          réglages.
+        </p>
+        <ea-ai-keys [config]="config()" />
+      </section>
+
+      <section class="settings-block" id="copilot" aria-labelledby="copilot-title">
+        <h2 id="copilot-title">Configurer Copilot</h2>
+        <ea-ai-copilot [config]="config()" />
+      </section>
+
       <section class="settings-block" id="alertes" aria-labelledby="alerts-title">
         <h2 id="alerts-title">Alertes</h2>
         <ea-ai-alerts />
@@ -82,6 +114,18 @@ export default class AssistantIaPage {
   protected readonly ended = computed(() =>
     aiAccessEnded(this.summary.entitlements().value, this.summary.hasAi()),
   );
+
+  private readonly llm = inject(LlmApi);
+  protected readonly config = signal<LlmClientConfig | null>(null);
+
+  constructor() {
+    // La configuration Copilot (B9) ne sert qu'avec l'offre IA.
+    effect(() => {
+      if (this.summary.hasAi() && !this.config()) {
+        this.llm.config().subscribe({ next: (c) => this.config.set(c), error: () => undefined });
+      }
+    });
+  }
 
   /** Ancres internes : défilement doux sans changer de route (le fragment reste partageable). */
   protected go(event: Event, id: string): void {

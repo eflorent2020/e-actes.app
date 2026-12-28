@@ -2151,3 +2151,49 @@ a.admin__link:focus-visible {
 .settings-block[id] {
   scroll-margin-top: 5rem;
 }
+
+/* Clés API et Copilot */
+.key-form {
+  max-width: 34rem;
+  margin-top: 1rem;
+}
+
+.key-form h3 {
+  margin: 0;
+  font-size: var(--fs-400);
+}
+
+.key-form fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+
+.steps-list {
+  display: grid;
+  gap: 0.75rem;
+  padding-inline-start: 1.25rem;
+}
+
+.models {
+  width: 100%;
+  margin-top: 1rem;
+  border-collapse: collapse;
+  font-size: var(--fs-300);
+}
+
+.models th,
+.models td {
+  padding: 0.45rem 0.6rem;
+  border-block-end: 1px solid var(--line);
+  text-align: start;
+}
+
+.models th {
+  color: var(--ink-3);
+  font-size: var(--fs-200);
+}
+
+.models .end {
+  text-align: end;
+}

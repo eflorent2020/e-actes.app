@@ -49,7 +49,8 @@ export class LlmApi {
     return this.api.post<LlmKeyCreated>('/account/llm/keys', body);
   }
 
-  updateKey(id: string, body: LlmKeyRequest): Observable<LlmApiKey> {
+  /** Nom, budget propre, modèles autorisés (la durée ne change pas). */
+  updateKey(id: string, body: Partial<LlmKeyRequest>): Observable<LlmApiKey> {
     return this.api.patch<LlmApiKey>(`/account/llm/keys/${encodeURIComponent(id)}`, body);
   }
 
