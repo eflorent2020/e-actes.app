@@ -36,6 +36,7 @@ Le plugin Obsidian (story séparée) sera un simple client OpenAI configuré sur
 | Factures | **alex-app.fr émet ses propres factures** et avoirs (numérotation continue, Factur-X), le prestataire ne fait qu'encaisser (§20.12). |
 | Clés des fournisseurs | **Plusieurs clés par fournisseur** (2 ou 3, une principale et des secours) partagées par l'ensemble des clients (ordre de grandeur : une centaine) ; bascule de clé avant bascule de route (§5.6). |
 | Information du client | Le client voit le **nom du prestataire et la zone** (« Mistral AI · Europe »), le modèle et **son** prix en crédits ; **jamais** ce que le fournisseur facture à alex-app.fr (prix d'achat, marge, clé utilisée, identifiants internes). |
+| Paramètres métier | **En base, modifiables par l'API admin** (rôle `ADMIN`), jamais en dur ni dans la configuration de l'application : identité de facturation d'alex-app.fr, prix (recharges, abonnements, routes, marges), plateforme de facturation électronique, limites (offres, comptes, clés des fournisseurs, réglages d'exploitation). Chaque modification est tracée (§20.14). |
 | Administration | API d'admin complète (§5.4), **endpoints de test** inclus : connexion fournisseur, appel réel d'une route, simulation du routage, test de toutes les routes, e-mail d'alerte de test. |
 
 ## 2. Hors périmètre (V1)
@@ -1251,6 +1252,7 @@ llm/
   account/  LlmAccountController
   credits/  Wallet (réservation / consommation sur lots), CreditLedger (mouvements, invariants), CreditExpiryJob,
             PeriodService (ouverture, renouvellement, offre effective)
+  settings/ AppSettings (réglages typés, bornes, cache), SettingsAdminController
   invoicing/ InvoiceService (émission, numérotation, avoirs), FacturXRenderer, SellerRepository,
             EInvoicingPlatform (port, plus tard)
   payments/ PaymentProvider (port), FakeProvider, PaymentWebhookController, PaymentEventProcessor (machine à
@@ -1297,6 +1299,9 @@ llm/
   période, impayé → grâce puis retour à l'offre du rôle, changement d'offre), événement `livemode` incohérent
   ignoré, suppression d'un compte avec achats → anonymisation ; achat et abonnement refusés hors `CUSTOMER` /
   `FREEBIE` ; lot créé à 12 mois.
+- **Paramètres admin** : checkout refusé sans identité de vendeur ; nouvelle version du vendeur sans effet sur les
+  factures déjà émises ; spécimen non numéroté (compteur inchangé) ; `app_setting` hors bornes → 400, valeur
+  appliquée sans redémarrage ; une seule plateforme de facturation active ; identifiants jamais relus.
 - **Factures** : facture acquittée émise à chaque paiement confirmé (recharge, échéance) et jamais sinon ;
   numérotation sans trou sous émissions concurrentes et après une transaction annulée ; avoir au remboursement
   rattaché à sa facture ; mentions présentes (vendeur versionné, acheteur figé, TVA selon le régime) ; XML
@@ -1654,7 +1659,7 @@ modification hors statut de transmission, aucune suppression). Bibliothèque env
 **Facturation électronique** : émission via une **plateforme agréée** obligatoire pour les PME et micro-entreprises
 au **1er septembre 2027** (réception obligatoire depuis le 1er septembre 2026), et transmission des données de
 paiement (prestations de services). Port `EInvoicingPlatform` (`submit(invoice)`, `status(ref)`, réception des
-statuts) sur le modèle de `PaymentProvider` ; d'ici là `einvoice_status = NOT_REQUIRED`. Le format Factur-X et les
+statuts) sur le modèle de `PaymentProvider`, plateforme et identifiants configurés par l'admin (§20.14) ; d'ici là `einvoice_status = NOT_REQUIRED`. Le format Factur-X et les
 données figées rendent la transmission possible sans reprise.
 
 **Comptabilité** : crédits vendus non consommés = produits constatés d'avance ; rapport admin du **passif de
@@ -1667,6 +1672,72 @@ par période pour l'expert-comptable.
 de compte existante.
 
 **RGPD** : le prestataire de paiement est un sous-traitant (registre, CGV).
+
+### 20.14 Paramètres métier configurés par l'admin
+
+Tout ce qui relève du **métier** se règle en base par l'API admin, sans redéploiement ; seuls les **secrets
+d'infrastructure** et les réglages lus au démarrage restent dans l'environnement (`ALEX_LLM_MASTER_KEY`, URL de
+base de données, `spring.mvc.async.request-timeout`, délais du serveur).
+
+| Paramètre | Où | API admin | Règles |
+|---|---|---|---|
+| **Identité de facturation** d'alex-app.fr (raison sociale, forme, capital, adresse, SIREN, SIRET, RCS, n° TVA, régime de TVA, TVA sur les débits, conditions de retard, contact) | `billing_seller`, **versionnée** | `GET /admin/billing/seller` (version en vigueur + historique), `POST /admin/billing/seller` (nouvelle version datée), `POST /admin/billing/seller/preview` (facture d'exemple Factur-X, non numérotée, filigrane « SPÉCIMEN ») | contrôles SIREN / SIRET / TVA par `BillingRules` ; une version utilisée par une facture n'est jamais modifiée ; **aucun achat ni abonnement possible tant qu'aucune identité n'est saisie** (`503 billing_not_configured` sur le checkout) ; régime `FRANCHISE` → TVA 0 et mention art. 293 B, `STANDARD` → taux des recharges / offres |
+| **Prix des recharges** | `llm_credit_pack` | `GET`, `POST /admin/llm/packs`, `PATCH /admin/llm/packs/{id}` | un achat en cours garde son prix figé ; le prix chez le prestataire (`external_price_ref`) est vérifié par `POST /admin/llm/packs/{id}/check` (montant et devise identiques) avant activation |
+| **Prix des abonnements** et crédits inclus | `llm_plan` | `PATCH /admin/llm/plans/{id}` | un changement de prix d'abonnement crée une **nouvelle** référence de prix chez le prestataire (les prix y sont immuables) ; les abonnés existants gardent l'ancien jusqu'à migration explicite (`POST /admin/llm/plans/{id}/migrate-subscribers {effective: NEXT_PERIOD}`, e-mail d'information préalable) ; crédits inclus : appliqués à la période suivante |
+| **Prix d'achat et marges des routes** | `llm_model`, `llm_fx_rate` | §5.4 | non rétroactif (figé dans `llm_usage`) |
+| **Plateforme de facturation électronique** | `einvoicing_platform` | `GET`, `POST /admin/billing/einvoicing`, `PATCH /admin/billing/einvoicing/{id}`, `PUT …/{id}/credentials` (écriture seule, chiffrée comme les clés fournisseurs), `POST …/{id}/test` (authentification, annuaire : le SIREN d'alex-app.fr est-il inscrit ?), `POST …/{id}/activate` | une seule plateforme active ; mode `test` / `live` ; sans plateforme active, `einvoice_status = NOT_REQUIRED` et rappel admin à partir du 1er juin 2027 |
+| **Limites des offres** (budget, débit, streams, taille, UE, seuils d'alerte) | `llm_plan` | §5.4 | appliquées à la requête suivante (budget : à la période suivante) |
+| **Limites d'un compte** | `llm_user_limit` | §5.4 | immédiates |
+| **Limites des clés des fournisseurs** (`rpm_limit`, stratégie) | `llm_provider_key`, `llm_provider` | §5.4 | immédiates |
+| **Réglages d'exploitation** | `app_setting` | `GET /admin/settings`, `PATCH /admin/settings` | voir ci-dessous |
+
+**`app_setting`** — réglages typés (clé, valeur JSON, type, bornes min / max, valeur par défaut, auteur, date),
+relus en mémoire à chaque modification ; la valeur par défaut vient du code, la base ne contient que ce qui a été
+changé :
+
+| Clé | Défaut | Bornes |
+|---|---|---|
+| `llm.failover.max-attempts` | 3 | 1–5 |
+| `llm.failover.max-key-attempts` | 2 | 1–5 |
+| `llm.quarantine.threshold` / `.initial` / `.max` | 3 / 60 s / 10 min | |
+| `llm.provider-key.rejected-quarantine` | 1 h | |
+| `llm.max-duration` | 10 min | ≤ `spring.mvc.async.request-timeout` − 1 min (contrôlé) |
+| `llm.sse-keepalive` | 15 s | 5–60 s |
+| `llm.admin-spend-alert-eur` | 100 | |
+| `llm.retention.history` / `.after-last-activity` | 90 j / 180 j | ≥ 30 j |
+| `llm.keys.max-active-per-account` | 10 | 1–50 |
+| `llm.device-key.ttl` / `.rotation-overlap` | 90 j / 24 h | |
+| `credits.purchase.validity-default` | 365 j | |
+| `credits.checkout.max-pending` | 5 | |
+| `subscription.grace-period` | 7 j | 0–30 j |
+
+Le schéma reçoit donc :
+
+```sql
+CREATE TABLE einvoicing_platform (
+    id uuid DEFAULT gen_random_uuid() PRIMARY KEY,
+    code text NOT NULL UNIQUE,                  -- identifiant de l'adaptateur
+    display_name text NOT NULL,
+    api_base_url text NOT NULL CHECK (api_base_url ~ '^https://'),
+    mode text NOT NULL CHECK (mode IN ('TEST', 'LIVE')),
+    credentials_ciphertext bytea,
+    credentials_kid text,
+    active boolean NOT NULL DEFAULT false,
+    created_at timestamptz NOT NULL DEFAULT now(),
+    updated_at timestamptz NOT NULL DEFAULT now(),
+    CHECK (NOT active OR credentials_ciphertext IS NOT NULL)
+);
+CREATE UNIQUE INDEX einvoicing_platform_one_active ON einvoicing_platform ((true)) WHERE active;
+
+CREATE TABLE app_setting (
+    key text PRIMARY KEY,
+    value jsonb NOT NULL,
+    updated_by uuid NOT NULL REFERENCES app_user(id),
+    updated_at timestamptz NOT NULL DEFAULT now()
+);
+```
+
+Toutes ces écritures passent par `llm_admin_event` (avant / après, sans secret).
 
 ### 20.13 Plugin Obsidian
 
@@ -1716,7 +1787,7 @@ grand livre, achats, événements) — on le corrige par un **nouveau** mouvemen
 | Routes | tout, santé, prix | création, modification, priorités, défaut, marge en lot, suppression si inutilisée | §5.4 |
 | Offres | tout | création, modification (prix, budget, limites, seuils, vendable), suppression si non rattachée | §5.4 |
 | Taux de change | historique | ajout daté (pas de modification) | §5.4 |
-| Recharges (catalogue) | tout | `GET`, `POST /admin/llm/packs` ; `PATCH /admin/llm/packs/{id}` (activer, prix, crédits, référence prestataire) ; pas de suppression (achats liés) | 20.4 |
+| Recharges (catalogue) | tout | `GET`, `POST /admin/llm/packs` ; `PATCH /admin/llm/packs/{id}` (activer, prix, crédits, référence prestataire) ; `POST …/{id}/check` (prix chez le prestataire) ; pas de suppression (achats liés) | 20.4, 20.14 |
 | Compte : limites | surcharge | `PUT`, `DELETE /admin/users/{id}/llm-limits` (budget, débit, UE, suspension) | §5.4 |
 | Compte : clés | liste, dernier usage | révocation | §5.4 |
 | Compte : consommation | périodes, requêtes conservées | — (lecture seule) | §5.4 |
@@ -1724,7 +1795,9 @@ grand livre, achats, événements) — on le corrige par un **nouveau** mouvemen
 | Compte : abonnement | `GET /admin/users/{id}/llm-subscription` | `POST …/cancel {atPeriodEnd}` | 20.9 |
 | Achats | `GET /admin/llm/purchases?status&from&to&userId`, détail avec événements liés | `POST /admin/llm/purchases/{id}/refund` ; `POST …/sync` (relit l'état chez le prestataire) | 20.6 |
 | Factures et avoirs | `GET /admin/llm/invoices?from&to&kind&userId`, détail, PDF ; `GET /admin/llm/invoices/export?from&to` (CSV + PDF pour l'expert-comptable) ; contrôle de la numérotation (`GET /admin/llm/invoices/sequence-check`) | **aucune modification** ; `POST /admin/llm/invoices/{id}/credit-note {amountCents?, reason}` (avoir manuel, ex. geste commercial) ; `POST /admin/llm/invoices/{id}/einvoice/retry` (transmission, quand elle existera) | 20.12 |
-| Identité du vendeur | versions de `billing_seller` | `POST /admin/billing/seller` (nouvelle version datée, jamais de modification d'une version utilisée) | 20.12 |
+| Identité du vendeur | versions de `billing_seller` | `POST /admin/billing/seller` (nouvelle version datée, jamais de modification d'une version utilisée), `POST /admin/billing/seller/preview` (spécimen) | 20.14 |
+| Plateforme de facturation électronique | configuration (sans secret), état, dernier test | création, modification, identifiants (écriture seule), test, activation | 20.14 |
+| Réglages d'exploitation | `GET /admin/settings` (valeur, défaut, bornes, auteur) | `PATCH /admin/settings` | 20.14 |
 | Événements de paiement | `GET /admin/payments/events?status&type&from&to`, détail | `POST /admin/payments/events/{provider}/{id}/replay` (relu chez le prestataire, retraité de façon idempotente) | 20.7 |
 | Prestataire | `POST /admin/payments/test` (`healthCheck`) | — | 20.7 |
 | Supervision | `GET /admin/llm/dashboard` (période : chiffre d'affaires HT, crédits vendus / consommés / expirés, coût d'achat, marge brute, passif de crédits, comptes actifs, premiers consommateurs, taux de bascule, routes en quarantaine) ; usage agrégé et CSV ; santé ; alertes ; événements admin | remise en service d'une route | §5.4 |
@@ -1748,9 +1821,10 @@ motif obligatoire et apparaissent dans le grand livre avec l'admin auteur.
    le code de Copilot) ? Sinon, repli « clé affichée une fois + copier ».
 8. Copilot appelle-t-il le fournisseur depuis le moteur de rendu (CORS `app://obsidian.md` nécessaire) ou via
    `requestUrl` ?
-9. Identité de facturation d'alex-app.fr : forme juridique, régime de TVA (franchise en base ou TVA collectée),
-   option TVA sur les débits.
-10. Prix des recharges et des abonnements (et crédits inclus de chaque offre vendable).
-11. Plateforme agréée de facturation électronique à retenir avant septembre 2027.
-12. Limites (requêtes / tokens par minute) des clés actuelles chez chaque fournisseur, pour régler `rpm_limit`
-    et choisir `PRIORITY` ou `ROUND_ROBIN`.
+9. Abonnement payant : donne-t-il seulement des crédits IA, ou aussi le rôle `CUSTOMER` (OCR, MCP, sauvegarde) ?
+   Et un passage `FREEBIE` → `CUSTOMER` en cours de période ouvre-t-il une nouvelle période ?
+
+Ne sont **pas** des questions de conception (valeurs saisies par l'admin, §20.14) : identité de facturation et
+régime de TVA, prix des recharges et des abonnements, plateforme de facturation électronique, limites des offres,
+des comptes et des clés des fournisseurs. **À saisir avant l'ouverture** : identité du vendeur, au moins une
+offre et une recharge actives, au moins un fournisseur avec une clé et une route.
