@@ -1,27 +1,17 @@
-/** Les onglets de la page du compte et leur adresse (/compte#<id>). Fonctions pures, testées (tabs.spec.ts). */
+import { ROUTES } from '../../routes';
+import type { RouteTab } from '../../ui/route-tabs';
 
-export type AccountTab = 'facturation' | 'appareils' | 'sauvegardes';
-
-export const ACCOUNT_TABS: readonly { id: AccountTab; label: string; icon: string }[] = [
-  { id: 'facturation', label: 'Facturation', icon: 'file' },
-  { id: 'appareils', label: 'Appareils', icon: 'laptop' },
-  { id: 'sauvegardes', label: 'Sauvegardes', icon: 'cloud' },
+/**
+ * Les rubriques de l'espace client, chacune à son adresse (SPEC-00-socle.md §2.1 : des routes, plus des
+ * fragments).
+ */
+export const ACCOUNT_TABS: readonly RouteTab[] = [
+  { path: ROUTES.compte, label: 'Vue d’ensemble', icon: 'layers', exact: true },
+  { path: ROUTES.compteAbonnement, label: 'Abonnement', icon: 'calendar' },
+  { path: ROUTES.compteFactures, label: 'Factures', icon: 'file' },
+  { path: ROUTES.compteAssistantIa, label: 'Assistant IA', icon: 'spark' },
+  { path: ROUTES.compteAppareils, label: 'Appareils', icon: 'laptop' },
+  { path: ROUTES.compteSauvegardes, label: 'Sauvegardes', icon: 'cloud' },
+  { path: ROUTES.compteProfil, label: 'Profil', icon: 'briefcase' },
+  { path: ROUTES.compteSecurite, label: 'Sécurité', icon: 'lock' },
 ];
-
-/** L'onglet d'une adresse : son fragment, sinon Facturation. */
-export function tabOf(fragment: string | null | undefined): AccountTab {
-  return ACCOUNT_TABS.find((t) => t.id === fragment)?.id ?? 'facturation';
-}
-
-/** L'onglet où mène une touche depuis `current` (null : la touche ne change pas d'onglet). */
-export function tabAfter(current: AccountTab, key: string): AccountTab | null {
-  const i = ACCOUNT_TABS.findIndex((t) => t.id === current);
-  const n = ACCOUNT_TABS.length;
-  const to: Record<string, number> = {
-    ArrowRight: (i + 1) % n,
-    ArrowLeft: (i + n - 1) % n,
-    Home: 0,
-    End: n - 1,
-  };
-  return key in to ? ACCOUNT_TABS[to[key]].id : null;
-}

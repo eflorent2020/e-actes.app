@@ -112,12 +112,19 @@ describe('passwordStrength', () => {
 });
 
 describe('safeReturnUrl (?retour= ne doit pas quitter le site)', () => {
-  it.each([undefined, null, '', 'https://evil.example', '//evil.example', '/\\evil.example'])(
-    'retombe sur l’accueil pour %j',
-    (value) => {
-      expect(safeReturnUrl(value)).toBe('/');
-    },
-  );
+  it.each([
+    undefined,
+    null,
+    '',
+    'https://evil.example',
+    '//evil.example',
+    '/\\evil.example',
+    '/\t/evil.example',
+    '/\n/evil.example',
+    '/compte\\..\\x',
+  ])('retombe sur l’accueil pour %j', (value) => {
+    expect(safeReturnUrl(value)).toBe('/');
+  });
 
   it('garde un chemin du site', () => {
     expect(safeReturnUrl('/fonctionnalites')).toBe('/fonctionnalites');

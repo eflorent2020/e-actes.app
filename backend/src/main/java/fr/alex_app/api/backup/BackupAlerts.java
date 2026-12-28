@@ -84,7 +84,7 @@ public class BackupAlerts {
         if (u == null) {
             return;
         }
-        String link = UriComponentsBuilder.fromUri(properties.publicUrl()).path("/compte").build().toUriString();
+        String link = UriComponentsBuilder.fromUri(properties.publicUrl()).path("/compte/sauvegardes").build().toUriString();
         outbox.enqueue(userId, u[0], template, u[1], Map.of("link", link), now);
     }
 

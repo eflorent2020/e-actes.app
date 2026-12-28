@@ -34,7 +34,8 @@ describe('AuthService — sonde de session', () => {
     localStorage.setItem('alex-session', '1');
     const auth = TestBed.inject(AuthService);
     const req = http.expectOne('/api/account');
-    req.flush({ email: 'avocat@cabinet.fr' } as unknown as Account);
+    req.flush({ email: 'avocat@cabinet.fr', roles: ['USER'] } as unknown as Account);
+    http.expectNone('/api/auth/otp/status');
     expect(auth.account()).not.toBeNull();
     expect(auth.checked()).toBe(true);
   });
@@ -46,5 +47,36 @@ describe('AuthService — sonde de session', () => {
     expect(auth.account()).toBeNull();
     expect(auth.checked()).toBe(true);
     expect(localStorage.getItem('alex-session')).toBeNull();
+  });
+
+  it('admin dont la session attend son code : mfaPending, sans quitter la session', () => {
+    localStorage.setItem('alex-session', '1');
+    const auth = TestBed.inject(AuthService);
+    http.expectOne('/api/account').flush({ email: 'a@b.fr', roles: ['USER', 'ADMIN'] });
+    expect(auth.checked()).toBe(false);
+    http.expectOne('/api/auth/otp/status').flush({
+      required: true,
+      enrolled: true,
+      pendingEnrollment: false,
+      sessionVerified: false,
+      recoveryCodesRemaining: 10,
+    });
+    expect(auth.account()).not.toBeNull();
+    expect(auth.mfaPending()).toBe(true);
+    expect(auth.checked()).toBe(true);
+  });
+
+  it('admin sans facteur : pas en attente (l’espace client reste ouvert)', () => {
+    localStorage.setItem('alex-session', '1');
+    const auth = TestBed.inject(AuthService);
+    http.expectOne('/api/account').flush({ email: 'a@b.fr', roles: ['USER', 'ADMIN'] });
+    http.expectOne('/api/auth/otp/status').flush({
+      required: true,
+      enrolled: false,
+      pendingEnrollment: false,
+      sessionVerified: false,
+      recoveryCodesRemaining: 0,
+    });
+    expect(auth.mfaPending()).toBe(false);
   });
 });

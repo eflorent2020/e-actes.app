@@ -127,13 +127,18 @@ export function passwordStrength(value: string): Strength {
 
 /**
  * `?retour=` ne doit mener qu'à une page du site : un chemin absolu, jamais `//hôte` ni `/\hôte`
- * (que les navigateurs traitent comme une autorité), sinon accueil.
+ * (que les navigateurs traitent comme une autorité), ni caractère de contrôle ou barre oblique inverse, sinon
+ * accueil.
  */
 export function safeReturnUrl(raw: string | null | undefined): string {
   if (!raw) return '/';
   if (!raw.startsWith('/') || raw.startsWith('//') || raw.startsWith('/\\')) return '/';
+  // Les navigateurs retirent tabulations et retours à la ligne d'une URL : « /\t/hôte » deviendrait « //hôte ».
+  if (CONTROL_OR_BACKSLASH.test(raw)) return '/';
   return raw;
 }
+
+const CONTROL_OR_BACKSLASH = /[\u0000-\u001f\u007f\\]/;
 
 /** « marie.durand@… » → « MD » : les deux premières initiales de la partie locale. */
 export function initialsOf(email: string): string {

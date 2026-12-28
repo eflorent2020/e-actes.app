@@ -35,14 +35,15 @@ session*) puis hydratées ; aucune donnée personnelle dans le HTML pré-rendu.
 
 Les onglets actuels (`/compte#appareils`) deviennent des **routes enfants** : les e-mails envoient des chemins
 (`/compte/factures`), le bouton retour du navigateur fonctionne, chaque écran a son titre et ses métadonnées.
-`/compte#appareils` (ancien lien) redirige côté client vers `/compte/appareils`.
+Pas de compatibilité avec les anciennes adresses (`/compte#appareils`, `/compte/abonnements`) : le backend envoie
+directement les nouvelles routes (`/compte/abonnement`, `/compte/sauvegardes`, `/compte/appareils`).
 
 ### 2.2 Espace client (`/compte/…`, `noindex`)
 
 | Route | Écran | Lien d'e-mail entrant |
 |---|---|---|
 | `/compte` | **Vue d'ensemble** (tableau de bord du compte) | VERIFY_EMAIL (après confirmation) |
-| `/compte/abonnement` → alias `/compte/abonnements` | Offre, essai, changement de niveau, portail | BILLING_TRIAL_*, SUBSCRIPTION_*, PLAN_CHANGE, PAYMENT_FAILED/PAST_DUE |
+| `/compte/abonnement` | Offre, essai, changement de niveau, portail | BILLING_TRIAL_*, SUBSCRIPTION_*, PLAN_CHANGE, PAYMENT_FAILED/PAST_DUE |
 | `/compte/achats` | Commandes ponctuelles (recharges), retour de paiement `?commande=` | BILLING_PAYMENT_FAILED (commande) |
 | `/compte/factures` | Factures et avoirs | BILLING_ORDER_PAID, INVOICE_ISSUED, REFUND_ISSUED, SUBSCRIPTION_RENEWED |
 | `/compte/assistant-ia` | Assistant IA : consommation, crédits, clés API, configuration Copilot | LLM_* (budget, crédits, clé créée, accès terminé) |
@@ -292,7 +293,7 @@ au client.
 
 | Lot | Contenu | Dépend de |
 |---|---|---|
-| F1 | Socle (§3–§6), routes du compte, liens d'e-mails réparés (`/compte/supprimer`, alias), **2ᵉ facteur admin** (connexion, `/admin/securite`, re-vérification) | — |
+| F1 | Socle (§3–§6), routes du compte, liens d'e-mails réparés (`/compte/supprimer`, liens du backend mis à jour), **2ᵉ facteur admin** (connexion, `/admin/securite`, re-vérification) | — |
 | F2 | Espace client : vue d'ensemble, abonnement, achats, factures, sécurité, `/offres` | F1 |
 | F3 | Espace client : assistant IA (consommation, crédits, clés, Copilot) | F1, B9 |
 | F4 | Admin : cockpit, utilisateurs (liste + fiche 360°), journal, réglages | F1, B1, B6 |

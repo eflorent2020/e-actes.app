@@ -61,7 +61,8 @@ export function liveDevices(list: Device[]): Device[] {
 
 /** Une ligne de description : ce que l'appareil fait, et sa dernière activité. */
 export function deviceLine(d: Device): string {
-  const backup = d.resources.includes('https://api.alex-app.fr/backup')
+  // Le schema Resource d'openapi.yaml ne liste pas encore la ressource de sauvegarde : lue comme chaîne.
+  const backup = (d.resources as string[]).includes('https://api.alex-app.fr/backup')
     ? 'sauvegarde chiffrée'
     : null;
   const uses = [
