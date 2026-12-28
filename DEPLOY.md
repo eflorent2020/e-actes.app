@@ -298,6 +298,7 @@ location /api/llm/ {
 | `ALEX_STRIPE_WEBHOOK_URL` | `https://api.alex-app.fr/payments/webhook/stripe` | checked by the provider's health check |
 | `ALEX_PAYMENT_SECRET_KEY` | — | the provider's secret key, **restricted rights** |
 | `ALEX_PAYMENT_WEBHOOK_SECRET` | — | the signing secret of `POST /api/payments/webhook/{provider}` |
+| `ALEX_PAYMENT_FAKE_ALLOWED` | `false` (prod, forced), `true` (local) | allows the `fake` provider (pays without money): development and tests only |
 | `ALEX_PAYMENT_TEST_PROVIDER` | `disabled` (prod), `fake` (local) | the test channel (billing testers): `fake`, `stripe` or `disabled` |
 | `ALEX_PAYMENT_TEST_SECRET_KEY` | — | the Stripe test account's key (`rk_test_…`) |
 | `ALEX_PAYMENT_TEST_WEBHOOK_SECRET` | — | the signing secret of `POST /api/payments/webhook/stripe-test` |

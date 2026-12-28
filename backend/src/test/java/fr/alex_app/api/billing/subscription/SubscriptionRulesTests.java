@@ -9,9 +9,9 @@ class SubscriptionRulesTests {
 
     @Test
     void theAmountExcludingVatGivesBackTheChargedTotal() {
-        assertThat(SubscriptionService.htOf(3600, 2000)).isEqualTo(3000);
+        assertThat(SubscriptionEvents.htOf(3600, 2000)).isEqualTo(3000);
         for (int ttc = 1; ttc < 5000; ttc++) {
-            int ht = SubscriptionService.htOf(ttc, 2000);
+            int ht = SubscriptionEvents.htOf(ttc, 2000);
             int vat = (int) ((ht * 2000L + 5_000) / 10_000);
             if (ht + vat != ttc) {
                 // some totals have no exact split at 20 %: the nearest one

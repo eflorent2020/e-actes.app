@@ -77,6 +77,8 @@ services:
       ALEX_LLM_MASTER_KEY: ${ALEX_LLM_MASTER_KEY:-bG9jYWwtZGV2LW9ubHktbGxtLW1hc3Rlci1rZXktMzI=}
       # Payments (CONCEPTION-facturation.md §F8): the fake provider locally (no money, signed local events).
       ALEX_PAYMENT_PROVIDER: ${ALEX_PAYMENT_PROVIDER:-fake}
+      # le faux prestataire (paie sans argent) n'est accepté qu'en local ; jamais en production
+      ALEX_PAYMENT_FAKE_ALLOWED: ${ALEX_PAYMENT_FAKE_ALLOWED:-true}
       ALEX_PAYMENT_WEBHOOK_SECRET: ${ALEX_PAYMENT_WEBHOOK_SECRET:-local-dev-only-webhook-secret}
       ALEX_PAYMENT_SECRET_KEY: ${ALEX_PAYMENT_SECRET_KEY:-}
       ALEX_STRIPE_PORTAL_CONFIGURATION: ${ALEX_STRIPE_PORTAL_CONFIGURATION:-}

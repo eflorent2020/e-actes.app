@@ -28,6 +28,7 @@ services:
       ALEX_LLM_MASTER_KEY: ${ALEX_LLM_MASTER_KEY:?set ALEX_LLM_MASTER_KEY in .env (deploy/install.sh generates it)}
       # Payments (CONCEPTION-facturation.md §F8): disabled until Stripe is configured (DEPLOY.md, Stripe).
       ALEX_PAYMENT_PROVIDER: ${ALEX_PAYMENT_PROVIDER:-disabled}
+      ALEX_PAYMENT_FAKE_ALLOWED: "false"   # the fake provider pays without money: never here
       ALEX_PAYMENT_SECRET_KEY: ${ALEX_PAYMENT_SECRET_KEY:-}
       ALEX_PAYMENT_WEBHOOK_SECRET: ${ALEX_PAYMENT_WEBHOOK_SECRET:-}
       ALEX_STRIPE_PORTAL_CONFIGURATION: ${ALEX_STRIPE_PORTAL_CONFIGURATION:-}

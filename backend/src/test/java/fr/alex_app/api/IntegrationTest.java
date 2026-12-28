@@ -33,6 +33,7 @@ import jakarta.servlet.http.Cookie;
         "alex.llm.upstream-guard=OFF",
         "alex.llm.enabled=true",
         "alex.billing.provider=fake",
+        "alex.billing.fake-allowed=true",
         "alex.billing.webhook-secret=whsec_test",
         "alex.billing.test.provider=fake",
         "alex.billing.test.webhook-secret=whsec_test_channel",
