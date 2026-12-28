@@ -47,3 +47,4 @@ Thumbs.db
 # Playwright (npm run e2e)
 /test-results
 /playwright-report
+src/tests/acceptance/output/
