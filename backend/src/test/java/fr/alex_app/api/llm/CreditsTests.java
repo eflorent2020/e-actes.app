@@ -179,7 +179,7 @@ class CreditsTests extends IntegrationTest {
     }
 
     private MvcResult buy(Cookie c, UUID price) throws Exception {
-        MvcResult r = mvc.perform(postJson("/account/billing/checkout", "{\"priceId\":\"" + price + "\"}").cookie(c))
+        MvcResult r = mvc.perform(postJson("/account/billing/checkout", "{\"termsVersion\":\"2027-01-01\",\"priceId\":\"" + price + "\"}").cookie(c))
                 .andReturn();
         assertThat(r.getResponse().getStatus()).as(r.getResponse().getContentAsString()).isEqualTo(201);
         String url = JsonPath.read(r.getResponse().getContentAsString(), "$.checkoutUrl");
@@ -205,7 +205,7 @@ class CreditsTests extends IntegrationTest {
         Cookie c = customer(email);
         UUID user = id(email);
         MvcResult r = mvc.perform(postJson("/account/billing/checkout",
-                "{\"priceId\":\"" + offer3Price + "\",\"trial\":true}").cookie(c)).andReturn();
+                "{\"termsVersion\":\"2027-01-01\",\"priceId\":\"" + offer3Price + "\",\"trial\":true}").cookie(c)).andReturn();
         String url = JsonPath.read(r.getResponse().getContentAsString(), "$.checkoutUrl");
         payments.checkoutAction(url.substring(url.lastIndexOf('/') + 1), "pay");
         assertThat(jdbc.queryForObject("""
@@ -243,12 +243,12 @@ class CreditsTests extends IntegrationTest {
         String email = uniqueEmail();
         Cookie c = customer(email);
         UUID user = id(email);
-        mvc.perform(postJson("/account/billing/checkout", "{\"priceId\":\"" + topUpPrice + "\"}").cookie(c))
+        mvc.perform(postJson("/account/billing/checkout", "{\"termsVersion\":\"2027-01-01\",\"priceId\":\"" + topUpPrice + "\"}").cookie(c))
                 .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("NOT_ELIGIBLE"));
         offer(user, 50);
         Cookie site = session(mvc.perform(postJson("/auth/login",
                 "{\"email\":\"" + email + "\",\"password\":\"" + PASSWORD + "\"}")).andReturn());
-        mvc.perform(postJson("/account/billing/checkout", "{\"priceId\":\"" + restrictedTopUpPrice + "\"}").cookie(site))
+        mvc.perform(postJson("/account/billing/checkout", "{\"termsVersion\":\"2027-01-01\",\"priceId\":\"" + restrictedTopUpPrice + "\"}").cookie(site))
                 .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("TOP_UP_NOT_ALLOWED"));
         buy(site, topUpPrice);
         assertThat(available(user)).isEqualTo(50_000_000L);

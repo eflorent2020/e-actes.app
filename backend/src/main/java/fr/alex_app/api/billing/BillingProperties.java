@@ -11,15 +11,19 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 public record BillingProperties(String provider, String secretKey, String webhookSecret, String mode, String masterKey,
         Stripe stripe) {
 
-    /** Stripe (lot 8): API base (tests point it to a local fake), customer portal configuration, webhook URL. */
-    public record Stripe(String apiBase, String portalConfiguration, String webhookUrl) {
+    /**
+     * Stripe (lot 8): API base (tests point it to a local fake), customer portal configuration, webhook URL, and
+     * `termsConsent`: the payment page also asks to accept the terms of service (their URL must first be set in
+     * Stripe's public business details, or Stripe refuses the session).
+     */
+    public record Stripe(String apiBase, String portalConfiguration, String webhookUrl, boolean termsConsent) {
         public Stripe {
             apiBase = apiBase == null || apiBase.isBlank() ? "https://api.stripe.com" : apiBase.replaceAll("/+$", "");
         }
     }
 
     public BillingProperties {
-        stripe = stripe == null ? new Stripe(null, null, null) : stripe;
+        stripe = stripe == null ? new Stripe(null, null, null, false) : stripe;
     }
 
     public boolean enabled() {

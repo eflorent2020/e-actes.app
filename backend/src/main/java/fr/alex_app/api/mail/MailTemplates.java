@@ -32,8 +32,22 @@ final class MailTemplates {
             html.append("<p><a href=\"").append(href).append("\">").append(HtmlUtils.htmlEscape(copy.action()))
                     .append("</a></p><p style=\"color:#666;font-size:13px\">").append(href).append("</p>");
         }
-        text.append(copy.outro()).append("\n\n— alex-app.fr");
-        html.append("<p>").append(HtmlUtils.htmlEscape(copy.outro())).append("</p><p>— alex-app.fr</p>");
+        text.append(copy.outro()).append("\n\n");
+        html.append("<p>").append(HtmlUtils.htmlEscape(copy.outro())).append("</p>");
+        String terms = params.get("termsUrl");
+        if (terms != null) {
+            // the terms accepted with the purchase, on a durable medium: the email keeps their version and address
+            String line = "en".equals(locale)
+                    ? "General terms of use and sale accepted (version of " + params.get("termsVersion") + "):"
+                    : "Conditions générales d'utilisation et de vente acceptées (version du " + params.get("termsVersion")
+                            + ") :";
+            text.append(line).append("\n").append(terms).append("\n\n");
+            String href = HtmlUtils.htmlEscape(terms);
+            html.append("<p style=\"color:#666;font-size:13px\">").append(HtmlUtils.htmlEscape(line))
+                    .append(" <a href=\"").append(href).append("\">").append(href).append("</a></p>");
+        }
+        text.append("— alex-app.fr");
+        html.append("<p>— alex-app.fr</p>");
         return new Rendered(copy.subject(), text.toString(), html.toString());
     }
 

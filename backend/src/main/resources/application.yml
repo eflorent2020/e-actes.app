@@ -139,6 +139,8 @@ alex:
     stripe:
       portal-configuration: ${ALEX_STRIPE_PORTAL_CONFIGURATION:}
       webhook-url: ${ALEX_STRIPE_WEBHOOK_URL:https://api.alex-app.fr/payments/webhook/stripe}
+      # Stripe's terms checkbox on the payment page (the terms URL set first in Stripe's public details).
+      terms-consent: ${ALEX_STRIPE_TERMS_CONSENT:false}
   # Administrators' second factor (CONCEPTION-admin-otp.md): TOTP for every /admin/** route, a fresh code for the
   # sensitive actions. The master key (32 bytes, base64) encrypts the TOTP secrets: without it no admin can enrol.
   admin-mfa:

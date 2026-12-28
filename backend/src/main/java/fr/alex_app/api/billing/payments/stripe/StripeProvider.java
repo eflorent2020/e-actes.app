@@ -102,6 +102,7 @@ public class StripeProvider implements PaymentProvider {
                     .add("line_items[0][price_data][unit_amount]", Integer.toString(amountTtcCents))
                     .add("line_items[0][price_data][product_data][name]", description);
         }
+        termsConsent(f);
         JsonNode s = post("/v1/checkout/sessions", f, "checkout-" + orderId);
         return new Checkout(s.path("id").asString(), s.path("url").asString(),
                 Instant.ofEpochSecond(s.path("expires_at").asLong(clock.instant().plus(Duration.ofHours(23)).getEpochSecond())));
@@ -127,9 +128,17 @@ public class StripeProvider implements PaymentProvider {
                     .add("payment_method_collection", requirePaymentMethod ? "always" : "if_required")
                     .add("subscription_data[trial_settings][end_behavior][missing_payment_method]", "cancel");
         }
+        termsConsent(f);
         JsonNode s = post("/v1/checkout/sessions", f, "subscription-" + subscriptionRowId);
         return new Checkout(s.path("id").asString(), s.path("url").asString(),
                 Instant.ofEpochSecond(s.path("expires_at").asLong(clock.instant().plus(Duration.ofHours(24)).getEpochSecond())));
+    }
+
+    /** Stripe's own terms checkbox on the payment page, in addition to the site's (ALEX_STRIPE_TERMS_CONSENT). */
+    private void termsConsent(Form f) {
+        if (properties.stripe().termsConsent()) {
+            f.add("consent_collection[terms_of_service]", "required");
+        }
     }
 
     @Override

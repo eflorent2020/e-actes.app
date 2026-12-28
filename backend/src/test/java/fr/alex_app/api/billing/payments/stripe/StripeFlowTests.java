@@ -65,6 +65,7 @@ class StripeFlowTests extends IntegrationTest {
         registry.add("alex.billing.mode", () -> "test");
         registry.add("alex.billing.stripe.api-base", () -> "http://127.0.0.1:" + STRIPE.getAddress().getPort());
         registry.add("alex.billing.stripe.webhook-url", () -> "https://api.test/payments/webhook/stripe");
+        registry.add("alex.billing.stripe.terms-consent", () -> "true");
     }
 
     @AfterAll
@@ -196,7 +197,7 @@ class StripeFlowTests extends IntegrationTest {
     void anOrderIsPaidOnStripesSignedEventOnlyThenRefunded() throws Exception {
         String email = uniqueEmail();
         Cookie c = customer(email);
-        MvcResult r = mvc.perform(postJson("/account/billing/checkout", "{\"priceId\":\"" + topUpPrice + "\"}").cookie(c))
+        MvcResult r = mvc.perform(postJson("/account/billing/checkout", "{\"termsVersion\":\"2027-01-01\",\"priceId\":\"" + topUpPrice + "\"}").cookie(c))
                 .andExpect(status().isCreated()).andReturn();
         String order = JsonPath.read(r.getResponse().getContentAsString(), "$.orderId");
         Map<String, String> session = last("/v1/checkout/sessions");
@@ -204,7 +205,8 @@ class StripeFlowTests extends IntegrationTest {
         assertThat(session.get("auth")).isEqualTo("Bearer rk_test_restricted");
         assertThat(session.get("idempotency")).isEqualTo("checkout-" + order);
         assertThat(session.get("body")).contains("mode=payment", "metadata[order_id]=" + order,
-                "payment_intent_data[metadata][order_id]=" + order, "line_items[0][price_data][unit_amount]=6000");
+                "payment_intent_data[metadata][order_id]=" + order, "line_items[0][price_data][unit_amount]=6000",
+                "consent_collection[terms_of_service]=required");
         assertThat(last("/v1/customers").get("body")).contains("name=Cabinet S", "metadata[siren]=552100554");
 
         String paid = """
@@ -250,7 +252,7 @@ class StripeFlowTests extends IntegrationTest {
     @Test
     void aSepaOrderWaitsForTheAsyncConfirmation() throws Exception {
         Cookie c = customer(uniqueEmail());
-        String order = JsonPath.read(mvc.perform(postJson("/account/billing/checkout", "{\"priceId\":\"" + topUpPrice + "\"}")
+        String order = JsonPath.read(mvc.perform(postJson("/account/billing/checkout", "{\"termsVersion\":\"2027-01-01\",\"priceId\":\"" + topUpPrice + "\"}")
                 .cookie(c)).andReturn().getResponse().getContentAsString(), "$.orderId");
         String session = """
                 {"mode":"payment","payment_status":"%s","payment_intent":"pi_sepa_%s","amount_total":6000,"currency":"eur",
@@ -266,13 +268,14 @@ class StripeFlowTests extends IntegrationTest {
     void aTrialWithTheCardAskedConvertsThenChangesLevel() throws Exception {
         String email = uniqueEmail();
         Cookie c = customer(email);
-        MvcResult r = mvc.perform(postJson("/account/billing/checkout", "{\"priceId\":\"" + offer2Price + "\",\"trial\":true}")
+        MvcResult r = mvc.perform(postJson("/account/billing/checkout", "{\"termsVersion\":\"2027-01-01\",\"priceId\":\"" + offer2Price + "\",\"trial\":true}")
                 .cookie(c)).andExpect(status().isCreated()).andReturn();
         String row = JsonPath.read(r.getResponse().getContentAsString(), "$.subscriptionId");
         assertThat(last("/v1/checkout/sessions").get("body")).contains("mode=subscription", "line_items[0][price]=price_b2",
                 "subscription_data[trial_period_days]=90", "payment_method_collection=always",
                 "subscription_data[trial_settings][end_behavior][missing_payment_method]=cancel",
-                "subscription_data[metadata][subscription_row]=" + row, "subscription_data[metadata][price_id]=" + offer2Price);
+                "subscription_data[metadata][subscription_row]=" + row, "subscription_data[metadata][price_id]=" + offer2Price,
+                "consent_collection[terms_of_service]=required");
         String sub = "sub_" + row.substring(0, 8);
         long now = Instant.now().getEpochSecond();
         assertThat(webhook("customer.subscription.created", """
