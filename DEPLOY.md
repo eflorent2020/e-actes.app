@@ -139,7 +139,7 @@ Factur-X, numbered without gaps, immutable (a credit note corrects them). `ALEX_
 after a subscription ends.
 
 **Stripe (payments, lot 8).** The adapter speaks Stripe's HTTP API directly (no SDK), API version pinned in the code
-(`StripeProvider.API_VERSION`, `2025-03-31.basil`); the webhook endpoint must use the same version. Stripe only
+(`StripeProvider.API_VERSION`, `2026-12-16.endive`); the webhook endpoint must use the same version. Stripe only
 collects: alex-app.fr issues the invoices (Factur-X).
 
 1. *Restricted key* (Developers → API keys → Create restricted key), `ALEX_PAYMENT_SECRET_KEY=rk_live_…`, with
@@ -175,8 +175,9 @@ collects: alex-app.fr issues the invoices (Factur-X).
 
 *Test mode end to end* (before going live, and after changing the adapter): a test key (`rk_test_…`),
 `ALEX_PAYMENT_MODE=test`, and the Stripe CLI relaying the events to a local API:
-`stripe listen --api-version 2025-03-31.basil --forward-to localhost:8085/api/payments/webhook/stripe` (its `whsec_…`
-as `ALEX_PAYMENT_WEBHOOK_SECRET`). Then run the sales page's journeys with Stripe's test cards (`4242…` paid,
+`stripe listen --forward-to localhost:8095/api/payments/webhook/stripe` (its `whsec_…`
+as `ALEX_PAYMENT_WEBHOOK_SECRET`; the relay sends the events in the account's default API version, which must be
+`StripeProvider.API_VERSION`: Workbench → Overview). Then run the sales page's journeys with Stripe's test cards (`4242…` paid,
 `4000 0027 6000 3184` 3-D Secure, `4000 0000 0000 0341` declined after attach, SEPA `FR1420041010050500013M02606`),
 `stripe trigger` for disputes, and Test clocks to end a trial or renew a period; every step must show the same
 states, rights, invoices and emails as the fake provider's tests (`BillingFlowTests`).

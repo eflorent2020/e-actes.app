@@ -40,7 +40,7 @@ import tools.jackson.databind.json.JsonMapper;
 public class StripeProvider implements PaymentProvider {
 
     /** The API version every request and every webhook is read with. */
-    public static final String API_VERSION = "2025-03-31.basil";
+    public static final String API_VERSION = "2026-12-16.endive";
     static final Duration TOLERANCE = Duration.ofMinutes(5);
     private static final Logger log = LoggerFactory.getLogger(StripeProvider.class);
 
@@ -142,7 +142,7 @@ public class StripeProvider implements PaymentProvider {
         // the means of payment of the terms (card, SEPA), not every method enabled on the account
         List<String> methods = properties.stripe().paymentMethods();
         for (int i = 0; i < methods.size(); i++) {
-            f.add("payment_method_types[" + i + "]", methods.get(i));
+            f.add("allowed_payment_method_types[" + i + "]", methods.get(i));
         }
     }
 

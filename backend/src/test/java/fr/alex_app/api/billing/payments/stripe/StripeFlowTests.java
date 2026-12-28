@@ -211,8 +211,8 @@ class StripeFlowTests extends IntegrationTest {
         assertThat(session.get("idempotency")).isEqualTo("checkout-" + order);
         assertThat(session.get("body")).contains("mode=payment", "metadata[order_id]=" + order,
                 "payment_intent_data[metadata][order_id]=" + order, "line_items[0][price_data][unit_amount]=6000",
-                "consent_collection[terms_of_service]=required", "payment_method_types[0]=card",
-                "payment_method_types[1]=sepa_debit");
+                "consent_collection[terms_of_service]=required", "allowed_payment_method_types[0]=card",
+                "allowed_payment_method_types[1]=sepa_debit");
         assertThat(last("/v1/customers").get("body")).contains("name=Cabinet S", "metadata[siren]=552100554");
 
         String paid = """

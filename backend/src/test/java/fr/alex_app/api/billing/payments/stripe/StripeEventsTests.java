@@ -10,7 +10,7 @@ import fr.alex_app.api.billing.payments.PaymentEvent;
 import fr.alex_app.api.billing.payments.PaymentEvent.Kind;
 import tools.jackson.databind.json.JsonMapper;
 
-/** §F8: Stripe's signature and events (API 2025-03-31.basil) in our vocabulary. */
+/** §F8: Stripe's signature and events (API 2026-12-16.endive) in our vocabulary. */
 class StripeEventsTests {
 
     private static final JsonMapper JSON = JsonMapper.builder().build();
