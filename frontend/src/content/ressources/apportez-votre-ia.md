@@ -73,10 +73,22 @@ fournisseur conserve de vos échanges. Tout autre fournisseur compatible, ou Cla
 se règle de la même façon ; les modèles gratuits proposés par défaut par certains agents sont masqués et refusés par
 alex-app.fr.
 
-## Rester libre de changer
+## Des modèles de pointe interchangeables
 
-Les deux voies n’engagent pas le cabinet à long terme :
+Souvenez-vous du **Minitel**. Pendant vingt ans, il a rendu de réels services : annuaire, horaires de train,
+consultation de comptes bancaires. Mais chaque service passait par un réseau unique, exploité par un seul opérateur,
+qui fixait les tarifs et décidait de ce qui pouvait exister. Le Minitel n’a pas été remplacé par un meilleur
+Minitel : il l’a été par **Internet**, un réseau ouvert où tout ordinateur peut communiquer avec tout autre.
 
+Un logiciel de cabinet lié à un seul modèle d’intelligence artificielle reproduit le modèle du Minitel. Or un modèle
+de pointe plus performant paraît tous les quelques mois, et les conditions tarifaires ou contractuelles d’un
+fournisseur peuvent évoluer à tout moment. Le cabinet doit pouvoir changer de modèle sans changer d’outil.
+
+alex-app.fr est conçu pour que les **modèles de pointe soient interchangeables** :
+
+- dans l’offre avec IA, chaque modèle est désigné par son nom ; le cabinet choisit celui qu’il utilise, ou laisse
+  alex-app.fr appliquer le modèle recommandé, et ce choix peut être modifié à tout moment ;
+- avec votre propre fournisseur, le modèle se règle dans les paramètres de l’assistant ;
 - les dossiers sont des **fichiers texte** dans un coffre Obsidian, lisibles par n’importe quel agent (voir
   [Qu’est-ce qu’Obsidian ?](/ressources/qu-est-ce-qu-obsidian)) ;
 - les règles du cabinet sont écrites dans un fichier ordinaire, `AGENTS.md`, que lisent les principaux agents du
@@ -84,8 +96,8 @@ Les deux voies n’engagent pas le cabinet à long terme :
 - l’accès au droit français passe par un **serveur MCP**, une interface standard comprise par la plupart des
   assistants (voir [Qu’est-ce qu’un serveur MCP ?](/ressources/qu-est-ce-qu-un-serveur-mcp)).
 
-Passer de l’offre avec IA à votre propre fournisseur, ou l’inverse, se fait dans les réglages de l’assistant, en
-quelques minutes.
+Changer de modèle, ou passer de l’offre avec IA à votre propre fournisseur, se fait dans les réglages de
+l’assistant, en quelques minutes, sans modifier ni vos dossiers ni vos habitudes de travail.
 
 ## Pourquoi le modèle n’est pas hébergé au cabinet
 
