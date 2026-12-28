@@ -1612,8 +1612,8 @@ Les actions sensibles (§5.4) ouvrent une demande de mot de passe.
 
 ## 22. Questions ouvertes
 
-1. Offres IA de lancement (`essai`, `essentiel`) : budgets (en particulier le budget IA pendant l'essai de 3 mois)
-   et routes ouvertes — valeurs saisies par l'admin.
+1. Offres IA de lancement : budget mensuel de `essentiel` et routes ouvertes (valeurs saisies par l'admin) ;
+   `essai` = **5 € pour les 3 mois** (§F19).
 2. Plancher par requête (`min_charge`) : utile ou 0 partout ?
 3. Seuil d'alerte de dépense globale pour les admins (`alex.llm.admin-spend-alert-eur`).
 4. Durée d'attente des streams au déploiement : 2 min (proposé) ou plus ?

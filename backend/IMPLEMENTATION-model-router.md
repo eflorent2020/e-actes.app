@@ -73,7 +73,9 @@ But : réduire les surprises avant la phase 1.
 - Vérifier dans le code les points d'accroche cités par la conception et noter tout écart :
   `SecurityConfig` (chaînes, exemptions CSRF), `AdminService.setRoles` (`revokeAllForUser` au retrait d'un rôle),
   `GrantRepository.Revoked`, `OAuthService` (ressources, rôles), `application.yml` (`alex.oauth.resources`),
-  `RetentionJob`, `Outbox.Template`, `BillingRules`, `PasswordService`, `TimeConfig`.
+  `RetentionJob`, `Outbox.Template`, `BillingRules`, `PasswordService`, `TimeConfig` ; et le comportement de la
+  sauvegarde quand le quota passe à 0 ou que l'appareil est révoqué (BACKUP-SPEC.md, `BackupRevocation`,
+  `BackupAdminController` : quota par compte), pour le fulfillment `BACKUP_QUOTA` (§F3, §F19).
 - Vérifier les dépendances envisagées et leur licence : `jtokkit` (compteur de tokens, §7.1), Mustangproject
   (Factur-X, §F10).
 - Livrable : un court rapport (dans la conversation) des écarts trouvés ; aucune modification.
@@ -216,6 +218,8 @@ Conception : §F1, §F5 à §F15, §F16 (`V5`), §F17, §F18.
 - **Essai** (§F6.1) : `TRIALING`, `onTrialStarted`, un essai par SIREN et par famille (`trial_usage`), profil de
   facturation exigé, pas de facture, rappel J − 7 (`TrialReminderJob`), conversion automatique, résiliation
   pendant l'essai ; le `FakeProvider` simule l'enregistrement de la carte et la conversion.
+- Fulfillment `BACKUP_QUOTA` (module `backup`) et ouverture de la ressource de sauvegarde au rôle `CUSTOMER`
+  (`application.yml`) : l'offre 2 comprend OCR, MCP et sauvegarde (§F19).
 - **Niveaux** (§F6.2) : montée immédiate au prorata (facture de régularisation contrôlée), descente programmée
   en fin de période, annulation ; `onSubscriptionChanged` sur l'union des fulfillments.
 - **Récurrent** (§F6.3) : `PAYMENT_ACTION_REQUIRED`, `PAYMENT_PROCESSING` (SEPA), relances pendant la grâce ;

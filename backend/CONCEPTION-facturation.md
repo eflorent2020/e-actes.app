@@ -11,8 +11,8 @@ Ce que vend la **page de vente** (V1, abonnements mensuels payés par Stripe) :
 | # | Offre | Produit (§F2) | Effet une fois payé |
 |---|---|---|---|
 | 1 | **Essai gratuit 3 mois** | pas un produit : **option d'essai** des offres 2 et 3, au choix du client (§F6.1) | les droits de l'offre choisie pendant l'essai, puis prélèvement automatique |
-| 2 | **Abonnement sans IA (BYOK)** | `cabinet-byok`, famille `BASE` | rôle `CUSTOMER` (OCR, MCP, sauvegarde selon l'offre) ; l'assistant utilise la clé du cabinet |
-| 3 | **Abonnement avec IA « Essentiel »** | `cabinet-ia-essentiel`, famille `BASE` | rôles `CUSTOMER` **et** `LLM_ROUTER` + crédits IA inclus par période |
+| 2 | **Abonnement sans IA (BYOK)** | `cabinet-byok`, famille `BASE` | rôle `CUSTOMER` (**OCR, MCP et sauvegarde**) + quota de sauvegarde ; l'assistant utilise la clé du cabinet |
+| 3 | **Abonnement avec IA « Essentiel »** | `cabinet-ia-essentiel`, famille `BASE` | tout l'offre 2 + rôle `LLM_ROUTER` + crédits IA inclus par période (**5 €** pour toute la durée de l'essai) |
 | 4 | **Recharge de crédits IA** | `credits-ia-50`… (`ONE_OFF`) | lot de crédits IA valable 12 mois (réservée à l'offre 3) |
 
 Les offres 2 et 3 sont **deux niveaux d'une même famille** : un seul abonnement chez le prestataire, on passe de
@@ -100,6 +100,7 @@ public interface Fulfillment {
 |---|---|---|
 | `ROLE` | `billing.entitlement` | crée / termine **un droit par rôle** de `grants_roles` et synchronise les rôles (§F4) ; au changement d'offre, ne touche qu'à la différence |
 | `LLM_ALLOWANCE` | `llm.credits` | ouvre la **période** de crédits inclus aux dates de l'abonnement (§20.2 du routeur) ; pendant l'essai, avec l'offre IA d'essai (`config.trial_llm_plan`) ; en change ou la clôt à un changement d'offre |
+| `BACKUP_QUOTA` | `backup` | fixe `app_user.backup_quota_bytes` au quota de l'offre (`config.backup_quota_bytes`) au début (essai compris) et au changement d'offre ; le remet à 0 à la fin ; un quota posé à la main par l'admin plus élevé est conservé (le plus grand des deux) |
 | `LLM_CREDITS` | `llm.credits` | crée le **lot** de crédits ; retire le restant au remboursement ; gèle / dégèle / débite au litige (§20.4 du routeur) |
 
 **Changement d'offre** : `onSubscriptionChanged` est appelé sur **l'union** des fulfillments de l'ancien et du
@@ -752,15 +753,27 @@ anonymiser), `AccountController.PUT /account/billing` (file `CustomerSync`), `Ou
 
 | Produit | `kind` / famille / `tier` | `fulfillments` / `grants_roles` | `config` | `eligible_roles` | Prix |
 |---|---|---|---|---|---|
-| `cabinet-byok` | `SUBSCRIPTION` / `BASE` / 1 | `{ROLE}` / `{CUSTOMER}` | — | `{USER}` | mensuel, `trial_days = 90` |
-| `cabinet-ia-essentiel` | `SUBSCRIPTION` / `BASE` / 2 | `{ROLE, LLM_ALLOWANCE}` / `{CUSTOMER, LLM_ROUTER}` | `{"llm_plan": "essentiel", "trial_llm_plan": "essai"}` | `{USER}` | mensuel, `trial_days = 90` |
+| `cabinet-byok` | `SUBSCRIPTION` / `BASE` / 1 | `{ROLE, BACKUP_QUOTA}` / `{CUSTOMER}` | `{"backup_quota_bytes": …}` | `{USER}` | mensuel, `trial_days = 90` |
+| `cabinet-ia-essentiel` | `SUBSCRIPTION` / `BASE` / 2 | `{ROLE, BACKUP_QUOTA, LLM_ALLOWANCE}` / `{CUSTOMER, LLM_ROUTER}` | `{"backup_quota_bytes": …, "llm_plan": "essentiel", "trial_llm_plan": "essai"}` | `{USER}` | mensuel, `trial_days = 90` |
 | `credits-ia-…` | `ONE_OFF` / `LLM_CREDITS` | `{LLM_CREDITS}` | `{"credits_micro_eur": …, "validity_days": 365}` | `{LLM_ROUTER}` | ponctuel |
-| `cabinet-historique` | `SUBSCRIPTION` / `BASE` / 1, non vendable | `{ROLE}` / `{CUSTOMER}` | — | — | — (reprise de l'existant) |
+| `cabinet-historique` | `SUBSCRIPTION` / `BASE` / 1, non vendable | `{ROLE}` / `{CUSTOMER}` | — | — | — (reprise de l'existant ; quota de sauvegarde inchangé) |
 
-Offres IA (routeur, §9.1) : `essentiel` (budget mensuel de l'offre 3) et `essai` (budget réduit pendant l'essai).
+**Offre 2 = OCR, MCP et sauvegarde** ; l'offre 3 y ajoute l'IA.
+
+Offres IA (routeur, §9.1) :
+- `essentiel` : budget de crédits inclus par période (mois) de l'offre 3 ;
+- `essai` : **5 € (5 000 000 micro-euros) pour toute la durée de l'essai** de l'offre 3 (une seule période de
+  90 jours, pas 5 € par mois) ; épuisés, le client peut acheter une recharge ou attendre la conversion.
+
 Tout est saisi par l'admin (§F13) ; les prix Stripe correspondants sont créés en phase 8 et contrôlés par
 `checkPrice`.
 
-Questions ouvertes pour cette page : montant du budget IA pendant l'essai ; ce que comprend exactement l'offre 2
-(OCR, MCP, sauvegarde ?) ; une future option IA vendue **à part** d'un abonnement de base existant serait une autre
-famille (deux abonnements) — non prévue sur la page actuelle.
+**Sauvegarde dans l'offre** : la ressource OAuth de la sauvegarde (`https://api.alex-app.fr/backup`, aujourd'hui
+réservée à `BACKUP_BETA`) s'ouvre au rôle `CUSTOMER` (`alex.oauth.resources` : `roles: [BACKUP_BETA, CUSTOMER]`),
+ce qui **termine la bêta fermée** pour les abonnés. À la fin d'un abonnement, `CUSTOMER` retiré → appareils
+déconnectés (`REVOKE_DEVICES`) et quota remis à 0 : la sauvegarde applique alors son comportement existant d'un
+quota dépassé (BACKUP-SPEC.md) — à vérifier en phase 0, et à écrire dans les CGV (durée de conservation des
+sauvegardes après résiliation).
+
+Questions restantes : quota de sauvegarde de chaque offre ; durée de conservation des sauvegardes après
+résiliation.
