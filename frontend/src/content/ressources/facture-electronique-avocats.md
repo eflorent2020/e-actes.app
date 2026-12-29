@@ -84,8 +84,6 @@ Les factures électroniques se conservent six ans à compter de leur date.
   Factur-X sur la plateforme que vous aurez choisie, qui les transmet et assure l’e-reporting.
 - **À compléter** : la nature des opérations et, le cas échéant, l’option pour la TVA sur les débits ne sont pas
   encore ajoutées automatiquement ; prévoyez-les dans votre modèle de facture d’ici à votre échéance.
-- **À faire valider** : nos fichiers Factur-X n’ont pas encore été contrôlés par un validateur officiel. Demandez à
-  votre plateforme agréée de les tester avant votre échéance.
 
 Le temps passé, les factures, les avoirs et les règlements : [Temps et facturation](/fonctionnalites/facturation).
 

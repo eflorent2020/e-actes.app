@@ -9,9 +9,9 @@ import { LINKS } from '../content/site';
 import { pageMeta } from '../content/page-meta';
 import { ROUTES } from '../routes';
 
-const TITLE = 'Sécurité et secret professionnel · alex-app.fr';
+const TITLE = 'Sécurité et secret professionnel de l’avocat · alex-app.fr';
 const DESCRIPTION =
-  'Ce qui sort de votre poste, ce qui n’en sort jamais, et où sont rangés vos secrets : la sécurité d’alex-app.fr expliquée aux avocats, limites comprises.';
+  'Secret professionnel et RGPD : ce qui reste sur votre poste, ce qui en sort chiffré, l’hébergement en France. La sécurité d’alex-app.fr pour les avocats.';
 
 export const routeMeta: RouteMeta = {
   title: TITLE,

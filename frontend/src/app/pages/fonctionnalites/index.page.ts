@@ -11,9 +11,9 @@ import { VaultMock } from '../../ui/vault-mock';
 import { pageMeta } from '../../content/page-meta';
 import { ROUTES } from '../../routes';
 
-const TITLE = 'Fonctionnalités : pièces, bordereaux, actes, délais · alex-app.fr';
+const TITLE = 'Gestion de dossiers, pièces, actes et délais · alex-app.fr';
 const DESCRIPTION =
-  'Pièces et bordereaux, courriels, modèles d’actes Word et PDF, délais CPC 641-642, audiences, rappels et agenda : la gestion du cabinet dans Obsidian.';
+  'Gestion de dossiers d’avocat : pièces et bordereau de communication de pièces, modèles d’actes Word et PDF, délais de procédure, audiences et rappels.';
 
 export const routeMeta: RouteMeta = {
   title: TITLE,

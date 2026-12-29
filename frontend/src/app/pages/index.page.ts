@@ -12,9 +12,9 @@ import { pageMeta } from '../content/page-meta';
 import { ROUTES, SITE_URL } from '../routes';
 import { CATALOG_SNAPSHOT, offersJsonLd } from '../content/tarifs';
 
-const TITLE = 'Logiciel pour avocats : l’IA sans lever le secret · alex-app.fr';
+const TITLE = 'Logiciel pour cabinets d’avocats avec IA juridique · alex-app.fr';
 const DESCRIPTION =
-  'Application pour avocats : gestion du cabinet sur votre disque, assistant IA sur copies anonymisées. Le secret professionnel, par construction.';
+  'Logiciel de gestion du cabinet d’avocats : dossiers sur votre poste, IA juridique sur copies anonymisées, modèles Mistral en Europe, hébergement en France.';
 
 /** Questions visibles de la page : le JSON-LD FAQPage doit refléter exactement ce contenu. */
 const FAQ = [

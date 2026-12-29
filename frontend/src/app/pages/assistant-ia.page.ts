@@ -9,9 +9,9 @@ import { LINKS } from '../content/site';
 import { pageMeta } from '../content/page-meta';
 import { ROUTES } from '../routes';
 
-const TITLE = 'Assistant IA : contexte, anonymisation, garde-fous · alex-app.fr';
+const TITLE = 'IA juridique pour avocats, sur copies anonymisées · alex-app.fr';
 const DESCRIPTION =
-  'Comment alex-app.fr prépare le contexte de l’assistant IA (AGENTS.md, MCP Légifrance/Judilibre), anonymise le dossier en local et le cantonne au bac à sable.';
+  'L’IA juridique d’alex-app.fr : anonymisation locale du dossier, recherche dans Légifrance et Judilibre, modèles Mistral en Europe, garde-fous écrits.';
 
 export const routeMeta: RouteMeta = {
   title: TITLE,

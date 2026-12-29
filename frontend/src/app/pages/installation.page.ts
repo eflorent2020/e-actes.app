@@ -14,7 +14,7 @@ import { ROUTES } from '../routes';
  */
 const TITLE = 'Installer le logiciel du cabinet d’avocats · alex-app.fr';
 const DESCRIPTION =
-  'Installer alex-app.fr en une vingtaine de minutes : Obsidian, le coffre de départ à télécharger, où le ranger, la configuration du cabinet et l’assistant IA.';
+  'Installer le logiciel du cabinet d’avocats en une vingtaine de minutes : compte, Obsidian, coffre de départ (standard ou accessible) et assistant IA.';
 
 export const routeMeta: RouteMeta = {
   title: TITLE,

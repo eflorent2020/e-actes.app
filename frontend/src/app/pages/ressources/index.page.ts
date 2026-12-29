@@ -10,9 +10,9 @@ import { byReadingOrder, formatDate, type RessourceAttrs } from '../../content/r
 import { pageMeta } from '../../content/page-meta';
 import { ROUTES } from '../../routes';
 
-const TITLE = 'Ressources : comprendre Obsidian et alex-app.fr · alex-app.fr';
+const TITLE = 'Guides pour avocats : Obsidian, IA, sécurité · alex-app.fr';
 const DESCRIPTION =
-  'Guides pour les avocats qui découvrent Obsidian et alex-app.fr : ce qu’est Obsidian, comment le cabinet s’y organise, comment travailler avec l’assistant IA.';
+  'Guides pour les avocats : Obsidian, IA juridique et secret professionnel, sauvegarde chiffrée, facture électronique 2026-2027, licence GPLv3.';
 
 export const routeMeta: RouteMeta = {
   title: TITLE,

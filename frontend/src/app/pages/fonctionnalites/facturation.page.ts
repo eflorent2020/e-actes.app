@@ -8,9 +8,9 @@ import { PageHero, SectionHead } from '../../ui/page-hero';
 import { pageMeta } from '../../content/page-meta';
 import { ROUTES } from '../../routes';
 
-const TITLE = 'Temps passé, facturation électronique et règlements · alex-app.fr';
+const TITLE = 'Temps passé et facturation électronique d’avocat · alex-app.fr';
 const DESCRIPTION =
-  'Temps passé, factures Factur-X numérotées sans trou et inaltérables, avoirs, provisions, règlements, relances et livre des recettes, dans le dossier.';
+  'Temps passé, factures électroniques Factur-X numérotées sans trou, avoirs, provisions, règlements, relances et livre des recettes du cabinet d’avocats.';
 
 export const routeMeta: RouteMeta = {
   title: TITLE,
