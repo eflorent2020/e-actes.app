@@ -258,6 +258,19 @@ class StripeFlowTests extends IntegrationTest {
     }
 
     @Test
+    void aDisputeOrARefundOfASubscriptionsPaymentIsDoneNotFailed() throws Exception {
+        // a subscription's invoice is paid by Stripe Billing: no order holds its payment
+        String charge = """
+                {"id":"dp_%s","payment_intent":"pi_sub_%s","amount":2280,"currency":"eur","status":"needs_response"}"""
+                .formatted(UUID.randomUUID().toString().substring(0, 8), UUID.randomUUID().toString().substring(0, 8));
+        assertThat(webhook("charge.dispute.created", charge, false)).startsWith("200").contains("IGNORED");
+        assertThat(webhook("charge.refunded", charge.replace("\"status\":\"needs_response\"", "\"amount_refunded\":2280"),
+                false)).startsWith("200").contains("IGNORED");
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM payment_event WHERE status = 'FAILED' AND payload::text LIKE ?",
+                Integer.class, "%pi_sub_%")).isZero();
+    }
+
+    @Test
     void aSepaOrderWaitsForTheAsyncConfirmation() throws Exception {
         Cookie c = customer(uniqueEmail());
         String order = JsonPath.read(mvc.perform(postJson("/account/billing/checkout", "{\"termsVersion\":\"2027-01-01\",\"priceId\":\"" + topUpPrice + "\"}")

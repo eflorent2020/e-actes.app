@@ -10,6 +10,15 @@ Des parcours complets joués **contre www.alex-app.fr**, après chaque release (
   comme le serveur l'enverrait), devient testeur de la facturation, souscrit l'offre IA sans essai et paie sur la
   page Stripe **de test** (carte `4242…`) ; l'abonnement est actif, les droits ouverts, la facture `TEST-F…` émise ;
   puis le plugin interroge l'assistant IA avec une clé du compte.
+- `tests/lifecycle_test.js` : la vie d'un abonnement sur une **horloge de test Stripe** (les mois passent en
+  minutes, Stripe envoie ses vrais webhooks) :
+  - renouvellement mensuel facturé, puis carte refusée (`pm_card_chargeCustomerFail`) à l'échéance suivante :
+    abonnement impayé avec délai de grâce, e-mail au client, aucune facture pour la période impayée ;
+  - essai de 90 jours : rien de facturé pendant l'essai, puis premier prélèvement, abonnement actif, facture et
+    e-mail de conversion.
+
+  Le compte est préparé par l'API du site depuis le navigateur (`support/site.js`) et rattaché à un client Stripe
+  vivant sur l'horloge. Supprimer l'horloge (nettoyage) supprime ses clients et abonnements.
 
 ## État propre et rejouable
 
@@ -44,5 +53,5 @@ npm run acceptance            # ACCEPTANCE_SHOW=1 pour voir le navigateur
 | `ACCEPTANCE_STRIPE_TEST_KEY` | clé du compte Stripe **de test** (une clé live est refusée)  |
 | `ACCEPTANCE_EMAIL_DOMAIN`    | domaine des adresses de test (`alex-app.fr`)                 |
 
-Limites : l'API accepte 10 e-mails par heure et par adresse IP (une inscription par run) ; l'assistant consomme
+Limites : l'API accepte 10 e-mails par heure et par adresse IP (trois inscriptions par run) ; l'assistant consomme
 quelques jetons réels chez Mistral, imputés aux crédits de test du compte.
