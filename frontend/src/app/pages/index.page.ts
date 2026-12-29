@@ -101,9 +101,9 @@ export const routeMeta: RouteMeta = {
           </span>
           <h1>L’IA au cabinet, <em>sans lever le secret.</em></h1>
           <p class="lede">
-            Vos dossiers restent des fichiers sur votre disque. L’assistant IA ne lit qu’une copie
-            où chaque nom de personne est remplacé par un jeton. Mais ce n’est pas tout, Alex en
-            fait beaucoup plus ...
+            Le logiciel des cabinets d’avocats où vos dossiers restent des fichiers sur votre
+            disque. L’IA juridique ne lit qu’une copie où chaque nom de personne est remplacé par un
+            jeton. Mais ce n’est pas tout, Alex en fait beaucoup plus ...
           </p>
 
           <div class="cluster" style="margin-top: 1.75rem">

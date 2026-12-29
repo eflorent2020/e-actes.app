@@ -10,7 +10,7 @@ import { byReadingOrder, formatDate, type RessourceAttrs } from '../../content/r
 import { pageMeta } from '../../content/page-meta';
 import { ROUTES } from '../../routes';
 
-const TITLE = 'Guides pour avocats : Obsidian, IA, sécurité · alex-app.fr';
+const TITLE = 'Guides pour avocats : IA juridique, Obsidian, sécurité · alex-app.fr';
 const DESCRIPTION =
   'Guides pour les avocats : Obsidian, IA juridique et secret professionnel, sauvegarde chiffrée, facture électronique 2026-2027, licence GPLv3.';
 

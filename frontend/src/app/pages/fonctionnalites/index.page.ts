@@ -46,11 +46,11 @@ interface Group {
     <ea-page-hero eyebrow="Fonctionnalités">
       <span heading>La pratique du cabinet, <em>dans Obsidian</em></span>
       <span lede>
-        Tous vos actes, documentations, pièces, correspondances, rangés en un seul endroit. Ingérés
-        directement depuis votre boîte mail ou par un dossier, et automatiquement convertibles. Les
-        propriétés d’un dossier ou d’un client centralisées à côté de leurs Quid, de l’agenda, la
-        facturation, les modèles d’actes et de correspondances. Tableaux de bord et factures
-        électroniques.
+        La gestion de dossiers du cabinet d’avocats : actes, documentation, pièces, correspondances,
+        rangés en un seul endroit. Ingérés directement depuis votre boîte mail ou par un dossier, et
+        automatiquement convertibles. Les propriétés d’un dossier ou d’un client centralisées à côté
+        de leurs Quid, de l’agenda, la facturation, les modèles d’actes et de correspondances.
+        Tableaux de bord et factures électroniques.
       </span>
     </ea-page-hero>
 
