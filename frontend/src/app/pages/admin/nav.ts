@@ -28,6 +28,7 @@ export const ADMIN_NAV: readonly AdminNavGroup[] = [
     items: [
       { label: 'Utilisateurs', icon: 'users', ready: false },
       { label: 'Journal', icon: 'book-open', ready: false },
+      { label: 'Assistance', icon: 'lifebuoy', path: ROUTES.adminAssistance, ready: true },
     ],
   },
   {

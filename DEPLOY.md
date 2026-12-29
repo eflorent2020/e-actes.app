@@ -402,6 +402,28 @@ behalf, or insert the prefix in `alex.backup_purge` in the same transaction. Dat
 account until they rotate out (at most 12 months for monthly copies); a restoration must re-erase it: keep the list of
 erased account ids for that purpose (`ACCOUNT_DELETED` emails, outbox).
 
+### Remote assistance (RustDesk)
+
+Customers ask for a session from their account (Mon compte → Aide): RustDesk ID, reason, consent. The administrators
+are emailed; one of them takes the request in the console (/admin/assistance), which opens RustDesk on their computer
+(`rustdesk://connection/new/<id>`) and logs the start and the end (admin_event `assistance.start` / `assistance.end`).
+
+- **Server**: RustDesk OSS (`deploy/rustdesk/compose.yml`, installed as `/opt/alex/rustdesk/compose.yml`, project
+  `alex_rustdesk`, host network): `hbbs` (IDs, 21115-21116) and `hbbr` (relay, 21117), started with `-k _`: the key
+  pair is generated in `/opt/alex/rustdesk/data` on first start and required (a client without the public key is
+  refused). The relay is capped (40 Mb/s in all, 8 per session). Firewall: 21115-21117/tcp and 21116/udp, in
+  piano-ml's Ansible (`group_vars/poney`).
+- **Client**: the official Windows client, unmodified, in `/opt/alex/rustdesk/client/rustdesk.exe` (sha256 checked
+  against the GitHub release), mounted read-only in the API and served to signed-in customers as
+  `rustdesk-host=<host>,key=<key>.exe` (RustDesk reads its server from its file name).
+- **.env**: `ALEX_ASSISTANCE_HOST=alex-app.fr`, `ALEX_ASSISTANCE_KEY=<content of data/id_ed25519.pub>`,
+  `ALEX_ASSISTANCE_CLIENT_VERSION`. Without a key the feature is off. The key must not contain `/` (file name).
+- **Update the client**: download the new `rustdesk-<v>-x86_64.exe`, check its sha256 (GitHub release digest), replace
+  `rustdesk.exe`, set `ALEX_ASSISTANCE_CLIENT_VERSION`, restart the API.
+- **Key leaked** (strangers relaying through the server): stop the project, delete `data/id_ed25519*`, start it again
+  (new key), update `ALEX_ASSISTANCE_KEY`, restart the API; clients download the client again.
+- **Administrator's computer**: RustDesk installed and set to the same server (ID server `alex-app.fr`, key above).
+
 ## Removing it
 
 ```bash

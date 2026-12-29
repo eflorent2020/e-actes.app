@@ -41,6 +41,12 @@ services:
       ALEX_STRIPE_PAYMENT_METHODS: ${ALEX_STRIPE_PAYMENT_METHODS:-card,sepa_debit}
       # Encrypts the e-invoicing platform's credentials: generated once by install.sh.
       ALEX_BILLING_MASTER_KEY: ${ALEX_BILLING_MASTER_KEY:-}
+      # Remote assistance (deploy/rustdesk/): off without a key. The Windows client is read from the volume below.
+      ALEX_ASSISTANCE_HOST: ${ALEX_ASSISTANCE_HOST:-}
+      ALEX_ASSISTANCE_KEY: ${ALEX_ASSISTANCE_KEY:-}
+      ALEX_ASSISTANCE_CLIENT_VERSION: ${ALEX_ASSISTANCE_CLIENT_VERSION:-}
+    volumes:
+      - ${ALEX_ASSISTANCE_CLIENT_DIR:-/opt/alex/rustdesk/client}:/data/assistance:ro
     mem_limit: ${API_MEM_LIMIT:-512m}
     cpus: ${API_CPUS:-1}
     networks:
