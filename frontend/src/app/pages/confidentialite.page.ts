@@ -86,9 +86,21 @@ export const routeMeta: RouteMeta = {
       </section>
 
       <section>
+        <h2>L’assistance à distance</h2>
+        <p>
+          Sur votre demande seulement (Mon compte → Aide), un membre de l’équipe alex-app.fr voit
+          votre écran pour vous aider, après votre accord explicite ; vous acceptez la connexion et
+          pouvez la couper à tout moment. La session passe par notre propre serveur RustDesk, hébergé
+          en France, et elle est chiffrée de bout en bout : rien n’est enregistré, ni image ni
+          fichier. Nous gardons la trace de chaque session : date, identifiant affiché, motif, membre
+          de l’équipe, début et fin.
+        </p>
+      </section>
+
+      <section>
         <h2>Accord de traitement des données</h2>
         <p>
-          Pour la sauvegarde chiffrée, l’OCR et le serveur MCP, alex-app.fr agit comme sous-traitant
+          Pour la sauvegarde chiffrée, l’OCR, le serveur MCP et l’assistance à distance, alex-app.fr agit comme sous-traitant
           du cabinet au sens de l’article 28 du RGPD. Les engagements correspondants et la liste de
           nos sous-traitants figurent dans
           <a [routerLink]="[ROUTES.ressources, 'accord-de-traitement-des-donnees']"

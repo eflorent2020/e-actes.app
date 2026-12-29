@@ -56,6 +56,13 @@ alex:
   version: ${ALEX_VERSION:dev}
   # The site: links in emails point to its pages (/compte/confirmer, /compte/nouveau-mot-de-passe, ...).
   public-url: ${ALEX_PUBLIC_URL:http://localhost:4200}
+  # Remote assistance (RustDesk, self-hosted; deploy/rustdesk/): off without a host and a key.
+  assistance:
+    host: ${ALEX_ASSISTANCE_HOST:}
+    key: ${ALEX_ASSISTANCE_KEY:}
+    client-file: ${ALEX_ASSISTANCE_CLIENT_FILE:/data/assistance/rustdesk.exe}
+    client-version: ${ALEX_ASSISTANCE_CLIENT_VERSION:}
+    request-ttl: 1h
   session:
     # __Host- prefix: the browser only accepts it Secure, Path=/, without Domain (cannot be set by a subdomain).
     cookie-name: __Host-alex_session
