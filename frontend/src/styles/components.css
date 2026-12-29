@@ -1688,6 +1688,15 @@ table.compare tr:hover th {
   gap: 0.4rem;
 }
 
+/* L'essentiel d'une page légale, en cartes : sur toute la largeur. */
+.legal section.legal__wide {
+  max-width: none;
+}
+
+.a11y-limits ea-icon {
+  color: var(--warn);
+}
+
 .legal .kv dd strong {
   color: var(--ink);
 }
