@@ -1256,6 +1256,32 @@ table.compare thead th small {
   letter-spacing: 0.02em;
 }
 
+/* Dans une colonne étroite (une étape) : la table tient dans sa largeur. */
+table.compare--fit {
+  min-width: 0;
+}
+
+/* Le choix du coffre de départ (/installation) : deux cartes, le bouton en bas. */
+.vault-choice {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+  margin-block-start: 1rem;
+}
+
+/* /installation : les étapes suivent « L'essentiel » sans grand vide. */
+.install-steps {
+  padding-block-start: 1rem;
+}
+
+.vault-choice .card {
+  display: flex;
+  flex-direction: column;
+}
+
+.vault-choice__action {
+  margin-block-start: auto;
+  padding-block-start: 1rem;
+}
+
 table.compare tbody th {
   font-weight: 550;
   color: var(--ink);
