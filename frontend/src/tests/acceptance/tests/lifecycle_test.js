@@ -108,3 +108,31 @@ Scenario('essai de 90 jours : rien de facturé, puis converti en abonnement pay�
   await until(`SELECT 1 FROM email_outbox o JOIN billing_subscription b ON b.user_id = o.user_id
                WHERE b.id = ${lit(s.row)} AND o.template = 'BILLING_TRIAL_CONVERTED'`);
 });
+
+Scenario(
+  'renouvellement demandant une authentification 3-D Secure : le client est prévenu',
+  async ({ I }) => {
+    const s = await subscribed(I, 'cabinet-byok', false);
+    await until(
+      `SELECT 1 FROM billing_subscription WHERE id = ${lit(s.row)} AND status = 'ACTIVE'`,
+    );
+
+    // the bank now asks for authentication on every payment, off-session renewals included
+    await setDefaultCard(
+      s.customer,
+      s.subscription,
+      await attachCard(s.customer, 'pm_card_authenticationRequired'),
+    );
+    await advance(s.clock, s.now + 31 * DAY + 2 * 3600);
+    await until(
+      `SELECT 1 FROM payment_event WHERE provider = 'STRIPE_TEST' AND type = 'invoice.payment_action_required'
+     AND status = 'PROCESSED' AND payload::text LIKE ${lit(`%${s.subscription}%`)}`,
+      { timeoutMs: 120_000 },
+    );
+    // the client is told, with the link to Stripe's page where the bank authenticates the payment (the mail's
+    // parameters are cleared once sent: only its existence is checked)
+    await until(`SELECT 1 FROM email_outbox o JOIN billing_subscription b ON b.user_id = o.user_id
+               WHERE b.id = ${lit(s.row)} AND o.template = 'BILLING_PAYMENT_ACTION_REQUIRED'`);
+    assert.equal(one(invoices(s.row)).n, 1, 'no invoice until the payment is authenticated');
+  },
+);
