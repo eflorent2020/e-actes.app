@@ -25,7 +25,7 @@ export const routeMeta: RouteMeta = {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [EaIcon, PageHero, SectionHead, RouterLink],
   template: `
-    <ea-page-hero eyebrow="Démarrer">
+    <ea-page-hero eyebrow="Installation">
       <span heading>Installer alex-app.fr, <em>en une vingtaine de minutes</em></span>
       <span lede>
         Un compte alex-app.fr, puis Obsidian et le coffre du cabinet. Aucune connaissance technique
