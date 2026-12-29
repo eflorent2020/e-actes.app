@@ -408,6 +408,62 @@
   color: var(--brand);
 }
 
+/* « Paiement sécurisé » sous le choix de l'offre (ui/secure-payment.ts). */
+.secure-pay {
+  margin-block-start: 1.25rem;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-md);
+  font-size: var(--fs-200);
+  line-height: 1.6;
+}
+
+.secure-pay__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  margin-block-end: 0.4rem;
+}
+
+.secure-pay__badge {
+  display: inline-flex;
+  line-height: 0;
+}
+
+.secure-pay__badge img {
+  width: 120px;
+  height: auto;
+}
+
+.secure-pay h2.secure-pay__title {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  font-size: var(--fs-300);
+}
+
+.secure-pay__title ea-icon {
+  color: var(--brand);
+}
+
+.secure-pay ul.secure-pay__means {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1.5rem;
+  margin: 0.6rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.secure-pay__means li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
 /* Bandeau des testeurs sous le choix de l'offre ou le parcours d'achat (/compte/abonnement). */
 ea-test-payments.test-payments {
   display: block;

@@ -31,6 +31,7 @@ import {
 } from '../../../ui/data/display';
 import { EaIcon } from '../../../ui/icon';
 import { EaOfferCard } from '../../../ui/offer-card';
+import { EaSecurePayment } from '../../../ui/secure-payment';
 import { EaError, EaNotice, EaSkeleton } from '../../../ui/states';
 import {
   baseOffers,
@@ -73,6 +74,7 @@ export const routeMeta: RouteMeta = {
     EaError,
     EaNotice,
     EaOfferCard,
+    EaSecurePayment,
   ],
   template: `
     @if (annule()) {
@@ -268,6 +270,7 @@ export const routeMeta: RouteMeta = {
           </ea-offer-card>
         }
       </div>
+      <ea-secure-payment />
       @if (testMode()) {
         <ea-test-payments class="test-payments" />
       }
