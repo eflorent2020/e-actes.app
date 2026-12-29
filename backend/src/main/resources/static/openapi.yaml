@@ -96,6 +96,8 @@ tags:
     description: |
       Second factor of the administrators: TOTP (RFC 6238, 6 digits, 30 s) from an authenticator app, recovery
       codes, step-up before sensitive actions (CONCEPTION-admin-otp.md). Only accounts with the ADMIN role.
+  - name: Remote assistance
+    description: Remote assistance sessions (RustDesk, self-hosted), asked from the account, taken from the console.
   - name: Desktop app
     description: |
       OAuth 2.0 for the desktop app: consent on the site, then tokens. Only one client exists,
@@ -3559,6 +3561,144 @@ paths:
         '401': { $ref: '#/components/responses/OtpProblem' }
         '403': { $ref: '#/components/responses/OtpProblem' }
 
+  /account/assistance:
+    get:
+      tags: [Remote assistance]
+      operationId: getAssistance
+      summary: Remote assistance as the customer sees it
+      description: |
+        `available`: the RustDesk server is configured and the Windows client can be downloaded. `host` and `key`
+        are given for a manual setup (macOS, Linux). The customer's last requests, newest first.
+      security:
+        - session: []
+      responses:
+        '200':
+          description: The assistance and the customer's requests.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Assistance' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+    post:
+      tags: [Remote assistance]
+      operationId: askAssistance
+      summary: Ask for a remote assistance session
+      description: |
+        The RustDesk ID shown by the client (spaces ignored), a reason and the consent to have the screen seen.
+        The customer's other open requests are closed; the request waits one hour. The administrators are emailed.
+        400 `ASSISTANCE_ID_INVALID`, `ASSISTANCE_CONSENT_REQUIRED`, `ASSISTANCE_REASON_INVALID`; 503
+        `ASSISTANCE_DISABLED`.
+      security:
+        - session: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [rustdeskId, reason, consent]
+              properties:
+                rustdeskId: { type: string }
+                reason: { type: string, maxLength: 500 }
+                consent: { type: boolean }
+      responses:
+        '200':
+          description: The request.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AssistanceRequest' }
+        '400': { description: 'Invalid ID or reason, or missing consent.' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /account/assistance/client:
+    get:
+      tags: [Remote assistance]
+      operationId: downloadAssistanceClient
+      summary: The Windows RustDesk client, preconfigured
+      description: |
+        The official client, unmodified, served as `rustdesk-host=<host>,key=<key>.exe`: RustDesk reads the server
+        and its key from its own file name. 503 `ASSISTANCE_DISABLED` when not configured.
+      security:
+        - session: []
+      responses:
+        '200':
+          description: The executable.
+          content:
+            application/octet-stream:
+              schema: { type: string, format: binary }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+
+  /account/assistance/{id}/cancel:
+    post:
+      tags: [Remote assistance]
+      operationId: cancelAssistance
+      summary: Cancel a request nobody has taken yet
+      security:
+        - session: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '204': { description: Cancelled. }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { description: Not found. }
+
+  /admin/assistance:
+    get:
+      tags: [Admin]
+      operationId: listAssistance
+      summary: Remote assistance requests, newest first (50)
+      security:
+        - session: []
+      responses:
+        '200':
+          description: The requests, with the link that opens RustDesk connected to the customer.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/AdminAssistanceRequest' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/NotAdmin' }
+
+  /admin/assistance/{id}/start:
+    post:
+      tags: [Admin]
+      operationId: startAssistance
+      summary: Take an open request (written to the administration log)
+      description: 409 `ASSISTANCE_NOT_OPEN` when cancelled, expired or already taken.
+      security:
+        - session: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: The request, taken.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminAssistanceRequest' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/NotAdmin' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /admin/assistance/{id}/end:
+    post:
+      tags: [Admin]
+      operationId: endAssistance
+      summary: Close a session (written to the administration log)
+      security:
+        - session: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: The request, closed.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminAssistanceRequest' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/NotAdmin' }
+        '404': { description: Not found or not started. }
+
   /account/devices:
     get:
       tags: [Desktop app]
@@ -6095,6 +6235,40 @@ components:
       required: [message]
       properties:
         message: { type: string }
+    Assistance:
+      type: object
+      required: [available, requests]
+      properties:
+        available: { type: boolean }
+        host: { type: [string, 'null'] }
+        key: { type: [string, 'null'] }
+        clientVersion: { type: [string, 'null'] }
+        requests:
+          type: array
+          items: { $ref: '#/components/schemas/AssistanceRequest' }
+    AssistanceRequest:
+      type: object
+      required: [id, rustdeskId, reason, createdAt, expiresAt]
+      properties:
+        id: { type: string, format: uuid }
+        rustdeskId: { type: string }
+        reason: { type: string }
+        createdAt: { type: string, format: date-time }
+        expiresAt: { type: string, format: date-time }
+        cancelledAt: { type: [string, 'null'], format: date-time }
+        startedAt: { type: [string, 'null'], format: date-time }
+        endedAt: { type: [string, 'null'], format: date-time }
+    AdminAssistanceRequest:
+      allOf:
+        - { $ref: '#/components/schemas/AssistanceRequest' }
+        - type: object
+          required: [email, open, link]
+          properties:
+            email: { type: string }
+            company: { type: [string, 'null'] }
+            startedBy: { type: [string, 'null'] }
+            open: { type: boolean }
+            link: { type: string, description: '`rustdesk://connection/new/<id>`' }
     Problem:
       type: object
       description: RFC 9457 problem details, plus a stable machine-readable `code`.

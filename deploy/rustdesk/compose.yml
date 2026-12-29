@@ -1,0 +1,35 @@
+# Remote assistance server (RustDesk OSS: hbbs = IDs / rendezvous, hbbr = relay), DEPLOY.md « Assistance à distance ».
+# Installed as /opt/alex/rustdesk/compose.yml on the API's host. Host network (RustDesk needs UDP and real client
+# addresses); the host firewall opens 21115-21117/tcp and 21116/udp (deploy/rustdesk/nftables.conf).
+#
+# - `-k _`: the key pair is generated in ./data on first start (id_ed25519, id_ed25519.pub) and REQUIRED: hbbs refuses
+#   to connect, and hbbr to relay, a client without the public key. The public key goes to the API's .env
+#   (ALEX_ASSISTANCE_KEY): the Windows client is served named rustdesk-host=<host>,key=<key>.exe.
+# - Relay capped (Mb/s): a few hotline sessions, never the host's whole bandwidth if the key leaks.
+# - Sessions are end-to-end encrypted between the two computers: the relay only carries what it cannot read.
+services:
+  hbbr:
+    image: rustdesk/rustdesk-server:1.1.16
+    command: hbbr -k _
+    network_mode: host
+    volumes:
+      - ./data:/root
+    environment:
+      TOTAL_BANDWIDTH: "40"
+      SINGLE_BANDWIDTH: "8"
+      LIMIT_SPEED: "2"
+    restart: unless-stopped
+    mem_limit: 128m
+    cpus: 0.5
+
+  hbbs:
+    image: rustdesk/rustdesk-server:1.1.16
+    command: hbbs -k _ -r alex-app.fr:21117
+    network_mode: host
+    volumes:
+      - ./data:/root
+    depends_on:
+      - hbbr
+    restart: unless-stopped
+    mem_limit: 128m
+    cpus: 0.5

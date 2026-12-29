@@ -61,6 +61,7 @@ export const ICONS = {
   seal: `${circle(12, 9.5, 5.5)}M8.7 14.5 7.5 21l4.5-2 4.5 2-1.2-6.5`,
   copy: 'M9 9h10.5v10.5H9zM15 9V4.5H4.5V15H9',
   info: `${circle(12, 12, 8.5)}M12 8h.01M11.2 11.5H12V16h1.2`,
+  lifebuoy: `${circle(12, 12, 8.5)}${circle(12, 12, 3.5)}M6 6l3.5 3.5M14.5 14.5 18 18M18 6l-3.5 3.5M9.5 14.5 6 18`,
   alert: 'M12 4 3 19.5h18zM12 10v4m0 2.5h.01',
   target: `${circle(12, 12, 8.5)}${circle(12, 12, 4)}M12 3.5v3M12 17.5v3M3.5 12h3M17.5 12h3`,
   sliders: 'M4 8h10M18 8h2M4 16h4M12 16h8M14 5.5v5M8 13.5v5',

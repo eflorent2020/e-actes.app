@@ -164,6 +164,9 @@ final class MailTemplates {
                     "Trop de codes faux ont été saisis pour votre double authentification : elle est bloquée "
                             + "15 minutes.", "",
                     "Si ce n'était pas vous, changez votre mot de passe tout de suite.");
+            case ASSISTANCE_REQUESTED -> new Copy("Assistance à distance demandée",
+                    "{email} ({company}) demande une assistance à distance : « {reason} ». La demande attend une heure.",
+                    "Ouvrir les demandes", "Connectez-vous depuis la console, avec RustDesk installé sur votre poste.");
             case ADMIN_SENSITIVE_ACTION -> new Copy("Administration : action sensible",
                     "{actor} vient de faire une action sensible : {action}.", "",
                     "Le détail est dans le journal des actions d'administration.");
@@ -370,6 +373,9 @@ final class MailTemplates {
             case ADMIN_OTP_FAILURES -> new Copy("Two-factor authentication locked",
                     "Too many wrong codes were entered for your two-factor authentication: it is locked for 15 minutes.",
                     "", "If it was not you, change your password right away.");
+            case ASSISTANCE_REQUESTED -> new Copy("Remote assistance requested",
+                    "{email} ({company}) asks for remote assistance: \"{reason}\". The request waits one hour.",
+                    "Open the requests", "Connect from the console, with RustDesk installed on your computer.");
             case ADMIN_SENSITIVE_ACTION -> new Copy("Administration: sensitive action",
                     "{actor} just made a sensitive action: {action}.", "",
                     "The details are in the administration log.");

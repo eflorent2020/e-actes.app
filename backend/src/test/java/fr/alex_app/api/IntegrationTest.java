@@ -37,7 +37,10 @@ import jakarta.servlet.http.Cookie;
         "alex.billing.webhook-secret=whsec_test",
         "alex.billing.test.provider=fake",
         "alex.billing.test.webhook-secret=whsec_test_channel",
-        "alex.billing.master-key=" + IntegrationTest.OTP_MASTER_KEY })
+        "alex.billing.master-key=" + IntegrationTest.OTP_MASTER_KEY,
+        "alex.assistance.host=alex.test",
+        "alex.assistance.key=dGVzdGtleQ==",
+        "alex.assistance.client-file=/nonexistent/rustdesk.exe" })
 @AutoConfigureMockMvc
 public abstract class IntegrationTest {
 

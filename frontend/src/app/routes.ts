@@ -24,9 +24,11 @@
  *   /compte/achats       Commandes ponctuelles, retour de paiement ?commande= — écran d'attente
  *   /compte/factures     Factures et avoirs — écran d'attente
  *   /compte/assistant-ia Assistant IA : consommation, crédits, clés — écran d'attente
+ *   /compte/assistance   Assistance à distance : client RustDesk préréglé, demande de session
  *   /compte/supprimer?token=…   Le lien email de suppression du compte (POST au clic, sans session)
  *   /admin               Administration (gabarit pages/admin.page.ts : rôle ADMIN, second facteur) — cockpit
  *   /admin/securite      Second facteur de l'administrateur : inscription, codes de secours
+ *   /admin/assistance    Demandes d'assistance à distance : se connecter (RustDesk), terminer
  *   /admin/composants    Banc d'essai des composants de données (données fictives, hors menu)
  *   /tarifs              Page de vente : offres et prix (indexée, dans le menu)
  *   /compte/inscription  Création de compte, confirmation par email
@@ -60,10 +62,12 @@ export const ROUTES = {
   compteAchats: '/compte/achats',
   compteFactures: '/compte/factures',
   compteAssistantIa: '/compte/assistant-ia',
+  compteAssistance: '/compte/assistance',
   supprimer: '/compte/supprimer',
   tarifs: '/tarifs',
   admin: '/admin',
   adminSecurite: '/admin/securite',
+  adminAssistance: '/admin/assistance',
   adminComposants: '/admin/composants',
   connexion: '/compte/connexion',
   inscription: '/compte/inscription',

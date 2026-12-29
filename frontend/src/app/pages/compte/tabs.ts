@@ -16,6 +16,7 @@ export const ACCOUNT_TABS: readonly RouteTab[] = [
   { path: ROUTES.compteAppareils, label: 'Appareils', icon: 'laptop' },
   { path: ROUTES.compteSauvegardes, label: 'Sauvegardes', icon: 'cloud' },
   { path: ROUTES.compteSecurite, label: 'Sécurité', icon: 'lock' },
+  { path: ROUTES.compteAssistance, label: 'Aide', icon: 'lifebuoy' },
 ];
 
 /**
