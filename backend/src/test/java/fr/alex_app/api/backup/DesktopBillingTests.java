@@ -55,6 +55,16 @@ class DesktopBillingTests extends IntegrationTest {
     }
 
     @Test
+    void withoutABillingProfileTheAccountReadsEmpty() throws Exception {
+        String email = uniqueEmail();
+        registeredUser(email, "USER");
+        UUID user = jdbc.queryForObject("SELECT id FROM app_user WHERE email = ?", UUID.class, email);
+        BackupDevice d = new BackupDevice(issuer, grants, user, "USER");
+        mvc.perform(d.call(HttpMethod.GET, "/desktop/v1/account", ACCOUNT, "account:billing")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.email").value(email)).andExpect(jsonPath("$.billing").value(org.hamcrest.Matchers.nullValue()));
+    }
+
+    @Test
     void theDesktopAppWritesTheBillingIdentityTheSiteShows() throws Exception {
         String email = uniqueEmail();
         Cookie site = registeredUser(email, "USER");
@@ -65,6 +75,11 @@ class DesktopBillingTests extends IntegrationTest {
                 .content(BODY)).andExpect(status().isOk()).andExpect(jsonPath("$.siren").value("732829320"))
                 .andExpect(jsonPath("$.company").value("Cabinet Florent"));
         mvc.perform(get("/account").cookie(site)).andExpect(jsonPath("$.billing.siret").value("73282932000074"));
+        // and reads it back, with the account's email: a new vault is provisioned from it
+        mvc.perform(d.call(HttpMethod.GET, "/desktop/v1/account", ACCOUNT, "account:billing")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.email").value(email))
+                .andExpect(jsonPath("$.billing.address.postalCode").value("75007"))
+                .andExpect(jsonPath("$.billing.siret").value("73282932000074"));
 
         // same rules as the site: a wrong SIREN is refused
         mvc.perform(d.call(HttpMethod.PUT, "/desktop/v1/billing", ACCOUNT, "account:billing").contentType(MediaType.APPLICATION_JSON)

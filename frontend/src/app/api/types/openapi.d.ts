@@ -206,6 +206,27 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/desktop/v1/account': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * The account's email and billing identity, read by the desktop app
+     * @description A new vault provisions the default lawyer's note from it (raison sociale, address, SIRET, VAT number, email).
+     *     Same token as `PUT /desktop/v1/billing` (`https://api.alex-app.fr/account`, scope `account:billing`).
+     */
+    get: operations['getAccountFromDesktop'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/desktop/v1/billing': {
     parameters: {
       query?: never;
@@ -5319,6 +5340,41 @@ export interface operations {
       };
       400: components['responses']['ValidationError'];
       401: components['responses']['Unauthenticated'];
+    };
+  };
+  getAccountFromDesktop: {
+    parameters: {
+      query?: never;
+      header: {
+        /**
+         * @description DPoP proof of this request (RFC 9449): claims `jti`, `htm`, `htu` (this URL, without query), `iat` (within
+         *     60 s) and `ath` (base64url SHA-256 of the access token), signed by the key the token is bound to (`cnf.jkt`).
+         */
+        DPoP: components['parameters']['BackupDPoP'];
+        /**
+         * @description The plugin and the data formats it reads: `obsidian-plugin/<x.y.z>; formats=<min>-<max>`. Missing, malformed
+         *     or below the minimum version: 426 `CLIENT_TOO_OLD` on every backup route.
+         */
+        'X-Alex-Client': components['parameters']['AlexClient'];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The account, its billing profile null while never filled. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            /** Format: email */
+            email: string;
+            billing?: components['schemas']['BillingProfile'] | null;
+          };
+        };
+      };
     };
   };
   saveBillingFromDesktop: {
