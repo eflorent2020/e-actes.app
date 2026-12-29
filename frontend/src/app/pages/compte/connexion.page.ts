@@ -23,6 +23,7 @@ import { AuthService } from '../../auth/auth.service';
 import { applyServerErrors, authErrorMessage, hasCode, problemOf } from '../../auth/auth-errors';
 import { emailValidator, loginPasswordValidator, safeReturnUrl } from '../../auth/validators';
 import { ROUTES } from '../../routes';
+import { EaFocusFirstError } from '../../ui/focus-first-error';
 
 export const routeMeta: RouteMeta = {
   title: 'Connexion · alex-app.fr',
@@ -36,7 +37,16 @@ export const routeMeta: RouteMeta = {
 @Component({
   selector: 'ea-connexion',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, RouterLink, AuthShell, EaField, EaAlert, EaIcon, EaOtpCodeForm],
+  imports: [
+    EaFocusFirstError,
+    ReactiveFormsModule,
+    RouterLink,
+    AuthShell,
+    EaField,
+    EaAlert,
+    EaIcon,
+    EaOtpCodeForm,
+  ],
   template: `
     <ea-auth-shell eyebrow="Votre compte">
       <span heading>{{ auth.mfaPending() ? 'Code de l’application' : 'Connexion' }}</span>
@@ -66,7 +76,7 @@ export const routeMeta: RouteMeta = {
           (submitted)="verify($event)"
         />
       } @else {
-        <form class="form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+        <form eaFocusFirstError class="form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
           @if (error(); as message) {
             <ea-alert kind="error">{{ message }}</ea-alert>
           }

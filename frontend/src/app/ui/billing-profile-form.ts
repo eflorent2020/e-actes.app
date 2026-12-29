@@ -20,6 +20,7 @@ import {
 } from '../auth/validators';
 import { EaAlert } from './alert';
 import { EaField } from './field';
+import { EaFocusFirstError } from './focus-first-error';
 
 /**
  * Le formulaire de l'identité de facturation (raison sociale, adresse, SIREN, SIRET, TVA), écrit par
@@ -29,9 +30,9 @@ import { EaField } from './field';
 @Component({
   selector: 'ea-billing-profile-form',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, EaField, EaAlert],
+  imports: [EaFocusFirstError, ReactiveFormsModule, EaField, EaAlert],
   template: `
-    <form class="form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <form eaFocusFirstError class="form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
       @if (error(); as message) {
         <ea-alert kind="error">{{ message }}</ea-alert>
       }

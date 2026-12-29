@@ -11,6 +11,7 @@ import { AuthService } from '../../auth/auth.service';
 import { applyServerErrors, authErrorMessage } from '../../auth/auth-errors';
 import { emailValidator } from '../../auth/validators';
 import { ROUTES } from '../../routes';
+import { EaFocusFirstError } from '../../ui/focus-first-error';
 
 export const routeMeta: RouteMeta = {
   title: 'Mot de passe oublié · alex-app.fr',
@@ -30,7 +31,15 @@ export const routeMeta: RouteMeta = {
 @Component({
   selector: 'ea-mot-de-passe-oublie',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, RouterLink, AuthShell, EaField, EaAlert, EaIcon],
+  imports: [
+    EaFocusFirstError,
+    ReactiveFormsModule,
+    RouterLink,
+    AuthShell,
+    EaField,
+    EaAlert,
+    EaIcon,
+  ],
   template: `
     <ea-auth-shell eyebrow="Votre compte">
       <span heading>
@@ -79,7 +88,7 @@ export const routeMeta: RouteMeta = {
           </button>
         </div>
       } @else {
-        <form class="form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+        <form eaFocusFirstError class="form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
           @if (error(); as message) {
             <ea-alert kind="error">{{ message }}</ea-alert>
           }

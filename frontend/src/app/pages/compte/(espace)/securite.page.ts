@@ -25,6 +25,7 @@ import {
 import { EaAlert } from '../../../ui/alert';
 import { EaConfirmDialog } from '../../../ui/confirm-dialog';
 import { EaField } from '../../../ui/field';
+import { EaFocusFirstError } from '../../../ui/focus-first-error';
 
 export const routeMeta: RouteMeta = {
   title: 'Sécurité · Mon compte · alex-app.fr',
@@ -44,11 +45,26 @@ export const routeMeta: RouteMeta = {
 @Component({
   selector: 'ea-compte-securite',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, EaAlert, EaField, EaConfirmDialog, EaDate, EaError, EaSkeleton],
+  imports: [
+    EaFocusFirstError,
+    ReactiveFormsModule,
+    EaAlert,
+    EaField,
+    EaConfirmDialog,
+    EaDate,
+    EaError,
+    EaSkeleton,
+  ],
   template: `
     <section class="settings-block" aria-labelledby="pwd-title">
       <h2 id="pwd-title">Mot de passe</h2>
-      <form class="form" [formGroup]="password" (ngSubmit)="changePassword()" novalidate>
+      <form
+        eaFocusFirstError
+        class="form"
+        [formGroup]="password"
+        (ngSubmit)="changePassword()"
+        novalidate
+      >
         @if (pwdError(); as message) {
           <ea-alert kind="error">{{ message }}</ea-alert>
         }
@@ -152,7 +168,13 @@ export const routeMeta: RouteMeta = {
           </li>
         </ul>
         <p class="field__hint">Vos fichiers restent sur vos postes.</p>
-        <form class="form" [formGroup]="deletion" (ngSubmit)="askDeletion()" novalidate>
+        <form
+          eaFocusFirstError
+          class="form"
+          [formGroup]="deletion"
+          (ngSubmit)="askDeletion()"
+          novalidate
+        >
           @if (delError(); as message) {
             <ea-alert kind="error">{{ message }}</ea-alert>
           }

@@ -20,7 +20,7 @@ import { deviceLine, liveDevices } from '../auth/backup';
       @if (list.length) {
         <article class="card">
           <div class="card__icon"><ea-icon name="alert" [size]="22" /></div>
-          <h3>Appareil perdu ou volé ?</h3>
+          <h2>Appareil perdu ou volé ?</h2>
           <p>
             Retirez-le : il perd immédiatement l’accès, y compris aux sauvegardes et à sa clé de
             l’assistant IA, et les clés de la sauvegarde sont renouvelées par l’un de vos autres

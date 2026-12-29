@@ -15,6 +15,7 @@ import { EaAlert } from '../../ui/alert';
 import { EaField } from '../../ui/field';
 import { EaIcon } from '../../ui/icon';
 import { EaSecretOnce } from '../../ui/secret-once';
+import { EaFocusFirstError } from '../../ui/focus-first-error';
 
 export const routeMeta: RouteMeta = {
   title: 'Mon second facteur · Administration · alex-app.fr',
@@ -30,7 +31,7 @@ type Step = 'idle' | 'password' | 'scan' | 'codes';
 @Component({
   selector: 'ea-admin-securite',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, EaAlert, EaField, EaIcon, EaSecretOnce],
+  imports: [EaFocusFirstError, ReactiveFormsModule, EaAlert, EaField, EaIcon, EaSecretOnce],
   template: `
     <h1 class="admin__title">Mon second facteur</h1>
     <p class="field__hint">
@@ -51,7 +52,13 @@ type Step = 'idle' | 'password' | 'scan' | 'codes';
               status()?.enrolled ? 'Changer d’application' : 'Activer la double authentification'
             }}
           </h2>
-          <form class="form" [formGroup]="passwordForm" (ngSubmit)="enroll()" novalidate>
+          <form
+            eaFocusFirstError
+            class="form"
+            [formGroup]="passwordForm"
+            (ngSubmit)="enroll()"
+            novalidate
+          >
             <ea-field
               label="Votre mot de passe"
               id="otp-password"
@@ -93,7 +100,7 @@ type Step = 'idle' | 'password' | 'scan' | 'codes';
                 <p class="field__hint">
                   Ce secret expire le {{ stamp(e.expiresAt) }} s’il n’est pas confirmé.
                 </p>
-                <form class="form" (submit)="confirm($event)" novalidate>
+                <form eaFocusFirstError class="form" (submit)="confirm($event)" novalidate>
                   <label class="field">
                     <span class="field__label">Code affiché par l’application</span>
                     <input
