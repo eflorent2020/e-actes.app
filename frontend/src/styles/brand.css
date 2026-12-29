@@ -906,7 +906,7 @@ h2 em,
   text-align: center;
   font-family: var(--font-sans);
   font-size: 0.48rem;
-  color: #8a8398;
+  color: #625b70; /* 6,1:1 sur la feuille (#fbfaf7) */
 }
 
 .anon__dict span {

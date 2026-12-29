@@ -63,7 +63,8 @@ export const routeMeta: RouteMeta = {
             </h2>
             <p class="lede">
               Un assistant générique ignore vos conventions. L’application tient à jour, à la racine
-              du coffre, un fichier d’instructions que l’assistant lira avant toute chose. (AGENTS.md)
+              du coffre, un fichier d’instructions que l’assistant lira avant toute chose.
+              (AGENTS.md)
             </p>
             <ul class="feature__points">
               <li>
@@ -105,7 +106,7 @@ export const routeMeta: RouteMeta = {
               <figcaption class="code__bar">
                 AGENTS.md <span class="code__lang">extrait</span>
               </figcaption>
-              <pre><code>{{ agents }}</code></pre>
+              <pre tabindex="0" aria-label="Extrait d’AGENTS.md"><code>{{ agents }}</code></pre>
             </figure>
           </div>
         </div>

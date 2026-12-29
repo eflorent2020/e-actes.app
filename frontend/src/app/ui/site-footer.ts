@@ -49,13 +49,12 @@ import { ROUTES } from '../routes';
           }
         </div>
 
-        <ea-host-trust class="site-footer__trust" titleId="footer-trust-title" />
+        <ea-host-trust class="site-footer__trust" titleId="footer-trust-title" [region]="false" />
 
         <div class="site-footer__bottom">
           <a
             class="license-badge"
             [routerLink]="ROUTES.licence"
-            aria-label="Lire la licence GNU GPL v3 du code source"
           >
             <img
               src="/licence/gplv3.png"

@@ -195,7 +195,10 @@ export const routeMeta: RouteMeta = {
                       <figcaption class="code__bar">
                         {{ c.os }} <span class="code__lang">{{ c.shell }}</span>
                       </figcaption>
-                      <pre><code>{{ c.command }}</code></pre>
+                      <pre
+                        tabindex="0"
+                        [attr.aria-label]="'Commande pour ' + c.os"
+                      ><code>{{ c.command }}</code></pre>
                     </figure>
                   }
                   <p style="margin-top: 1rem">

@@ -20,13 +20,17 @@ import { SiteHeader } from './ui/site-header';
     main {
       flex: 1 1 auto;
     }
+    main:focus {
+      outline: none;
+    }
   `,
   template: `
-    <a class="skip-link" href="#contenu">Aller au contenu principal</a>
+    <!-- La page courante + #contenu : avec <base href="/">, « #contenu » seul menait à l'accueil. -->
+    <a class="skip-link" [href]="skipHref()" (click)="skip($event)">Aller au contenu principal</a>
     @if (!appScreen()) {
       <ea-site-header />
     }
-    <main id="contenu">
+    <main id="contenu" tabindex="-1">
       <router-outlet />
     </main>
     @if (!appScreen() && !console()) {
@@ -48,6 +52,17 @@ export class App {
     ),
     { initialValue: this.router.url },
   );
+
+  protected readonly skipHref = computed(() => this.url().split('#')[0].split('?')[0] + '#contenu');
+
+  /** Le contenu principal reçoit le focus (sans navigation du routeur) : la tabulation repart de là. */
+  protected skip(event: MouseEvent): void {
+    const main = document.getElementById('contenu');
+    if (!main) return;
+    event.preventDefault();
+    main.focus();
+    main.scrollIntoView();
+  }
 
   /** Écrans d'application (consentement de l'app de bureau) : sans l'en-tête ni le pied du site. */
   protected readonly appScreen = computed(() => this.url().startsWith('/autoriser'));

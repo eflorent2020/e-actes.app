@@ -33,7 +33,7 @@ interface TimeLine {
           <dt>taux_horaire</dt>
           <dd>{{ rate }} € HT</dd>
         </dl>
-        <div class="table-scroll">
+        <div class="table-scroll" tabindex="0" role="region" aria-label="Relevé de temps">
           <table class="bordereau timesheet">
             <thead>
               <tr>
