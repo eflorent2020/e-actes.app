@@ -217,8 +217,8 @@ export default class SecuritePage {
   protected readonly local = [
     'Dossiers, procédures, actes, pièces, délais, audiences, en notes Markdown.',
     'L’anonymisation : moteur embarqué, aucun appel réseau.',
-    'La conversion des courriels déposés en pièces (.eml, .msg).',
-    'Le calcul des délais, les rappels et l’agenda agenda.ics.',
+    'Les courriels déposés dans un dossier, dont les pièces jointes peuvent être rangées comme pièces du dossier.',
+    'Le calcul des délais, les rappels et l’export automatique dans votre calendrier habituel.',
   ];
 
   protected readonly egress = [

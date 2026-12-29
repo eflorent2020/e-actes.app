@@ -27,7 +27,7 @@ const FAQ = [
   },
   {
     q: 'Quel assistant IA est utilisé ?',
-    a: 'Deux possibilités. L’offre avec IA d’alex-app.fr donne accès aux modèles de Mistral AI, exécutés en Europe, sans compte à ouvrir chez un fournisseur : 20 € de crédits par mois sont inclus et le modèle utilisé est indiqué pour chaque requête. Vous pouvez aussi utiliser votre propre compte chez un fournisseur ; nous recommandons alors Mistral 5 Flash, hébergé dans l’Union européenne, avec la conservation nulle des échanges activée. Dans les deux cas, alex-app.fr prépare le contexte (règles du cabinet, organisation des dossiers, compétences) et limite ce que l’assistant peut lire et écrire.',
+    a: 'Deux possibilités. L’offre avec IA d’alex-app.fr donne accès aux modèles de Mistral AI, exécutés en Europe, sans compte à ouvrir chez un fournisseur : 20 € de crédits par mois sont inclus et le modèle utilisé est indiqué pour chaque requête. Vous pouvez aussi utiliser le fournisseur de votre choix, avec votre propre compte ; vérifiez alors où il héberge ses modèles et ce qu’il conserve de vos échanges. Dans les deux cas, alex-app.fr prépare le contexte (règles du cabinet, organisation des dossiers, compétences) et limite ce que l’assistant peut lire et écrire.',
   },
   {
     q: 'Faut-il créer un compte Alex ?',
@@ -35,7 +35,7 @@ const FAQ = [
   },
   {
     q: 'Sur quels systèmes fonctionne l’application ?',
-    a: 'Obsidian pour ordinateur, sous Windows, macOS et Linux. La synchronisation avec Outlook est réservée à Windows ; l’agenda .ics fonctionne partout.',
+    a: 'Obsidian pour ordinateur, sous Windows, macOS et Linux. La synchronisation avec Outlook est réservée à Windows ; l’export automatique dans votre calendrier habituel (Google, Apple, Outlook…) fonctionne partout.',
   },
 ];
 
@@ -117,10 +117,10 @@ export const routeMeta: RouteMeta = {
 
           <ul class="ticks" style="margin-top: 2rem">
             <li>
-              <ea-icon name="check" [size]="18" />
+              <ea-icon name="fire" [size]="18" class="ticks__hot" />
               <span
-                ><strong>Vos fichiers, sur votre disque</strong> : du Markdown, lisible dans vingt
-                ans.</span
+                ><strong class="ticks__hot">Vos fichiers, sur votre disque</strong> : du Markdown,
+                lisible dans vingt ans.</span
               >
             </li>
             <li>
@@ -451,7 +451,7 @@ export default class HomePage {
     {
       icon: 'bell',
       title: 'Rappels, agenda, Outlook',
-      text: 'Rappels à J-1 et le jour même, export agenda.ics, calendrier Outlook dédié sous Windows.',
+      text: 'Rappels à J-1 et le jour même, export automatique dans votre calendrier habituel, calendrier Outlook dédié sous Windows.',
     },
   ];
 

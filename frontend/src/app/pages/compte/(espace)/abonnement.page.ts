@@ -241,10 +241,6 @@ export const routeMeta: RouteMeta = {
       </section>
     } @else {
       <!-- Sans abonnement -->
-      <p>
-        Choisissez votre offre : 30 jours d’essai gratuit, sans engagement. Tout le détail sur
-        <a [routerLink]="ROUTES.tarifs">la page des offres</a>.
-      </p>
       @if (productsError(); as message) {
         <ea-error [message]="message" (retry)="loadProducts()" />
       }

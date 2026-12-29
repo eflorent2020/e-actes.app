@@ -387,6 +387,12 @@
   margin-block-start: 0.25rem;
 }
 
+/* La puce « brûlante » (accueil : vos fichiers, sur votre disque) : une touche de rouge. */
+.ticks li > ea-icon.ticks__hot,
+.ticks strong.ticks__hot {
+  color: var(--danger);
+}
+
 .ticks--cross li > ea-icon {
   color: var(--ink-3);
 }
@@ -1254,6 +1260,47 @@ table.compare thead th small {
   font-weight: 500;
   color: var(--ink-3);
   letter-spacing: 0.02em;
+}
+
+/* Paires libellé / valeur l'une sous l'autre (dans une carte étroite). */
+.kv.kv--stack {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.15rem;
+}
+
+.kv.kv--stack dd {
+  margin-block-end: 0.6rem;
+}
+
+/* Le choix du coffre de départ (/installation) : deux cartes, le bouton en bas. */
+.vault-choice {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+  margin-block-start: 1rem;
+}
+
+/* /installation : les étapes suivent « L'essentiel » sans grand vide. */
+.install-steps {
+  padding-block-start: 1rem;
+}
+
+.vault-choice .card {
+  display: flex;
+  flex-direction: column;
+}
+
+.vault-choice__title {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.vault-choice__title ea-icon {
+  color: var(--brand);
+}
+
+.vault-choice__action {
+  margin-block-start: auto;
+  padding-block-start: 1rem;
 }
 
 table.compare tbody th {
