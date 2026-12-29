@@ -61,6 +61,27 @@ export async function payTestSubscription({
   return ok(await stripe('POST', '/v1/subscriptions', form), 'subscription').id;
 }
 
+/**
+ * A one-off payment of `amount` cents with a test card, as the checkout page of an order would take it (the
+ * payment carries the order's id): the hosted page is hCaptcha-protected and not driven by the tests.
+ */
+export async function payOrder(customer, amount, orderId) {
+  const pi = ok(
+    await stripe('POST', '/v1/payment_intents', {
+      customer,
+      amount: String(amount),
+      currency: 'eur',
+      payment_method: await attachCard(customer),
+      confirm: 'true',
+      off_session: 'true',
+      'metadata[order_id]': orderId,
+    }),
+    'payment intent',
+  );
+  if (pi.status !== 'succeeded') throw new Error(`payment ${pi.id}: ${pi.status}`);
+  return pi.id;
+}
+
 /** The card the subscription is charged with from now on. */
 export async function setDefaultCard(customer, subscription, pm) {
   ok(
