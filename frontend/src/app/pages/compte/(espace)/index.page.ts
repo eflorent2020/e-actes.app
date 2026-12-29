@@ -88,7 +88,7 @@ export const routeMeta: RouteMeta = {
               }
             </p>
           } @else {
-            <p class="stat__line"><a [routerLink]="ROUTES.offres">Découvrir les offres</a></p>
+            <p class="stat__line"><a [routerLink]="ROUTES.tarifs">Découvrir les offres</a></p>
           }
         </ea-stat>
       }

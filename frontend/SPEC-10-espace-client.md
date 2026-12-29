@@ -75,7 +75,7 @@ chargement et d'erreur (une tuile en erreur n'empêche pas les autres).
 ### 3.1 Sans abonnement
 
 Présentation compacte des **deux offres** de la famille BASE (`GET /account/billing/products`, champ `eligible`
-et raison) avec le bouton « Essayer 90 jours » ou « Souscrire », plus un lien vers la page complète `/offres`.
+et raison) avec le bouton « Essayer 90 jours » ou « Souscrire », plus un lien vers la page complète `/tarifs`.
 
 ### 3.2 Avec abonnement
 
@@ -104,7 +104,7 @@ et raison) avec le bouton « Essayer 90 jours » ou « Souscrire », plus un lie
 
 ### 3.4 Souscrire (parcours)
 
-1. Choix de l'offre (ici ou sur `/offres`) → si le profil de facturation manque : formulaire **dans le flux**
+1. Choix de l'offre (ici ou sur `/tarifs`) → si le profil de facturation manque : formulaire **dans le flux**
    (même composant que `/compte/profil`), puis retour automatique au choix.
 2. Récapitulatif : offre, prix HT/TTC, essai 90 jours, « Carte demandée, aucun prélèvement avant le {date} »,
    rappel des CGV (case à cocher), mention « Un essai par cabinet (SIREN) ».
@@ -287,7 +287,7 @@ factures »). Paramètre `?retour=` pour revenir au parcours d'achat.
 
 ---
 
-## 10. Page de vente (`/offres`, publique)
+## 10. Page de vente (`/tarifs`, publique)
 
 - Données : `GET /billing/catalog` (public, sans session, aucune donnée interne). Pré-rendue avec une copie des offres
   au build **et** rafraîchie au chargement (prix à jour).
@@ -310,8 +310,8 @@ factures »). Paramètre `?retour=` pour revenir au parcours d'achat.
 | `PUT /account/password`, `POST /account/deletion`, `POST /account/deletion/confirm` | Sécurité, `/compte/supprimer` |
 | `GET/DELETE /account/devices` | Appareils |
 | `GET /account/backup`, confirmations, quarantaine | Sauvegardes |
-| `GET /billing/catalog` | `/offres` |
-| `GET /account/billing/products`, `POST …/checkout` | Abonnement, Crédits, `/offres` |
+| `GET /billing/catalog` | `/tarifs` |
+| `GET /account/billing/products`, `POST …/checkout` | Abonnement, Crédits, `/tarifs` |
 | `GET /account/billing/orders`, `…/{id}` | Achats, retours de paiement |
 | `GET /account/billing/subscriptions`, `POST …/{id}/change`, `DELETE …/{id}/pending-change`, `POST /account/billing/portal` | Abonnement |
 | `GET /account/billing/invoices`, `…/{id}.pdf` | Factures |

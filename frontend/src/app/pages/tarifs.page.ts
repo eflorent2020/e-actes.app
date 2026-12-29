@@ -16,20 +16,20 @@ import { BillingApi } from '../api/billing.api';
 import type { PublicProduct } from '../api/types';
 import { AuthService } from '../auth/auth.service';
 import { pageMeta } from '../content/page-meta';
-import { CATALOG_SNAPSHOT, OFFER_FEATURES } from '../content/offres';
+import { CATALOG_SNAPSHOT, OFFER_FEATURES } from '../content/tarifs';
 import { ROUTES } from '../routes';
 import { EaIcon } from '../ui/icon';
 import { PageHero } from '../ui/page-hero';
 import { EaMoney } from '../ui/data/display';
 import { EaTestPayments } from '../ui/test-payments';
 
-const TITLE = 'Offres · alex-app.fr';
+const TITLE = 'Tarifs · alex-app.fr';
 const DESCRIPTION =
-  'Les offres alex-app.fr pour les cabinets d’avocats : OCR, outils juridiques, sauvegarde chiffrée et assistant IA. 90 jours d’essai gratuit.';
+  'Tarifs d’alex-app.fr pour les cabinets d’avocats : OCR, outils juridiques, sauvegarde chiffrée et assistant IA, dès 19 € HT par mois. 90 jours d’essai gratuit.';
 
 export const routeMeta: RouteMeta = {
   title: TITLE,
-  meta: pageMeta(TITLE, DESCRIPTION, ROUTES.offres),
+  meta: pageMeta(TITLE, DESCRIPTION, ROUTES.tarifs),
 };
 
 /**
@@ -38,7 +38,7 @@ export const routeMeta: RouteMeta = {
  * catalogue, rafraîchie au chargement. Paiements fermés : « Être prévenu de l'ouverture » au lieu de souscrire.
  */
 @Component({
-  selector: 'ea-offres',
+  selector: 'ea-tarifs',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [RouterLink, PageHero, EaIcon, EaMoney, EaTestPayments],
   template: `

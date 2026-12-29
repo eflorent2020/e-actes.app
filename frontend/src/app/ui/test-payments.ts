@@ -4,7 +4,7 @@ import { EaAlert } from './alert';
 
 /**
  * Bandeau des testeurs de la facturation (MODOP-Stripe.md) : ce compte paie sur le canal de test de Stripe.
- * Affiché par /offres, /compte/abonnement et le parcours d'achat quand `GET /account/billing/status` dit `testMode`.
+ * Affiché par /tarifs, /compte/abonnement et le parcours d'achat quand `GET /account/billing/status` dit `testMode`.
  */
 @Component({
   selector: 'ea-test-payments',

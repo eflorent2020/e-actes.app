@@ -1,7 +1,7 @@
 import type { PublicProduct } from '../api/types';
 
 /**
- * Copie du catalogue public (GET /billing/catalog de production, 28/12/2026) : `/offres` est pré-rendue avec elle,
+ * Copie du catalogue public (GET /billing/catalog de production, 28/12/2026) : `/tarifs` est pré-rendue avec elle,
  * puis rafraîchie au chargement (les prix à jour viennent toujours de l'API). Les identifiants de prix diffèrent
  * d'un environnement à l'autre : on ne s'en sert jamais pour payer (le parcours relit les produits du compte).
  * À mettre à jour quand le catalogue change.

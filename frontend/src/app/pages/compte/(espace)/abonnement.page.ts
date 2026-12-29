@@ -247,7 +247,7 @@ export const routeMeta: RouteMeta = {
       <!-- Sans abonnement -->
       <p>
         Choisissez votre offre : 90 jours d’essai gratuit, sans engagement. Tout le détail sur
-        <a [routerLink]="ROUTES.offres">la page des offres</a>.
+        <a [routerLink]="ROUTES.tarifs">la page des offres</a>.
       </p>
       @if (productsError(); as message) {
         <ea-error [message]="message" (retry)="loadProducts()" />
@@ -306,7 +306,7 @@ export default class AbonnementPage implements OnInit {
   /** ?abonnement=<id> : retour du prestataire après une souscription ; ?annule=1 : paiement interrompu. */
   readonly abonnement = input<string>('');
   readonly annule = input<string>('');
-  /** ?offre=<code>&essai=0|1 : l'offre choisie sur /offres, dont le parcours s'ouvre directement. */
+  /** ?offre=<code>&essai=0|1 : l'offre choisie sur /tarifs, dont le parcours s'ouvre directement. */
   readonly offre = input<string>('');
   readonly essai = input<string>('');
 
@@ -413,7 +413,7 @@ export default class AbonnementPage implements OnInit {
     this.billing.products().subscribe({
       next: (list) => {
         this.products.set(list);
-        // Offre choisie sur /offres : son parcours s'ouvre, s'il n'y a pas déjà d'abonnement.
+        // Offre choisie sur /tarifs : son parcours s'ouvre, s'il n'y a pas déjà d'abonnement.
         const chosen = list.find((p) => p.product?.code === this.offre() && p.eligible);
         if (chosen && !this.subscription() && !this.disabled()) this.buying.set(chosen);
       },

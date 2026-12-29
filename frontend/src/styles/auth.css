@@ -1989,7 +1989,7 @@ a.admin__link:focus-visible {
   justify-self: start;
 }
 
-/* Page de vente /offres (SPEC-10-espace-client.md §10) */
+/* Page de vente /tarifs (SPEC-10-espace-client.md §10) */
 .offers-trial {
   margin-block-end: 1.5rem;
 }

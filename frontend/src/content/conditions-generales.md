@@ -56,7 +56,7 @@ La gestion des dossiers, l’anonymisation, les délais, l’agenda et la factur
 | Cabinet — IA Essentiel | l’Offre sans IA et l’assistant IA alex-app.fr, avec 20 € HT de Crédits IA inclus par mois | 49,00 € HT par mois (58,80 € TTC) |
 | Recharge de Crédits IA | 50 € HT de Crédits IA, valables douze mois, réservée à l’Offre IA Essentiel | 50,00 € HT (60,00 € TTC), achat ponctuel |
 
-Le contenu et le prix de chaque Offre sont présentés sur la page [Offres](/offres) et dans le Compte. Le récapitulatif affiché avant le paiement fait foi.
+Le contenu et le prix de chaque Offre sont présentés sur la page [Tarifs](/tarifs) et dans le Compte. Le récapitulatif affiché avant le paiement fait foi.
 
 **3.3. Prérequis techniques.** L’utilisation des Services suppose un ordinateur sous Windows, macOS ou Linux, le logiciel Obsidian, une connexion internet et un navigateur récent pour le Compte. L’assistant IA suppose un client compatible avec l’interface de l’Éditeur (Copilot pour Obsidian notamment). Le Client s’assure que son équipement remplit ces conditions, et que ses postes sont protégés (chiffrement du disque, mises à jour de sécurité).
 
