@@ -108,6 +108,9 @@ public class CustomerSync {
             m.put("company", b.company());
             m.put("address", b.address());
             m.put("siren", b.siren());
+            if (b.siret() != null) {
+                m.put("siret", b.siret());
+            }
             if (b.vatNumber() != null) {
                 m.put("vatNumber", b.vatNumber());
             }
