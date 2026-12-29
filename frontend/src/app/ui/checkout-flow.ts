@@ -19,6 +19,7 @@ import { TERMS_VERSION } from '../content/site';
 import { ROUTES } from '../routes';
 import { EaAlert } from './alert';
 import { EaBillingProfileForm } from './billing-profile-form';
+import { EaOfferCard } from './offer-card';
 import { dateShort, moneyCents } from './data/format';
 
 /**
@@ -29,10 +30,13 @@ import { dateShort, moneyCents } from './data/format';
 @Component({
   selector: 'ea-checkout-flow',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, EaAlert, EaBillingProfileForm],
+  imports: [RouterLink, EaAlert, EaBillingProfileForm, EaOfferCard],
   template: `
-    <section class="checkout" aria-labelledby="checkout-title">
-      <h2 id="checkout-title">{{ name() }}</h2>
+    <section class="checkout" [attr.aria-label]="'Souscrire : ' + name()">
+      @if (product().product; as offer) {
+        <!-- L'offre choisie, présentée comme dans le choix des offres. -->
+        <ea-offer-card class="checkout__offer" [product]="offer" [level]="2" />
+      }
       @if (needsProfile()) {
         <p class="field__hint">
           Avant tout achat, renseignez l’identité de facturation de votre cabinet (vente entre
@@ -44,22 +48,16 @@ import { dateShort, moneyCents } from './data/format';
           (saved)="profileSaved.set(true)"
         />
       } @else {
-        <dl class="checkout__recap">
-          <dt>Offre</dt>
-          <dd>{{ name() }}</dd>
-          <dt>Prix</dt>
-          <dd>
-            <strong>{{ ht() }}</strong> · {{ ttc() }}{{ interval() }}
-          </dd>
-          @if (withTrial()) {
+        @if (withTrial()) {
+          <dl class="checkout__recap">
             <dt>Essai</dt>
             <dd>
               {{ trialDays() }} jours gratuits. Carte demandée,
               <strong>aucun prélèvement avant le {{ trialEnd() }}</strong> ; résiliable à tout
               moment pendant l’essai. Un essai par cabinet (SIREN).
             </dd>
-          }
-        </dl>
+          </dl>
+        }
         @if (error(); as message) {
           <ea-alert kind="error">
             {{ message }}
@@ -133,15 +131,7 @@ export class EaCheckoutFlow {
   );
   protected readonly trialDays = computed(() => this.price()?.trialDays ?? 0);
   protected readonly withTrial = computed(() => this.trial() && this.trialDays() > 0);
-  protected readonly ht = computed(() => moneyCents(this.price()?.amountHtCents ?? 0, 'HT'));
   protected readonly ttc = computed(() => moneyCents(this.price()?.amountTtcCents ?? 0, 'TTC'));
-  protected readonly interval = computed(() =>
-    this.price()?.billingInterval === 'MONTH'
-      ? ' par mois'
-      : this.price()?.billingInterval === 'YEAR'
-        ? ' par an'
-        : '',
-  );
   protected readonly trialEnd = computed(() =>
     dateShort(new Date(Date.now() + this.trialDays() * 86_400_000).toISOString()),
   );

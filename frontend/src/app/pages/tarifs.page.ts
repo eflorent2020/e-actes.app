@@ -16,20 +16,31 @@ import { BillingApi } from '../api/billing.api';
 import type { PublicProduct } from '../api/types';
 import { AuthService } from '../auth/auth.service';
 import { pageMeta } from '../content/page-meta';
-import { CATALOG_SNAPSHOT } from '../content/tarifs';
+import { CATALOG_SNAPSHOT, offersJsonLd } from '../content/tarifs';
 import { ROUTES } from '../routes';
 import { EaHostTrust } from '../ui/host-trust';
 import { EaOfferCard } from '../ui/offer-card';
 import { PageHero } from '../ui/page-hero';
 import { EaTestPayments } from '../ui/test-payments';
 
-const TITLE = 'Tarifs · alex-app.fr';
+const TITLE = 'Tarifs du logiciel pour cabinets d’avocats · alex-app.fr';
 const DESCRIPTION =
   'Tarifs d’alex-app.fr pour les cabinets d’avocats : OCR, outils juridiques, sauvegarde chiffrée et assistant IA, dès 19 € HT par mois. 30 jours d’essai gratuit.';
 
 export const routeMeta: RouteMeta = {
   title: TITLE,
   meta: pageMeta(TITLE, DESCRIPTION, ROUTES.tarifs),
+  jsonLd: [
+    {
+      '@context': 'https://schema.org',
+      '@type': 'SoftwareApplication',
+      name: 'alex-app.fr',
+      applicationCategory: 'BusinessApplication',
+      operatingSystem: 'Windows, macOS, Linux (Obsidian desktop)',
+      url: 'https://www.alex-app.fr/tarifs',
+      offers: offersJsonLd(CATALOG_SNAPSHOT),
+    },
+  ],
 };
 
 /**

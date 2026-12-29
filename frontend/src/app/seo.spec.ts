@@ -71,12 +71,12 @@ describe('sitemap', () => {
     for (const route of sitemapRoutes()) expect(PRERENDER_ROUTES).toContain(route);
   });
 
-  it('produit un urlset avec un loc et un lastmod par route', () => {
+  it('produit un urlset avec un loc par route, sans lastmod (date de build non fiable)', () => {
     const routes = sitemapRoutes();
-    const xml = sitemapXml(routes, '2026-12-26');
+    const xml = sitemapXml(routes);
     expect(xml).toContain('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">');
     expect(xml.match(/<loc>/g)?.length).toBe(routes.length);
-    expect(xml.match(/<lastmod>2026-12-26<\/lastmod>/g)?.length).toBe(routes.length);
+    expect(xml).not.toContain('<lastmod>');
     expect(xml).toContain(`<loc>${SITE_URL}/</loc>`);
     expect(xml).not.toContain('/compte');
     expect(xml).not.toContain('/autoriser');

@@ -9,7 +9,7 @@ import { ROUTES } from '../routes';
 
 const TITLE = 'Conditions générales d’utilisation et de vente · alex-app.fr';
 const DESCRIPTION =
-  'Conditions générales d’utilisation et de vente d’alex-app.fr, réservées aux avocats : offres, prix, abonnement, renouvellement, résiliation, remboursement, support.';
+  'Conditions générales d’alex-app.fr, réservées aux avocats : offres, prix, abonnement, essai, résiliation, remboursement et support.';
 
 export const routeMeta: RouteMeta = {
   title: TITLE,

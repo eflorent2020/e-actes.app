@@ -10,10 +10,11 @@ import { linkifyBrand } from '../ui/link';
 import { LINKS, SITE } from '../content/site';
 import { pageMeta } from '../content/page-meta';
 import { ROUTES, SITE_URL } from '../routes';
+import { CATALOG_SNAPSHOT, offersJsonLd } from '../content/tarifs';
 
-const TITLE = 'alex-app.fr · L’IA au cabinet, sans lever le secret';
+const TITLE = 'Logiciel pour cabinets d’avocats avec IA juridique · alex-app.fr';
 const DESCRIPTION =
-  'Application pour avocats : gestion du cabinet sur votre disque, assistant IA sur copies anonymisées. Le secret professionnel, par construction.';
+  'Logiciel de gestion du cabinet d’avocats : dossiers sur votre poste, IA juridique sur copies anonymisées, modèles Mistral en Europe, hébergement en France.';
 
 /** Questions visibles de la page : le JSON-LD FAQPage doit refléter exactement ce contenu. */
 const FAQ = [
@@ -27,7 +28,7 @@ const FAQ = [
   },
   {
     q: 'Quel assistant IA est utilisé ?',
-    a: 'Deux possibilités. L’offre avec IA d’alex-app.fr donne accès aux modèles de Mistral AI, exécutés en Europe, sans compte à ouvrir chez un fournisseur : 20 € de crédits par mois sont inclus et le modèle utilisé est indiqué pour chaque requête. Vous pouvez aussi utiliser votre propre compte chez un fournisseur ; nous recommandons alors Mistral 5 Flash, hébergé dans l’Union européenne, avec la conservation nulle des échanges activée. Dans les deux cas, alex-app.fr prépare le contexte (règles du cabinet, organisation des dossiers, compétences) et limite ce que l’assistant peut lire et écrire.',
+    a: 'Deux possibilités. L’offre avec IA d’alex-app.fr donne accès aux modèles de Mistral AI, exécutés en Europe, sans compte à ouvrir chez un fournisseur : 20 € de crédits par mois sont inclus et le modèle utilisé est indiqué pour chaque requête. Vous pouvez aussi utiliser le fournisseur de votre choix, avec votre propre compte ; vérifiez alors où il héberge ses modèles et ce qu’il conserve de vos échanges. Dans les deux cas, alex-app.fr prépare le contexte (règles du cabinet, organisation des dossiers, compétences) et limite ce que l’assistant peut lire et écrire.',
   },
   {
     q: 'Faut-il créer un compte Alex ?',
@@ -35,7 +36,7 @@ const FAQ = [
   },
   {
     q: 'Sur quels systèmes fonctionne l’application ?',
-    a: 'Obsidian pour ordinateur, sous Windows, macOS et Linux. La synchronisation avec Outlook est réservée à Windows ; l’agenda .ics fonctionne partout.',
+    a: 'Obsidian pour ordinateur, sous Windows, macOS et Linux. La synchronisation avec Outlook est réservée à Windows ; l’export automatique dans votre calendrier habituel (Google, Apple, Outlook…) fonctionne partout.',
   },
 ];
 
@@ -54,8 +55,8 @@ export const routeMeta: RouteMeta = {
       license: 'https://www.gnu.org/licenses/gpl-3.0.html',
       inLanguage: 'fr',
       downloadUrl: LINKS.release,
-      screenshot: `${SITE_URL}/brand/og-image.png`,
-      isAccessibleForFree: true,
+      screenshot: `${SITE_URL}/brand/og-image.jpg`,
+      offers: offersJsonLd(CATALOG_SNAPSHOT),
     },
     {
       '@context': 'https://schema.org',
@@ -100,9 +101,9 @@ export const routeMeta: RouteMeta = {
           </span>
           <h1>L’IA au cabinet, <em>sans lever le secret.</em></h1>
           <p class="lede">
-            Vos dossiers restent des fichiers sur votre disque. L’assistant IA ne lit qu’une copie
-            où chaque nom de personne est remplacé par un jeton. Mais ce n’est pas tout, Alex en
-            fait beaucoup plus ...
+            Le logiciel des cabinets d’avocats où vos dossiers restent des fichiers sur votre
+            disque. L’IA juridique ne lit qu’une copie où chaque nom de personne est remplacé par un
+            jeton. Mais ce n’est pas tout, Alex en fait beaucoup plus ...
           </p>
 
           <div class="cluster" style="margin-top: 1.75rem">
@@ -117,10 +118,10 @@ export const routeMeta: RouteMeta = {
 
           <ul class="ticks" style="margin-top: 2rem">
             <li>
-              <ea-icon name="check" [size]="18" />
+              <ea-icon name="fire" [size]="18" class="ticks__hot" />
               <span
-                ><strong>Vos fichiers, sur votre disque</strong> : du Markdown, lisible dans vingt
-                ans.</span
+                ><strong class="ticks__hot">Vos fichiers, sur votre disque</strong> : du Markdown,
+                lisible dans vingt ans.</span
               >
             </li>
             <li>
@@ -451,7 +452,7 @@ export default class HomePage {
     {
       icon: 'bell',
       title: 'Rappels, agenda, Outlook',
-      text: 'Rappels à J-1 et le jour même, export agenda.ics, calendrier Outlook dédié sous Windows.',
+      text: 'Rappels à J-1 et le jour même, export automatique dans votre calendrier habituel, calendrier Outlook dédié sous Windows.',
     },
   ];
 

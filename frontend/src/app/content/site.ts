@@ -21,8 +21,6 @@ export const LINKS = {
   starterVaultAccessible:
     'https://github.com/eflorent2020/e-actes-obsidian-plugin/releases/latest/download/alex-coffre-accessible.zip',
   obsidianDownload: 'https://obsidian.md/download',
-  claudeCode: 'https://code.claude.com/docs/en/setup',
-  mistralConsole: 'https://console.mistral.ai',
   code: 'https://github.com/eflorent2020/e-actes-obsidian-plugin',
   obsidian: 'https://obsidian.md',
   copilot: 'https://github.com/logancyang/obsidian-copilot',

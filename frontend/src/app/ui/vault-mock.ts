@@ -83,7 +83,8 @@ import { EaIcon } from './icon';
           <p class="vault__body">
             Échéance reportée au <strong>premier jour ouvrable</strong> (art. 642 CPC). Date
             calculée, marquée <strong>à vérifier</strong> tant qu’un avocat ne l’a pas confirmée.
-            Elle part dans <code>agenda.ics</code> et le calendrier Outlook du cabinet.
+            Elle part automatiquement dans votre calendrier habituel et le calendrier Outlook du
+            cabinet.
           </p>
         </div>
       </div>

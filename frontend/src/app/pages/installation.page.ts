@@ -12,9 +12,9 @@ import { ROUTES } from '../routes';
 /**
  * Installation pas à pas : la référence (INSTALL.md du dépôt du plugin renvoie ici, sans contenu propre).
  */
-const TITLE = 'Installer alex-app.fr · alex-app.fr';
+const TITLE = 'Installer le logiciel du cabinet d’avocats · alex-app.fr';
 const DESCRIPTION =
-  'Installer alex-app.fr en une vingtaine de minutes : Obsidian, le coffre de départ à télécharger, où le ranger, la configuration du cabinet et l’assistant IA.';
+  'Installer le logiciel du cabinet d’avocats en une vingtaine de minutes : compte, Obsidian, coffre de départ (standard ou accessible) et assistant IA.';
 
 export const routeMeta: RouteMeta = {
   title: TITLE,
@@ -29,13 +29,26 @@ export const routeMeta: RouteMeta = {
     <ea-page-hero eyebrow="Installation">
       <span heading>Installer alex-app.fr, <em>en une vingtaine de minutes</em></span>
       <span lede>
-        Un compte alex-app.fr, puis Obsidian et le coffre du cabinet. Aucune connaissance technique
-        n’est nécessaire, sauf pour l’assistant IA facultatif (une commande à copier-coller).
-        Ordinateur Windows, macOS ou Linux.
+        Un compte alex-app.fr, puis Obsidian et le coffre du cabinet, étape par étape.
       </span>
     </ea-page-hero>
 
-    <section class="section">
+    <section class="section section--tight" aria-labelledby="essentiel-h">
+      <div class="wrap">
+        <h2 id="essentiel-h" class="section-title">L’essentiel avant de commencer</h2>
+        <div class="grid grid--4">
+          @for (e of essentials; track e.title) {
+            <article class="card">
+              <div class="card__icon"><ea-icon [name]="e.icon" [size]="22" /></div>
+              <h3>{{ e.title }}</h3>
+              <p>{{ e.text }}</p>
+            </article>
+          }
+        </div>
+      </div>
+    </section>
+
+    <section class="section install-steps">
       <div class="wrap">
         <div class="grid grid--sidebar grid--sidebar--reverse">
           <div>
@@ -82,30 +95,55 @@ export const routeMeta: RouteMeta = {
                     <strong>Templater</strong> pour les modèles d’actes, <strong>Copilot</strong>,
                     l’interface de travail avec l’assistant IA.
                   </p>
-                  <p style="margin-top: 1rem">
-                    <a class="btn btn--primary" [href]="links.starterVault" rel="noopener">
-                      <ea-icon name="download" [size]="17" /> Télécharger alex-coffre.zip
-                    </a>
-                  </p>
-                  <p style="margin-top: 1.25rem">
-                    <strong>Vous naviguez au clavier ou avec un lecteur d’écran ?</strong> Prenez la
-                    version accessible : le même coffre, avec en plus
-                    <a
-                      href="https://community.obsidian.md/plugins/accessibility-enhancer"
-                      rel="noopener"
-                      >Accessibility Enhancer</a
-                    >, qui complète l’interface d’Obsidian (navigation au clavier, noms et rôles des
-                    éléments pour les lecteurs d’écran, focus visible, animations réduites).
-                  </p>
-                  <p style="margin-top: 0.75rem">
-                    <a
-                      class="btn btn--secondary"
-                      [href]="links.starterVaultAccessible"
-                      rel="noopener"
-                    >
-                      <ea-icon name="download" [size]="17" /> Télécharger alex-coffre-accessible.zip
-                    </a>
-                  </p>
+                  <div class="grid grid--2 vault-choice">
+                    <article class="card card--accent">
+                      <h3>Coffre standard</h3>
+                      <p><strong>Pour qui</strong> : la plupart des cabinets.</p>
+                      <ul class="card__list">
+                        <li>
+                          <ea-icon name="check" [size]="16" /><span
+                            >alex-app.fr, Templater, Copilot</span
+                          >
+                        </li>
+                      </ul>
+                      <p class="vault-choice__action">
+                        <a class="btn btn--primary" [href]="links.starterVault" rel="noopener">
+                          <ea-icon name="download" [size]="17" /> alex-coffre.zip
+                        </a>
+                      </p>
+                    </article>
+                    <article class="card">
+                      <h3 class="vault-choice__title">
+                        <ea-icon name="wheelchair" [size]="20" /> Accessible
+                      </h3>
+                      <p><strong>Pour qui</strong> : navigation au clavier, lecteur d’écran.</p>
+                      <ul class="card__list">
+                        <li>
+                          <ea-icon name="check" [size]="16" /><span>Tout le coffre standard</span>
+                        </li>
+                        <li>
+                          <ea-icon name="plus" [size]="16" /><span
+                            ><a
+                              href="https://community.obsidian.md/plugins/accessibility-enhancer"
+                              rel="noopener"
+                              >Accessibility Enhancer</a
+                            >
+                            : clavier, rôles et noms des éléments, focus visible, animations
+                            réduites dans Obsidian</span
+                          >
+                        </li>
+                      </ul>
+                      <p class="vault-choice__action">
+                        <a
+                          class="btn btn--secondary"
+                          [href]="links.starterVaultAccessible"
+                          rel="noopener"
+                        >
+                          <ea-icon name="download" [size]="17" /> alex-coffre-accessible.zip
+                        </a>
+                      </p>
+                    </article>
+                  </div>
                   <p class="field__hint">
                     Toutes les versions :
                     <a [href]="links.release" rel="noopener">page des versions sur GitHub</a>.
@@ -178,7 +216,7 @@ export const routeMeta: RouteMeta = {
               </li>
               <li>
                 <div>
-                  <h2>L’assistant IA, facultatif</h2>
+                  <h2>L’assistant IA</h2>
                   <p>
                     L’interface de travail avec l’assistant IA, déjà dans le coffre, l’aide à
                     rédiger et à rechercher (Légifrance, Judilibre). Le modèle qui lui répond peut
@@ -187,6 +225,19 @@ export const routeMeta: RouteMeta = {
                       >Comparer les deux voies</a
                     >.
                   </p>
+                  <div class="grid grid--2 vault-choice">
+                    @for (a of aiWays; track a.way) {
+                      <article class="card">
+                        <h3>{{ a.way }}</h3>
+                        <dl class="kv kv--stack">
+                          <dt>Compte à ouvrir</dt>
+                          <dd>{{ a.account }}</dd>
+                          <dt>Modèles</dt>
+                          <dd>{{ a.models }}</dd>
+                        </dl>
+                      </article>
+                    }
+                  </div>
                   <p style="margin-top: 1rem">
                     <strong>Avec l’offre avec IA d’alex-app.fr</strong> : modèles de Mistral AI
                     exécutés en Europe, sans compte à ouvrir chez un fournisseur. Créez une clé dans
@@ -194,36 +245,14 @@ export const routeMeta: RouteMeta = {
                     indiquée sur cette page.
                   </p>
                   <p style="margin-top: 1rem">
-                    <strong>Avec votre propre fournisseur</strong> : nous recommandons Mistral 5
-                    Flash, hébergé dans l’Union européenne, avec la conservation nulle des échanges
-                    activée. Créez une clé d’accès pour le cabinet sur la
-                    <a [href]="links.mistralConsole" rel="noopener">console de Mistral AI</a>, puis,
-                    à l’étape « Assistant IA » de la configuration, suivez la liste de vérification
-                    : clé collée dans les réglages de l’assistant, modèle Mistral 5 Flash, connexion
-                    aux outils juridiques. À la première ouverture, l’assistant propose d’installer
-                    un complément : acceptez. Tout autre fournisseur compatible (un hébergeur
-                    européen, par exemple) se règle de la même façon, avec son adresse et sa clé.
-                  </p>
-                  <p style="margin-top: 1rem">
-                    <strong>Ou Claude</strong>, d’Anthropic, avec votre compte Claude (abonnement
-                    Pro ou Max). Choisissez « Claude » à l’étape « Assistant IA », puis installez le
-                    programme de Claude :
-                  </p>
-                  @for (c of claudeInstall; track c.os) {
-                    <figure class="code" style="margin-top: 1rem">
-                      <figcaption class="code__bar">
-                        {{ c.os }} <span class="code__lang">{{ c.shell }}</span>
-                      </figcaption>
-                      <pre
-                        tabindex="0"
-                        [attr.aria-label]="'Commande pour ' + c.os"
-                      ><code>{{ c.command }}</code></pre>
-                    </figure>
-                  }
-                  <p style="margin-top: 1rem">
-                    Redémarrez ensuite Obsidian et connectez votre compte Claude depuis les réglages
-                    de l’assistant (Réglages → Copilot → Agents → Claude).
-                    <a [href]="links.claudeCode" rel="noopener">Documentation de Claude Code</a>.
+                    <strong>Avec votre propre fournisseur</strong> : le fournisseur de votre choix,
+                    compatible avec l’interface d’OpenAI (la plupart le sont). Créez chez lui une
+                    clé d’accès pour le cabinet, puis, à l’étape « Assistant IA » de la
+                    configuration, suivez la liste de vérification : adresse du fournisseur et clé
+                    collées dans les réglages de l’assistant, modèle choisi, connexion aux outils
+                    juridiques. À la première ouverture, l’assistant propose d’installer un
+                    complément : acceptez. Secret professionnel oblige, vérifiez où le fournisseur
+                    héberge ses modèles et ce qu’il conserve de vos échanges.
                   </p>
                   <p style="margin-top: 1rem">
                     Dans tous les cas, l’assistant s’ouvre par l’icône du robot.
@@ -245,7 +274,7 @@ export const routeMeta: RouteMeta = {
             <article class="card card--accent">
               <h3>Ajouter un poste</h3>
               <p>
-                Mêmes étapes 2 à 5, avec le même compte ; à la configuration, choisissez
+                Mêmes étapes 1 à 5, avec le même compte ; à la configuration, choisissez
                 <strong>Restaurer</strong>, puis <strong>Rejoindre la sauvegarde</strong> :
               </p>
               <ul class="card__list">
@@ -334,6 +363,44 @@ export default class InstallationPage {
   protected readonly links = LINKS;
   protected readonly ROUTES = ROUTES;
 
+  /** L'essentiel avant de commencer (legal design : les réponses aux questions qu'on se pose d'abord). */
+  protected readonly essentials = [
+    {
+      icon: 'clock',
+      title: 'Une vingtaine de minutes',
+      text: 'Aucune connaissance technique n’est nécessaire.',
+    },
+    {
+      icon: 'laptop',
+      title: 'Un ordinateur',
+      text: 'Windows, macOS ou Linux. Obsidian ne fonctionne pas sur tablette ni téléphone.',
+    },
+    {
+      icon: 'tag',
+      title: 'Obsidian est gratuit',
+      text: 'L’abonnement alex-app.fr ouvre les services en ligne, avec 30 jours d’essai.',
+    },
+    {
+      icon: 'lock',
+      title: 'Vos dossiers restent chez vous',
+      text: 'Sur votre ordinateur, en fichiers ouverts ; la sauvegarde est chiffrée avant envoi.',
+    },
+  ];
+
+  /** Les deux voies de l'assistant IA, comparées (détail dans le texte de l'étape). */
+  protected readonly aiWays = [
+    {
+      way: 'Offre avec IA alex-app.fr',
+      account: 'Aucun : votre compte alex-app.fr suffit',
+      models: 'Mistral AI, hébergés dans l’Union européenne',
+    },
+    {
+      way: 'Votre propre fournisseur',
+      account: 'Chez le fournisseur de votre choix',
+      models: 'Ceux du fournisseur choisi',
+    },
+  ];
+
   protected readonly places = [
     { os: 'Windows', path: 'C:\\Alex\\Cabinet', note: '' },
     {
@@ -361,15 +428,6 @@ export default class InstallationPage {
     {
       title: 'Messagerie',
       text: 'Outlook sur ce poste (Windows), ou votre messagerie habituelle (Gmail, Microsoft 365, OVH, Gandi, IONOS, Orange, Free…). Gmail demande un « mot de passe d’application ».',
-    },
-  ];
-
-  protected readonly claudeInstall = [
-    { os: 'Windows', shell: 'PowerShell', command: 'irm https://claude.ai/install.ps1 | iex' },
-    {
-      os: 'macOS / Linux',
-      shell: 'Terminal',
-      command: 'curl -fsSL https://claude.ai/install.sh | bash',
     },
   ];
 

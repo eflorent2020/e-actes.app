@@ -13,7 +13,7 @@
  *   /licence             Licence GPLv3 du code source : texte intégral + LICENSE.md téléchargeable
  *   /mentions-legales /confidentialite
  *   /conditions-generales  Conditions générales d'utilisation et de vente (src/content/conditions-generales.md)
- *   /accessibilite       Déclaration d'accessibilité (src/content/accessibilite.md)
+ *   /accessibilite       Déclaration d'accessibilité (legal design : l'essentiel, vérifié, limites, recours)
  *   /compte/connexion    Login (cookie de session, API same-origin /api)
  *   /compte              Mon compte, vue d'ensemble (gabarit pages/compte/(espace).page.ts : session requise)
  *   /compte/profil       Identité de facturation (raison sociale, adresse, SIREN, SIRET, TVA) ; ?retour=
@@ -81,6 +81,7 @@ export const RESSOURCES = [
   'apportez-votre-ia',
   'accord-de-traitement-des-donnees',
   'qu-est-ce-que-la-licence-gplv3',
+  'facture-electronique-avocats',
 ] as const;
 
 /**
