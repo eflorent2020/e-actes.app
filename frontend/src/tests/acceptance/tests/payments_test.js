@@ -75,6 +75,5 @@ Scenario(
       one(`SELECT status FROM billing_subscription WHERE id = ${lit(s.row)}`).status,
       'ACTIVE',
     );
-    exec('SELECT 1;');
   },
 );
