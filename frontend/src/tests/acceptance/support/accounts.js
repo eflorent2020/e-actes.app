@@ -4,7 +4,7 @@
 import { randomBytes } from 'node:crypto';
 
 import { exec, lit, rows } from './db.js';
-import { deleteClocks, deleteCustomer } from './stripe.js';
+import { deleteClocks, deleteCustomer, paymentIds } from './stripe.js';
 
 const DOMAIN = process.env.ACCEPTANCE_EMAIL_DOMAIN ?? 'alex-app.fr';
 const PATTERN = `acceptance+%@${DOMAIN}`;
@@ -28,8 +28,11 @@ export async function cleanup() {
   const users = `SELECT id FROM app_user WHERE email LIKE ${lit(PATTERN)}`;
   const customers = rows(`SELECT external_id FROM payment_customer
                           WHERE provider = 'STRIPE_TEST' AND user_id IN (${users})`);
+  const payments = [];
+  for (const c of customers) payments.push(...(await paymentIds(c.external_id)));
   for (const c of customers) await deleteCustomer(c.external_id);
   await deleteClocks();
+  const paid = payments.map((p) => ` UNION SELECT ${lit(p)}`).join('');
   // one transaction (the forced command): ids kept first, the user's deletion cascades the rest
   exec(`
     CREATE TEMP TABLE acc_user ON COMMIT DROP AS ${users};
@@ -46,7 +49,7 @@ export async function cleanup() {
     DELETE FROM payment_event WHERE provider LIKE '%\\_TEST' AND EXISTS (
       SELECT 1 FROM (SELECT id::text AS v FROM acc_order UNION SELECT id::text FROM acc_sub
                      UNION SELECT external_id FROM acc_sub WHERE external_id IS NOT NULL
-                     UNION SELECT external_id FROM acc_cus) x
+                     UNION SELECT external_id FROM acc_cus${paid}) x
       WHERE payment_event.payload::text LIKE '%' || x.v || '%');
     DELETE FROM entitlement WHERE user_id IN (SELECT id FROM acc_user);
     DELETE FROM email_outbox WHERE recipient LIKE ${lit(PATTERN)};

@@ -41,13 +41,15 @@ export async function payTestSubscription({
   priceId,
   userId,
   trialDays = 0,
+  paymentMethod = null,
 }) {
-  const pm = await attachCard(customer);
+  const pm = paymentMethod ?? (await attachCard(customer));
   const form = {
     customer,
     'items[0][price]': priceRef,
     default_payment_method: pm,
-    payment_behavior: 'error_if_incomplete',
+    // a SEPA debit is confirmed later (processing): the subscription then waits for its first invoice
+    payment_behavior: paymentMethod ? 'allow_incomplete' : 'error_if_incomplete',
     'metadata[subscription_row]': row,
     'metadata[price_id]': priceId,
     'metadata[user_id]': userId,
@@ -71,6 +73,36 @@ export async function setDefaultCard(customer, subscription, pm) {
     await stripe('POST', `/v1/subscriptions/${subscription}`, { default_payment_method: pm }),
     'subscription',
   );
+}
+
+/**
+ * A SEPA debit mandate on Stripe's published test IBAN (test mode only: the key is checked above), accepted
+ * offline as the checkout page's mandate text would be.
+ */
+export async function sepaMandate(customer, email) {
+  const si = ok(
+    await stripe('POST', '/v1/setup_intents', {
+      customer,
+      confirm: 'true',
+      'allowed_payment_method_types[0]': 'sepa_debit',
+      'payment_method_data[type]': 'sepa_debit',
+      'payment_method_data[sepa_debit][iban]': 'FR1420041010050500013M02606',
+      'payment_method_data[billing_details][name]': 'Cabinet Acceptance',
+      'payment_method_data[billing_details][email]': email,
+      'mandate_data[customer_acceptance][type]': 'offline',
+    }),
+    'setup intent',
+  );
+  return si.payment_method;
+}
+
+/** The ids of a customer's charges and payments (their disputes' and refunds' events name no row of ours). */
+export async function paymentIds(customer) {
+  const list = ok(
+    await stripe('GET', `/v1/charges?limit=100&customer=${encodeURIComponent(customer)}`),
+    'charges',
+  );
+  return (list.data ?? []).flatMap((c) => [c.id, c.payment_intent].filter(Boolean));
 }
 
 // --- test clocks: a subscription's months in minutes (Stripe's recommended way to test renewals and trials)
