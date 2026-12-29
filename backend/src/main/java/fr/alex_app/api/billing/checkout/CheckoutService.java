@@ -208,6 +208,9 @@ public class CheckoutService {
     }
 
     public Outcome onEvent(PaymentEvent e) {
+        if (subscriptionPayment(e)) {
+            return subscriptionPaymentDisputedOrRefunded(e);
+        }
         Order o = locate(e);
         boolean full = e.kind() == PaymentEvent.Kind.REFUNDED && e.amountCents() != null && e.amountCents() >= o.totalCents();
         Status next = OrderStates.next(o.status(), e.kind(), full);
@@ -286,6 +289,36 @@ public class CheckoutService {
 
     private void creditNote(Order o, int amount, String reason) {
         invoices.forOrder(o.id()).ifPresent(inv -> invoices.creditNote(inv.id(), amount, reason));
+    }
+
+    /** A dispute or a refund of a payment that is no order's: a subscription's invoice, paid through Stripe Billing. */
+    private boolean subscriptionPayment(PaymentEvent e) {
+        boolean disputeOrRefund = switch (e.kind()) {
+            case REFUNDED, DISPUTE_OPENED, DISPUTE_WON, DISPUTE_LOST -> true;
+            default -> false;
+        };
+        return disputeOrRefund && (e.orderId() == null || e.orderId().isEmpty()) && e.checkoutId() == null
+                && e.paymentId() != null && orders.lockByPayment(e.paymentId()).isEmpty();
+    }
+
+    /**
+     * The admins handle it by hand (CONCEPTION-facturation.md §F7: a subscription's refund does not withdraw the
+     * right; the admin cancels if need be): told once, the event done (never FAILED, which Stripe would send again
+     * for days). The test channel's (acceptance tests, billing testers) tells no one.
+     */
+    private Outcome subscriptionPaymentDisputedOrRefunded(PaymentEvent e) {
+        if (e.livemode()) {
+            String state = switch (e.kind()) {
+                case DISPUTE_OPENED -> "ouvert";
+                case DISPUTE_WON -> "gagné";
+                case DISPUTE_LOST -> "perdu";
+                default -> "remboursement";
+            };
+            events.emailAdmins(Template.BILLING_ADMIN_DISPUTE, Map.of("order", "paiement d'abonnement " + e.paymentId(),
+                    "amount", e.amountCents() == null ? "?" : euros(e.amountCents().intValue()), "state", state),
+                    clock.instant());
+        }
+        return Outcome.ignored("a subscription's payment (" + e.kind() + "): handled by the admins");
     }
 
     private Order locate(PaymentEvent e) {
