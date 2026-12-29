@@ -37,10 +37,7 @@ import { EaIcon } from './icon';
       </p>
       <ul class="secure-pay__means" aria-label="Moyens de paiement acceptés">
         <li><ea-icon name="check" [size]="14" /> Carte bancaire : CB, Visa, Mastercard</li>
-        <li>
-          <ea-icon name="clock" [size]="14" /> Prélèvement SEPA
-          <span class="badge badge--info">bientôt</span>
-        </li>
+        <li><ea-icon name="check" [size]="14" /> Prélèvement SEPA</li>
       </ul>
     </section>
   `,
