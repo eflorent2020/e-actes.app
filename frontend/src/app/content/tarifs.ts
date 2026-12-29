@@ -40,7 +40,7 @@ export const CATALOG_SNAPSHOT: PublicProduct[] = [
     features: [
       'Tout l’offre sans IA',
       '20 € de crédits IA inclus chaque mois',
-      'Modèles hébergés en Europe ou ailleurs, zone affichée',
+      'Modèles Mistral AI hébergés dans l’Union européenne',
       'Sans compte chez un fournisseur d’IA',
     ],
     kind: 'SUBSCRIPTION',

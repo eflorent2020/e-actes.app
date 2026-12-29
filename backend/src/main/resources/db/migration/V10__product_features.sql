@@ -13,6 +13,6 @@ WHERE code = 'cabinet-byok';
 UPDATE billing_product SET features = ARRAY[
     'Tout l’offre sans IA',
     '20 € de crédits IA inclus chaque mois',
-    'Modèles hébergés en Europe ou ailleurs, zone affichée',
+    'Modèles Mistral AI hébergés dans l’Union européenne',
     'Sans compte chez un fournisseur d’IA']
 WHERE code = 'cabinet-ia-essentiel';
