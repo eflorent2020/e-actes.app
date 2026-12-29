@@ -770,6 +770,11 @@ ea-test-payments.test-payments {
     border-color 0.15s var(--ease);
 }
 
+.tabs__alert {
+  display: inline-flex;
+  color: var(--warn);
+}
+
 .tabs__tab:hover {
   color: var(--ink);
 }
@@ -2287,4 +2292,9 @@ fieldset.field-group > legend {
   .field-row {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+/* Le compte est sur la largeur du site (les onglets) : les formulaires gardent une largeur de lecture. */
+.account-page .form {
+  max-width: 44rem;
 }
