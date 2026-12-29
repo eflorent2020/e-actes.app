@@ -262,7 +262,7 @@ export const routeMeta: RouteMeta = {
           }
         </ol>
         <p style="margin-top: 2.25rem" class="cluster">
-          <a class="btn btn--primary" [routerLink]="ROUTES.demarrer">
+          <a class="btn btn--primary" [routerLink]="ROUTES.installation">
             Installer l’application <ea-icon name="arrow-right" [size]="16" />
           </a>
           <a class="btn btn--secondary" [routerLink]="ROUTES.securite">Sécurité et secret</a>

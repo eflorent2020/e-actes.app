@@ -106,7 +106,7 @@ export const routeMeta: RouteMeta = {
           </p>
 
           <div class="cluster" style="margin-top: 1.75rem">
-            <a class="btn btn--primary btn--lg" [routerLink]="ROUTES.demarrer">
+            <a class="btn btn--primary btn--lg" [routerLink]="ROUTES.installation">
               Installer l’application
               <ea-icon name="arrow-right" [size]="18" />
             </a>
@@ -331,7 +331,7 @@ export const routeMeta: RouteMeta = {
             </p>
           </div>
           <div class="cta__actions">
-            <a class="btn btn--primary btn--lg" [routerLink]="ROUTES.demarrer"
+            <a class="btn btn--primary btn--lg" [routerLink]="ROUTES.installation"
               >Installer l’application</a
             >
             <a class="btn btn--onDark btn--lg" [href]="links.code" rel="noopener">

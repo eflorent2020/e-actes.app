@@ -121,7 +121,7 @@ export const NAV = [
   { label: 'Fonctionnalités', path: ROUTES.fonctionnalites },
   { label: 'Ressources', path: ROUTES.ressources },
   { label: 'Tarifs', path: ROUTES.tarifs },
-  { label: 'Démarrer', path: ROUTES.demarrer },
+  { label: 'Démarrer', path: ROUTES.installation },
 ] as const;
 
 export const FOOTER_COLUMNS = [
@@ -135,7 +135,7 @@ export const FOOTER_COLUMNS = [
       { label: 'Modèles, Word et PDF', path: `${ROUTES.fonctionnalites}#modeles` },
       { label: 'Temps et facturation', path: ROUTES.facturation },
       { label: 'Tarifs', path: ROUTES.tarifs },
-      { label: 'Démarrer', path: ROUTES.demarrer },
+      { label: 'Démarrer', path: ROUTES.installation },
       { label: 'Ressources', path: ROUTES.ressources },
     ],
   },

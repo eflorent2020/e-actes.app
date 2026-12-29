@@ -180,7 +180,7 @@ interface Point {
             </p>
           </div>
           <div class="cta__actions">
-            <a class="btn btn--primary btn--lg" [routerLink]="ROUTES.demarrer"
+            <a class="btn btn--primary btn--lg" [routerLink]="ROUTES.installation"
               >Installer l’application</a
             >
             <a class="btn btn--onDark btn--lg" [routerLink]="ROUTES.fonctionnalites"

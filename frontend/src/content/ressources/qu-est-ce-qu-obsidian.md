@@ -215,5 +215,5 @@ Obsidian existe pour Windows, macOS et Linux, et en application mobile pour iPho
 
 1. Téléchargez Obsidian sur [obsidian.md](https://obsidian.md) et installez-le.
 2. Créez un coffre pour le cabinet, dans un dossier que vous sauvegardez.
-3. Installez alex-app.fr : la marche à suivre est sur la page [Démarrer](/demarrer). Au premier lancement, l’application crée les dossiers du cabinet et les tableaux de bord, sans toucher à ce qui existe déjà.
+3. Installez alex-app.fr : la marche à suivre est sur la page [Installation](/installation). Au premier lancement, l’application crée les dossiers du cabinet et les tableaux de bord, sans toucher à ce qui existe déjà.
 4. Pour aller plus loin avec l’assistant : [le workflow assistant IA](/assistant-ia).

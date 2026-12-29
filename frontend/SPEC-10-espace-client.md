@@ -111,7 +111,7 @@ et raison) avec le bouton « Essayer 30 jours » ou « Souscrire », plus un lie
 3. `POST /account/billing/checkout {priceId, trial}` → redirection vers `checkoutUrl` (page du prestataire).
 4. Retour sur `/compte/abonnement?abonnement={id}` : « Nous attendons la confirmation de votre banque… » (polling de
    `GET /account/billing/subscriptions` jusqu'à `TRIALING`/`ACTIVE`, 60 s), puis écran de bienvenue avec les étapes
-   suivantes : relier Obsidian (`/demarrer`), configurer l'assistant (`/compte/assistant-ia#copilot`).
+   suivantes : relier Obsidian (`/installation`), configurer l'assistant (`/compte/assistant-ia#copilot`).
 5. Retour avec `annule=1` : « Paiement interrompu, rien n'a été prélevé. » + « Reprendre ».
 
 **Jamais** d'activation sur la foi du retour navigateur : l'interface attend l'état serveur (règle du backend).

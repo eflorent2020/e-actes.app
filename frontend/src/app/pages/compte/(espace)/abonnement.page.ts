@@ -94,7 +94,7 @@ export const routeMeta: RouteMeta = {
         <section class="welcome" aria-labelledby="welcome-title">
           <h2 id="welcome-title">Bienvenue ! Votre offre est active.</h2>
           <ol>
-            <li><a [routerLink]="ROUTES.demarrer">Relier Obsidian à votre compte</a></li>
+            <li><a [routerLink]="ROUTES.installation">Relier Obsidian à votre compte</a></li>
             <li>
               <a [routerLink]="ROUTES.compteAssistantIa" fragment="copilot"
                 >Configurer l’assistant IA</a

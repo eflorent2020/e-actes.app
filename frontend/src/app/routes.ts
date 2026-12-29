@@ -9,7 +9,7 @@
  *   /fonctionnalites     La gestion du cabinet : dossiers, pièces, délais, audiences, courrier
  *   /fonctionnalites/facturation   Temps passé, facturation électronique, règlements
  *   /ressources          Guides (Markdown de src/content/ressources), un par fiche
- *   /demarrer            Prérequis et installation
+ *   /installation        Prérequis et installation
  *   /licence             Licence GPLv3 du code source : texte intégral + LICENSE.md téléchargeable
  *   /mentions-legales /confidentialite
  *   /conditions-generales  Conditions générales d'utilisation et de vente (src/content/conditions-generales.md)
@@ -44,7 +44,7 @@ export const ROUTES = {
   fonctionnalites: '/fonctionnalites',
   facturation: '/fonctionnalites/facturation',
   ressources: '/ressources',
-  demarrer: '/demarrer',
+  installation: '/installation',
   licence: '/licence',
   mentionsLegales: '/mentions-legales',
   confidentialite: '/confidentialite',

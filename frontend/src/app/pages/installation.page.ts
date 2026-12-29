@@ -17,11 +17,11 @@ const DESCRIPTION =
 
 export const routeMeta: RouteMeta = {
   title: TITLE,
-  meta: pageMeta(TITLE, DESCRIPTION, ROUTES.demarrer),
+  meta: pageMeta(TITLE, DESCRIPTION, ROUTES.installation),
 };
 
 @Component({
-  selector: 'ea-demarrer',
+  selector: 'ea-installation',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [EaIcon, PageHero, SectionHead, RouterLink],
   template: `
