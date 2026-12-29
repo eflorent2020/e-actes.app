@@ -1282,6 +1282,16 @@ table.compare thead th small {
   flex-direction: column;
 }
 
+.vault-choice__title {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.vault-choice__title ea-icon {
+  color: var(--brand);
+}
+
 .vault-choice__action {
   margin-block-start: auto;
   padding-block-start: 1rem;

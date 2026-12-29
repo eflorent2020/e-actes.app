@@ -113,7 +113,9 @@ export const routeMeta: RouteMeta = {
                       </p>
                     </article>
                     <article class="card">
-                      <h3>Coffre accessible</h3>
+                      <h3 class="vault-choice__title">
+                        <ea-icon name="accessibility" [size]="20" /> Coffre accessible
+                      </h3>
                       <p><strong>Pour qui</strong> : navigation au clavier, lecteur d’écran.</p>
                       <ul class="card__list">
                         <li>
