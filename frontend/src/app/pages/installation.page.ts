@@ -214,7 +214,7 @@ export const routeMeta: RouteMeta = {
               </li>
               <li>
                 <div>
-                  <h2>L’assistant IA, facultatif</h2>
+                  <h2>L’assistant IA</h2>
                   <p>
                     L’interface de travail avec l’assistant IA, déjà dans le coffre, l’aide à
                     rédiger et à rechercher (Légifrance, Judilibre). Le modèle qui lui répond peut
