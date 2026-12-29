@@ -7,3 +7,4 @@
 .vscode/
 .DS_Store
 scripts/llm-sdk-compat/node_modules/
+__pycache__/
