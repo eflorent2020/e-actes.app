@@ -80,7 +80,7 @@ Le contenu et le prix de chaque Offre sont présentés sur la page [Tarifs](/tar
 
 **5.2. Renouvellement automatique.** À l’issue de chaque période, l’Abonnement est **renouvelé automatiquement pour une période identique**, au prix en vigueur, tant que le Client ne l’a pas résilié dans les conditions de l’article 6. La date et le montant du prochain prélèvement sont affichés en permanence dans le Compte.
 
-**5.3. Essai gratuit.** Chaque Offre peut être essayée gratuitement pendant **quatre-vingt-dix (90) jours**, **une seule fois par cabinet**, après vérification du numéro SIREN. Un moyen de paiement est enregistré au début de l’essai, **sans aucun prélèvement pendant sa durée**. Un rappel est adressé par courrier électronique **sept (7) jours avant son terme**. Sauf résiliation avant ce terme, l’Abonnement débute à l’issue de l’essai et la première échéance est prélevée. Pendant l’essai de l’Offre IA Essentiel, 5 € HT de Crédits IA sont inclus pour toute sa durée.
+**5.3. Essai gratuit.** Chaque Offre peut être essayée gratuitement pendant **trente (30) jours**, **une seule fois par cabinet**, après vérification du numéro SIREN. Un moyen de paiement est enregistré au début de l’essai, **sans aucun prélèvement pendant sa durée**. Un rappel est adressé par courrier électronique **sept (7) jours avant son terme**. Sauf résiliation avant ce terme, l’Abonnement débute à l’issue de l’essai et la première échéance est prélevée. Pendant l’essai de l’Offre IA Essentiel, 5 € HT de Crédits IA sont inclus pour toute sa durée.
 
 **5.4. Changement d’Offre.** Le Client peut changer d’Offre depuis son Compte :
 

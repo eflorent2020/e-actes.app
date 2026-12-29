@@ -26,7 +26,7 @@ import { EaTestPayments } from '../ui/test-payments';
 
 const TITLE = 'Tarifs · alex-app.fr';
 const DESCRIPTION =
-  'Tarifs d’alex-app.fr pour les cabinets d’avocats : OCR, outils juridiques, sauvegarde chiffrée et assistant IA, dès 19 € HT par mois. 90 jours d’essai gratuit.';
+  'Tarifs d’alex-app.fr pour les cabinets d’avocats : OCR, outils juridiques, sauvegarde chiffrée et assistant IA, dès 19 € HT par mois. 30 jours d’essai gratuit.';
 
 export const routeMeta: RouteMeta = {
   title: TITLE,
@@ -45,7 +45,7 @@ export const routeMeta: RouteMeta = {
   imports: [RouterLink, PageHero, EaIcon, EaMoney, EaTestPayments, EaHostTrust],
   template: `
     <ea-page-hero eyebrow="Offres">
-      <span heading>Le cabinet équipé, <em>essai gratuit de 90 jours</em></span>
+      <span heading>Le cabinet équipé, <em>essai gratuit de 30 jours</em></span>
       <span lede>
         Vos dossiers restent sur votre ordinateur. L’abonnement ouvre les services en ligne :
         lecture des pièces scannées, outils juridiques de l’assistant, sauvegarde chiffrée et, si
@@ -90,7 +90,7 @@ export const routeMeta: RouteMeta = {
                   [routerLink]="ROUTES.compteAbonnement"
                   [queryParams]="{ offre: p.code, essai: trial() ? 1 : 0 }"
                 >
-                  {{ trial() ? 'Essayer 90 jours' : 'Souscrire' }}
+                  {{ trial() ? 'Essayer 30 jours' : 'Souscrire' }}
                 </a>
               } @else {
                 <a class="btn btn--primary" [routerLink]="ROUTES.inscription">Créer mon compte</a>
@@ -112,7 +112,7 @@ export const routeMeta: RouteMeta = {
         <label class="check offers-trial">
           <input type="checkbox" [checked]="trial()" (change)="trial.set(!trial())" />
           <span
-            >Commencer par l’essai gratuit de 90 jours (carte demandée, aucun prélèvement pendant
+            >Commencer par l’essai gratuit de 30 jours (carte demandée, aucun prélèvement pendant
             l’essai)</span
           >
         </label>
@@ -130,7 +130,7 @@ export const routeMeta: RouteMeta = {
             <summary>Pourquoi une carte pour l’essai ?</summary>
             <p>
               Pour que votre offre continue sans interruption à la fin de l’essai. Rien n’est
-              prélevé pendant 90 jours, et vous pouvez résilier à tout moment avant. Un essai par
+              prélevé pendant 30 jours, et vous pouvez résilier à tout moment avant. Un essai par
               cabinet (SIREN).
             </p>
           </details>

@@ -242,7 +242,7 @@ Tests : totaux de l'année (avoirs déduits), regroupement par année, libellé 
 À faire
 
 - **Sans abonnement** (§3.1) : les deux offres BASE (`GET /account/billing/products`, `eligible` et sa raison
-  traduite), « Essayer 90 jours » / « Souscrire », lien vers `/tarifs`.
+  traduite), « Essayer 30 jours » / « Souscrire », lien vers `/tarifs`.
 - **Avec abonnement** (§3.2) : offre et contenu, statut, période / essai avec compte à rebours, changement prévu +
   « Annuler ce changement », droits (origine, échéance), historique (`ea-timeline`), « Gérer ma carte et ma
   résiliation » (portail, nouvel onglet).
@@ -271,7 +271,7 @@ Tests : texte d'effet d'un changement (montée, descente, essai), estimation du 
 - Données : copie statique versionnée du catalogue (décision de la phase 0) pour le pré-rendu, **rafraîchie au
   chargement** par `GET /billing/catalog` ; page indexée (retirer le `noindex` et l'entrée de `NOINDEX_ROUTES`
   posés par le socle), métadonnées et données structurées comme les autres pages publiques.
-- Deux cartes BASE, offre IA mise en avant ; bascule « Essai gratuit de 90 jours » ; prix HT en grand, TTC dessous ;
+- Deux cartes BASE, offre IA mise en avant ; bascule « Essai gratuit de 30 jours » ; prix HT en grand, TTC dessous ;
   contenu de chaque offre ; recharge de crédits en dessous (réservée à l'offre IA) ; FAQ du §10.
 - Boutons : non connecté → inscription puis retour au choix ; connecté → parcours de la phase 6 ;
   `BILLING_DISABLED` → « Être prévenu de l'ouverture ».
