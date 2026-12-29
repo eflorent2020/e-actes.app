@@ -117,7 +117,7 @@ export const routeMeta: RouteMeta = {
 
           <ul class="ticks" style="margin-top: 2rem">
             <li>
-              <ea-icon name="check" [size]="18" />
+              <ea-icon name="fire" [size]="18" class="ticks__hot" />
               <span
                 ><strong>Vos fichiers, sur votre disque</strong> : du Markdown, lisible dans vingt
                 ans.</span

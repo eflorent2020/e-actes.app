@@ -21,8 +21,10 @@ export const ICONS = {
   'chevron-down': 'M6 9.5l6 6 6-6',
   menu: 'M3.5 7h17m-17 5h17m-17 5h17',
   pause: 'M9 6.5v11m6-11v11',
-  /** Le pictogramme international de l'accessibilité : une personne, bras ouverts, dans un cercle. */
-  accessibility: `${circle(12, 12, 9.5)}${circle(12, 7.3, 1.2)}M7.2 9.9l4.8 1 4.8-1M12 10.9v3.4M12 14.3l-2.4 4.2M12 14.3l2.4 4.2`,
+  /** Une flamme (« brûlant ») : ce qui compte vraiment. */
+  fire: 'M12 3.5c.7 3.2-1.9 4.9-3.2 6.8A5.7 5.7 0 0 0 7.5 14a4.5 4.5 0 0 0 4.5 6.5 4.6 4.6 0 0 0 4.5-4.7c0-2.5-1.6-3.8-2.2-5.8-.5 1.3-1.2 2-2.1 2.4.7-2.9.4-5.9-.2-8.9zM12 20.5a2.3 2.3 0 0 1-2.2-2.5c.1-1.3 1-2 1.5-3 .5.8 1.5 1.3 1.9 2.4.4 1.4-.2 3.1-1.2 3.1z',
+  /** Le symbole international d'accès : une personne en fauteuil roulant. */
+  wheelchair: `${circle(11, 4.6, 1.6)}M11 7.6v5.6h4.6l2.2 4.8M11 10.3h4.2M8.4 10.6a5.3 5.3 0 1 0 6.9 6.9`,
   play: 'M8.5 6.5v11l9-5.5z',
   close: 'M6.5 6.5l11 11m0-11l-11 11',
   book: 'M5 4h9.5a2.5 2.5 0 0 1 2.5 2.5V20H7.5A2.5 2.5 0 0 1 5 17.5zM17 12H8m9 3.5H8',
