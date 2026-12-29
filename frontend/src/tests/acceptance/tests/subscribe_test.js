@@ -26,11 +26,13 @@ Scenario('créer un compte, payer en test, utiliser le service et l’assistant 
   await I.click('Confirmer mon adresse');
   await I.waitForText('Adresse confirmée', 20); // and logged in
 
-  // --- the offer chosen on /offres without trial, the billing identity in the flow
+  // --- the offer chosen on /tarifs without trial, the billing identity in the flow
   await I.amOnPage('/compte/abonnement?offre=cabinet-ia-essentiel&essai=0');
   await I.waitForText('Paiements de test', 30);
   await I.fillField('Raison sociale', 'Cabinet Acceptance');
-  await I.fillField('Adresse de facturation', '4 rue du Palais\n69002 Lyon');
+  await I.fillField('Numéro et voie', '4 rue du Palais');
+  await I.fillField('Code postal', '69002');
+  await I.fillField('Ville', 'Lyon');
   await I.fillField('SIREN', '552100554');
   await I.click('Enregistrer et continuer');
   await I.waitForText('58,80', 20);

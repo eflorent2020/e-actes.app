@@ -27,7 +27,7 @@ class DesktopBillingTests extends IntegrationTest {
 
     static final String ACCOUNT = "https://api.alex-app.fr/account";
     static final String BODY = """
-            {"company":"Cabinet Florent","address":"18 rue de la Loi\\n75007 Paris","siren":"732 829 320","siret":"73282932000074","vatNumber":"FR44732829320"}""";
+            {"company":"Cabinet Florent","address":{"line1":"18 rue de la Loi","postalCode":"75007","city":"Paris"},"siren":"732 829 320","siret":"73282932000074","vatNumber":"FR44732829320"}""";
 
     @Autowired
     AccessTokenIssuer issuer;

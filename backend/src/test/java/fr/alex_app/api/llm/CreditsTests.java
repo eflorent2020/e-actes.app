@@ -142,7 +142,7 @@ class CreditsTests extends IntegrationTest {
     private Cookie customer(String email) throws Exception {
         Cookie c = registeredUser(email);
         mvc.perform(put("/account/billing").cookie(c).with(csrf()).contentType(MediaType.APPLICATION_JSON).content("""
-                {"company":"Cabinet IA","address":"3 rue\\n75005 Paris","siren":"%s"}""".formatted(siren())))
+                {"company":"Cabinet IA","address":{"line1":"3 rue","postalCode":"75005","city":"Paris"},"siren":"%s"}""".formatted(siren())))
                 .andExpect(status().isOk());
         return c;
     }

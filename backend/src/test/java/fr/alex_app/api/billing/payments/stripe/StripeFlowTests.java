@@ -161,7 +161,7 @@ class StripeFlowTests extends IntegrationTest {
     private Cookie customer(String email) throws Exception {
         Cookie c = registeredUser(email, "USER", "BILLING_TESTER");
         mvc.perform(put("/account/billing").cookie(c).with(csrf()).contentType(MediaType.APPLICATION_JSON)
-                .content("{\"company\":\"Cabinet S\",\"address\":\"4 rue\\n75006 Paris\",\"siren\":\"552100554\"}"))
+                .content("{\"company\":\"Cabinet S\",\"address\":{\"line1\":\"4 rue\",\"postalCode\":\"75006\",\"city\":\"Paris\"},\"siren\":\"552100554\"}"))
                 .andExpect(status().isOk());
         return c;
     }
@@ -214,7 +214,8 @@ class StripeFlowTests extends IntegrationTest {
                 "payment_intent_data[metadata][order_id]=" + order, "line_items[0][price_data][unit_amount]=6000",
                 "consent_collection[terms_of_service]=required", "allowed_payment_method_types[0]=card",
                 "allowed_payment_method_types[1]=sepa_debit");
-        assertThat(last("/v1/customers").get("body")).contains("name=Cabinet S", "metadata[siren]=552100554");
+        assertThat(last("/v1/customers").get("body")).contains("name=Cabinet S", "metadata[siren]=552100554",
+                "address[line1]=4 rue", "address[postal_code]=75006", "address[city]=Paris", "address[country]=FR");
 
         String paid = """
                 {"id":"cs_x","object":"checkout.session","mode":"payment","payment_status":"paid","payment_intent":"pi_%s",

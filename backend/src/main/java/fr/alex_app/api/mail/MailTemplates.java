@@ -179,7 +179,7 @@ final class MailTemplates {
             case LLM_ACCESS_ENDED -> new Copy("Votre accès à l'assistant IA a pris fin",
                     "Votre accès à l'assistant IA d'alex-app.fr a pris fin. Vos clés sont conservées mais refusées "
                             + "tant que l'accès n'est pas rétabli ; vos crédits achetés restent valables jusqu'à leur date.",
-                    "Voir les offres",
+                    "Voir les tarifs",
                     "Vous pouvez aussi utiliser l'assistant avec la clé de votre propre fournisseur.");
             case LLM_BUDGET_THRESHOLD -> new Copy("Assistant IA : {percent} % de vos crédits utilisés",
                     "Vous avez utilisé {percent} % des crédits IA inclus dans votre offre ce mois-ci ({used} € sur "
@@ -237,7 +237,7 @@ final class MailTemplates {
                     "Votre abonnement « {product} » continue : la résiliation demandée est annulée.", "Voir mon abonnement",
                     "Il sera renouvelé automatiquement à chaque échéance.");
             case BILLING_SUBSCRIPTION_ENDED -> new Copy("Votre abonnement {product} a pris fin",
-                    "Votre abonnement « {product} » a pris fin.", "Voir les offres",
+                    "Votre abonnement « {product} » a pris fin.", "Voir les tarifs",
                     "Vous pouvez vous réabonner à tout moment depuis votre compte.");
             case BILLING_PLAN_CHANGE_SCHEDULED -> new Copy("Changement d'offre prévu le {date}",
                     "Votre abonnement passera à l'offre « {product} » le {date}, à la fin de la période payée.",
@@ -268,7 +268,7 @@ final class MailTemplates {
                     "Cet effacement est définitif.");
             case BACKUP_ERASED -> new Copy("Vos sauvegardes ont été effacées",
                     "Vos sauvegardes ont été effacées, 30 jours après la fin de votre abonnement. Votre compte est conservé.",
-                    "Voir les offres", "Un nouvel abonnement repart d'une sauvegarde vide.");
+                    "Voir les tarifs", "Un nouvel abonnement repart d'une sauvegarde vide.");
             case LLM_CREDITS_ADDED -> new Copy("{amount} de crédits IA ajoutés",
                     "{amount} de crédits IA ont été ajoutés à votre compte ; ils sont valables jusqu'au {date}.",
                     "Voir mes crédits", "Ils sont utilisés après les crédits inclus dans votre offre.");

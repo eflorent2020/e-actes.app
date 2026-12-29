@@ -67,7 +67,7 @@ export const routeMeta: RouteMeta = {
               </a>
             }
             <div class="cluster">
-              <a class="btn btn--primary" [routerLink]="ROUTES.demarrer">
+              <a class="btn btn--primary" [routerLink]="ROUTES.installation">
                 Installer l’application <ea-icon name="arrow-right" [size]="16" />
               </a>
               <a class="btn btn--secondary" [routerLink]="ROUTES.ressources"

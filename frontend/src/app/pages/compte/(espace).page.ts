@@ -50,6 +50,11 @@ export const routeMeta: RouteMeta = {
           <span><ea-icon name="clock" [size]="14" /> créé le {{ stamp(account.createdAt) }}</span>
           @if (summary.loaded()) {
             <span [class]="'badge badge--' + summary.chip().tone">{{ summary.chip().text }}</span>
+            @if (summary.noDevice()) {
+              <a class="btn btn--primary btn--sm" [routerLink]="ROUTES.installation">
+                <ea-icon name="laptop" [size]="14" /> Installer
+              </a>
+            }
           }
         }
       </p>

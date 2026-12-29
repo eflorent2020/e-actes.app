@@ -121,7 +121,7 @@ public class BackupQuotaFulfillment implements Fulfillment {
                 INSERT INTO backup_retention (user_id, ended_at, purge_after) VALUES (:u, :now, :p)
                 ON CONFLICT (user_id) DO NOTHING""")
                 .param("u", userId).param("now", ts(now)).param("p", ts(purgeAfter)).update();
-        mail.send(userId, Template.BACKUP_RETENTION_STARTED, "/offres", Map.of("date", DAY.format(purgeAfter)));
+        mail.send(userId, Template.BACKUP_RETENTION_STARTED, "/tarifs", Map.of("date", DAY.format(purgeAfter)));
     }
 
     /** Reminders at D − 7, erasure at the date. */
@@ -134,7 +134,7 @@ public class BackupQuotaFulfillment implements Fulfillment {
                 .param("now", ts(now)).param("soon", ts(now.plus(Duration.ofDays(7))))
                 .query((rs, n) -> Map.entry(rs.getObject(1, UUID.class), rs.getObject(2, java.time.OffsetDateTime.class)))
                 .list().forEach(e -> {
-                    mail.send(e.getKey(), Template.BACKUP_RETENTION_ENDING, "/offres",
+                    mail.send(e.getKey(), Template.BACKUP_RETENTION_ENDING, "/tarifs",
                             Map.of("date", DAY.format(e.getValue().toInstant())));
                     jdbc.sql("UPDATE backup_retention SET reminder_sent_at = :now WHERE user_id = :u")
                             .param("u", e.getKey()).param("now", ts(now)).update();
@@ -148,7 +148,7 @@ public class BackupQuotaFulfillment implements Fulfillment {
                     return;
                 }
                 purge.purgeAccountBackups(userId);
-                mail.send(userId, Template.BACKUP_ERASED, "/offres", Map.of());
+                mail.send(userId, Template.BACKUP_ERASED, "/tarifs", Map.of());
             });
         }
     }

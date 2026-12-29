@@ -362,4 +362,4 @@ Une fonction de sécurité doit dire ses limites.
 
 La sauvegarde s’active dans les réglages d’alex-app.fr, section « Sauvegarde chiffrée », avec votre compte. La
 marche à suivre, y compris pour ajouter un poste ou reconstituer un ordinateur neuf, est sur la page
-[Démarrer](/demarrer).
+[Installation](/installation).

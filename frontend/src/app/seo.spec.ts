@@ -32,9 +32,9 @@ describe('setCanonical (postRenderingHook)', () => {
   });
 
   it('insère une canonical quand le gabarit est absent', async () => {
-    const route = fakeRoute('/demarrer', '<head><title>x</title></head>');
+    const route = fakeRoute('/installation', '<head><title>x</title></head>');
     await setCanonical(route);
-    expect(route.contents).toContain(`<link rel="canonical" href="${SITE_URL}/demarrer">`);
+    expect(route.contents).toContain(`<link rel="canonical" href="${SITE_URL}/installation">`);
   });
 
   it('retire la canonical sur /404 (noindex)', async () => {

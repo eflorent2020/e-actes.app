@@ -95,6 +95,7 @@ const FIELD_CODE_MESSAGES: Record<string, string> = {
   SAME_AS_EMAIL: 'Le mot de passe ne peut pas être votre adresse email.',
   INVALID: 'Cette valeur n’est pas valide.',
   INVALID_SIREN: 'Un SIREN comporte 9 chiffres, et sa clé de contrôle doit être juste.',
+  INVALID_POSTAL_CODE: 'Un code postal français comporte 5 chiffres.',
   INVALID_SIRET: 'Un SIRET comporte 14 chiffres, et sa clé de contrôle doit être juste.',
   SIRET_MISMATCH: 'Ce SIRET ne commence pas par le SIREN saisi.',
   INVALID_VAT: 'Un numéro de TVA français est FR, 2 chiffres, puis les 9 chiffres du SIREN.',

@@ -16,34 +16,35 @@ import { BillingApi } from '../api/billing.api';
 import type { PublicProduct } from '../api/types';
 import { AuthService } from '../auth/auth.service';
 import { pageMeta } from '../content/page-meta';
-import { CATALOG_SNAPSHOT, OFFER_FEATURES } from '../content/offres';
+import { CATALOG_SNAPSHOT } from '../content/tarifs';
 import { ROUTES } from '../routes';
-import { EaIcon } from '../ui/icon';
+import { EaHostTrust } from '../ui/host-trust';
+import { EaOfferCard } from '../ui/offer-card';
 import { PageHero } from '../ui/page-hero';
-import { EaMoney } from '../ui/data/display';
 import { EaTestPayments } from '../ui/test-payments';
 
-const TITLE = 'Offres · alex-app.fr';
+const TITLE = 'Tarifs · alex-app.fr';
 const DESCRIPTION =
-  'Les offres alex-app.fr pour les cabinets d’avocats : OCR, outils juridiques, sauvegarde chiffrée et assistant IA. 90 jours d’essai gratuit.';
+  'Tarifs d’alex-app.fr pour les cabinets d’avocats : OCR, outils juridiques, sauvegarde chiffrée et assistant IA, dès 19 € HT par mois. 30 jours d’essai gratuit.';
 
 export const routeMeta: RouteMeta = {
   title: TITLE,
-  meta: pageMeta(TITLE, DESCRIPTION, ROUTES.offres),
+  meta: pageMeta(TITLE, DESCRIPTION, ROUTES.tarifs),
 };
 
 /**
  * Page de vente (SPEC-10-espace-client.md §10) : deux offres de la famille BASE, l'offre IA en avant, prix HT en
- * grand (clientèle professionnelle) et TTC dessous, recharge de crédits, FAQ. Pré-rendue avec une copie du
+ * grand (clientèle professionnelle) et TTC dessous, le choix de l'essai sous les offres, FAQ (la recharge de
+ * crédits IA n'est proposée que dans le compte). Pré-rendue avec une copie du
  * catalogue, rafraîchie au chargement. Paiements fermés : « Être prévenu de l'ouverture » au lieu de souscrire.
  */
 @Component({
-  selector: 'ea-offres',
+  selector: 'ea-tarifs',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, PageHero, EaIcon, EaMoney, EaTestPayments],
+  imports: [RouterLink, PageHero, EaTestPayments, EaHostTrust, EaOfferCard],
   template: `
     <ea-page-hero eyebrow="Offres">
-      <span heading>Le cabinet équipé, <em>essai gratuit de 90 jours</em></span>
+      <span heading>Le cabinet équipé, <em>essai gratuit de 30 jours</em></span>
       <span lede>
         Vos dossiers restent sur votre ordinateur. L’abonnement ouvre les services en ligne :
         lecture des pièces scannées, outils juridiques de l’assistant, sauvegarde chiffrée et, si
@@ -56,35 +57,10 @@ export const routeMeta: RouteMeta = {
         @if (testMode()) {
           <ea-test-payments />
         }
-        <label class="check offers-trial">
-          <input type="checkbox" [checked]="trial()" (change)="trial.set(!trial())" />
-          <span
-            >Commencer par l’essai gratuit de 90 jours (carte demandée, aucun prélèvement pendant
-            l’essai)</span
-          >
-        </label>
 
         <div class="offers offers--sale">
           @for (p of base(); track p.code) {
-            <article class="offer" [class.offer--featured]="p.tier === 2">
-              @if (p.tier === 2) {
-                <p class="badge badge--info">Recommandée</p>
-              }
-              <h2>{{ p.displayName }}</h2>
-              @if (price(p); as pr) {
-                <p class="offer__price">
-                  <strong><ea-money [value]="pr.amountHtCents ?? 0" tax="HT" /></strong>
-                  <span>par mois</span>
-                </p>
-                <p class="field__hint">
-                  <ea-money [value]="pr.amountTtcCents ?? 0" tax="TTC" /> par mois
-                </p>
-              }
-              <ul class="offer__features" role="list">
-                @for (f of features(p.code ?? ''); track f) {
-                  <li><ea-icon name="check" [size]="14" /> {{ f }}</li>
-                }
-              </ul>
+            <ea-offer-card [product]="p" [level]="2">
               @if (!paymentsOpen()) {
                 <a class="btn btn--secondary" [routerLink]="ROUTES.inscription"
                   >Être prévenu de l’ouverture</a
@@ -95,7 +71,7 @@ export const routeMeta: RouteMeta = {
                   [routerLink]="ROUTES.compteAbonnement"
                   [queryParams]="{ offre: p.code, essai: trial() ? 1 : 0 }"
                 >
-                  {{ trial() ? 'Essayer 90 jours' : 'Souscrire' }}
+                  {{ trial() ? 'Essayer 30 jours' : 'Souscrire' }}
                 </a>
               } @else {
                 <a class="btn btn--primary" [routerLink]="ROUTES.inscription">Créer mon compte</a>
@@ -108,22 +84,19 @@ export const routeMeta: RouteMeta = {
                   >
                 </p>
               }
-            </article>
+            </ea-offer-card>
           }
         </div>
 
-        @if (credits(); as c) {
-          <article class="offer offer--wide">
-            <h2>{{ c.displayName }}</h2>
-            <p>{{ c.description }} Réservée à l’offre avec IA, en complément des crédits inclus.</p>
-            @if (price(c); as pr) {
-              <p>
-                <strong><ea-money [value]="pr.amountHtCents ?? 0" tax="HT" /></strong> ·
-                <ea-money [value]="pr.amountTtcCents ?? 0" tax="TTC" />
-              </p>
-            }
-          </article>
-        }
+        <ea-host-trust class="offers-trust" titleId="tarifs-trust-title" />
+
+        <label class="check offers-trial">
+          <input type="checkbox" [checked]="trial()" (change)="trial.set(!trial())" />
+          <span
+            >Commencer par l’essai gratuit de 30 jours (carte demandée, aucun prélèvement pendant
+            l’essai)</span
+          >
+        </label>
 
         @if (!paymentsOpen()) {
           <p class="field__hint">
@@ -138,7 +111,7 @@ export const routeMeta: RouteMeta = {
             <summary>Pourquoi une carte pour l’essai ?</summary>
             <p>
               Pour que votre offre continue sans interruption à la fin de l’essai. Rien n’est
-              prélevé pendant 90 jours, et vous pouvez résilier à tout moment avant. Un essai par
+              prélevé pendant 30 jours, et vous pouvez résilier à tout moment avant. Un essai par
               cabinet (SIREN).
             </p>
           </details>
@@ -161,8 +134,10 @@ export const routeMeta: RouteMeta = {
           <details>
             <summary>Dans quels pays tournent les modèles d’IA ?</summary>
             <p>
-              Chaque modèle affiche sa zone (Europe, États-Unis…) dans votre compte, avant que vous
-              ne l’utilisiez. L’assistant ne travaille que sur des copies anonymisées.
+              En Europe : l’offre avec IA vous connecte aux modèles de Mistral AI, hébergés dans
+              l’Union européenne, sans entraînement sur vos échanges et avec une conservation nulle.
+              Avec votre propre clé, vous choisissez le fournisseur. Dans tous les cas, l’assistant
+              ne travaille que sur des copies anonymisées.
             </p>
           </details>
           <details>
@@ -197,9 +172,6 @@ export default class OffresPage {
       .filter((p) => p.family === 'BASE' && p.kind === 'SUBSCRIPTION')
       .sort((a, b) => (a.tier ?? 0) - (b.tier ?? 0)),
   );
-  protected readonly credits = computed(
-    () => this.catalog().find((p) => p.family === 'LLM_CREDITS') ?? null,
-  );
 
   constructor() {
     if (!isPlatformBrowser(inject(PLATFORM_ID))) return;
@@ -220,13 +192,5 @@ export default class OffresPage {
         }),
       );
     });
-  }
-
-  protected price(p: PublicProduct) {
-    return p.prices?.find((x) => x.billingInterval === 'MONTH') ?? p.prices?.[0] ?? null;
-  }
-
-  protected features(code: string): string[] {
-    return OFFER_FEATURES[code] ?? [];
   }
 }

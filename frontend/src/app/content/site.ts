@@ -120,7 +120,7 @@ export const NAV = [
   { label: 'Assistant\u00A0IA', path: ROUTES.assistant },
   { label: 'Fonctionnalités', path: ROUTES.fonctionnalites },
   { label: 'Ressources', path: ROUTES.ressources },
-  { label: 'Démarrer', path: ROUTES.demarrer },
+  { label: 'Tarifs', path: ROUTES.tarifs },
 ] as const;
 
 export const FOOTER_COLUMNS = [
@@ -133,7 +133,8 @@ export const FOOTER_COLUMNS = [
       { label: 'Pièces et bordereaux', path: `${ROUTES.fonctionnalites}#pieces` },
       { label: 'Modèles, Word et PDF', path: `${ROUTES.fonctionnalites}#modeles` },
       { label: 'Temps et facturation', path: ROUTES.facturation },
-      { label: 'Démarrer', path: ROUTES.demarrer },
+      { label: 'Tarifs', path: ROUTES.tarifs },
+      { label: 'Installation', path: ROUTES.installation },
       { label: 'Ressources', path: ROUTES.ressources },
     ],
   },

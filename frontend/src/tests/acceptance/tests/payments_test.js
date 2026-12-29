@@ -16,7 +16,7 @@ async function subscribe(I, code, paymentMethod) {
   const user = one(`SELECT id FROM app_user WHERE email = ${lit(email)}`).id;
   await api(I, 'PUT', '/account/billing', {
     company: 'Cabinet Paiement',
-    address: '4 rue\n69002 Lyon',
+    address: { line1: '4 rue de la République', postalCode: '69002', city: 'Lyon' },
     siren: siren(),
   });
   const products = await api(I, 'GET', '/account/billing/products');
@@ -75,6 +75,5 @@ Scenario(
       one(`SELECT status FROM billing_subscription WHERE id = ${lit(s.row)}`).status,
       'ACTIVE',
     );
-    exec('SELECT 1;');
   },
 );

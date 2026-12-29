@@ -23,6 +23,7 @@ import fr.alex_app.api.common.AdminEvents;
 import fr.alex_app.api.common.ApiException;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.json.JsonMapper;
+import fr.alex_app.api.account.PostalAddress;
 
 /**
  * Invoices and credit notes issued by alex-app.fr (CONCEPTION-facturation.md §F10): continuous numbering without
@@ -127,7 +128,8 @@ public class InvoiceService {
     /** A specimen with the current seller: no number taken, a watermark. */
     public byte[] specimen() {
         Seller s = seller(clock.instant()).orElseThrow(InvoiceService::notConfigured);
-        Map<String, Object> buyer = Map.of("company", "Cabinet Exemple", "address", "1 rue de l'Exemple\n75001 Paris",
+        Map<String, Object> buyer = Map.of("company", "Cabinet Exemple",
+                "address", new PostalAddress("1 rue de l'Exemple", null, "75001", "Paris", "FR").toMap(),
                 "siren", "732829320", "vatNumber", "FR44732829320");
         FacturX.Document d = document(s, "SPECIMEN", false, null, clock.instant(), buyer,
                 List.of(new FacturX.Line("Assistant IA — Essentiel, abonnement mensuel", 1, 4900, 2000)), clock.instant(),
@@ -205,9 +207,9 @@ public class InvoiceService {
         }
         String legal = s.legalName() + ", " + s.legalForm() + (s.shareCapital() != null ? " au capital de " + s.shareCapital() : "")
                 + ", SIREN " + s.siren() + (s.rcs() != null ? ", " + s.rcs() : "") + ". Contact : " + s.contactEmail();
-        FacturX.Party seller = new FacturX.Party(s.legalName(), s.address(), s.siren(), s.vatNumber(),
+        FacturX.Party seller = new FacturX.Party(s.legalName(), PostalAddress.parse(s.address()), s.siren(), s.vatNumber(),
                 s.siret() == null ? null : "SIRET " + s.siret());
-        FacturX.Party client = new FacturX.Party(str(buyer.get("company")), str(buyer.get("address")),
+        FacturX.Party client = new FacturX.Party(str(buyer.get("company")), PostalAddress.fromMap(buyer.get("address")),
                 str(buyer.get("siren")), str(buyer.get("vatNumber")), buyer.get("siret") == null ? null : "SIRET " + buyer.get("siret"));
         return new FacturX.Document(number, creditNote, corrects, issued, seller, client, lines, vat, mention, ht, tva,
                 ht + tva, paidAt, periodStart, periodEnd,

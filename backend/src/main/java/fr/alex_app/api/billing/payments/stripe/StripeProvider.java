@@ -30,6 +30,7 @@ import fr.alex_app.api.billing.payments.PaymentEvent.Kind;
 import fr.alex_app.api.billing.payments.PaymentProvider;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
+import fr.alex_app.api.account.PostalAddress;
 
 /**
  * Stripe (CONCEPTION-facturation.md §F8), over the JDK's HTTP client (no SDK: one dependency less, and the API
@@ -85,12 +86,14 @@ public class StripeProvider implements PaymentProvider {
     public String upsertCustomer(String existingId, String email, Map<String, Object> billing) {
         Form f = new Form().add("email", email).add("name", str(billing.get("company")))
                 .add("preferred_locales[0]", "fr").add("metadata[siren]", str(billing.get("siren")));
-        String address = str(billing.get("address"));
-        if (address != null) {
-            String[] lines = address.split("\n");
-            f.add("address[line1]", lines[0].strip()).add("address[country]", "FR");
-            if (lines.length > 1) {
-                f.add("address[line2]", String.join(", ", java.util.Arrays.stream(lines, 1, lines.length).map(String::strip).toList()));
+        if (billing.get("siret") != null) {
+            f.add("metadata[siret]", str(billing.get("siret")));
+        }
+        if (billing.get("address") instanceof PostalAddress a) {
+            f.add("address[line1]", a.line1()).add("address[postal_code]", a.postalCode()).add("address[city]", a.city())
+                    .add("address[country]", a.country());
+            if (a.line2() != null) {
+                f.add("address[line2]", a.line2());
             }
         }
         JsonNode c = post(existingId == null ? "/v1/customers" : "/v1/customers/" + existingId, f, null);

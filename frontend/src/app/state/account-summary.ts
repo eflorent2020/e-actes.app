@@ -2,17 +2,20 @@ import { Injectable, PLATFORM_ID, computed, inject, signal } from '@angular/core
 import { isPlatformBrowser } from '@angular/common';
 import { Observable, catchError, forkJoin, map, of } from 'rxjs';
 
+import { AccountApi } from '../api/account.api';
 import { BillingApi } from '../api/billing.api';
 import { BackupApi } from '../api/backup.api';
 import { LlmApi } from '../api/llm.api';
 import type {
   BillingInvoice,
   BillingSubscription,
+  Device,
   Entitlement,
   LlmUsageHistory,
   LlmWallet,
 } from '../api/types';
 import type { AccountBackup } from '../auth/api';
+import { liveDevices } from '../auth/backup';
 import { AuthService } from '../auth/auth.service';
 import {
   accountActions,
@@ -52,6 +55,7 @@ export class AccountSummary {
   private readonly billing = inject(BillingApi);
   private readonly llm = inject(LlmApi);
   private readonly backupApi = inject(BackupApi);
+  private readonly accountApi = inject(AccountApi);
   private readonly auth = inject(AuthService);
   private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
 
@@ -62,6 +66,7 @@ export class AccountSummary {
   readonly invoices = signal<Slot<BillingInvoice[]>>(empty());
   readonly usage = signal<Slot<LlmUsageHistory>>(empty());
   readonly wallet = signal<Slot<LlmWallet>>(empty());
+  readonly devices = signal<Slot<Device[]>>(empty());
   private readonly invoicesSeen = signal<string | null>(this.readSeen());
   private loading: string | null = null;
 
@@ -69,6 +74,11 @@ export class AccountSummary {
   readonly hasAi = computed(() => this.auth.account()?.roles.includes('LLM_ROUTER') ?? false);
   readonly subscription = computed(() => currentSubscription(this.subscriptions().value));
   readonly chip = computed(() => offerChip(this.subscription()));
+  /** Aucun appareil relié (liste chargée) : le compte invite à installer alex-app.fr. */
+  readonly noDevice = computed(() => {
+    const list = this.devices().value;
+    return list !== null && liveDevices(list).length === 0;
+  });
   readonly credits = computed(() => creditsState(this.usage().value, this.wallet().value));
   readonly actions = computed(() =>
     accountActions({
@@ -107,6 +117,7 @@ export class AccountSummary {
       invoices: slot(this.billing.invoices()),
       usage: ai ? slot(this.llm.usage()) : of(empty<LlmUsageHistory>()),
       wallet: ai ? slot(this.llm.wallet()) : of(empty<LlmWallet>()),
+      devices: slot(this.accountApi.devices()),
     }).subscribe((r) => {
       this.subscriptions.set(r.subscriptions);
       this.entitlements.set(r.entitlements);
@@ -114,6 +125,7 @@ export class AccountSummary {
       this.invoices.set(r.invoices);
       this.usage.set(r.usage);
       this.wallet.set(r.wallet);
+      this.devices.set(r.devices);
       this.loaded.set(true);
     });
   }

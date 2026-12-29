@@ -71,7 +71,7 @@ table`) ou contenant une expression régulière ; logique d'écran extraite en f
 - Jamais affiché au client : prix d'achat, marge, taux de change, identifiant de fournisseur ou du prestataire de
   paiement (§S7) — seulement ce que l'API client renvoie.
 - Montants : toujours HT **et** TTC quand on parle d'un prix ; l'estimation d'un prorata est dite « indicative ».
-- Le site public n'embarque rien de l'espace client hors de `/offres` ; budget JS initial ≤ 150 ko
+- Le site public n'embarque rien de l'espace client hors de `/tarifs` ; budget JS initial ≤ 150 ko
   (`npm run budget`) ; uPlot reste réservé à `/admin` (les graphiques client sont les SVG maison).
 - `503 BILLING_DISABLED` / `BILLING_NOT_CONFIGURED` (paiements fermés en production tant que le mode test Stripe
   n'est pas validé) : jamais d'erreur technique — bandeau « Les souscriptions ouvrent bientôt », actions
@@ -115,14 +115,14 @@ But : lever les inconnues du contrat avant d'écrire des écrans. Rapport dans l
 - **Parcours de paiement en local** : `POST /account/billing/checkout` avec le prestataire `fake` → quelle page,
   quels retours (`?abonnement=`, `?commande=`, `annule=1`), comment simuler succès, échec, SEPA (tag « Payments
   (test provider) »).
-- **Catalogue public** : `GET /billing/catalog` pendant le build (pré-rendu de `/offres`) n'est pas joignable en CI
-  → proposer : copie statique versionnée (`src/app/content/offres.ts`), rafraîchie au chargement.
+- **Catalogue public** : `GET /billing/catalog` pendant le build (pré-rendu de `/tarifs`) n'est pas joignable en CI
+  → proposer : copie statique versionnée (`src/app/content/tarifs.ts`), rafraîchie au chargement.
 - **Clés et Copilot** : `PATCH /account/llm/keys/{id}` (champs modifiables), `expiresInDays` accepté, limite de 10 ;
   `GET /llm/v1/models` et `/llm/v1/usage` appelés depuis le navigateur avec une clé `alx_` (same-origin via
   `/api/llm/v1`, en-têtes acceptés, format d'erreur OpenAI et non RFC 9457 → message à prévoir).
 - **Captures de Copilot** (§4.5) : en existe-t-il dans le dépôt ou le plugin ? Sinon, prévoir un pas-à-pas texte et
   les demander à l'utilisateur.
-- Mesurer le bundle de `/compte` et de `/offres` (référence pour le budget).
+- Mesurer le bundle de `/compte` et de `/tarifs` (référence pour le budget).
 
 Livrable : un rapport court (formes réelles des réponses, champs manquants, décisions proposées), et la liste
 définitive des travaux backend de la phase 1.
@@ -242,7 +242,7 @@ Tests : totaux de l'année (avoirs déduits), regroupement par année, libellé 
 À faire
 
 - **Sans abonnement** (§3.1) : les deux offres BASE (`GET /account/billing/products`, `eligible` et sa raison
-  traduite), « Essayer 90 jours » / « Souscrire », lien vers `/offres`.
+  traduite), « Essayer 30 jours » / « Souscrire », lien vers `/tarifs`.
 - **Avec abonnement** (§3.2) : offre et contenu, statut, période / essai avec compte à rebours, changement prévu +
   « Annuler ce changement », droits (origine, échéance), historique (`ea-timeline`), « Gérer ma carte et ma
   résiliation » (portail, nouvel onglet).
@@ -264,18 +264,18 @@ annulée ; aucun écran ne montre l'offre active avant l'état serveur.
 Tests : texte d'effet d'un changement (montée, descente, essai), estimation du prorata, compte à rebours d'essai,
 éligibilité et raison.
 
-## Phase 7 — Page de vente `/offres` (§10)
+## Phase 7 — Page de vente `/tarifs` (§10)
 
 À faire
 
 - Données : copie statique versionnée du catalogue (décision de la phase 0) pour le pré-rendu, **rafraîchie au
   chargement** par `GET /billing/catalog` ; page indexée (retirer le `noindex` et l'entrée de `NOINDEX_ROUTES`
   posés par le socle), métadonnées et données structurées comme les autres pages publiques.
-- Deux cartes BASE, offre IA mise en avant ; bascule « Essai gratuit de 90 jours » ; prix HT en grand, TTC dessous ;
+- Deux cartes BASE, offre IA mise en avant ; bascule « Essai gratuit de 30 jours » ; prix HT en grand, TTC dessous ;
   contenu de chaque offre ; recharge de crédits en dessous (réservée à l'offre IA) ; FAQ du §10.
 - Boutons : non connecté → inscription puis retour au choix ; connecté → parcours de la phase 6 ;
   `BILLING_DISABLED` → « Être prévenu de l'ouverture ».
-- Budget : `/offres` n'embarque pas l'espace client ; mesure dans la PR.
+- Budget : `/tarifs` n'embarque pas l'espace client ; mesure dans la PR.
 
 Critères d'acceptation : la page pré-rendue affiche des prix sans JavaScript ; un prix modifié côté API apparaît au
 chargement ; paiements fermés → aucun bouton « Souscrire » actif.
@@ -333,8 +333,8 @@ valide, invalide, sans crédit), règle de consommation des lots.
 - Parcours : souscription avec essai (profil dans le flux, retour, bienvenue) ; changement de niveau ; achat d'une
   recharge et facture téléchargée ; création, copie et test d'une clé, puis régénération et révocation ; « se
   déconnecter partout ».
-- `expectAccessible` (axe, `main`) sur chaque écran de l'espace client et sur `/offres`.
-- Budget et mesure de `/offres` dans la PR.
+- `expectAccessible` (axe, `main`) sur chaque écran de l'espace client et sur `/tarifs`.
+- Budget et mesure de `/tarifs` dans la PR.
 - **Pas d'e2e en CI pour l'instant** (décision de l'utilisateur, déc. 2026) : `npm run e2e` reste local ; le README
   dit comment le lancer. Les comptes de test respectent la limite d'emails (réutiliser un compte par parcours).
 
@@ -355,7 +355,7 @@ Exécuté en une seule branche, `feat/front-espace-client`, un commit par phase 
 | 4 — Profil, Sécurité, Appareils, Sauvegardes    | fait                       | —                                                                                                           |
 | 5 — Factures et achats                          | fait                       | + `scripts/dev-seed-catalog.sql` (catalogue, plan d'essai, vendeur fictif) pour la pile locale              |
 | 6 — Abonnement et souscription                  | fait                       | estimation du prorata côté interface (indicative) ; historique dérivé des dates de l'abonnement             |
-| 7 — Page de vente `/offres`                     | fait                       | + `GET /billing/status` (public) : aucun autre moyen de savoir, sans session, que les paiements sont fermés |
+| 7 — Page de vente `/tarifs`                     | fait                       | + `GET /billing/status` (public) : aucun autre moyen de savoir, sans session, que les paiements sont fermés |
 | 8 — Assistant IA : offre, consommation, alertes | fait                       | barres empilées en SVG (couleur + légende + tableau ; pas encore de motifs par série)                       |
 | 9 — Assistant IA : crédits, clés, Copilot       | fait                       | pas de captures de Copilot (à fournir) : pas-à-pas textuel                                                  |
 | 10 — e2e et accessibilité                       | fait                       | e2e locaux seulement (pas en CI, décision de déc. 2026)                                                     |

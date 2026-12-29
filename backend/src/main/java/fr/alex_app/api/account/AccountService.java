@@ -212,7 +212,7 @@ public class AccountService {
     @Transactional
     public Billing saveBilling(UUID userId, BillingRequest body) {
         String company = BillingRules.company(body.company());
-        String address = BillingRules.address(body.address());
+        PostalAddress address = BillingRules.address(body.address());
         String siren = BillingRules.siren(body.siren());
         String siret = BillingRules.siret(body.siret(), siren);
         String vatNumber = BillingRules.vatNumber(body.vatNumber());

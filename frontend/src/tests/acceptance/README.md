@@ -14,7 +14,7 @@ Des parcours complets joués **contre www.alex-app.fr**, après chaque release (
   minutes, Stripe envoie ses vrais webhooks) :
   - renouvellement mensuel facturé, puis carte refusée (`pm_card_chargeCustomerFail`) à l'échéance suivante :
     abonnement impayé avec délai de grâce, e-mail au client, aucune facture pour la période impayée ;
-  - essai de 90 jours : rien de facturé pendant l'essai, puis premier prélèvement, abonnement actif, facture et
+  - essai de 30 jours : rien de facturé pendant l'essai, puis premier prélèvement, abonnement actif, facture et
     e-mail de conversion.
 
   Le compte est préparé par l'API du site depuis le navigateur (`support/site.js`) et rattaché à un client Stripe

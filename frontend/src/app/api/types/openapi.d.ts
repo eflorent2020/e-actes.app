@@ -3652,7 +3652,7 @@ export interface components {
     /** @description The billing profile as typed. Separators are welcome (448 746 757, FR 12 345 678 901): they are removed before storing. An optional field sent empty or null clears the stored value. */
     BillingRequest: {
       company: string;
-      address: string;
+      address: components['schemas']['PostalAddressRequest'];
       /** @example 123 456 782 */
       siren: string;
       /** @example 123 456 782 10001 */
@@ -3660,12 +3660,31 @@ export interface components {
       /** @example FR 72 123 456 782 */
       vatNumber?: string | null;
     };
+    /** @description The address as Stripe and Factur-X take it. Blanks are folded; a French postal code is 5 digits (spaces removed); `country` (ISO 3166-1) empty or absent means FR. */
+    PostalAddressRequest: {
+      /** @example 18 rue de la Loi */
+      line1: string;
+      /** @example Bâtiment B */
+      line2?: string | null;
+      /** @example 75007 */
+      postalCode: string;
+      /** @example Paris */
+      city: string;
+      /** @example FR */
+      country?: string | null;
+    };
+    PostalAddress: {
+      line1: string;
+      line2?: string | null;
+      postalCode: string;
+      city: string;
+      country: string;
+    };
     /** @description alex.billing_profile as stored: digits only, upper-case VAT. The Luhn keys and the SIREN prefix of the SIRET were checked on the way in, so an invoice can print these without re-checking them. */
     BillingProfile: {
       /** @example SCP Florent & Associés */
       company: string;
-      /** @example 18 rue de la Loi\n75007 Paris */
-      address: string;
+      address: components['schemas']['PostalAddress'];
       /** @example 123456782 */
       siren: string;
       /** @example 12345678210001 */
@@ -3879,6 +3898,8 @@ export interface components {
       code?: string;
       displayName?: string;
       description?: string | null;
+      /** @description What the offer includes, in plain words. */
+      features?: string[];
       /** @enum {string} */
       kind?: 'SUBSCRIPTION' | 'ONE_OFF';
       family?: string;
@@ -3895,6 +3916,8 @@ export interface components {
       code?: string;
       displayName?: string;
       description?: string;
+      /** @description What the offer includes (the offer cards' list); empty items are dropped. */
+      features?: string[];
       /** @enum {string} */
       kind?: 'SUBSCRIPTION' | 'ONE_OFF';
       /** @example BASE */

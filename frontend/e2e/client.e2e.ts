@@ -171,9 +171,11 @@ test('espace client : essai, recharge et facture, clé API, sessions', async ({
 
 test('page de vente : prix pré-rendus, offres, FAQ ; accessible', async ({ page }) => {
   seedCatalog();
-  await page.goto('/offres');
+  await page.goto('/tarifs');
   await expect(page.getByRole('heading', { name: 'Cabinet — IA Essentiel' })).toBeVisible();
   await expect(page.getByText(/49,00\s€\sHT/)).toBeVisible();
   await expect(page.getByText('Questions fréquentes')).toBeVisible();
+  // la recharge de crédits n'est proposée que dans le compte
+  await expect(page.getByText('Crédits IA — recharge 50 €')).toHaveCount(0);
   await expectAccessible(page);
 });

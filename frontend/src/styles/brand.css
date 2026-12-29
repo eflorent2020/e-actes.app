@@ -598,6 +598,11 @@ h2 em,
   counter-reset: s;
 }
 
+/* Une liste qui commence à 0 (l'étape 0 de /installation : le compte). */
+.steps--from-zero {
+  counter-reset: s -1;
+}
+
 .steps > li {
   display: grid;
   grid-template-columns: 40px minmax(0, 1fr);

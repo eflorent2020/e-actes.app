@@ -121,7 +121,8 @@ class EntitlementAndCatalogTests extends IntegrationTest {
         MvcResult created = mvc.perform(postJson("/admin/billing/products", """
                 {"code":"%s","displayName":"Cabinet IA","kind":"SUBSCRIPTION","family":"BASE","tier":2,
                  "fulfillments":["ROLE","LLM_ALLOWANCE"],"grantsRoles":["CUSTOMER","LLM_ROUTER"],
-                 "config":{"llm_plan":"offert"},"eligibleRoles":["USER"],"purchasable":true,"active":true}"""
+                 "config":{"llm_plan":"offert"},"eligibleRoles":["USER"],"purchasable":true,"active":true,
+                 "features":[" OCR ","","Sauvegarde 10 Go"]}"""
                 .formatted(code)).cookie(admin)).andExpect(status().isCreated()).andReturn();
         String productId = JsonPath.read(created.getResponse().getContentAsString(), "$.product.id");
         MvcResult priced = mvc.perform(postJson("/admin/billing/products/" + productId + "/prices",
@@ -137,10 +138,17 @@ class EntitlementAndCatalogTests extends IntegrationTest {
         String page = mvc.perform(get("/billing/catalog")).andExpect(status().isOk())
                 .andExpect(jsonPath("$[?(@.code == '" + code + "')].prices[0].amountTtcCents").value(5880))
                 .andExpect(jsonPath("$[?(@.code == '" + code + "')].prices[0].trialDays").value(90))
+                .andExpect(jsonPath("$[?(@.code == '" + code + "')].features[0]").value("OCR"))
+                .andExpect(jsonPath("$[?(@.code == '" + code + "')].features[1]").value("Sauvegarde 10 Go"))
                 .andReturn().getResponse().getContentAsString();
         assertThat(page).doesNotContain("price_secret").doesNotContain("llm_plan").doesNotContain("LLM_ALLOWANCE");
         Cookie user = registeredUser(uniqueEmail());
         mvc.perform(get("/account/billing/products").cookie(user)).andExpect(status().isOk())
-                .andExpect(jsonPath("$[?(@.product.code == '" + code + "')].eligible").value(true));
+                .andExpect(jsonPath("$[?(@.product.code == '" + code + "')].eligible").value(true))
+                .andExpect(jsonPath("$[?(@.product.code == '" + code + "')].product.features[1]").value("Sauvegarde 10 Go"));
+        // at most 8 items
+        mvc.perform(patch("/admin/billing/products/" + productId).cookie(admin).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON).content("{\"features\":[\"1\",\"2\",\"3\",\"4\",\"5\",\"6\",\"7\",\"8\",\"9\"]}"))
+                .andExpect(status().isBadRequest());
     }
 }

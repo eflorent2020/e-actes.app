@@ -170,9 +170,9 @@ européen et la conservation nulle des échanges en sont les trois leviers.
 
 ## Pour commencer
 
-1. Installez le coffre de départ en suivant la page [Démarrer](/demarrer) : l’interface de travail avec l’assistant y
+1. Installez le coffre de départ en suivant la page [Installation](/installation) : l’interface de travail avec l’assistant y
    est déjà.
-2. **Avec l’offre avec IA** : souscrivez depuis la page [Offres](/offres), créez une clé dans votre compte (rubrique
+2. **Avec l’offre avec IA** : souscrivez depuis la page [Tarifs](/tarifs), créez une clé dans votre compte (rubrique
    « Assistant IA ») et suivez la configuration de Copilot indiquée sur la même page.
 3. **Avec votre propre fournisseur** : ouvrez un compte, par exemple sur [console.mistral.ai](https://console.mistral.ai),
    choisissez l’hébergement européen, activez la conservation nulle, créez une clé, puis collez-la dans les réglages de

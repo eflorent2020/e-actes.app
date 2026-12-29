@@ -9,7 +9,7 @@
  *   /fonctionnalites     La gestion du cabinet : dossiers, pièces, délais, audiences, courrier
  *   /fonctionnalites/facturation   Temps passé, facturation électronique, règlements
  *   /ressources          Guides (Markdown de src/content/ressources), un par fiche
- *   /demarrer            Prérequis et installation
+ *   /installation        Prérequis et installation
  *   /licence             Licence GPLv3 du code source : texte intégral + LICENSE.md téléchargeable
  *   /mentions-legales /confidentialite
  *   /conditions-generales  Conditions générales d'utilisation et de vente (src/content/conditions-generales.md)
@@ -27,7 +27,7 @@
  *   /admin               Administration (gabarit pages/admin.page.ts : rôle ADMIN, second facteur) — cockpit
  *   /admin/securite      Second facteur de l'administrateur : inscription, codes de secours
  *   /admin/composants    Banc d'essai des composants de données (données fictives, hors menu)
- *   /offres              Page de vente — écran d'attente, noindex jusqu'au lot F2
+ *   /tarifs              Page de vente : offres et prix (indexée, dans le menu)
  *   /compte/inscription  Création de compte, confirmation par email
  *   /compte/mot-de-passe-oublie   Demande de lien de réinitialisation
  *   /compte/nouveau-mot-de-passe?token=…  La page du lien email (POST au clic uniquement)
@@ -44,7 +44,7 @@ export const ROUTES = {
   fonctionnalites: '/fonctionnalites',
   facturation: '/fonctionnalites/facturation',
   ressources: '/ressources',
-  demarrer: '/demarrer',
+  installation: '/installation',
   licence: '/licence',
   mentionsLegales: '/mentions-legales',
   confidentialite: '/confidentialite',
@@ -59,7 +59,7 @@ export const ROUTES = {
   compteFactures: '/compte/factures',
   compteAssistantIa: '/compte/assistant-ia',
   supprimer: '/compte/supprimer',
-  offres: '/offres',
+  tarifs: '/tarifs',
   admin: '/admin',
   adminSecurite: '/admin/securite',
   adminComposants: '/admin/composants',
@@ -97,7 +97,7 @@ export const EMAIL_LINK_PATHS = [
   '/compte/confirmer',
   '/compte/nouveau-mot-de-passe',
   '/compte/mot-de-passe-oublie',
-  '/offres',
+  '/tarifs',
 ] as const;
 
 export const PRERENDER_ROUTES: string[] = [
