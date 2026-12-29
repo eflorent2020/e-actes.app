@@ -259,15 +259,14 @@ export const routeMeta: RouteMeta = {
                     indiquée sur cette page.
                   </p>
                   <p style="margin-top: 1rem">
-                    <strong>Avec votre propre fournisseur</strong> : nous recommandons Mistral 5
-                    Flash, hébergé dans l’Union européenne, avec la conservation nulle des échanges
-                    activée. Créez une clé d’accès pour le cabinet sur la
-                    <a [href]="links.mistralConsole" rel="noopener">console de Mistral AI</a>, puis,
-                    à l’étape « Assistant IA » de la configuration, suivez la liste de vérification
-                    : clé collée dans les réglages de l’assistant, modèle Mistral 5 Flash, connexion
-                    aux outils juridiques. À la première ouverture, l’assistant propose d’installer
-                    un complément : acceptez. Tout autre fournisseur compatible (un hébergeur
-                    européen, par exemple) se règle de la même façon, avec son adresse et sa clé.
+                    <strong>Avec votre propre fournisseur</strong> : le fournisseur de votre choix,
+                    compatible avec l’interface d’OpenAI (la plupart le sont). Créez chez lui une
+                    clé d’accès pour le cabinet, puis, à l’étape « Assistant IA » de la
+                    configuration, suivez la liste de vérification : adresse du fournisseur et clé
+                    collées dans les réglages de l’assistant, modèle choisi, connexion aux outils
+                    juridiques. À la première ouverture, l’assistant propose d’installer un
+                    complément : acceptez. Secret professionnel oblige, vérifiez où le fournisseur
+                    héberge ses modèles et ce qu’il conserve de vos échanges.
                   </p>
                   <p style="margin-top: 1rem">
                     Dans tous les cas, l’assistant s’ouvre par l’icône du robot.
@@ -411,8 +410,8 @@ export default class InstallationPage {
     },
     {
       way: 'Votre propre fournisseur',
-      account: 'Chez le fournisseur (Mistral AI recommandé)',
-      models: 'Ceux du fournisseur : Mistral 5 Flash conseillé',
+      account: 'Chez le fournisseur de votre choix',
+      models: 'Ceux du fournisseur choisi',
     },
   ];
 
