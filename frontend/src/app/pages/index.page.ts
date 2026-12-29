@@ -27,7 +27,7 @@ const FAQ = [
   },
   {
     q: 'Quel assistant IA est utilisé ?',
-    a: 'Deux possibilités. L’offre avec IA d’alex-app.fr donne accès aux modèles de Mistral AI, exécutés en Europe, sans compte à ouvrir chez un fournisseur : 20 € de crédits par mois sont inclus et le modèle utilisé est indiqué pour chaque requête. Vous pouvez aussi utiliser votre propre compte chez un fournisseur ; nous recommandons alors Mistral 5 Flash, hébergé dans l’Union européenne, avec la conservation nulle des échanges activée. Dans les deux cas, alex-app.fr prépare le contexte (règles du cabinet, organisation des dossiers, compétences) et limite ce que l’assistant peut lire et écrire.',
+    a: 'Deux possibilités. L’offre avec IA d’alex-app.fr donne accès aux modèles de Mistral AI, exécutés en Europe, sans compte à ouvrir chez un fournisseur : 20 € de crédits par mois sont inclus et le modèle utilisé est indiqué pour chaque requête. Vous pouvez aussi utiliser le fournisseur de votre choix, avec votre propre compte ; vérifiez alors où il héberge ses modèles et ce qu’il conserve de vos échanges. Dans les deux cas, alex-app.fr prépare le contexte (règles du cabinet, organisation des dossiers, compétences) et limite ce que l’assistant peut lire et écrire.',
   },
   {
     q: 'Faut-il créer un compte Alex ?',
