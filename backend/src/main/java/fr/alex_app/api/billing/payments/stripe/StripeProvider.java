@@ -81,18 +81,50 @@ public class StripeProvider implements PaymentProvider {
 
     // ------------------------------------------------------------------ outgoing
 
+    private static final java.util.regex.Pattern POSTAL_CITY =
+            java.util.regex.Pattern.compile("^(\\d{5})\\s+(.+)$");
+
+    /**
+     * The profile's free address (lines, French: « 4 rue…\n69002 Lyon ») as Stripe's fields: the last line
+     * « 69002 Lyon » gives the postal code and the city, the first the street (line1), the others line2. A last line
+     * without a postal code: lines only. (pure, tested)
+     */
+    static Map<String, String> address(String address) {
+        Map<String, String> out = new java.util.LinkedHashMap<>();
+        if (address == null || address.isBlank()) {
+            return out;
+        }
+        List<String> lines = new java.util.ArrayList<>(address.lines().map(String::strip).filter(l -> !l.isEmpty()).toList());
+        java.util.regex.Matcher m = POSTAL_CITY.matcher(lines.get(lines.size() - 1));
+        String postal = null;
+        String city = null;
+        if (m.matches()) {
+            postal = m.group(1);
+            city = m.group(2).strip();
+            lines.remove(lines.size() - 1);
+        }
+        if (!lines.isEmpty()) {
+            out.put("line1", lines.get(0));
+        }
+        if (lines.size() > 1) {
+            out.put("line2", String.join(", ", lines.subList(1, lines.size())));
+        }
+        if (postal != null) {
+            out.put("postal_code", postal);
+            out.put("city", city);
+        }
+        out.put("country", "FR");
+        return out;
+    }
+
     @Override
     public String upsertCustomer(String existingId, String email, Map<String, Object> billing) {
         Form f = new Form().add("email", email).add("name", str(billing.get("company")))
                 .add("preferred_locales[0]", "fr").add("metadata[siren]", str(billing.get("siren")));
-        String address = str(billing.get("address"));
-        if (address != null) {
-            String[] lines = address.split("\n");
-            f.add("address[line1]", lines[0].strip()).add("address[country]", "FR");
-            if (lines.length > 1) {
-                f.add("address[line2]", String.join(", ", java.util.Arrays.stream(lines, 1, lines.length).map(String::strip).toList()));
-            }
+        if (billing.get("siret") != null) {
+            f.add("metadata[siret]", str(billing.get("siret")));
         }
+        address(str(billing.get("address"))).forEach((k, v) -> f.add("address[" + k + "]", v));
         JsonNode c = post(existingId == null ? "/v1/customers" : "/v1/customers/" + existingId, f, null);
         return c.path("id").asString();
     }

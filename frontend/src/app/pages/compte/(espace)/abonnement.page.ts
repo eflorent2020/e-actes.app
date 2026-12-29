@@ -30,6 +30,8 @@ import {
   type TimelineEvent,
 } from '../../../ui/data/display';
 import { EaIcon } from '../../../ui/icon';
+import { EaOfferCard } from '../../../ui/offer-card';
+import { EaSecurePayment } from '../../../ui/secure-payment';
 import { EaError, EaNotice, EaSkeleton } from '../../../ui/states';
 import {
   baseOffers,
@@ -71,6 +73,8 @@ export const routeMeta: RouteMeta = {
     EaSkeleton,
     EaError,
     EaNotice,
+    EaOfferCard,
+    EaSecurePayment,
   ],
   template: `
     @if (annule()) {
@@ -92,7 +96,7 @@ export const routeMeta: RouteMeta = {
         <section class="welcome" aria-labelledby="welcome-title">
           <h2 id="welcome-title">Bienvenue ! Votre offre est active.</h2>
           <ol>
-            <li><a [routerLink]="ROUTES.demarrer">Relier Obsidian à votre compte</a></li>
+            <li><a [routerLink]="ROUTES.installation">Relier Obsidian à votre compte</a></li>
             <li>
               <a [routerLink]="ROUTES.compteAssistantIa" fragment="copilot"
                 >Configurer l’assistant IA</a
@@ -104,9 +108,6 @@ export const routeMeta: RouteMeta = {
       }
     }
 
-    @if (testMode()) {
-      <ea-test-payments />
-    }
     @if (disabled()) {
       <ea-notice>
         Les souscriptions ouvrent bientôt : rien n’est à faire pour l’instant, votre compte reste
@@ -120,6 +121,9 @@ export const routeMeta: RouteMeta = {
         [trial]="!subscription() && essai() !== '0'"
         (cancelled)="buying.set(null)"
       />
+      @if (testMode()) {
+        <ea-test-payments class="test-payments" />
+      }
     } @else if (summary.subscriptions().value === null && !summary.subscriptions().failed) {
       <ea-skeleton [lines]="5" label="Chargement de votre abonnement…" />
     } @else if (summary.subscriptions().failed) {
@@ -190,17 +194,9 @@ export const routeMeta: RouteMeta = {
       @if (otherOffers().length) {
         <section class="settings-block" aria-labelledby="change-title">
           <h2 id="change-title">Changer d’offre</h2>
-          <div class="offers">
+          <div class="offers offers--sale">
             @for (o of otherOffers(); track o.product?.code) {
-              <article class="offer">
-                <h3>{{ o.product?.displayName }}</h3>
-                <p class="field__hint">{{ o.product?.description }}</p>
-                @if (priceOf(o); as p) {
-                  <p>
-                    <strong><ea-money [value]="p.amountHtCents ?? 0" tax="HT" /></strong> ·
-                    <ea-money [value]="p.amountTtcCents ?? 0" tax="TTC" /> par mois
-                  </p>
-                }
+              <ea-offer-card [product]="o.product!">
                 <p class="field__hint">{{ effect(s, o).text }}</p>
                 <button
                   type="button"
@@ -210,7 +206,7 @@ export const routeMeta: RouteMeta = {
                 >
                   {{ effect(s, o).button }}
                 </button>
-              </article>
+              </ea-offer-card>
             }
           </div>
         </section>
@@ -246,23 +242,15 @@ export const routeMeta: RouteMeta = {
     } @else {
       <!-- Sans abonnement -->
       <p>
-        Choisissez votre offre : 90 jours d’essai gratuit, sans engagement. Tout le détail sur
-        <a [routerLink]="ROUTES.offres">la page des offres</a>.
+        Choisissez votre offre : 30 jours d’essai gratuit, sans engagement. Tout le détail sur
+        <a [routerLink]="ROUTES.tarifs">la page des offres</a>.
       </p>
       @if (productsError(); as message) {
         <ea-error [message]="message" (retry)="loadProducts()" />
       }
-      <div class="offers">
+      <div class="offers offers--sale">
         @for (o of offers(); track o.product?.code) {
-          <article class="offer">
-            <h3>{{ o.product?.displayName }}</h3>
-            <p class="field__hint">{{ o.product?.description }}</p>
-            @if (priceOf(o); as p) {
-              <p>
-                <strong><ea-money [value]="p.amountHtCents ?? 0" tax="HT" /></strong> ·
-                <ea-money [value]="p.amountTtcCents ?? 0" tax="TTC" /> par mois
-              </p>
-            }
+          <ea-offer-card [product]="o.product!">
             @if (o.eligible) {
               <button
                 type="button"
@@ -279,9 +267,13 @@ export const routeMeta: RouteMeta = {
             } @else {
               <p class="field__hint">{{ ineligible(o.reason) }}</p>
             }
-          </article>
+          </ea-offer-card>
         }
       </div>
+      <ea-secure-payment />
+      @if (testMode()) {
+        <ea-test-payments class="test-payments" />
+      }
     }
 
     @if (changing(); as target) {
@@ -306,7 +298,7 @@ export default class AbonnementPage implements OnInit {
   /** ?abonnement=<id> : retour du prestataire après une souscription ; ?annule=1 : paiement interrompu. */
   readonly abonnement = input<string>('');
   readonly annule = input<string>('');
-  /** ?offre=<code>&essai=0|1 : l'offre choisie sur /offres, dont le parcours s'ouvre directement. */
+  /** ?offre=<code>&essai=0|1 : l'offre choisie sur /tarifs, dont le parcours s'ouvre directement. */
   readonly offre = input<string>('');
   readonly essai = input<string>('');
 
@@ -413,7 +405,7 @@ export default class AbonnementPage implements OnInit {
     this.billing.products().subscribe({
       next: (list) => {
         this.products.set(list);
-        // Offre choisie sur /offres : son parcours s'ouvre, s'il n'y a pas déjà d'abonnement.
+        // Offre choisie sur /tarifs : son parcours s'ouvre, s'il n'y a pas déjà d'abonnement.
         const chosen = list.find((p) => p.product?.code === this.offre() && p.eligible);
         if (chosen && !this.subscription() && !this.disabled()) this.buying.set(chosen);
       },

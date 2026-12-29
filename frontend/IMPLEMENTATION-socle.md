@@ -177,7 +177,7 @@ But : plus aucun lien d'e-mail ne mène à une 404.
 - `/compte/securite` : changement de mot de passe et **demande** de suppression du compte (via
   `ea-confirm-dialog`, saisie de confirmation) — sans les sessions (B8, lot F2).
 - Écrans d'attente **honnêtes** pour les routes dont le contenu arrive en F2 / F3 : `/compte/abonnement`,
-  `/compte/achats`, `/compte/factures`, `/compte/assistant-ia`, `/offres` (public,
+  `/compte/achats`, `/compte/factures`, `/compte/assistant-ia`, `/tarifs` (public,
   indexé) — titre, une phrase utile, lien vers ce qui existe déjà (contact, compte), état `ea-empty`. Aucun faux
   chiffre, aucune donnée inventée.
 - Pas d'alias ni de redirection : les liens du backend pointent directement vers les nouvelles routes
@@ -317,7 +317,7 @@ Exécuté en une seule branche, `feat/front-socle`, un commit par phase (PR #136
 | 0 — Lecture et vérifications | fait (constats dans la PR) | — |
 | 1 — Types générés et couche API | fait | `openapi-typescript` : peer TypeScript 5 levé par `overrides` ; `Problem.code` typé `string` (énumération du contrat incomplète) |
 | 2 — Coquille et routes du compte | fait | sans redirection des anciens fragments (décision : pas de compatibilité) ; `state/account-summary` reporté au lot F2 (rien à résumer avant les abonnements) |
-| 3 — Liens d'e-mails réparés | fait | sans alias : le backend envoie les nouvelles routes ; `/offres` en `noindex` tant que c'est un écran d'attente |
+| 3 — Liens d'e-mails réparés | fait | sans alias : le backend envoie les nouvelles routes ; `/tarifs` en `noindex` tant que c'est un écran d'attente |
 | 4 — 2ᵉ facteur admin : connexion et inscription | fait | — |
 | 5 — Re-vérification ⚿ | fait | la connexion par code vaut re-vérification 5 min (comportement serveur) : le bandeau le reflète |
 | 6 — Composants de données et formats | fait | export CSV : lien vers l'export de l'API (`exportHref`), pas de CSV généré dans le navigateur |

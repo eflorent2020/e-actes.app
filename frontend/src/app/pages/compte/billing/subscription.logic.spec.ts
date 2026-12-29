@@ -26,7 +26,7 @@ const product = (code: string, tier: number, ttc: number, family = 'BASE'): Acco
           id: code,
           amountTtcCents: ttc,
           billingInterval: family === 'BASE' ? 'MONTH' : 'NONE',
-          trialDays: 90,
+          trialDays: 30,
         },
       ],
     },

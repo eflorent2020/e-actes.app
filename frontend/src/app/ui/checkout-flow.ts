@@ -22,7 +22,7 @@ import { EaBillingProfileForm } from './billing-profile-form';
 import { dateShort, moneyCents } from './data/format';
 
 /**
- * Le parcours d'achat (SPEC-10-espace-client.md §3.4), partagé par l'abonnement, `/offres` et les recharges :
+ * Le parcours d'achat (SPEC-10-espace-client.md §3.4), partagé par l'abonnement, `/tarifs` et les recharges :
  * profil de facturation dans le flux s'il manque, récapitulatif (HT/TTC, essai, CGV), puis la page du prestataire
  * de paiement. **Rien n'est activé ici** : le retour sur le site attend l'état du serveur.
  */

@@ -49,9 +49,9 @@ public class ProductRepository {
 
     public UUID insert(BillingProduct p, Instant now) {
         return jdbc.sql("""
-                INSERT INTO billing_product (code, display_name, description, kind, family, tier, fulfillments,
+                INSERT INTO billing_product (code, display_name, description, features, kind, family, tier, fulfillments,
                     grants_roles, config, eligible_roles, purchasable, active, sort_order, created_at, updated_at)
-                VALUES (:code, :name, :description, :kind, :family, :tier, CAST(:fulfillments AS text[]),
+                VALUES (:code, :name, :description, CAST(:features AS text[]), :kind, :family, :tier, CAST(:fulfillments AS text[]),
                     CAST(:grants AS text[]), CAST(:config AS jsonb), CAST(:eligible AS text[]), :purchasable, :active,
                     :sort, :now, :now) RETURNING id""")
                 .params(params(p)).param("now", ts(now)).query(UUID.class).single();
@@ -59,7 +59,8 @@ public class ProductRepository {
 
     public void update(BillingProduct p, Instant now) {
         jdbc.sql("""
-                UPDATE billing_product SET display_name = :name, description = :description, family = :family,
+                UPDATE billing_product SET display_name = :name, description = :description,
+                    features = CAST(:features AS text[]), family = :family,
                     tier = :tier, fulfillments = CAST(:fulfillments AS text[]), grants_roles = CAST(:grants AS text[]),
                     config = CAST(:config AS jsonb), eligible_roles = CAST(:eligible AS text[]),
                     purchasable = :purchasable, active = :active, sort_order = :sort, updated_at = :now
@@ -121,6 +122,7 @@ public class ProductRepository {
         m.put("code", p.code());
         m.put("name", p.displayName());
         m.put("description", p.description());
+        m.put("features", array(p.features()));
         m.put("kind", p.kind().name());
         m.put("family", p.family());
         m.put("tier", p.tier());
@@ -136,7 +138,7 @@ public class ProductRepository {
 
     private BillingProduct mapProduct(ResultSet rs, int n) throws SQLException {
         return new BillingProduct(rs.getObject("id", UUID.class), rs.getString("code"), rs.getString("display_name"),
-                rs.getString("description"), BillingProduct.Kind.valueOf(rs.getString("kind")), rs.getString("family"),
+                rs.getString("description"), textArray(rs, "features"), BillingProduct.Kind.valueOf(rs.getString("kind")), rs.getString("family"),
                 rs.getInt("tier"), textArray(rs, "fulfillments"), textArray(rs, "grants_roles"),
                 json.readValue(rs.getString("config"), MAP), textArray(rs, "eligible_roles"),
                 rs.getBoolean("purchasable"), rs.getBoolean("active"), rs.getInt("sort_order"),

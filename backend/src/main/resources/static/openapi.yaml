@@ -5397,6 +5397,7 @@ components:
         code: { type: string }
         displayName: { type: string }
         description: { type: [string, 'null'] }
+        features: { type: array, items: { type: string }, description: 'What the offer includes, in plain words.' }
         kind: { type: string, enum: [SUBSCRIPTION, ONE_OFF] }
         family: { type: string }
         tier: { type: integer }
@@ -5413,6 +5414,11 @@ components:
         code: { type: string }
         displayName: { type: string }
         description: { type: string }
+        features:
+          type: array
+          maxItems: 8
+          items: { type: string, maxLength: 120 }
+          description: 'What the offer includes (the offer cards'' list); empty items are dropped.'
         kind: { type: string, enum: [SUBSCRIPTION, ONE_OFF] }
         family: { type: string, example: BASE }
         tier: { type: integer }

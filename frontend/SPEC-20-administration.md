@@ -240,7 +240,7 @@ le portefeuille du client deviendra négatif) ; rappel « appliqué à la confir
     avec la raison), **Tester**, **Remettre en service**.
 - Rappel : 2 à 3 clés par fournisseur conseillées.
 
-### 5.5 Offres IA et IA offertes (`/admin/ia/offres`)
+### 5.5 Offres IA et IA offertes (`/admin/ia/tarifs`)
 
 - **Offres IA** (`/admin/llm/plans`) : code, nom, budget mensuel inclus, facteur de prix, requêtes/min, flux
   simultanés, taille max, UE seulement, seuils d'alerte ; produits qui y renvoient (suppression interdite dans ce cas).
@@ -288,7 +288,7 @@ période déjà choisie.
   activer/désactiver ⚿ ; **Contrôler chez le prestataire** (`POST /admin/billing/prices/{id}/check`, écarts listés) ;
   **Migrer les abonnés** ⚿ vers le nouveau prix à leur prochaine échéance (e-mail de préavis, nombre d'abonnés
   concernés affiché avant validation).
-- Aperçu « tel qu'affiché sur /offres ».
+- Aperçu « tel qu'affiché sur /tarifs ».
 
 ### 6.3 Factures (`/admin/factures`)
 
@@ -327,13 +327,13 @@ Deux sources, deux sections, jamais mélangées :
 ### 7.1 Audience du site (Simple Analytics)
 
 Via le relais serveur B5 (la clé d'API Simple Analytics reste sur le serveur) : visiteurs et pages vues par jour,
-pages les plus vues (pages marketing et `/offres`), référents, pays, appareils. Respect de la vie privée : Simple
+pages les plus vues (pages marketing et `/tarifs`), référents, pays, appareils. Respect de la vie privée : Simple
 Analytics ne collecte pas de données personnelles et les pages `/compte/*` et `/admin/*` sont exclues de la mesure
 (socle §4.4).
 
 ### 7.2 Usage du produit (données internes, B4)
 
-- **Entonnoir** : visiteurs `/offres` (SA) → inscriptions → e-mail confirmé → profil de facturation rempli → essai
+- **Entonnoir** : visiteurs `/tarifs` (SA) → inscriptions → e-mail confirmé → profil de facturation rempli → essai
   démarré → converti → toujours abonné à 90 jours.
 - **Activation** : comptes ayant relié un appareil, utilisé l'OCR/MCP (si exposé par les services), fait une requête
   IA, activé la sauvegarde.

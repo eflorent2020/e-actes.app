@@ -13,7 +13,7 @@ Le plugin Obsidian (story séparée) sera un simple client OpenAI configuré sur
 
 Document compagnon : **[`CONCEPTION-facturation.md`](CONCEPTION-facturation.md)** — la facturation **du compte**
 (catalogue, abonnements, paiement, factures, droits et rôles gérés), commune à tous les produits de la page de vente : abonnement
-sans IA (BYOK), abonnement avec IA, essai gratuit de 3 mois sur l'un ou l'autre, recharges IA. Renvois « §F… ». Ce document-ci couvre
+sans IA (BYOK), abonnement avec IA, essai gratuit de 30 jours sur l'un ou l'autre, recharges IA. Renvois « §F… ». Ce document-ci couvre
 le routeur et les **crédits IA** (§20). Mode d'emploi de l'implémentation :
 [`IMPLEMENTATION-model-router.md`](IMPLEMENTATION-model-router.md).
 
@@ -38,7 +38,7 @@ le routeur et les **crédits IA** (§20). Mode d'emploi de l'implémentation :
 | Modèle par défaut et bascule | Les routes ont un **rang de priorité** ; la route de rang 1 (accessible au compte) est le **modèle par défaut** (`model: "auto"` ou absent). En cas de défaut d'un fournisseur, **bascule automatique à la route suivante** dans l'ordre de priorité (§5.5). |
 | Bascule vers une route plus chère | **Acceptée telle quelle** : le client paie la route servie (signalée par `x-alex-route`). |
 | Intégration Obsidian | Le plugin **fournit lui-même** une clé d'appareil (via sa session DPoP), liée à l'appareil, jamais affichée ; clé personnelle créée sur le site **affichée une seule fois** pour les autres clients (§19). |
-| Crédits et paiement | **Page de vente V1, abonnements mensuels à prélèvement automatique** (§F, introduction) : offre sans IA (BYOK, `CUSTOMER`), offre avec IA « Essentiel » (`CUSTOMER` + `LLM_ROUTER` + crédits inclus), **essai gratuit de 3 mois au choix sur l'une ou l'autre, carte demandée**, recharges. Les deux offres sont deux **niveaux d'une même famille** : un seul abonnement chez le prestataire, montée immédiate au prorata, descente en fin de période. Crédits achetés en lots **valables 12 mois**, grand livre (§20). Recharges réservées aux comptes `LLM_ROUTER`. |
+| Crédits et paiement | **Page de vente V1, abonnements mensuels à prélèvement automatique** (§F, introduction) : offre sans IA (BYOK, `CUSTOMER`), offre avec IA « Essentiel » (`CUSTOMER` + `LLM_ROUTER` + crédits inclus), **essai gratuit de 30 jours au choix sur l'une ou l'autre, carte demandée**, recharges. Les deux offres sont deux **niveaux d'une même famille** : un seul abonnement chez le prestataire, montée immédiate au prorata, descente en fin de période. Crédits achetés en lots **valables 12 mois**, grand livre (§20). Recharges réservées aux comptes `LLM_ROUTER`. |
 | Factures | **alex-app.fr émet ses propres factures** et avoirs (numérotation continue, Factur-X), le prestataire ne fait qu'encaisser (§F10). |
 | Clés des fournisseurs | **Plusieurs clés par fournisseur** (2 ou 3, une principale et des secours) partagées par l'ensemble des clients (ordre de grandeur : une centaine) ; bascule de clé avant bascule de route (§5.6). |
 | Information du client | Le client voit le **nom du prestataire et la zone** (« Mistral AI · Europe »), le modèle et **son** prix en crédits ; **jamais** ce que le fournisseur facture à alex-app.fr (prix d'achat, marge, clé utilisée, identifiants internes). |
@@ -1663,7 +1663,7 @@ re-vérification (écrans : §A6 de [`CONCEPTION-admin-otp.md`](CONCEPTION-admin
 ## 22. Questions ouvertes
 
 1. Offres IA de lancement : routes ouvertes à chaque offre (valeurs saisies par l'admin) ; budgets décidés :
-   `essentiel` = **20 € par mois**, `essai` = **5 € pour les 3 mois**, `offert` = au cas par cas (§9.6).
+   `essentiel` = **20 € par mois**, `essai` = **5 € pour les 30 jours d'essai**, `offert` = au cas par cas (§9.6).
 2. Plancher par requête (`min_charge`) : utile ou 0 partout ?
 3. Seuil d'alerte de dépense globale pour les admins (`alex.llm.admin-spend-alert-eur`).
 4. Durée d'attente des streams au déploiement : 2 min (proposé) ou plus ?

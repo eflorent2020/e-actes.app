@@ -2,18 +2,23 @@ import {
   ChangeDetectionStrategy,
   Component,
   OnInit,
+  PLATFORM_ID,
   computed,
+  effect,
   inject,
   signal,
 } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { isPlatformBrowser } from '@angular/common';
+import { Router, RouterLink } from '@angular/router';
 import type { RouteMeta } from '@analogjs/router';
 
 import { AccountApi } from '../../../api/account.api';
 import { invoicePdfUrl } from '../../../api/billing.api';
 import type { Device } from '../../../api/types';
 import { bytes, liveDevices } from '../../../auth/backup';
+import { AuthService } from '../../../auth/auth.service';
 import { ROUTES } from '../../../routes';
+import { landingTab, withinAccount } from '../landing';
 import { AccountSummary } from '../../../state/account-summary';
 import { creditsSentence } from '../../../state/account-summary.logic';
 import { EaGauge } from '../../../ui/charts/svg-charts';
@@ -88,7 +93,7 @@ export const routeMeta: RouteMeta = {
               }
             </p>
           } @else {
-            <p class="stat__line"><a [routerLink]="ROUTES.offres">Découvrir les offres</a></p>
+            <p class="stat__line"><a [routerLink]="ROUTES.tarifs">Découvrir les offres</a></p>
           }
         </ea-stat>
       }
@@ -218,6 +223,25 @@ export default class CompteVuePage implements OnInit {
     const p = this.summary.usage().value?.periods?.[0];
     return (p?.spent_micro_eur ?? 0) as number;
   });
+
+  constructor() {
+    if (!isPlatformBrowser(inject(PLATFORM_ID))) return;
+    // En arrivant dans le compte (pas en cliquant l'onglet depuis une autre rubrique) : l'onglet de l'étape où
+    // en est le client (landing.ts), une fois le résumé du compte chargé.
+    const router = inject(Router);
+    const auth = inject(AuthService);
+    const nav = router.currentNavigation() ?? router.lastSuccessfulNavigation();
+    const from = nav?.previousNavigation?.finalUrl?.toString();
+    if (withinAccount(from)) return;
+    let done = false;
+    effect(() => {
+      const account = auth.account();
+      if (done || !account || !this.summary.loaded()) return;
+      done = true;
+      const tab = landingTab(!!account.billing, !!this.summary.subscription());
+      if (tab !== ROUTES.compte) void router.navigateByUrl(tab, { replaceUrl: true });
+    });
+  }
 
   ngOnInit(): void {
     this.loadDevices();

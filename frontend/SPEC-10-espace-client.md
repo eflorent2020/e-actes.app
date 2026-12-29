@@ -75,7 +75,7 @@ chargement et d'erreur (une tuile en erreur n'empêche pas les autres).
 ### 3.1 Sans abonnement
 
 Présentation compacte des **deux offres** de la famille BASE (`GET /account/billing/products`, champ `eligible`
-et raison) avec le bouton « Essayer 90 jours » ou « Souscrire », plus un lien vers la page complète `/offres`.
+et raison) avec le bouton « Essayer 30 jours » ou « Souscrire », plus un lien vers la page complète `/tarifs`.
 
 ### 3.2 Avec abonnement
 
@@ -104,14 +104,14 @@ et raison) avec le bouton « Essayer 90 jours » ou « Souscrire », plus un lie
 
 ### 3.4 Souscrire (parcours)
 
-1. Choix de l'offre (ici ou sur `/offres`) → si le profil de facturation manque : formulaire **dans le flux**
+1. Choix de l'offre (ici ou sur `/tarifs`) → si le profil de facturation manque : formulaire **dans le flux**
    (même composant que `/compte/profil`), puis retour automatique au choix.
-2. Récapitulatif : offre, prix HT/TTC, essai 90 jours, « Carte demandée, aucun prélèvement avant le {date} »,
+2. Récapitulatif : offre, prix HT/TTC, essai 30 jours, « Carte demandée, aucun prélèvement avant le {date} »,
    rappel des CGV (case à cocher), mention « Un essai par cabinet (SIREN) ».
 3. `POST /account/billing/checkout {priceId, trial}` → redirection vers `checkoutUrl` (page du prestataire).
 4. Retour sur `/compte/abonnement?abonnement={id}` : « Nous attendons la confirmation de votre banque… » (polling de
    `GET /account/billing/subscriptions` jusqu'à `TRIALING`/`ACTIVE`, 60 s), puis écran de bienvenue avec les étapes
-   suivantes : relier Obsidian (`/demarrer`), configurer l'assistant (`/compte/assistant-ia#copilot`).
+   suivantes : relier Obsidian (`/installation`), configurer l'assistant (`/compte/assistant-ia#copilot`).
 5. Retour avec `annule=1` : « Paiement interrompu, rien n'a été prélevé. » + « Reprendre ».
 
 **Jamais** d'activation sur la foi du retour navigateur : l'interface attend l'état serveur (règle du backend).
@@ -287,11 +287,11 @@ factures »). Paramètre `?retour=` pour revenir au parcours d'achat.
 
 ---
 
-## 10. Page de vente (`/offres`, publique)
+## 10. Page de vente (`/tarifs`, publique)
 
 - Données : `GET /billing/catalog` (public, sans session, aucune donnée interne). Pré-rendue avec une copie des offres
   au build **et** rafraîchie au chargement (prix à jour).
-- Deux cartes (famille BASE) côte à côte, l'offre IA mise en avant ; bascule « Essai gratuit de 90 jours » ; prix
+- Deux cartes (famille BASE) côte à côte, l'offre IA mise en avant ; bascule « Essai gratuit de 30 jours » ; prix
   **HT** en grand (clientèle professionnelle) et TTC en dessous ; ce que comprend chaque offre (OCR, MCP, sauvegarde
   10 Go, 20 € de crédits IA/mois) ; recharge de crédits en dessous (réservée à l'offre IA).
 - FAQ : essai et carte, résiliation, où vont mes données, zones des modèles, conservation des sauvegardes après
@@ -310,8 +310,8 @@ factures »). Paramètre `?retour=` pour revenir au parcours d'achat.
 | `PUT /account/password`, `POST /account/deletion`, `POST /account/deletion/confirm` | Sécurité, `/compte/supprimer` |
 | `GET/DELETE /account/devices` | Appareils |
 | `GET /account/backup`, confirmations, quarantaine | Sauvegardes |
-| `GET /billing/catalog` | `/offres` |
-| `GET /account/billing/products`, `POST …/checkout` | Abonnement, Crédits, `/offres` |
+| `GET /billing/catalog` | `/tarifs` |
+| `GET /account/billing/products`, `POST …/checkout` | Abonnement, Crédits, `/tarifs` |
 | `GET /account/billing/orders`, `…/{id}` | Achats, retours de paiement |
 | `GET /account/billing/subscriptions`, `POST …/{id}/change`, `DELETE …/{id}/pending-change`, `POST /account/billing/portal` | Abonnement |
 | `GET /account/billing/invoices`, `…/{id}.pdf` | Factures |

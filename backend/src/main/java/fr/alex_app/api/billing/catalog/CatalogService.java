@@ -27,7 +27,8 @@ public class CatalogService {
     private static final Set<String> ROLES = Set.of("USER", "ADMIN", "CUSTOMER", "FREEBIE", "BACKUP_BETA", "LLM_ROUTER",
             "BILLING_TESTER");
 
-    public record ProductRequest(String code, String displayName, String description, BillingProduct.Kind kind,
+    public record ProductRequest(String code, String displayName, String description, List<String> features,
+            BillingProduct.Kind kind,
             String family, Integer tier, List<String> fulfillments, List<String> grantsRoles,
             Map<String, Object> config, List<String> eligibleRoles, Boolean purchasable, Boolean active,
             Integer sortOrder) {
@@ -43,8 +44,8 @@ public class CatalogService {
             String billingInterval, int trialDays) {
     }
 
-    public record PublicProduct(String code, String displayName, String description, String kind, String family,
-            int tier, List<PublicPrice> prices) {
+    public record PublicProduct(String code, String displayName, String description, List<String> features,
+            String kind, String family, int tier, List<PublicPrice> prices) {
     }
 
     public record AccountProduct(PublicProduct product, boolean eligible, String reason) {
@@ -93,8 +94,8 @@ public class CatalogService {
                 .map(x -> new PublicPrice(x.id(), x.amountHtCents(), x.vatCents(), x.amountHtCents() + x.vatCents(),
                         x.currency(), x.billingInterval().name(), x.trialDays()))
                 .toList();
-        return new PublicProduct(p.code(), p.displayName(), p.description(), p.kind().name(), p.family(), p.tier(),
-                mine);
+        return new PublicProduct(p.code(), p.displayName(), p.description(), p.features(), p.kind().name(),
+                p.family(), p.tier(), mine);
     }
 
     @Transactional(readOnly = true)
@@ -110,7 +111,8 @@ public class CatalogService {
 
     @Transactional
     public AdminProduct create(UUID admin, ProductRequest r) {
-        BillingProduct p = new BillingProduct(null, r.code(), r.displayName(), r.description(), r.kind(), r.family(),
+        BillingProduct p = new BillingProduct(null, r.code(), r.displayName(), r.description(),
+                features(or(r.features(), List.of())), r.kind(), r.family(),
                 or(r.tier(), 1), or(r.fulfillments(), List.of()), or(r.grantsRoles(), List.of()),
                 or(r.config(), Map.of()), or(r.eligibleRoles(), List.of()), or(r.purchasable(), false),
                 or(r.active(), false), or(r.sortOrder(), 0), null, null);
@@ -130,7 +132,8 @@ public class CatalogService {
     public AdminProduct update(UUID admin, UUID id, ProductRequest r) {
         BillingProduct o = find(id);
         BillingProduct p = new BillingProduct(id, o.code(), or(r.displayName(), o.displayName()),
-                r.description() != null ? r.description() : o.description(), o.kind(), or(r.family(), o.family()),
+                r.description() != null ? r.description() : o.description(),
+                r.features() != null ? features(r.features()) : o.features(), o.kind(), or(r.family(), o.family()),
                 or(r.tier(), o.tier()), or(r.fulfillments(), o.fulfillments()), or(r.grantsRoles(), o.grantsRoles()),
                 or(r.config(), o.config()), or(r.eligibleRoles(), o.eligibleRoles()),
                 or(r.purchasable(), o.purchasable()), or(r.active(), o.active()), or(r.sortOrder(), o.sortOrder()),
@@ -210,8 +213,16 @@ public class CatalogService {
         return adminGet(price.productId());
     }
 
+    /** The list as typed: each item trimmed, the empty ones dropped. */
+    private static List<String> features(List<String> items) {
+        return items.stream().filter(java.util.Objects::nonNull).map(String::strip).filter(f -> !f.isEmpty()).toList();
+    }
+
     private void validate(BillingProduct p, boolean creating) {
         List<ApiException.FieldError> errors = new ArrayList<>();
+        if (p.features().size() > 8 || p.features().stream().anyMatch(f -> f.length() > 120)) {
+            errors.add(new ApiException.FieldError("features", "INVALID", "At most 8 items of 120 characters."));
+        }
         if (creating && (p.code() == null || !CODE.matcher(p.code()).matches())) {
             errors.add(new ApiException.FieldError("code", "INVALID", "Lowercase letters, digits and dashes."));
         }

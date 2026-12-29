@@ -12,7 +12,7 @@ describe('activeTabIndex (regex sur l’URL → tests requis)', () => {
   it('chemin exact, requête et fragment ignorés', () => {
     expect(activeTabIndex(TABS, '/compte')).toBe(0);
     expect(activeTabIndex(TABS, '/compte?x=1')).toBe(0);
-    expect(activeTabIndex(TABS, '/compte/profil?retour=/offres#siren')).toBe(1);
+    expect(activeTabIndex(TABS, '/compte/profil?retour=/tarifs#siren')).toBe(1);
   });
 
   it('sous-page : l’onglet parent reste actif, mais pas un onglet « exact »', () => {

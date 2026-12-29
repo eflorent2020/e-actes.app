@@ -214,7 +214,8 @@ class StripeFlowTests extends IntegrationTest {
                 "payment_intent_data[metadata][order_id]=" + order, "line_items[0][price_data][unit_amount]=6000",
                 "consent_collection[terms_of_service]=required", "allowed_payment_method_types[0]=card",
                 "allowed_payment_method_types[1]=sepa_debit");
-        assertThat(last("/v1/customers").get("body")).contains("name=Cabinet S", "metadata[siren]=552100554");
+        assertThat(last("/v1/customers").get("body")).contains("name=Cabinet S", "metadata[siren]=552100554",
+                "address[line1]=4 rue", "address[postal_code]=75006", "address[city]=Paris", "address[country]=FR");
 
         String paid = """
                 {"id":"cs_x","object":"checkout.session","mode":"payment","payment_status":"paid","payment_intent":"pi_%s",

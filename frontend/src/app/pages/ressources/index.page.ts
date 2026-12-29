@@ -67,7 +67,7 @@ export const routeMeta: RouteMeta = {
               <h3>Ensuite</h3>
               <ul class="anchor-list">
                 <li>
-                  <a [routerLink]="ROUTES.demarrer"
+                  <a [routerLink]="ROUTES.installation"
                     ><ea-icon name="download" [size]="15" /> Installer l’application</a
                   >
                 </li>

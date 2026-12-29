@@ -24,7 +24,7 @@ webhooks) ; moyens de paiement `ALEX_STRIPE_PAYMENT_METHODS=card,sepa_debit` ; `
 une fois l'URL des CGUV renseignée dans le compte.
 
 **Interrupteur des ventes** : le réglage `billing.payments.open` (`PATCH /admin/settings`,
-`{"billing.payments.open": 0}` ou `1`, sans redémarrage). À 0, le canal live ne vend à aucun client (`/offres`
+`{"billing.payments.open": 0}` ou `1`, sans redémarrage). À 0, le canal live ne vend à aucun client (`/tarifs`
 affiche « Être prévenu de l'ouverture ») ; les testeurs, les webhooks et la synchronisation du catalogue continuent.
 
 Serveur : `poney.pianoml.org`, pile `/opt/alex/alex_app`, secrets dans `/opt/alex/alex_app/.env` (chmod 600,
@@ -70,7 +70,7 @@ enregistrement) ; IBAN SEPA de test : `FR1420041010050500013M02606`.
 6. `.env` : les trois variables live du §1, `ALEX_STRIPE_TERMS_CONSENT=true`.
 7. Administration : `catalog/reconcile` (crée les produits et prix live), `provider/test` → `ok` pour les deux
    modes.
-8. **Ouverture**, le jour venu : interrupteur à 1 ; `/offres` propose aussitôt de souscrire.
+8. **Ouverture**, le jour venu : interrupteur à 1 ; `/tarifs` propose aussitôt de souscrire.
 9. **Premier paiement réel** : une recharge de crédits (60 €) par un compte de l'éditeur **sans** le rôle
    testeur ; vérifier commande, facture `F2027-000001`, e-mail ; la rembourser
    (`POST /admin/billing/orders/{id}/refund`) et vérifier l'avoir.
@@ -88,10 +88,10 @@ Un prix n'est jamais modifié : il est remplacé, dans la base comme chez Stripe
 4. Abonnés en cours : `POST /admin/billing/products/{productId}/migrate-subscribers`
    `{"toPriceId": "<nouveau>", "effective": "NEXT_PERIOD"}` (e-mail « Nouveau tarif »). Une hausse se lance au
    moins **30 jours** avant l'échéance visée (CGUV art. 5.5) ; une baisse peut s'appliquer sans délai.
-5. Textes : `CATALOG_SNAPSHOT` (`frontend/src/app/content/offres.ts`, prix affichés avant le chargement du
+5. Textes : `CATALOG_SNAPSHOT` (`frontend/src/app/content/tarifs.ts`, prix affichés avant le chargement du
    catalogue) ; CGUV art. 3.2 (`frontend/src/content/conditions-generales.md`) : nouvelle version datée, avec
    `version:`, `BillingTerms.VERSION` et `TERMS_VERSION` identiques (vérifié par les tests), notifiée 30 jours
-   avant (art. 14) ; FAQ de `/offres` et ressources qui citent un prix.
+   avant (art. 14) ; FAQ de `/tarifs` et ressources qui citent un prix.
 
 ## 5. Fonctionnement
 

@@ -15,8 +15,8 @@ Conceptions métier : `backend/CONCEPTION-model-router.md`, `backend/CONCEPTION-
 |---|---|---|
 | Authentification | connexion, inscription, confirmation d'e-mail, mot de passe oublié / nouveau, consentement `/autoriser` | **2ᵉ facteur des admins** (`mfaRequired`, `/auth/otp/*`) : un admin ne peut plus rien faire sur `/admin/**` sans lui |
 | Compte | `/compte` en 3 onglets : Facturation (profil), Appareils, Sauvegardes | mot de passe, suppression du compte, abonnements, factures, assistant IA, clés API, crédits, droits |
-| Liens des e-mails | `/compte/confirmer`, `/compte/nouveau-mot-de-passe`, `/compte` | **cassés** : `/compte/supprimer` (CONFIRM_DELETION), `/compte/abonnements` (12 modèles), `/compte/assistant-ia` (6), `/compte/factures` (3), `/compte/achats` (3), `/offres` (3) |
-| Vente | pages marketing (`/fonctionnalites`, `/assistant-ia`…) | page de vente `/offres` (catalogue public `GET /billing/catalog`) |
+| Liens des e-mails | `/compte/confirmer`, `/compte/nouveau-mot-de-passe`, `/compte` | **cassés** : `/compte/supprimer` (CONFIRM_DELETION), `/compte/abonnements` (12 modèles), `/compte/assistant-ia` (6), `/compte/factures` (3), `/compte/achats` (3), `/tarifs` (3) |
+| Vente | pages marketing (`/fonctionnalites`, `/assistant-ia`…) | page de vente `/tarifs` (catalogue public `GET /billing/catalog`) |
 | Administration | **aucune interface** (tout passe aujourd'hui par l'API ou le SQL) | toute la console |
 | Types | `Role = USER \| ADMIN \| CUSTOMER \| FREEBIE` | `LLM_ROUTER`, `BACKUP_BETA` ; `Account.mfaRequired` |
 
@@ -52,7 +52,7 @@ directement les nouvelles routes (`/compte/abonnement`, `/compte/sauvegardes`, `
 | `/compte/profil` | Identité de facturation (ex-onglet Facturation) | — |
 | `/compte/securite` | Mot de passe, sessions, suppression du compte | PASSWORD_CHANGED |
 | `/compte/supprimer?token=` | Confirmation de suppression (POST au clic) | CONFIRM_DELETION |
-| `/offres` (public, indexé) | Page de vente : 2 offres + essai + recharge | BILLING_SUBSCRIPTION_ENDED, BACKUP_RETENTION_*, BACKUP_ERASED |
+| `/tarifs` (public, indexé) | Page de vente : 2 offres + essai + recharge | BILLING_SUBSCRIPTION_ENDED, BACKUP_RETENTION_*, BACKUP_ERASED |
 
 ### 2.3 Administration (`/admin/…`, `noindex, nofollow`, interdite en frame)
 
@@ -67,7 +67,7 @@ directement les nouvelles routes (`/compte/abonnement`, `/compte/sauvegardes`, `
 | `/admin/ia/performances` | Temps de réponse et fiabilité par route |
 | `/admin/ia/routes` | Routes (modèles), priorités, marges, prix, tests |
 | `/admin/ia/fournisseurs`, `/admin/ia/fournisseurs/:id` | Fournisseurs et leurs clés |
-| `/admin/ia/offres` | Offres IA (plans) et IA offertes |
+| `/admin/ia/tarifs` | Offres IA (plans) et IA offertes |
 | `/admin/ia/credits` | Crédits non consommés, grand livre, contrôle |
 | `/admin/catalogue` | Produits et prix |
 | `/admin/abonnements`, `/admin/essais` | Abonnements, essais consommés |
@@ -234,7 +234,7 @@ la logique (règle `AGENT.md`) :
 | Chargement | `ea-skeleton` à la forme du contenu, jamais un spinner seul plus de 300 ms |
 | Vide | message utile + action (« Aucune facture pour l'instant. Elles apparaissent ici dès votre premier paiement. ») |
 | Erreur réseau / 5xx | `ea-error` avec « Réessayer » ; la page reste utilisable |
-| Droit absent | explication + action commerciale (`/offres`) plutôt qu'un 403 brut |
+| Droit absent | explication + action commerciale (`/tarifs`) plutôt qu'un 403 brut |
 | Service désactivé (`503 BILLING_DISABLED`, `LLM_DISABLED`) | bandeau informatif, actions désactivées avec la raison |
 
 ---
@@ -294,7 +294,7 @@ au client.
 | Lot | Contenu | Dépend de |
 |---|---|---|
 | F1 | Socle (§3–§6), routes du compte, liens d'e-mails réparés (`/compte/supprimer`, liens du backend mis à jour), **2ᵉ facteur admin** (connexion, `/admin/securite`, re-vérification) | — |
-| F2 | Espace client : vue d'ensemble, abonnement, achats, factures, sécurité, `/offres` | F1 |
+| F2 | Espace client : vue d'ensemble, abonnement, achats, factures, sécurité, `/tarifs` | F1 |
 | F3 | Espace client : assistant IA (consommation, crédits, clés, Copilot) | F1, B9 |
 | F4 | Admin : cockpit, utilisateurs (liste + fiche 360°), journal, réglages | F1, B1, B6 |
 | F5 | Admin : IA (routes, fournisseurs et clés, offres, crédits, consommation, performances) | F4, B2, B3 |

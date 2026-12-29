@@ -5,6 +5,7 @@ import type { RouteMeta } from '@analogjs/router';
 import type { BillingProfile } from '../../../auth/api';
 import { AuthService } from '../../../auth/auth.service';
 import { safeReturnUrl, textStamp } from '../../../auth/validators';
+import { ROUTES } from '../../../routes';
 import { EaAlert } from '../../../ui/alert';
 import { EaBillingProfileForm } from '../../../ui/billing-profile-form';
 import { EaIcon } from '../../../ui/icon';
@@ -69,8 +70,10 @@ export default class ProfilPage {
   protected readonly savedAt = signal<string | null>(null);
   protected readonly stamp = textStamp;
 
+  /** Enregistré : la page à reprendre (?retour=), sinon l'abonnement, étape suivante. */
   protected onSaved(billing: BillingProfile): void {
     this.savedAt.set(textStamp(billing.updatedAt ?? new Date().toISOString()));
+    void this.router.navigateByUrl(this.next() ?? ROUTES.compteAbonnement);
   }
 
   /** Le chemin peut porter une requête : navigateByUrl, pas routerLink (qui l'encoderait). */

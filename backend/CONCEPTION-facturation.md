@@ -10,7 +10,7 @@ Ce que vend la **page de vente** (V1, abonnements mensuels payés par Stripe) :
 
 | # | Offre | Produit (§F2) | Effet une fois payé |
 |---|---|---|---|
-| 1 | **Essai gratuit 3 mois** | pas un produit : **option d'essai** des offres 2 et 3, au choix du client (§F6.1) | les droits de l'offre choisie pendant l'essai, puis prélèvement automatique |
+| 1 | **Essai gratuit 30 jours** | pas un produit : **option d'essai** des offres 2 et 3, au choix du client (§F6.1) | les droits de l'offre choisie pendant l'essai, puis prélèvement automatique |
 | 2 | **Abonnement sans IA (BYOK)** | `cabinet-byok`, famille `BASE` | rôle `CUSTOMER` (**OCR, MCP et sauvegarde**) + quota de sauvegarde ; l'assistant utilise la clé du cabinet |
 | 3 | **Abonnement avec IA « Essentiel »** | `cabinet-ia-essentiel`, famille `BASE` | tout l'offre 2 + rôle `LLM_ROUTER` + **20 € de crédits IA inclus par mois** (**5 €** pour toute la durée de l'essai) |
 | 4 | **Recharge de crédits IA** | `credits-ia-50`… (`ONE_OFF`) | lot de crédits IA valable 12 mois (réservée à l'offre 3) |
@@ -59,7 +59,7 @@ Renvois : « §F… » = ce document ; « §4 », « §9.5 », « §20 »… = d
 
 **Prix** (`billing_price`) : montant HT, taux de TVA, devise (EUR), intervalle (`NONE` pour un achat ponctuel,
 `MONTH`, `YEAR`), **référence du prix chez le prestataire** (`external_price_ref`), actif, et pour l'essai :
-`trial_days` (90 pour la page de vente ; 0 = pas d'essai) et `trial_requires_payment_method` (vrai : **carte
+`trial_days` (30 pour la page de vente ; 0 = pas d'essai) et `trial_requires_payment_method` (vrai : **carte
 demandée dès le début de l'essai**, condition du prélèvement automatique à son terme).
 
 - **TVA chez le prestataire** : le prix y est le montant **TTC** prélevé (Stripe : `tax_behavior = inclusive`,
@@ -184,7 +184,7 @@ CREATED ──checkout ouvert──► PENDING_PAYMENT ──paiement confirmé�
 ### F6.1 Essai gratuit (offre 1)
 
 - **Option d'essai** de l'offre 2 ou de l'offre 3, **au choix du client** sur la page de vente : même checkout,
-  `trial = true`, durée = `billing_price.trial_days` (90).
+  `trial = true`, durée = `billing_price.trial_days` (30).
 - **Carte demandée dès le début** (`trial_requires_payment_method`) : le client enregistre un moyen de paiement sans
   être débité ; à la fin de l'essai le prestataire **prélève automatiquement** la première échéance. *(Mise en
   œuvre chez Stripe en phase 8 : Checkout en mode abonnement avec `trial_period_days` et collecte du moyen de
@@ -733,7 +733,7 @@ anonymiser), `AccountController.PUT /account/billing` (file `CustomerSync`), `Ou
   exception dans un fulfillment → transaction annulée, événement `FAILED`, alerte.
 - **Abonnement** : activation (droits + facture), renouvellement (facture de période), impayé → grâce → fin,
   deuxième souscription dans la même famille refusée, `livemode` incohérent ignoré.
-- **Essai** : offre 2 et offre 3 au choix ; droits et crédits d'essai pendant 90 jours, aucune facture ; rappel à
+- **Essai** : offre 2 et offre 3 au choix ; droits et crédits d'essai pendant 30 jours, aucune facture ; rappel à
   J − 7 ; conversion automatique → première facture ; échec à la conversion → grâce ; résiliation pendant l'essai
   → aucun débit, fin des droits à la date prévue ; second essai pour le même SIREN refusé (`TRIAL_ALREADY_USED`),
   même avec un autre compte ; profil de facturation exigé avant l'essai ; changement 2 ↔ 3 pendant l'essai.
@@ -756,8 +756,8 @@ anonymiser), `AccountController.PUT /account/billing` (file `CustomerSync`), `Ou
 
 | Produit | `kind` / famille / `tier` | `fulfillments` / `grants_roles` | `config` | `eligible_roles` | Prix |
 |---|---|---|---|---|---|
-| `cabinet-byok` | `SUBSCRIPTION` / `BASE` / 1 | `{ROLE, BACKUP_QUOTA}` / `{CUSTOMER}` | `{"backup_quota_bytes": 10000000000}` | `{USER}` | mensuel, `trial_days = 90` |
-| `cabinet-ia-essentiel` | `SUBSCRIPTION` / `BASE` / 2 | `{ROLE, BACKUP_QUOTA, LLM_ALLOWANCE}` / `{CUSTOMER, LLM_ROUTER}` | `{"backup_quota_bytes": 10000000000, "llm_plan": "essentiel", "trial_llm_plan": "essai"}` | `{USER}` | mensuel, `trial_days = 90` |
+| `cabinet-byok` | `SUBSCRIPTION` / `BASE` / 1 | `{ROLE, BACKUP_QUOTA}` / `{CUSTOMER}` | `{"backup_quota_bytes": 10000000000}` | `{USER}` | mensuel, `trial_days = 30` |
+| `cabinet-ia-essentiel` | `SUBSCRIPTION` / `BASE` / 2 | `{ROLE, BACKUP_QUOTA, LLM_ALLOWANCE}` / `{CUSTOMER, LLM_ROUTER}` | `{"backup_quota_bytes": 10000000000, "llm_plan": "essentiel", "trial_llm_plan": "essai"}` | `{USER}` | mensuel, `trial_days = 30` |
 | `credits-ia-…` | `ONE_OFF` / `LLM_CREDITS` | `{LLM_CREDITS}` | `{"credits_micro_eur": …, "validity_days": 365}` | `{LLM_ROUTER}` | ponctuel |
 | `cabinet-historique` | `SUBSCRIPTION` / `BASE` / 1, non vendable | `{ROLE}` / `{CUSTOMER}` | — | — | — (reprise de l'existant ; quota de sauvegarde inchangé) |
 
@@ -767,7 +767,7 @@ Offres IA (routeur, §9.1) :
 - `essentiel` : **20 € de crédits IA inclus par mois** (20 000 000 micro-euros, période mensuelle de l'abonnement)
   pour l'offre 3 ;
 - `essai` : **5 € (5 000 000 micro-euros) pour toute la durée de l'essai** de l'offre 3 (une seule période de
-  90 jours, pas 5 € par mois) ; épuisés, le client peut acheter une recharge ou attendre la conversion.
+  30 jours, pas 5 € par mois) ; épuisés, le client peut acheter une recharge ou attendre la conversion.
 
 Tout est saisi par l'admin (§F13) ; les prix Stripe correspondants sont créés en phase 8 et contrôlés par
 `checkPrice`.

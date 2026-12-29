@@ -26,7 +26,7 @@ ON CONFLICT (code) DO NOTHING;
 
 INSERT INTO billing_price (product_id, amount_ht_cents, billing_interval, trial_days, active)
 SELECT p.id, v.ht, v.interval, v.trial, true
-FROM (VALUES ('cabinet-byok', 1900, 'MONTH', 90), ('cabinet-ia-essentiel', 4900, 'MONTH', 90),
+FROM (VALUES ('cabinet-byok', 1900, 'MONTH', 30), ('cabinet-ia-essentiel', 4900, 'MONTH', 30),
              ('credits-ia-50', 5000, 'NONE', 0)) AS v(code, ht, interval, trial)
 JOIN billing_product p ON p.code = v.code
 WHERE NOT EXISTS (SELECT 1 FROM billing_price x WHERE x.product_id = p.id AND x.active);

@@ -142,7 +142,7 @@ que la vérification soit possible, pas pour qu’elle devienne facultative.
 
 ## Pour l’utiliser
 
-1. Installez Obsidian et le coffre de départ (alex-app.fr et l’interface de travail avec l’assistant IA) : la marche à suivre est sur la page [Démarrer](/demarrer).
+1. Installez Obsidian et le coffre de départ (alex-app.fr et l’interface de travail avec l’assistant IA) : la marche à suivre est sur la page [Installation](/installation).
 2. Connectez votre compte alex-app.fr, qui ouvre l’accès à mcp.alex-app.fr.
 3. Anonymisez un dossier et posez votre question à l’assistant. Le détail du parcours est sur la page
    [Workflow assistant IA](/assistant-ia).

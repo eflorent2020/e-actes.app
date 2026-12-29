@@ -49,7 +49,7 @@ async function subscribed(I, code, trial) {
     row,
     priceId: price,
     userId: user,
-    trialDays: trial ? 90 : 0,
+    trialDays: trial ? 30 : 0,
   });
   return { clock, customer, now, row, subscription };
 }
@@ -87,7 +87,7 @@ Scenario('renouvellement mensuel facturé, puis échéance refusée : impayé', 
   assert.equal(one(invoices(s.row)).n, 2, 'no invoice for an unpaid period');
 });
 
-Scenario('essai de 90 jours : rien de facturé, puis converti en abonnement payé', async ({ I }) => {
+Scenario('essai de 30 jours : rien de facturé, puis converti en abonnement payé', async ({ I }) => {
   const s = await subscribed(I, 'cabinet-ia-essentiel', true);
   await until(
     `SELECT 1 FROM billing_subscription WHERE id = ${lit(s.row)} AND status = 'TRIALING'`,
@@ -95,12 +95,12 @@ Scenario('essai de 90 jours : rien de facturé, puis converti en abonnement pay�
   assert.equal(one(invoices(s.row)).n, 0);
 
   // the trial runs (at most two intervals per advance), then ends: the first period is charged and invoiced
-  await advance(s.clock, s.now + 45 * DAY);
+  await advance(s.clock, s.now + 15 * DAY);
   assert.equal(
     one(`SELECT status FROM billing_subscription WHERE id = ${lit(s.row)}`).status,
     'TRIALING',
   );
-  await advance(s.clock, s.now + 90 * DAY + 2 * 3600);
+  await advance(s.clock, s.now + 30 * DAY + 2 * 3600);
   await until(`SELECT 1 FROM billing_subscription WHERE id = ${lit(s.row)} AND status = 'ACTIVE'`, {
     timeoutMs: 120_000,
   });
