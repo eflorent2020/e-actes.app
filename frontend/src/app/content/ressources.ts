@@ -57,7 +57,7 @@ export function guideJsonLd(attrs: RessourceAttrs, slug: string): Record<string,
       description: attrs.description,
       datePublished: dateKey(attrs.date),
       inLanguage: 'fr',
-      image: `${SITE_URL}/brand/og-image.png`,
+      image: `${SITE_URL}/brand/og-image.jpg`,
       mainEntityOfPage: url,
       author: organization,
       publisher: {

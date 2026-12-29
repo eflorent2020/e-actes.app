@@ -1,7 +1,7 @@
 ---
-title: 'L’assistant IA : notre solution Mistral, ou votre propre fournisseur'
+title: 'Assistant IA : l’offre Mistral ou votre fournisseur'
 slug: apportez-votre-ia
-description: 'Ouvrir un compte sécurisé et bien réglé chez un fournisseur d’IA n’est pas toujours simple. alex-app.fr propose une solution testée et nommée, fondée sur Mistral ; apporter votre propre fournisseur reste possible, avec nos recommandations de réglage.'
+description: 'L’offre avec IA d’alex-app.fr (Mistral AI, en Europe) ou le fournisseur de votre choix : comparaison et réglages pour respecter le secret professionnel.'
 categorie: Nos choix
 date: 2026-12-28
 lecture: 9 min

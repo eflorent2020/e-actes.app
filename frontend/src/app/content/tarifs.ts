@@ -79,3 +79,38 @@ export const CATALOG_SNAPSHOT: PublicProduct[] = [
     ],
   },
 ];
+
+/**
+ * Les offres d'abonnement en données structurées (schema.org Offer) : accueil (SoftwareApplication) et /tarifs.
+ * Prix HT par mois, la TVA en sus (clientèle professionnelle) ; l'essai gratuit en description.
+ */
+export function offersJsonLd(catalog: readonly PublicProduct[]): Record<string, unknown>[] {
+  return catalog
+    .filter((p) => p.kind === 'SUBSCRIPTION' && p.family === 'BASE')
+    .flatMap((p) => {
+      const price = p.prices?.find((x) => x.billingInterval === 'MONTH');
+      if (!price) return [];
+      return [
+        {
+          '@type': 'Offer',
+          name: p.displayName,
+          description: price.trialDays
+            ? `${(p.features ?? []).join(', ')}. ${price.trialDays} jours d’essai gratuit.`
+            : (p.features ?? []).join(', '),
+          url: 'https://www.alex-app.fr/tarifs',
+          price: ((price.amountHtCents ?? 0) / 100).toFixed(2),
+          priceCurrency: 'EUR',
+          priceSpecification: {
+            '@type': 'UnitPriceSpecification',
+            price: ((price.amountHtCents ?? 0) / 100).toFixed(2),
+            priceCurrency: 'EUR',
+            valueAddedTaxIncluded: false,
+            billingDuration: 'P1M',
+            unitText: 'mois',
+          },
+          eligibleCustomerType: 'https://schema.org/Business',
+          availability: 'https://schema.org/InStock',
+        },
+      ];
+    });
+}

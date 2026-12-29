@@ -13,8 +13,7 @@ import { sitemapRoutes, sitemapXml } from '../src/app/seo.ts';
 const here = dirname(fileURLToPath(import.meta.url));
 const target = join(here, '..', 'dist', 'analog', 'public', 'sitemap.xml');
 const routes = sitemapRoutes();
-const today = new Date().toISOString().split('T')[0];
 
 mkdirSync(dirname(target), { recursive: true });
-writeFileSync(target, sitemapXml(routes, today), 'utf8');
+writeFileSync(target, sitemapXml(routes), 'utf8');
 console.log(`Sitemap written to ${target} (${routes.length} URLs)`);

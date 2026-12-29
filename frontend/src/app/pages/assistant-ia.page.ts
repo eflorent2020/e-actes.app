@@ -9,9 +9,9 @@ import { LINKS } from '../content/site';
 import { pageMeta } from '../content/page-meta';
 import { ROUTES } from '../routes';
 
-const TITLE = 'Assistant IA : contexte, anonymisation, garde-fous · alex-app.fr';
+const TITLE = 'IA juridique pour avocats : recherche et rédaction · alex-app.fr';
 const DESCRIPTION =
-  'Comment alex-app.fr prépare le contexte de l’assistant IA (AGENTS.md, MCP Légifrance/Judilibre), anonymise le dossier en local et le cantonne au bac à sable.';
+  'L’IA juridique d’alex-app.fr : anonymisation locale du dossier, recherche dans Légifrance et Judilibre, modèles Mistral en Europe, garde-fous écrits.';
 
 export const routeMeta: RouteMeta = {
   title: TITLE,
@@ -23,13 +23,13 @@ export const routeMeta: RouteMeta = {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [RouterLink, EaIcon, PageHero, SectionHead, AnonDemo],
   template: `
-    <ea-page-hero eyebrow="Le workflow assistant IA">
+    <ea-page-hero eyebrow="L’IA juridique d’alex-app.fr">
       <span heading>Un assistant qui connaît le cabinet, <em>pas vos clients</em></span>
       <span lede>
-        La qualité d’un assistant IA dépend des informations qu’il a. alex-app.fr anonymise le
-        dossier que vous êtes en train de travailler et le présente dans son ensemble à l’assistant
-        dans un format optimisé et intelligible à lui. L’application borne ce qu’il peut lire et
-        écrire tout en maximisant son contexte.
+        Recherche juridique, rédaction, relecture : la qualité d’un assistant IA dépend des
+        informations qu’il a. alex-app.fr anonymise le dossier que vous êtes en train de travailler
+        et le présente dans son ensemble à l’assistant dans un format optimisé et intelligible à
+        lui. L’application borne ce qu’il peut lire et écrire tout en maximisant son contexte.
       </span>
     </ea-page-hero>
 
