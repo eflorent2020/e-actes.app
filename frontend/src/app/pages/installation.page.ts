@@ -223,34 +223,18 @@ export const routeMeta: RouteMeta = {
                       >Comparer les deux voies</a
                     >.
                   </p>
-                  <div
-                    class="table-wrap"
-                    style="margin-top: 1rem"
-                    tabindex="0"
-                    role="region"
-                    aria-label="Les deux voies de l’assistant IA"
-                  >
-                    <table class="compare compare--fit">
-                      <caption class="visually-hidden">
-                        Les deux façons de faire répondre l’assistant IA
-                      </caption>
-                      <thead>
-                        <tr>
-                          <th scope="col">Voie</th>
-                          <th scope="col">Compte à ouvrir</th>
-                          <th scope="col">Modèles</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        @for (a of aiWays; track a.way) {
-                          <tr>
-                            <th scope="row">{{ a.way }}</th>
-                            <td>{{ a.account }}</td>
-                            <td>{{ a.models }}</td>
-                          </tr>
-                        }
-                      </tbody>
-                    </table>
+                  <div class="grid grid--2 vault-choice">
+                    @for (a of aiWays; track a.way) {
+                      <article class="card">
+                        <h3>{{ a.way }}</h3>
+                        <dl class="kv kv--stack">
+                          <dt>Compte à ouvrir</dt>
+                          <dd>{{ a.account }}</dd>
+                          <dt>Modèles</dt>
+                          <dd>{{ a.models }}</dd>
+                        </dl>
+                      </article>
+                    }
                   </div>
                   <p style="margin-top: 1rem">
                     <strong>Avec l’offre avec IA d’alex-app.fr</strong> : modèles de Mistral AI

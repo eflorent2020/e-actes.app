@@ -1256,9 +1256,14 @@ table.compare thead th small {
   letter-spacing: 0.02em;
 }
 
-/* Dans une colonne étroite (une étape) : la table tient dans sa largeur. */
-table.compare--fit {
-  min-width: 0;
+/* Paires libellé / valeur l'une sous l'autre (dans une carte étroite). */
+.kv.kv--stack {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.15rem;
+}
+
+.kv.kv--stack dd {
+  margin-block-end: 0.6rem;
 }
 
 /* Le choix du coffre de départ (/installation) : deux cartes, le bouton en bas. */
