@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import type { RouteMeta } from '@analogjs/router';
 
 import { EaIcon } from '../ui/icon';
@@ -6,6 +6,7 @@ import { PageHero, SectionHead } from '../ui/page-hero';
 import { LINKS } from '../content/site';
 import { RouterLink } from '@angular/router';
 import { pageMeta } from '../content/page-meta';
+import { AuthService } from '../auth/auth.service';
 import { ROUTES } from '../routes';
 
 /**
@@ -38,25 +39,28 @@ export const routeMeta: RouteMeta = {
       <div class="wrap">
         <div class="grid grid--sidebar grid--sidebar--reverse">
           <div>
-            <ol class="steps">
-              <li>
-                <div>
-                  <h2>Créer votre compte alex-app.fr</h2>
-                  <p>
-                    Il donne accès à la lecture des pièces scannées, aux outils juridiques de
-                    l’assistant et à la sauvegarde chiffrée, qui relie vos postes. Vos dossiers,
-                    eux, restent sur votre ordinateur.
-                  </p>
-                  <p style="margin-top: 1rem">
-                    <a class="btn btn--primary" [routerLink]="ROUTES.inscription">
-                      <ea-icon name="arrow-right" [size]="17" /> Créer un compte
-                    </a>
-                  </p>
-                  <p class="field__hint">
-                    Déjà un compte ? <a [routerLink]="ROUTES.connexion">Se connecter</a>.
-                  </p>
-                </div>
-              </li>
+            <!-- Étape 0, le compte : masquée quand le visiteur est connecté ; les suivantes partent de 1. -->
+            <ol class="steps" [class.steps--from-zero]="!auth.account()">
+              @if (!auth.account()) {
+                <li>
+                  <div>
+                    <h2>Créer votre compte alex-app.fr</h2>
+                    <p>
+                      Il donne accès à la lecture des pièces scannées, aux outils juridiques de
+                      l’assistant et à la sauvegarde chiffrée, qui relie vos postes. Vos dossiers,
+                      eux, restent sur votre ordinateur.
+                    </p>
+                    <p style="margin-top: 1rem">
+                      <a class="btn btn--primary" [routerLink]="ROUTES.inscription">
+                        <ea-icon name="arrow-right" [size]="17" /> Créer un compte
+                      </a>
+                    </p>
+                    <p class="field__hint">
+                      Déjà un compte ? <a [routerLink]="ROUTES.connexion">Se connecter</a>.
+                    </p>
+                  </div>
+                </li>
+              }
               <li>
                 <div>
                   <h2>Installer Obsidian</h2>
@@ -303,7 +307,8 @@ export const routeMeta: RouteMeta = {
     </section>
   `,
 })
-export default class DemarrerPage {
+export default class InstallationPage {
+  protected readonly auth = inject(AuthService);
   protected readonly links = LINKS;
   protected readonly ROUTES = ROUTES;
 
