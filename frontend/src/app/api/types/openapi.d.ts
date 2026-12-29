@@ -2688,6 +2688,126 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/account/assistance': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Remote assistance as the customer sees it
+     * @description `available`: the RustDesk server is configured and the Windows client can be downloaded. `host` and `key`
+     *     are given for a manual setup (macOS, Linux). The customer's last requests, newest first.
+     */
+    get: operations['getAssistance'];
+    put?: never;
+    /**
+     * Ask for a remote assistance session
+     * @description The RustDesk ID shown by the client (spaces ignored), a reason and the consent to have the screen seen.
+     *     The customer's other open requests are closed; the request waits one hour. The administrators are emailed.
+     *     400 `ASSISTANCE_ID_INVALID`, `ASSISTANCE_CONSENT_REQUIRED`, `ASSISTANCE_REASON_INVALID`; 503
+     *     `ASSISTANCE_DISABLED`.
+     */
+    post: operations['askAssistance'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/account/assistance/client': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * The Windows RustDesk client, preconfigured
+     * @description The official client, unmodified, served as `rustdesk-host=<host>,key=<key>.exe`: RustDesk reads the server
+     *     and its key from its own file name. 503 `ASSISTANCE_DISABLED` when not configured.
+     */
+    get: operations['downloadAssistanceClient'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/account/assistance/{id}/cancel': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Cancel a request nobody has taken yet */
+    post: operations['cancelAssistance'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/assistance': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Remote assistance requests, newest first (50) */
+    get: operations['listAssistance'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/assistance/{id}/start': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Take an open request (written to the administration log)
+     * @description 409 `ASSISTANCE_NOT_OPEN` when cancelled, expired or already taken.
+     */
+    post: operations['startAssistance'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/assistance/{id}/end': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Close a session (written to the administration log) */
+    post: operations['endAssistance'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/account/devices': {
     parameters: {
       query?: never;
@@ -4723,6 +4843,37 @@ export interface components {
     };
     Message: {
       message: string;
+    };
+    Assistance: {
+      available: boolean;
+      host?: string | null;
+      key?: string | null;
+      clientVersion?: string | null;
+      requests: components['schemas']['AssistanceRequest'][];
+    };
+    AssistanceRequest: {
+      /** Format: uuid */
+      id: string;
+      rustdeskId: string;
+      reason: string;
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: date-time */
+      expiresAt: string;
+      /** Format: date-time */
+      cancelledAt?: string | null;
+      /** Format: date-time */
+      startedAt?: string | null;
+      /** Format: date-time */
+      endedAt?: string | null;
+    };
+    AdminAssistanceRequest: components['schemas']['AssistanceRequest'] & {
+      email: string;
+      company?: string | null;
+      startedBy?: string | null;
+      open: boolean;
+      /** @description `rustdesk://connection/new/<id>` */
+      link: string;
     };
     /** @description RFC 9457 problem details, plus a stable machine-readable `code`. */
     Problem: {
@@ -10092,6 +10243,191 @@ export interface operations {
       400: components['responses']['ValidationError'];
       401: components['responses']['OtpProblem'];
       403: components['responses']['OtpProblem'];
+    };
+  };
+  getAssistance: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The assistance and the customer's requests. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Assistance'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+    };
+  };
+  askAssistance: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': {
+          rustdeskId: string;
+          reason: string;
+          consent: boolean;
+        };
+      };
+    };
+    responses: {
+      /** @description The request. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AssistanceRequest'];
+        };
+      };
+      /** @description Invalid ID or reason, or missing consent. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components['responses']['Unauthenticated'];
+      429: components['responses']['TooManyRequests'];
+    };
+  };
+  downloadAssistanceClient: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The executable. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/octet-stream': string;
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+    };
+  };
+  cancelAssistance: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Cancelled. */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components['responses']['Unauthenticated'];
+      /** @description Not found. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  listAssistance: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The requests, with the link that opens RustDesk connected to the customer. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminAssistanceRequest'][];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['NotAdmin'];
+    };
+  };
+  startAssistance: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The request, taken. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminAssistanceRequest'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['NotAdmin'];
+      409: components['responses']['Conflict'];
+    };
+  };
+  endAssistance: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The request, closed. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminAssistanceRequest'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['NotAdmin'];
+      /** @description Not found or not started. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
     };
   };
   listDevices: {

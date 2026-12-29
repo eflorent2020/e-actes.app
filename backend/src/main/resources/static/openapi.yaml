@@ -3606,7 +3606,7 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/AssistanceRequest' }
-        '400': { description: Invalid ID, reason or missing consent. }
+        '400': { description: 'Invalid ID or reason, or missing consent.' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
 
