@@ -59,13 +59,14 @@ function escapeXml(value: string): string {
   return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
-/** XML du sitemap (loc + lastmod : changefreq/priority sont ignorés par Google). */
-export function sitemapXml(routes: readonly string[], lastmod: string): string {
+/**
+ * XML du sitemap : une URL par route indexable. Sans lastmod : le site est construit sans l'historique git, la date du
+ * build ferait croire que tout change à chaque version (Google ignore un lastmod peu fiable) ; changefreq et priority
+ * sont ignorés par Google.
+ */
+export function sitemapXml(routes: readonly string[]): string {
   const urls = routes
-    .map(
-      (route) =>
-        `  <url>\n    <loc>${escapeXml(canonicalHref(route))}</loc>\n    <lastmod>${lastmod}</lastmod>\n  </url>`,
-    )
+    .map((route) => `  <url>\n    <loc>${escapeXml(canonicalHref(route))}</loc>\n  </url>`)
     .join('\n');
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`;
 }

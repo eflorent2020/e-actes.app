@@ -81,6 +81,7 @@ export const RESSOURCES = [
   'apportez-votre-ia',
   'accord-de-traitement-des-donnees',
   'qu-est-ce-que-la-licence-gplv3',
+  'facture-electronique-avocats',
 ] as const;
 
 /**

@@ -147,8 +147,14 @@ def render_all() -> None:
         subprocess.run(["magick", str(big), "-define", "icon:auto-resize=48,32,16",
                         str(PUBLIC / "favicon.ico")], check=True)
         print("ico favicon.ico 16/32/48")
-    shoot(OG.format(inter=INTER.as_uri(), logo=(BRAND / "logo.svg").as_uri()),
-          BRAND / "og-image.png", 1200, 630)
+    # image de partage : capture PNG, puis JPEG qualité 88 (63 Ko au lieu de 300 : dégradé sans crénelage)
+    png = Path(tempfile.gettempdir()) / "og-image.png"
+    shoot(OG.format(inter=INTER.as_uri(), logo=(BRAND / "logo.svg").as_uri()), png, 1200, 630)
+    from PIL import Image
+    Image.open(png).convert("RGB").save(BRAND / "og-image.jpg", quality=88, optimize=True,
+                                        progressive=True, subsampling=0)
+    png.unlink()
+    print("jpg og-image.jpg 1200x630")
 
 
 if __name__ == "__main__":

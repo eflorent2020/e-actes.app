@@ -1,7 +1,7 @@
 ---
 title: 'Accord de traitement des données (DPA)'
 slug: accord-de-traitement-des-donnees
-description: 'Accord de sous-traitance de données à caractère personnel (article 28 du RGPD) entre le Client et l’éditeur d’alex-app.fr : traitements couverts, obligations du Sous-traitant, mesures de sécurité, sous-traitants ultérieurs (Scaleway, Mistral AI) et sort des données.'
+description: 'Accord de sous-traitance RGPD (article 28) d’alex-app.fr : traitements couverts, sécurité, sous-traitants ultérieurs (Scaleway, Mistral AI) et sort des données.'
 categorie: Sécurité
 date: 2026-12-28
 lecture: 15 min

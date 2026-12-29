@@ -1,7 +1,7 @@
 ---
 title: 'Qu’est-ce que la licence GPLv3 ?'
 slug: qu-est-ce-que-la-licence-gplv3
-description: 'La philosophie du logiciel libre, de Richard Stallman au droit français : histoire, clauses et jurisprudence de la licence sous laquelle est publié le code d’alex-app.fr.'
+description: 'Le logiciel libre, de Richard Stallman au droit français : histoire, clauses et jurisprudence de la licence GPLv3 du code d’alex-app.fr.'
 categorie: Nos choix
 date: 2026-12-27
 lecture: 14 min

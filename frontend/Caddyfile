@@ -28,6 +28,10 @@
 	@subIndex path_regexp subindex ^/(.+)/index\.html$
 	redir @subIndex /{re.subindex.1}?{query} 301
 
+	# Anciennes adresses (pages renommées) : redirection permanente, le référencement suit.
+	redir /offres /tarifs 301
+	redir /demarrer /installation 301
+
 	handle /healthz {
 		respond "ok"
 	}

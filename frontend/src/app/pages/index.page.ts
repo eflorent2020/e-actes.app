@@ -10,8 +10,9 @@ import { linkifyBrand } from '../ui/link';
 import { LINKS, SITE } from '../content/site';
 import { pageMeta } from '../content/page-meta';
 import { ROUTES, SITE_URL } from '../routes';
+import { CATALOG_SNAPSHOT, offersJsonLd } from '../content/tarifs';
 
-const TITLE = 'alex-app.fr · L’IA au cabinet, sans lever le secret';
+const TITLE = 'Logiciel pour avocats : l’IA sans lever le secret · alex-app.fr';
 const DESCRIPTION =
   'Application pour avocats : gestion du cabinet sur votre disque, assistant IA sur copies anonymisées. Le secret professionnel, par construction.';
 
@@ -54,8 +55,8 @@ export const routeMeta: RouteMeta = {
       license: 'https://www.gnu.org/licenses/gpl-3.0.html',
       inLanguage: 'fr',
       downloadUrl: LINKS.release,
-      screenshot: `${SITE_URL}/brand/og-image.png`,
-      isAccessibleForFree: true,
+      screenshot: `${SITE_URL}/brand/og-image.jpg`,
+      offers: offersJsonLd(CATALOG_SNAPSHOT),
     },
     {
       '@context': 'https://schema.org',

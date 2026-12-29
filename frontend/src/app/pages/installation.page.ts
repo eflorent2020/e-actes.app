@@ -12,7 +12,7 @@ import { ROUTES } from '../routes';
 /**
  * Installation pas à pas : la référence (INSTALL.md du dépôt du plugin renvoie ici, sans contenu propre).
  */
-const TITLE = 'Installer alex-app.fr · alex-app.fr';
+const TITLE = 'Installer le logiciel du cabinet d’avocats · alex-app.fr';
 const DESCRIPTION =
   'Installer alex-app.fr en une vingtaine de minutes : Obsidian, le coffre de départ à télécharger, où le ranger, la configuration du cabinet et l’assistant IA.';
 
