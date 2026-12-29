@@ -4,7 +4,7 @@
 import { randomBytes } from 'node:crypto';
 
 import { exec, lit, rows } from './db.js';
-import { deleteCustomer } from './stripe.js';
+import { deleteClocks, deleteCustomer } from './stripe.js';
 
 const DOMAIN = process.env.ACCEPTANCE_EMAIL_DOMAIN ?? 'alex-app.fr';
 const PATTERN = `acceptance+%@${DOMAIN}`;
@@ -29,6 +29,7 @@ export async function cleanup() {
   const customers = rows(`SELECT external_id FROM payment_customer
                           WHERE provider = 'STRIPE_TEST' AND user_id IN (${users})`);
   for (const c of customers) await deleteCustomer(c.external_id);
+  await deleteClocks();
   // one transaction (the forced command): ids kept first, the user's deletion cascades the rest
   exec(`
     CREATE TEMP TABLE acc_user ON COMMIT DROP AS ${users};

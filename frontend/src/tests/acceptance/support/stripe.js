@@ -5,7 +5,7 @@
 const KEY = process.env.ACCEPTANCE_STRIPE_TEST_KEY ?? '';
 const VERSION = '2026-12-16.endive'; // StripeProvider.API_VERSION
 
-async function stripe(method, path, form) {
+export async function stripe(method, path, form) {
   if (!/^(sk|rk)_test_/.test(KEY)) {
     throw new Error(
       'ACCEPTANCE_STRIPE_TEST_KEY: a Stripe test key (sk_test_… or rk_test_…) is required',
@@ -19,21 +19,105 @@ async function stripe(method, path, form) {
   return { status: res.status, body: await res.json() };
 }
 
-/** The subscription our checkout opened (row INCOMPLETE), paid with the test card. */
-export async function payTestSubscription({ customer, priceRef, row, priceId, userId }) {
-  const pm = await stripe('POST', '/v1/payment_methods/pm_card_visa/attach', { customer });
-  if (pm.status !== 200) throw new Error(`Stripe attach: ${JSON.stringify(pm.body)}`);
-  const sub = await stripe('POST', '/v1/subscriptions', {
+function ok(res, what) {
+  if (res.status !== 200)
+    throw new Error(`Stripe ${what}: ${res.status} ${JSON.stringify(res.body)}`);
+  return res.body;
+}
+
+/** A test card attached to the customer: `pm_card_visa`, or `pm_card_chargeCustomerFail` (attaches, then declines). */
+export async function attachCard(customer, card = 'pm_card_visa') {
+  return ok(await stripe('POST', `/v1/payment_methods/${card}/attach`, { customer }), 'attach').id;
+}
+
+/**
+ * The subscription our checkout opened (row INCOMPLETE), paid with the test card, with the metadata and trial our
+ * checkout would give it (StripeProvider#createSubscriptionCheckout).
+ */
+export async function payTestSubscription({
+  customer,
+  priceRef,
+  row,
+  priceId,
+  userId,
+  trialDays = 0,
+}) {
+  const pm = await attachCard(customer);
+  const form = {
     customer,
     'items[0][price]': priceRef,
-    default_payment_method: pm.body.id,
+    default_payment_method: pm,
     payment_behavior: 'error_if_incomplete',
     'metadata[subscription_row]': row,
     'metadata[price_id]': priceId,
     'metadata[user_id]': userId,
-  });
-  if (sub.status !== 200) throw new Error(`Stripe subscription: ${JSON.stringify(sub.body)}`);
-  return sub.body.id;
+  };
+  if (trialDays > 0) {
+    form.trial_period_days = String(trialDays);
+    form['trial_settings[end_behavior][missing_payment_method]'] = 'cancel';
+  }
+  return ok(await stripe('POST', '/v1/subscriptions', form), 'subscription').id;
+}
+
+/** The card the subscription is charged with from now on. */
+export async function setDefaultCard(customer, subscription, pm) {
+  ok(
+    await stripe('POST', `/v1/customers/${customer}`, {
+      'invoice_settings[default_payment_method]': pm,
+    }),
+    'customer',
+  );
+  ok(
+    await stripe('POST', `/v1/subscriptions/${subscription}`, { default_payment_method: pm }),
+    'subscription',
+  );
+}
+
+// --- test clocks: a subscription's months in minutes (Stripe's recommended way to test renewals and trials)
+
+const CLOCK_PREFIX = 'alex-acceptance';
+
+/** A test clock frozen now, and a customer living on it. */
+export async function clockCustomer(email) {
+  const now = Math.floor(Date.now() / 1000);
+  const clock = ok(
+    await stripe('POST', '/v1/test_helpers/test_clocks', {
+      frozen_time: String(now),
+      name: `${CLOCK_PREFIX} ${email}`,
+    }),
+    'test clock',
+  );
+  const customer = ok(
+    await stripe('POST', '/v1/customers', { email, test_clock: clock.id }),
+    'customer',
+  );
+  return { clock: clock.id, customer: customer.id, now };
+}
+
+/** Moves the clock to `time` (seconds) and waits until Stripe has played everything up to it. */
+export async function advance(clock, time) {
+  ok(
+    await stripe('POST', `/v1/test_helpers/test_clocks/${clock}/advance`, {
+      frozen_time: String(time),
+    }),
+    'advance',
+  );
+  for (let i = 0; i < 120; i++) {
+    const c = ok(await stripe('GET', `/v1/test_helpers/test_clocks/${clock}`), 'clock');
+    if (c.status === 'ready') return;
+    if (c.status === 'internal_failure') throw new Error(`test clock ${clock} failed`);
+    await new Promise((r) => setTimeout(r, 2000));
+  }
+  throw new Error(`test clock ${clock} still advancing`);
+}
+
+/** The acceptance runs' test clocks (deleting one deletes its customers and subscriptions). */
+export async function deleteClocks() {
+  const list = ok(await stripe('GET', '/v1/test_helpers/test_clocks?limit=100'), 'clocks');
+  for (const c of list.data ?? []) {
+    if (c.name?.startsWith(CLOCK_PREFIX))
+      await stripe('DELETE', `/v1/test_helpers/test_clocks/${c.id}`);
+  }
 }
 
 export async function deleteCustomer(customerId) {
