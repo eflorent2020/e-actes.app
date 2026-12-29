@@ -34,7 +34,8 @@ export const routeMeta: RouteMeta = {
 
 /**
  * Page de vente (SPEC-10-espace-client.md §10) : deux offres de la famille BASE, l'offre IA en avant, prix HT en
- * grand (clientèle professionnelle) et TTC dessous, recharge de crédits, FAQ. Pré-rendue avec une copie du
+ * grand (clientèle professionnelle) et TTC dessous, le choix de l'essai sous les offres, FAQ (la recharge de
+ * crédits IA n'est proposée que dans le compte). Pré-rendue avec une copie du
  * catalogue, rafraîchie au chargement. Paiements fermés : « Être prévenu de l'ouverture » au lieu de souscrire.
  */
 @Component({
@@ -56,13 +57,6 @@ export const routeMeta: RouteMeta = {
         @if (testMode()) {
           <ea-test-payments />
         }
-        <label class="check offers-trial">
-          <input type="checkbox" [checked]="trial()" (change)="trial.set(!trial())" />
-          <span
-            >Commencer par l’essai gratuit de 90 jours (carte demandée, aucun prélèvement pendant
-            l’essai)</span
-          >
-        </label>
 
         <div class="offers offers--sale">
           @for (p of base(); track p.code) {
@@ -112,18 +106,13 @@ export const routeMeta: RouteMeta = {
           }
         </div>
 
-        @if (credits(); as c) {
-          <article class="offer offer--wide">
-            <h2>{{ c.displayName }}</h2>
-            <p>{{ c.description }} Réservée à l’offre avec IA, en complément des crédits inclus.</p>
-            @if (price(c); as pr) {
-              <p>
-                <strong><ea-money [value]="pr.amountHtCents ?? 0" tax="HT" /></strong> ·
-                <ea-money [value]="pr.amountTtcCents ?? 0" tax="TTC" />
-              </p>
-            }
-          </article>
-        }
+        <label class="check offers-trial">
+          <input type="checkbox" [checked]="trial()" (change)="trial.set(!trial())" />
+          <span
+            >Commencer par l’essai gratuit de 90 jours (carte demandée, aucun prélèvement pendant
+            l’essai)</span
+          >
+        </label>
 
         @if (!paymentsOpen()) {
           <p class="field__hint">
@@ -196,9 +185,6 @@ export default class OffresPage {
     this.catalog()
       .filter((p) => p.family === 'BASE' && p.kind === 'SUBSCRIPTION')
       .sort((a, b) => (a.tier ?? 0) - (b.tier ?? 0)),
-  );
-  protected readonly credits = computed(
-    () => this.catalog().find((p) => p.family === 'LLM_CREDITS') ?? null,
   );
 
   constructor() {
