@@ -35,7 +35,9 @@ Scenario('créer un compte, payer en test, utiliser le service et l’assistant 
   await I.fillField('Ville', 'Lyon');
   await I.fillField('SIREN', '552100554');
   await I.click('Enregistrer et continuer');
-  await I.waitForText('58,80', 20);
+  // the recap once the profile is saved (the offer card above it shows its price from the start)
+  await I.waitForElement({ css: '.checkout input[type="checkbox"]' }, 30);
+  await I.see('58,80', '.checkout');
   await I.checkOption({ css: '.checkout input[type="checkbox"]' });
   await I.click({ css: '.checkout button.btn--primary' });
 
