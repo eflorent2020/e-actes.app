@@ -388,7 +388,8 @@
 }
 
 /* La puce « brûlante » (accueil : vos fichiers, sur votre disque) : une touche de rouge. */
-.ticks li > ea-icon.ticks__hot {
+.ticks li > ea-icon.ticks__hot,
+.ticks strong.ticks__hot {
   color: var(--danger);
 }
 
