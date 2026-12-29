@@ -30,6 +30,7 @@ import {
   type TimelineEvent,
 } from '../../../ui/data/display';
 import { EaIcon } from '../../../ui/icon';
+import { EaOfferCard } from '../../../ui/offer-card';
 import { EaError, EaNotice, EaSkeleton } from '../../../ui/states';
 import {
   baseOffers,
@@ -71,6 +72,7 @@ export const routeMeta: RouteMeta = {
     EaSkeleton,
     EaError,
     EaNotice,
+    EaOfferCard,
   ],
   template: `
     @if (annule()) {
@@ -190,17 +192,9 @@ export const routeMeta: RouteMeta = {
       @if (otherOffers().length) {
         <section class="settings-block" aria-labelledby="change-title">
           <h2 id="change-title">Changer d’offre</h2>
-          <div class="offers">
+          <div class="offers offers--sale">
             @for (o of otherOffers(); track o.product?.code) {
-              <article class="offer">
-                <h3>{{ o.product?.displayName }}</h3>
-                <p class="field__hint">{{ o.product?.description }}</p>
-                @if (priceOf(o); as p) {
-                  <p>
-                    <strong><ea-money [value]="p.amountHtCents ?? 0" tax="HT" /></strong> ·
-                    <ea-money [value]="p.amountTtcCents ?? 0" tax="TTC" /> par mois
-                  </p>
-                }
+              <ea-offer-card [product]="o.product!">
                 <p class="field__hint">{{ effect(s, o).text }}</p>
                 <button
                   type="button"
@@ -210,7 +204,7 @@ export const routeMeta: RouteMeta = {
                 >
                   {{ effect(s, o).button }}
                 </button>
-              </article>
+              </ea-offer-card>
             }
           </div>
         </section>
@@ -252,17 +246,9 @@ export const routeMeta: RouteMeta = {
       @if (productsError(); as message) {
         <ea-error [message]="message" (retry)="loadProducts()" />
       }
-      <div class="offers">
+      <div class="offers offers--sale">
         @for (o of offers(); track o.product?.code) {
-          <article class="offer">
-            <h3>{{ o.product?.displayName }}</h3>
-            <p class="field__hint">{{ o.product?.description }}</p>
-            @if (priceOf(o); as p) {
-              <p>
-                <strong><ea-money [value]="p.amountHtCents ?? 0" tax="HT" /></strong> ·
-                <ea-money [value]="p.amountTtcCents ?? 0" tax="TTC" /> par mois
-              </p>
-            }
+          <ea-offer-card [product]="o.product!">
             @if (o.eligible) {
               <button
                 type="button"
@@ -279,7 +265,7 @@ export const routeMeta: RouteMeta = {
             } @else {
               <p class="field__hint">{{ ineligible(o.reason) }}</p>
             }
-          </article>
+          </ea-offer-card>
         }
       </div>
       @if (testMode()) {

@@ -16,12 +16,11 @@ import { BillingApi } from '../api/billing.api';
 import type { PublicProduct } from '../api/types';
 import { AuthService } from '../auth/auth.service';
 import { pageMeta } from '../content/page-meta';
-import { CATALOG_SNAPSHOT, OFFER_FEATURES } from '../content/tarifs';
+import { CATALOG_SNAPSHOT } from '../content/tarifs';
 import { ROUTES } from '../routes';
 import { EaHostTrust } from '../ui/host-trust';
-import { EaIcon } from '../ui/icon';
+import { EaOfferCard } from '../ui/offer-card';
 import { PageHero } from '../ui/page-hero';
-import { EaMoney } from '../ui/data/display';
 import { EaTestPayments } from '../ui/test-payments';
 
 const TITLE = 'Tarifs · alex-app.fr';
@@ -42,7 +41,7 @@ export const routeMeta: RouteMeta = {
 @Component({
   selector: 'ea-tarifs',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, PageHero, EaIcon, EaMoney, EaTestPayments, EaHostTrust],
+  imports: [RouterLink, PageHero, EaTestPayments, EaHostTrust, EaOfferCard],
   template: `
     <ea-page-hero eyebrow="Offres">
       <span heading>Le cabinet équipé, <em>essai gratuit de 30 jours</em></span>
@@ -61,25 +60,7 @@ export const routeMeta: RouteMeta = {
 
         <div class="offers offers--sale">
           @for (p of base(); track p.code) {
-            <article class="offer" [class.offer--featured]="p.tier === 2">
-              @if (p.tier === 2) {
-                <p class="badge badge--info">Recommandée</p>
-              }
-              <h2>{{ p.displayName }}</h2>
-              @if (price(p); as pr) {
-                <p class="offer__price">
-                  <strong><ea-money [value]="pr.amountHtCents ?? 0" tax="HT" /></strong>
-                  <span>par mois</span>
-                </p>
-                <p class="field__hint">
-                  <ea-money [value]="pr.amountTtcCents ?? 0" tax="TTC" /> par mois
-                </p>
-              }
-              <ul class="offer__features" role="list">
-                @for (f of features(p.code ?? ''); track f) {
-                  <li><ea-icon name="check" [size]="14" /> {{ f }}</li>
-                }
-              </ul>
+            <ea-offer-card [product]="p" [level]="2">
               @if (!paymentsOpen()) {
                 <a class="btn btn--secondary" [routerLink]="ROUTES.inscription"
                   >Être prévenu de l’ouverture</a
@@ -103,7 +84,7 @@ export const routeMeta: RouteMeta = {
                   >
                 </p>
               }
-            </article>
+            </ea-offer-card>
           }
         </div>
 
@@ -211,13 +192,5 @@ export default class OffresPage {
         }),
       );
     });
-  }
-
-  protected price(p: PublicProduct) {
-    return p.prices?.find((x) => x.billingInterval === 'MONTH') ?? p.prices?.[0] ?? null;
-  }
-
-  protected features(code: string): string[] {
-    return OFFER_FEATURES[code] ?? [];
   }
 }

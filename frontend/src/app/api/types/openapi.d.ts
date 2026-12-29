@@ -3879,6 +3879,8 @@ export interface components {
       code?: string;
       displayName?: string;
       description?: string | null;
+      /** @description What the offer includes, in plain words. */
+      features?: string[];
       /** @enum {string} */
       kind?: 'SUBSCRIPTION' | 'ONE_OFF';
       family?: string;
@@ -3895,6 +3897,8 @@ export interface components {
       code?: string;
       displayName?: string;
       description?: string;
+      /** @description What the offer includes (the offer cards' list); empty items are dropped. */
+      features?: string[];
       /** @enum {string} */
       kind?: 'SUBSCRIPTION' | 'ONE_OFF';
       /** @example BASE */
