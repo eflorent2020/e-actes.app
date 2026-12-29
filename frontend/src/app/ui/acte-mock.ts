@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
 
 import { autoLoop } from './auto-loop';
+import { EaLoopToggle } from './loop-toggle';
 import { EaIcon } from './icon';
 
 /** Texte du modèle, ou variable `{{…}}` avec sa valeur tirée des fiches (absente : reste en place). */
@@ -54,7 +55,7 @@ const MODELE: Segment[] = [
 @Component({
   selector: 'ea-acte-mock',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [EaIcon],
+  imports: [EaIcon, EaLoopToggle],
   template: `
     <figure
       class="console"
@@ -71,17 +72,20 @@ const MODELE: Segment[] = [
               : 'Documentation/Modèles/Actes/Assignation en divorce.md'
           }}
         </span>
-        <span
-          class="anon__switch"
-          role="group"
-          aria-label="Version affichée — alternance automatique ; cliquez pour choisir, la boucle reprend après 25 secondes"
-        >
-          <button type="button" [attr.aria-pressed]="!generated()" (click)="loop.choose(false)">
-            Modèle
-          </button>
-          <button type="button" [attr.aria-pressed]="generated()" (click)="loop.choose(true)">
-            Acte généré
-          </button>
+        <span class="demo__controls">
+          <span
+            class="anon__switch"
+            role="group"
+            aria-label="Version affichée — alternance automatique ; cliquez pour choisir, la boucle reprend après 25 secondes"
+          >
+            <button type="button" [attr.aria-pressed]="!generated()" (click)="loop.choose(false)">
+              Modèle
+            </button>
+            <button type="button" [attr.aria-pressed]="generated()" (click)="loop.choose(true)">
+              Acte généré
+            </button>
+          </span>
+          <ea-loop-toggle [loop]="loop" />
         </span>
       </div>
 

@@ -49,13 +49,12 @@ import { ROUTES } from '../routes';
           }
         </div>
 
-        <ea-host-trust class="site-footer__trust" titleId="footer-trust-title" />
+        <ea-host-trust class="site-footer__trust" titleId="footer-trust-title" [region]="false" />
 
         <div class="site-footer__bottom">
           <a
             class="license-badge"
             [routerLink]="ROUTES.licence"
-            aria-label="Lire la licence GNU GPL v3 du code source"
           >
             <img
               src="/licence/gplv3.png"
@@ -78,6 +77,7 @@ import { ROUTES } from '../routes';
           <ul class="site-footer__legal">
             <li><a [routerLink]="ROUTES.mentionsLegales">Mentions légales</a></li>
             <li><a [routerLink]="ROUTES.conditionsGenerales">Conditions générales</a></li>
+            <li><a [routerLink]="ROUTES.accessibilite">Accessibilité : WCAG 2.2 AA visé</a></li>
             <li><a [routerLink]="ROUTES.confidentialite">Confidentialité</a></li>
             <li>
               <a [href]="'mailto:' + links.mail.contact">{{ links.mail.contact }}</a>

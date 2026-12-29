@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
 
 import { autoLoop } from './auto-loop';
+import { EaLoopToggle } from './loop-toggle';
 import { EaIcon } from './icon';
 
 /** Un morceau de la note : texte courant, nom de personne (remplacé) ou donnée conservée (lisible). */
@@ -37,7 +38,7 @@ const NOTE: Segment[] = [
 @Component({
   selector: 'ea-anon-demo',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [EaIcon],
+  imports: [EaIcon, EaLoopToggle],
   template: `
     <figure
       class="console"
@@ -54,17 +55,20 @@ const NOTE: Segment[] = [
               : '2026-014 Martin c. Dupont/Conclusions.md'
           }}
         </span>
-        <span
-          class="anon__switch"
-          role="group"
-          aria-label="Version affichée — alternance automatique ; cliquez pour choisir, la boucle reprend après 25 secondes"
-        >
-          <button type="button" [attr.aria-pressed]="!anonymised()" (click)="loop.choose(false)">
-            Original
-          </button>
-          <button type="button" [attr.aria-pressed]="anonymised()" (click)="loop.choose(true)">
-            Copie anonymisée
-          </button>
+        <span class="demo__controls">
+          <span
+            class="anon__switch"
+            role="group"
+            aria-label="Version affichée — alternance automatique ; cliquez pour choisir, la boucle reprend après 25 secondes"
+          >
+            <button type="button" [attr.aria-pressed]="!anonymised()" (click)="loop.choose(false)">
+              Original
+            </button>
+            <button type="button" [attr.aria-pressed]="anonymised()" (click)="loop.choose(true)">
+              Copie anonymisée
+            </button>
+          </span>
+          <ea-loop-toggle [loop]="loop" />
         </span>
       </div>
 

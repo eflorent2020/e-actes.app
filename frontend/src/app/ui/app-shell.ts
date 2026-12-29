@@ -5,7 +5,7 @@ import { EaRouteTabs, type RouteTab } from './route-tabs';
 /**
  * Le gabarit d'un espace connecté (SPEC-00-socle.md §5, `ea-app-shell`) : titre, ligne d'informations
  * (contenu projeté `[meta]`), onglets liés au routeur, zone d'alertes (`[alerts]`), puis l'écran.
- * Variante client : onglets. La variante administration (barre latérale) vient avec /admin.
+ * Variante client : onglets, sur la largeur du site (8 rubriques tiennent sur une ligne). La variante administration (barre latérale) vient avec /admin.
  */
 @Component({
   selector: 'ea-app-shell',
@@ -13,7 +13,7 @@ import { EaRouteTabs, type RouteTab } from './route-tabs';
   imports: [EaRouteTabs],
   template: `
     <section class="section section--tight account-page">
-      <div class="wrap wrap--narrow">
+      <div class="wrap">
         <header class="app-shell__head">
           <h1 class="account-page__title">{{ title() }}</h1>
           <ng-content select="[meta]" />

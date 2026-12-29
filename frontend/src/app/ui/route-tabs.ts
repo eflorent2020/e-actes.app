@@ -21,8 +21,13 @@ export interface RouteTab {
   label: string;
   icon: string;
   exact?: boolean;
-  /** Pastille d'état (« Essai · J-12 », « à confirmer ») : lue avec le nom de l'onglet. */
+  /**
+   * Pastille d'état, courte (« J-12 », « 2 ») ; `alert` : une icône d'attention à la place. `badgeLabel` : ce que
+   * lisent les lecteurs d'écran et l'infobulle (« Essai : 12 jours restants », « à compléter »).
+   */
   badge?: string | null;
+  badgeLabel?: string | null;
+  alert?: boolean;
 }
 
 /** L'onglet où mène une touche depuis l'onglet `i` sur `n` (null : la touche ne change pas d'onglet). */
@@ -72,8 +77,16 @@ export function activeTabIndex(tabs: readonly RouteTab[], url: string): number {
           (keydown)="key($event, i)"
         >
           <ea-icon [name]="t.icon" [size]="16" /> {{ t.label }}
-          @if (t.badge) {
-            <span class="tabs__badge">{{ t.badge }}</span>
+          @if (t.alert) {
+            <span class="tabs__alert" [attr.title]="t.badgeLabel">
+              <ea-icon name="alert" [size]="15" />
+              <span class="visually-hidden">{{ t.badgeLabel }}</span>
+            </span>
+          } @else if (t.badge) {
+            <span class="tabs__badge" [attr.title]="t.badgeLabel">
+              <span aria-hidden="true">{{ t.badge }}</span>
+              <span class="visually-hidden">{{ t.badgeLabel ?? t.badge }}</span>
+            </span>
           }
         </a>
       }

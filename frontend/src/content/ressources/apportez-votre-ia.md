@@ -159,7 +159,7 @@ européen et la conservation nulle des échanges en sont les trois leviers.
 
 ## En résumé
 
-|                            | Offre avec IA alex-app.fr                                                         | Votre propre fournisseur                            |
+| Critère                    | Offre avec IA alex-app.fr                                                         | Votre propre fournisseur                            |
 | -------------------------- | --------------------------------------------------------------------------------- | --------------------------------------------------- |
 | Compte chez un fournisseur | non                                                                               | oui, à ouvrir et à configurer                       |
 | Modèles                    | Mistral AI, nommés, zone affichée                                                 | au choix ; recommandé : Mistral 5 Flash             |

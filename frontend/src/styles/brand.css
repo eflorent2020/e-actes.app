@@ -233,6 +233,23 @@ h2 em,
   transition: all 0.18s var(--ease);
 }
 
+.loop-toggle {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 1.9rem;
+  block-size: 1.9rem;
+  margin-inline-start: 0.4rem;
+  border: 1px solid var(--night-line);
+  border-radius: 999px;
+  background: rgba(168, 130, 255, 0.05);
+  color: var(--night-text);
+  cursor: pointer;
+}
+
+.loop-toggle:hover {
+  border-color: var(--brand-soft-2);
+}
+
 .anon__switch button[aria-pressed='true'] {
   background: linear-gradient(180deg, #8b5cf6, var(--brand-deep));
   color: #fff;
@@ -671,11 +688,19 @@ h2 em,
 
 .console__url {
   min-width: 0;
-  flex: 1 1 12rem;
+  flex: 1 1 7rem;
 }
 
 .anon__switch {
   flex: none;
+}
+
+/* Le choix de la version et Pause / Lecture restent ensemble, à droite de la barre. */
+.demo__controls {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  margin-inline-start: auto;
 }
 
 /* Le chapô de section ne doit pas recolorer ni grossir le sur-titre. */
@@ -906,7 +931,7 @@ h2 em,
   text-align: center;
   font-family: var(--font-sans);
   font-size: 0.48rem;
-  color: #8a8398;
+  color: #625b70; /* 6,1:1 sur la feuille (#fbfaf7) */
 }
 
 .anon__dict span {

@@ -30,10 +30,10 @@ import { ROUTES } from '../routes';
         (click)="open.set(!open())"
         [attr.aria-expanded]="open()"
         aria-haspopup="menu"
-        [attr.aria-label]="'Menu du compte ' + account().email"
       >
         <span class="account__avatar" aria-hidden="true">{{ initials() }}</span>
         <span class="account__email">{{ account().email }}</span>
+        <span class="visually-hidden"> — menu du compte</span>
         <ea-icon name="chevron-down" [size]="14" />
       </button>
       @if (open()) {

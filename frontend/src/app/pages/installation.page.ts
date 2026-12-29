@@ -87,6 +87,25 @@ export const routeMeta: RouteMeta = {
                       <ea-icon name="download" [size]="17" /> Télécharger alex-coffre.zip
                     </a>
                   </p>
+                  <p style="margin-top: 1.25rem">
+                    <strong>Vous naviguez au clavier ou avec un lecteur d’écran ?</strong> Prenez la
+                    version accessible : le même coffre, avec en plus
+                    <a
+                      href="https://community.obsidian.md/plugins/accessibility-enhancer"
+                      rel="noopener"
+                      >Accessibility Enhancer</a
+                    >, qui complète l’interface d’Obsidian (navigation au clavier, noms et rôles des
+                    éléments pour les lecteurs d’écran, focus visible, animations réduites).
+                  </p>
+                  <p style="margin-top: 0.75rem">
+                    <a
+                      class="btn btn--secondary"
+                      [href]="links.starterVaultAccessible"
+                      rel="noopener"
+                    >
+                      <ea-icon name="download" [size]="17" /> Télécharger alex-coffre-accessible.zip
+                    </a>
+                  </p>
                   <p class="field__hint">
                     Toutes les versions :
                     <a [href]="links.release" rel="noopener">page des versions sur GitHub</a>.
@@ -195,7 +214,10 @@ export const routeMeta: RouteMeta = {
                       <figcaption class="code__bar">
                         {{ c.os }} <span class="code__lang">{{ c.shell }}</span>
                       </figcaption>
-                      <pre><code>{{ c.command }}</code></pre>
+                      <pre
+                        tabindex="0"
+                        [attr.aria-label]="'Commande pour ' + c.os"
+                      ><code>{{ c.command }}</code></pre>
                     </figure>
                   }
                   <p style="margin-top: 1rem">

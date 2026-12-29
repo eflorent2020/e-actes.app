@@ -13,6 +13,7 @@
  *   /licence             Licence GPLv3 du code source : texte intégral + LICENSE.md téléchargeable
  *   /mentions-legales /confidentialite
  *   /conditions-generales  Conditions générales d'utilisation et de vente (src/content/conditions-generales.md)
+ *   /accessibilite       Déclaration d'accessibilité (src/content/accessibilite.md)
  *   /compte/connexion    Login (cookie de session, API same-origin /api)
  *   /compte              Mon compte, vue d'ensemble (gabarit pages/compte/(espace).page.ts : session requise)
  *   /compte/profil       Identité de facturation (raison sociale, adresse, SIREN, SIRET, TVA) ; ?retour=
@@ -49,6 +50,7 @@ export const ROUTES = {
   mentionsLegales: '/mentions-legales',
   confidentialite: '/confidentialite',
   conditionsGenerales: '/conditions-generales',
+  accessibilite: '/accessibilite',
   compte: '/compte',
   compteProfil: '/compte/profil',
   compteAppareils: '/compte/appareils',

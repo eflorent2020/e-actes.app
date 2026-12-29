@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, signal } from '@angular/core';
 
 import { autoLoop } from './auto-loop';
+import { EaLoopToggle } from './loop-toggle';
 import { EaIcon } from './icon';
 
 /**
@@ -78,7 +79,7 @@ interface Row {
 @Component({
   selector: 'ea-bordereau-mock',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [EaIcon],
+  imports: [EaIcon, EaLoopToggle],
   template: `
     <figure
       class="console"
@@ -89,17 +90,20 @@ interface Row {
       <div class="console__bar">
         <span class="console__dots" aria-hidden="true"><i></i><i></i><i></i></span>
         <span class="console__url">Conclusions n°2/Bordereau des pièces.md</span>
-        <span
-          class="anon__switch"
-          role="group"
-          aria-label="Étape affichée — alternance automatique ; cliquez pour choisir, la boucle reprend après 25 secondes"
-        >
-          <button type="button" [attr.aria-pressed]="!done()" (click)="loop.choose(false)">
-            Choisir
-          </button>
-          <button type="button" [attr.aria-pressed]="done()" (click)="loop.choose(true)">
-            Bordereau
-          </button>
+        <span class="demo__controls">
+          <span
+            class="anon__switch"
+            role="group"
+            aria-label="Étape affichée — alternance automatique ; cliquez pour choisir, la boucle reprend après 25 secondes"
+          >
+            <button type="button" [attr.aria-pressed]="!done()" (click)="loop.choose(false)">
+              Choisir
+            </button>
+            <button type="button" [attr.aria-pressed]="done()" (click)="loop.choose(true)">
+              Bordereau
+            </button>
+          </span>
+          <ea-loop-toggle [loop]="loop" />
         </span>
       </div>
 
