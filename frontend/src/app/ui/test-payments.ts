@@ -4,7 +4,7 @@ import { EaAlert } from './alert';
 
 /**
  * Bandeau des testeurs de la facturation (MODOP-Stripe.md) : ce compte paie sur le canal de test de Stripe.
- * Affiché par /tarifs, /compte/abonnement et le parcours d'achat quand `GET /account/billing/status` dit `testMode`.
+ * Affiché par /tarifs et, sous le choix de l'offre ou le parcours d'achat, par /compte/abonnement, quand `GET /account/billing/status` dit `testMode`.
  */
 @Component({
   selector: 'ea-test-payments',
@@ -12,9 +12,14 @@ import { EaAlert } from './alert';
   imports: [EaAlert],
   template: `
     <ea-alert kind="info">
-      <strong>Paiements de test.</strong> Votre compte est testeur : seules les cartes de test de
-      Stripe fonctionnent (<code>4242 4242 4242 4242</code>, date future, code quelconque). Aucun
-      argent ne circule ; les factures portent le numéro <code>TEST-…</code> et n’ont aucune valeur.
+      <p>
+        <strong>Paiements de test.</strong> Votre compte est testeur : aucun argent ne circule, et
+        les factures, numérotées <code>TEST-…</code>, n’ont aucune valeur.
+      </p>
+      <p>
+        Seules les cartes de test de Stripe fonctionnent : <code>4242 4242 4242 4242</code>, une
+        date future et un code quelconque.
+      </p>
     </ea-alert>
   `,
 })

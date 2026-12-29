@@ -104,9 +104,6 @@ export const routeMeta: RouteMeta = {
       }
     }
 
-    @if (testMode()) {
-      <ea-test-payments />
-    }
     @if (disabled()) {
       <ea-notice>
         Les souscriptions ouvrent bientôt : rien n’est à faire pour l’instant, votre compte reste
@@ -120,6 +117,9 @@ export const routeMeta: RouteMeta = {
         [trial]="!subscription() && essai() !== '0'"
         (cancelled)="buying.set(null)"
       />
+      @if (testMode()) {
+        <ea-test-payments class="test-payments" />
+      }
     } @else if (summary.subscriptions().value === null && !summary.subscriptions().failed) {
       <ea-skeleton [lines]="5" label="Chargement de votre abonnement…" />
     } @else if (summary.subscriptions().failed) {
@@ -282,6 +282,9 @@ export const routeMeta: RouteMeta = {
           </article>
         }
       </div>
+      @if (testMode()) {
+        <ea-test-payments class="test-payments" />
+      }
     }
 
     @if (changing(); as target) {

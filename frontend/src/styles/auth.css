@@ -408,6 +408,12 @@
   color: var(--brand);
 }
 
+/* Bandeau des testeurs sous le choix de l'offre ou le parcours d'achat (/compte/abonnement). */
+ea-test-payments.test-payments {
+  display: block;
+  margin-block-start: 1.25rem;
+}
+
 .alert__note {
   display: inline-flex;
   align-items: center;
