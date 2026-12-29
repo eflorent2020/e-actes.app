@@ -639,8 +639,8 @@ export default class FonctionnalitesPage {
         },
         {
           icon: 'calendar',
-          title: 'agenda.ics',
-          text: 'Régénéré à chaque changement, avec une alarme par rappel. À importer ou à suivre dans n’importe quel agenda, jusque sur votre téléphone.',
+          title: 'Votre calendrier habituel',
+          text: 'Délais et audiences exportés automatiquement à chaque changement, avec une alarme par rappel, dans votre calendrier habituel (Google, Apple, Outlook…), jusque sur votre téléphone.',
         },
         {
           icon: 'briefcase',

@@ -35,7 +35,7 @@ const FAQ = [
   },
   {
     q: 'Sur quels systèmes fonctionne l’application ?',
-    a: 'Obsidian pour ordinateur, sous Windows, macOS et Linux. La synchronisation avec Outlook est réservée à Windows ; l’agenda .ics fonctionne partout.',
+    a: 'Obsidian pour ordinateur, sous Windows, macOS et Linux. La synchronisation avec Outlook est réservée à Windows ; l’export automatique dans votre calendrier habituel (Google, Apple, Outlook…) fonctionne partout.',
   },
 ];
 
@@ -451,7 +451,7 @@ export default class HomePage {
     {
       icon: 'bell',
       title: 'Rappels, agenda, Outlook',
-      text: 'Rappels à J-1 et le jour même, export agenda.ics, calendrier Outlook dédié sous Windows.',
+      text: 'Rappels à J-1 et le jour même, export automatique dans votre calendrier habituel, calendrier Outlook dédié sous Windows.',
     },
   ];
 
