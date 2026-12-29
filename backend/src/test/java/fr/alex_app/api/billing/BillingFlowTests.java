@@ -171,7 +171,7 @@ class BillingFlowTests extends IntegrationTest {
     private Cookie customer(String email, String siren) throws Exception {
         Cookie c = registeredUser(email);
         mvc.perform(put("/account/billing").cookie(c).with(csrf()).contentType(MediaType.APPLICATION_JSON).content("""
-                {"company":"Cabinet Test","address":"2 rue du Palais\\n75004 Paris","siren":"%s"}""".formatted(siren)))
+                {"company":"Cabinet Test","address":{"line1":"2 rue du Palais","postalCode":"75004","city":"Paris"},"siren":"%s"}""".formatted(siren)))
                 .andExpect(status().isOk());
         return c;
     }
@@ -243,7 +243,7 @@ class BillingFlowTests extends IntegrationTest {
         mvc.perform(postJson("/account/billing/checkout", "{\"termsVersion\":\"2027-01-01\",\"priceId\":\"" + topUpPrice + "\"}").cookie(bare))
                 .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("BILLING_PROFILE_REQUIRED"));
         mvc.perform(put("/account/billing").cookie(bare).with(csrf()).contentType(MediaType.APPLICATION_JSON).content("""
-                {"company":"Cabinet Test","address":"2 rue du Palais\\n75004 Paris","siren":"%s"}""".formatted(siren())))
+                {"company":"Cabinet Test","address":{"line1":"2 rue du Palais","postalCode":"75004","city":"Paris"},"siren":"%s"}""".formatted(siren())))
                 .andExpect(status().isOk());
         assertThat(jdbc.queryForObject("SELECT count(*) FROM customer_sync_queue WHERE user_id = ?", Integer.class,
                 id(email))).isEqualTo(1);

@@ -36,6 +36,7 @@ import org.apache.xmpbox.schema.DublinCoreSchema;
 import org.apache.xmpbox.schema.PDFAIdentificationSchema;
 import org.apache.xmpbox.schema.XMPBasicSchema;
 import org.apache.xmpbox.xml.XmpSerializer;
+import fr.alex_app.api.account.PostalAddress;
 
 /**
  * Factur-X invoices (CONCEPTION-facturation.md §F10): the CII XML (EN 16931 profile) embedded as `factur-x.xml` in a
@@ -50,8 +51,8 @@ public final class FacturX {
         }
     }
 
-    /** A party: company, address block, SIREN, VAT number (may be null). */
-    public record Party(String name, String address, String siren, String vatNumber, String extra) {
+    /** A party: company, postal address, SIREN, VAT number (may be null). */
+    public record Party(String name, PostalAddress address, String siren, String vatNumber, String extra) {
     }
 
     /** VAT category of the invoice: S (standard), E (exempt: franchise), AE (reverse charge). */
@@ -154,15 +155,14 @@ public final class FacturX {
             x.append("<ram:SpecifiedLegalOrganization><ram:ID schemeID=\"0002\">").append(esc(p.siren()))
                     .append("</ram:ID></ram:SpecifiedLegalOrganization>");
         }
-        String[] lines = p.address() == null ? new String[0] : p.address().split("\n");
+        PostalAddress a = p.address();
         x.append("<ram:PostalTradeAddress>");
-        if (lines.length > 0) {
-            x.append(tag("ram:LineOne", lines[0].strip()));
+        if (a != null) {
+            x.append(optional("ram:PostcodeCode", a.postalCode())).append(optional("ram:LineOne", a.line1()))
+                    .append(optional("ram:LineTwo", a.line2())).append(optional("ram:CityName", a.city()));
         }
-        if (lines.length > 1) {
-            x.append(tag("ram:LineTwo", String.join(", ", java.util.Arrays.stream(lines, 1, lines.length).map(String::strip).toList())));
-        }
-        x.append(tag("ram:CountryID", country(p.vatNumber()))).append("</ram:PostalTradeAddress>");
+        x.append(tag("ram:CountryID", a != null && a.country() != null ? a.country() : "FR"))
+                .append("</ram:PostalTradeAddress>");
         if (p.vatNumber() != null && !p.vatNumber().isBlank()) {
             x.append("<ram:SpecifiedTaxRegistration><ram:ID schemeID=\"VA\">").append(esc(p.vatNumber()))
                     .append("</ram:ID></ram:SpecifiedTaxRegistration>");
@@ -180,6 +180,11 @@ public final class FacturX {
 
     private static String rate(int bp) {
         return BigDecimal.valueOf(bp).movePointLeft(2).stripTrailingZeros().toPlainString();
+    }
+
+    /** An element only when it has a value (CII: an empty element is invalid). */
+    private static String optional(String name, String value) {
+        return value == null || value.isBlank() ? "" : tag(name, value);
     }
 
     private static String tag(String name, String value) {
@@ -261,8 +266,8 @@ public final class FacturX {
             throws IOException {
         y = text(c, font, 10, x, y, title);
         y = text(c, font, 9, x, y, p.name());
-        for (String line : (p.address() == null ? "" : p.address()).split("\n")) {
-            y = text(c, font, 9, x, y, line.strip());
+        for (String line : p.address() == null ? List.<String>of() : p.address().lines()) {
+            y = text(c, font, 9, x, y, line);
         }
         if (p.siren() != null) {
             y = text(c, font, 9, x, y, "SIREN " + p.siren());

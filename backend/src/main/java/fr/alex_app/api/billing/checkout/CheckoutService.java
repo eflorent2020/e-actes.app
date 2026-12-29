@@ -164,7 +164,7 @@ public class CheckoutService {
                 "BILLING_PROFILE_REQUIRED", "Fill in the billing profile (company, address, SIREN) first."));
         Map<String, Object> b = new LinkedHashMap<>();
         b.put("company", p.company());
-        b.put("address", p.address());
+        b.put("address", p.address().toMap());
         b.put("siren", p.siren());
         if (p.siret() != null) {
             b.put("siret", p.siret());

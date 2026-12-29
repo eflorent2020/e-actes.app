@@ -161,7 +161,7 @@ class StripeFlowTests extends IntegrationTest {
     private Cookie customer(String email) throws Exception {
         Cookie c = registeredUser(email, "USER", "BILLING_TESTER");
         mvc.perform(put("/account/billing").cookie(c).with(csrf()).contentType(MediaType.APPLICATION_JSON)
-                .content("{\"company\":\"Cabinet S\",\"address\":\"4 rue\\n75006 Paris\",\"siren\":\"552100554\"}"))
+                .content("{\"company\":\"Cabinet S\",\"address\":{\"line1\":\"4 rue\",\"postalCode\":\"75006\",\"city\":\"Paris\"},\"siren\":\"552100554\"}"))
                 .andExpect(status().isOk());
         return c;
     }
