@@ -18,6 +18,7 @@ import { AuthService } from '../auth/auth.service';
 import { pageMeta } from '../content/page-meta';
 import { CATALOG_SNAPSHOT, OFFER_FEATURES } from '../content/tarifs';
 import { ROUTES } from '../routes';
+import { EaHostTrust } from '../ui/host-trust';
 import { EaIcon } from '../ui/icon';
 import { PageHero } from '../ui/page-hero';
 import { EaMoney } from '../ui/data/display';
@@ -41,7 +42,7 @@ export const routeMeta: RouteMeta = {
 @Component({
   selector: 'ea-tarifs',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, PageHero, EaIcon, EaMoney, EaTestPayments],
+  imports: [RouterLink, PageHero, EaIcon, EaMoney, EaTestPayments, EaHostTrust],
   template: `
     <ea-page-hero eyebrow="Offres">
       <span heading>Le cabinet équipé, <em>essai gratuit de 90 jours</em></span>
@@ -105,6 +106,8 @@ export const routeMeta: RouteMeta = {
             </article>
           }
         </div>
+
+        <ea-host-trust class="offers-trust" titleId="tarifs-trust-title" />
 
         <label class="check offers-trial">
           <input type="checkbox" [checked]="trial()" (change)="trial.set(!trial())" />
