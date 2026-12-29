@@ -17,7 +17,7 @@ Scenario('remboursement partiel puis total d’un achat de crédits IA', async (
   const user = one(`SELECT id FROM app_user WHERE email = ${lit(email)}`).id;
   await api(I, 'PUT', '/account/billing', {
     company: 'Cabinet Remboursement',
-    address: '4 rue\n69002 Lyon',
+    address: { line1: '4 rue de la République', postalCode: '69002', city: 'Lyon' },
     siren: siren(),
   });
   const products = await api(I, 'GET', '/account/billing/products');

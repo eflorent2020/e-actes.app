@@ -67,12 +67,16 @@ class BillingRulesTests {
     }
 
     @Test
-    void companyIsOneLineAndAddressKeepsItsLines() {
+    void companyIsOneLineAndTheAddressIsCheckedFieldByField() {
         assertThat(BillingRules.company("  SCP   Florent\n& Associés  ")).isEqualTo("SCP Florent & Associés");
-        assertThat(BillingRules.address("18 rue de la Loi\r\n  75007  Paris\r\n")).isEqualTo(
-                "18 rue de la Loi\n75007 Paris");
-        assertThat(BillingRules.address("1 rue\n\n\n\n2 rue")).isEqualTo("1 rue\n\n2 rue");
-        assertThat(BillingRules.address("a\tb")).isEqualTo("a b");
+        assertThat(BillingRules.address(new AccountDtos.AddressRequest(" 18  rue\tde la Loi ", " ", " 75 007 ", " Paris ",
+                null))).isEqualTo(new PostalAddress("18 rue de la Loi", null, "75007", "Paris", "FR"));
+        assertThat(BillingRules.address(new AccountDtos.AddressRequest("Rue de la Loi 16", "Bte 3", "1000", "Bruxelles",
+                "be"))).isEqualTo(new PostalAddress("Rue de la Loi 16", "Bte 3", "1000", "Bruxelles", "BE"));
+        assertThat(rejected(() -> BillingRules.address(new AccountDtos.AddressRequest("1 rue", null, "7500", "Paris", "FR"))))
+                .containsEntry("address.postalCode", "INVALID_POSTAL_CODE");
+        assertThat(rejected(() -> BillingRules.address(new AccountDtos.AddressRequest("1 rue", null, "75001", "Paris",
+                "F1")))).containsEntry("address.country", "INVALID");
     }
 
     /** field -> code of the rejection the call raised (VALIDATION_FAILED always carries exactly one). */

@@ -60,12 +60,18 @@ public final class AccountDtos {
      * keys are BillingRules' job, this only bounds what is read. An optional field may arrive empty.
      */
     public record BillingRequest(@NotBlank @Size(max = 160) String company,
-            @NotBlank @Size(max = 500) String address, @NotBlank @Size(max = 24) String siren,
-            @Size(max = 24) String siret, @Size(max = 24) String vatNumber) {
+            @jakarta.validation.constraints.NotNull @jakarta.validation.Valid AddressRequest address,
+            @NotBlank @Size(max = 24) String siren, @Size(max = 24) String siret, @Size(max = 24) String vatNumber) {
+    }
+
+    /** The address as typed (BillingRules normalizes and checks it); `country` empty means France. */
+    public record AddressRequest(@NotBlank @Size(max = 200) String line1, @Size(max = 200) String line2,
+            @NotBlank @Size(max = 12) String postalCode, @NotBlank @Size(max = 100) String city,
+            @Size(max = 2) String country) {
     }
 
     /** alex.billing_profile as the account sees it: normalized digits, no separator, never re-formatted. */
-    public record Billing(String company, String address, String siren, String siret, String vatNumber,
+    public record Billing(String company, PostalAddress address, String siren, String siret, String vatNumber,
             Instant updatedAt) {
     }
 

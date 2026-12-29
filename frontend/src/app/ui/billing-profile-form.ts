@@ -13,7 +13,6 @@ import type { BillingProfile } from '../auth/api';
 import { applyServerErrors, authErrorMessage } from '../auth/auth-errors';
 import { AuthService } from '../auth/auth.service';
 import {
-  fieldErrorText,
   notEmptyValidator,
   siretValidator,
   sirenValidator,
@@ -21,7 +20,6 @@ import {
 } from '../auth/validators';
 import { EaAlert } from './alert';
 import { EaField } from './field';
-import { EaIcon } from './icon';
 
 /**
  * Le formulaire de l'identité de facturation (raison sociale, adresse, SIREN, SIRET, TVA), écrit par
@@ -31,7 +29,7 @@ import { EaIcon } from './icon';
 @Component({
   selector: 'ea-billing-profile-form',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, EaField, EaAlert, EaIcon],
+  imports: [ReactiveFormsModule, EaField, EaAlert],
   template: `
     <form class="form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
       @if (error(); as message) {
@@ -47,31 +45,39 @@ import { EaIcon } from './icon';
         hint="Sur une seule ligne, telle qu’elle s’imprime en tête de facture."
       />
 
-      <div class="field">
-        <div class="field__label">
-          <label for="address">Adresse de facturation</label>
+      <fieldset class="field-group">
+        <legend>Adresse de facturation</legend>
+        <ea-field
+          label="Numéro et voie"
+          id="line1"
+          [control]="form.controls.address.controls.line1"
+          autocomplete="address-line1"
+          placeholder="18 rue de la Loi"
+        />
+        <ea-field
+          label="Complément (facultatif)"
+          id="line2"
+          [control]="form.controls.address.controls.line2"
+          autocomplete="address-line2"
+          placeholder="Bâtiment, étage, BP…"
+        />
+        <div class="field-row">
+          <ea-field
+            label="Code postal"
+            id="postalCode"
+            [control]="form.controls.address.controls.postalCode"
+            autocomplete="postal-code"
+            placeholder="75007"
+          />
+          <ea-field
+            label="Ville"
+            id="city"
+            [control]="form.controls.address.controls.city"
+            autocomplete="address-level2"
+            placeholder="Paris"
+          />
         </div>
-        <textarea
-          class="input"
-          id="address"
-          rows="3"
-          maxlength="500"
-          autocomplete="street-address"
-          placeholder="Numéro et rue&#10;Code postal et ville"
-          [formControl]="form.controls.address"
-          [attr.aria-invalid]="addressError() !== null"
-          aria-describedby="address-hint"
-        ></textarea>
-        @if (addressError(); as message) {
-          <p class="field__error" id="address-error">
-            <ea-icon name="alert" [size]="14" /> {{ message }}
-          </p>
-        } @else {
-          <p class="field__hint" id="address-hint">
-            Une ligne par étage de l’adresse, comme sur vos courriers.
-          </p>
-        }
-      </div>
+      </fieldset>
 
       <ea-field
         label="SIREN"
@@ -115,7 +121,13 @@ export class EaBillingProfileForm {
 
   protected readonly form = new FormGroup({
     company: new FormControl('', { nonNullable: true, validators: [notEmptyValidator] }),
-    address: new FormControl('', { nonNullable: true, validators: [notEmptyValidator] }),
+    // les champs de l'adresse tels que Stripe et Factur-X les prennent (France)
+    address: new FormGroup({
+      line1: new FormControl('', { nonNullable: true, validators: [notEmptyValidator] }),
+      line2: new FormControl('', { nonNullable: true }),
+      postalCode: new FormControl('', { nonNullable: true, validators: [notEmptyValidator] }),
+      city: new FormControl('', { nonNullable: true, validators: [notEmptyValidator] }),
+    }),
     siren: new FormControl('', { nonNullable: true, validators: [sirenValidator] }),
     siret: new FormControl('', {
       nonNullable: true,
@@ -129,11 +141,6 @@ export class EaBillingProfileForm {
     effect(() => this.fill(this.auth.account()?.billing));
   }
 
-  protected addressError(): string | null {
-    const control = this.form.controls.address;
-    return control.invalid && (control.touched || control.dirty) ? fieldErrorText(control) : null;
-  }
-
   protected submit(): void {
     this.error.set(null);
     if (this.form.invalid) {
@@ -145,7 +152,13 @@ export class EaBillingProfileForm {
     this.auth
       .saveBilling({
         company: typed.company,
-        address: typed.address,
+        address: {
+          line1: typed.address.line1,
+          line2: typed.address.line2.trim() ? typed.address.line2 : null,
+          postalCode: typed.address.postalCode,
+          city: typed.address.city,
+          country: 'FR',
+        },
         siren: typed.siren,
         siret: typed.siret.trim() ? typed.siret : null,
         vatNumber: typed.vatNumber.trim() ? typed.vatNumber : null,
@@ -166,7 +179,12 @@ export class EaBillingProfileForm {
     if (!billing) return;
     this.form.patchValue({
       company: billing.company,
-      address: billing.address,
+      address: {
+        line1: billing.address.line1,
+        line2: billing.address.line2 ?? '',
+        postalCode: billing.address.postalCode,
+        city: billing.address.city,
+      },
       siren: billing.siren,
       siret: billing.siret ?? '',
       vatNumber: billing.vatNumber ?? '',

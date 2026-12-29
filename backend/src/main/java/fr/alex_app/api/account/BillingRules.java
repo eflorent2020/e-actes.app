@@ -17,11 +17,6 @@ final class BillingRules {
 
     /** What separates the groups a lawyer reads: 448 746 757, 448.746.757, FR 12 345 678 901. */
     private static final Pattern SEPARATORS = Pattern.compile("[\\s.,-/]+");
-    /** Blanks inside a line (never the newlines of an address block). */
-    private static final Pattern BLANKS = Pattern.compile("[^\\S\\n]+");
-    /** Blanks around a line break: an address line starts at the margin. */
-    private static final Pattern BLANKS_AT_LINE_BREAK = Pattern.compile(" *\\n *");
-    private static final Pattern BLANK_LINES = Pattern.compile("\n{3,}");
     private static final Pattern VAT_NUMBER = Pattern.compile("^FR[0-9]{2}[0-9A-Z]{9}$");
 
     private BillingRules() {
@@ -32,11 +27,18 @@ final class BillingRules {
         return raw.strip().replaceAll("\\s+", " ");
     }
 
-    /** Adresse de facturation: the block as typed, newlines kept so it prints as it was written. */
-    static String address(String raw) {
-        String lines = raw.replace("\r\n", "\n").replace('\r', '\n');
-        String folded = BLANKS_AT_LINE_BREAK.matcher(collapse(lines)).replaceAll("\n");
-        return BLANK_LINES.matcher(folded).replaceAll("\n\n").strip();
+    /** Adresse de facturation: each field on one line; a French postal code is 5 digits; the country ISO 3166-1. */
+    static PostalAddress address(AccountDtos.AddressRequest raw) {
+        String country = raw.country() == null || raw.country().isBlank() ? "FR" : raw.country().strip().toUpperCase();
+        if (!country.matches("[A-Z]{2}")) {
+            throw ApiException.validation("address.country", "INVALID", "An ISO 3166-1 code, e.g. FR.");
+        }
+        String postal = raw.postalCode().replaceAll("\\s+", "");
+        if ("FR".equals(country) && !postal.matches("[0-9]{5}")) {
+            throw ApiException.validation("address.postalCode", "INVALID_POSTAL_CODE", "A French postal code is 5 digits.");
+        }
+        String line2 = raw.line2() == null || raw.line2().isBlank() ? null : company(raw.line2());
+        return new PostalAddress(company(raw.line1()), line2, postal, company(raw.city()), country);
     }
 
     /** SIREN: 9 digits, Luhn key checked, as INSEE checks it. */
@@ -101,10 +103,6 @@ final class BillingRules {
             }
         }
         return sum % 10 == 0;
-    }
-
-    private static String collapse(String raw) {
-        return BLANKS.matcher(raw.strip()).replaceAll(" ").strip();
     }
 
     private static boolean numeric(String value) {

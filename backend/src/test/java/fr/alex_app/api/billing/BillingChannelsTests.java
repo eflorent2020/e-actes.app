@@ -72,7 +72,7 @@ class BillingChannelsTests extends IntegrationTest {
     private Cookie customer(String email, String siren, String... roles) throws Exception {
         Cookie c = registeredUser(email, roles);
         mvc.perform(put("/account/billing").cookie(c).with(csrf()).contentType(MediaType.APPLICATION_JSON).content("""
-                {"company":"Cabinet Canal","address":"2 rue du Palais\\n75004 Paris","siren":"%s"}""".formatted(siren)))
+                {"company":"Cabinet Canal","address":{"line1":"2 rue du Palais","postalCode":"75004","city":"Paris"},"siren":"%s"}""".formatted(siren)))
                 .andExpect(status().isOk());
         return c;
     }

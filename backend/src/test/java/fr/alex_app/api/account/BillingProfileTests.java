@@ -24,7 +24,7 @@ class BillingProfileTests extends IntegrationTest {
     @Test
     void billingNeedsASession() throws Exception {
         mvc.perform(save(null, """
-                {"company":"SCP Florent","address":"1 place du Palais","siren":"123456782"}"""))
+                {"company":"SCP Florent","address":{"line1":"1 place du Palais","postalCode":"75001","city":"Paris"},"siren":"123456782"}"""))
                 .andExpect(status().isUnauthorized()).andExpect(jsonPath("$.code").value("UNAUTHENTICATED"));
     }
 
@@ -37,11 +37,15 @@ class BillingProfileTests extends IntegrationTest {
         // typed the way a person types it: spaces, dots, a lower-case VAT prefix, padded blanks
         mvc.perform(save(session, """
                 {"company":"  SCP   Florent & Associés ",
-                 "address":"18 rue de la Loi\\n  75007  Paris\\n",
+                 "address":{"line1":" 18  rue de la   Loi ","line2":"  ","postalCode":" 75 007 ","city":"  Paris "},
                  "siren":"123.456.782","siret":"123 456 782 10001","vatNumber":"fr 72 123 456.782"}"""))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.company").value("SCP Florent & Associés"))
-                .andExpect(jsonPath("$.address").value("18 rue de la Loi\n75007 Paris"))
+                .andExpect(jsonPath("$.address.line1").value("18 rue de la Loi"))
+                .andExpect(jsonPath("$.address.line2").value(nullValue()))
+                .andExpect(jsonPath("$.address.postalCode").value("75007"))
+                .andExpect(jsonPath("$.address.city").value("Paris"))
+                .andExpect(jsonPath("$.address.country").value("FR"))
                 .andExpect(jsonPath("$.siren").value("123456782"))
                 .andExpect(jsonPath("$.siret").value("12345678210001"))
                 .andExpect(jsonPath("$.vatNumber").value("FR72123456782"))
@@ -58,14 +62,14 @@ class BillingProfileTests extends IntegrationTest {
         String email = uniqueEmail();
         Cookie session = registeredUser(email);
         mvc.perform(save(session, """
-                {"company":"SCP Florent","address":"1 place du Palais","siren":"123456782",
+                {"company":"SCP Florent","address":{"line1":"1 place du Palais","postalCode":"75001","city":"Paris"},"siren":"123456782",
                  "siret":"12345678210001","vatNumber":"FR72123456782"}""")).andExpect(status().isOk());
         mvc.perform(save(session, """
-                {"company":"SCP Florent & Fils","address":"9 quai des Orfèvres","siren":"123456782",
+                {"company":"SCP Florent & Fils","address":{"line1":"9 quai des Orfèvres","postalCode":"75001","city":"Paris"},"siren":"123456782",
                  "siret":"","vatNumber":null}"""))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.company").value("SCP Florent & Fils"))
-                .andExpect(jsonPath("$.address").value("9 quai des Orfèvres"))
+                .andExpect(jsonPath("$.address.line1").value("9 quai des Orfèvres"))
                 .andExpect(jsonPath("$.siret").value(nullValue()))
                 .andExpect(jsonPath("$.vatNumber").value(nullValue()));
 
@@ -79,27 +83,27 @@ class BillingProfileTests extends IntegrationTest {
     void impossibleNumbersAreRejectedFieldByField() throws Exception {
         Cookie session = registeredUser(uniqueEmail());
         mvc.perform(save(session, """
-                {"company":"SCP Florent","address":"1 place du Palais","siren":"123456789"}"""))
+                {"company":"SCP Florent","address":{"line1":"1 place du Palais","postalCode":"75001","city":"Paris"},"siren":"123456789"}"""))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
                 .andExpect(jsonPath("$.errors[0].field").value("siren"))
                 .andExpect(jsonPath("$.errors[0].code").value("INVALID_SIREN"));
 
         mvc.perform(save(session, """
-                {"company":"SCP Florent","address":"1 place du Palais","siren":"123456782",
+                {"company":"SCP Florent","address":{"line1":"1 place du Palais","postalCode":"75001","city":"Paris"},"siren":"123456782",
                  "siret":"55203253410009"}"""))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors[0].field").value("siret"))
                 .andExpect(jsonPath("$.errors[0].code").value("SIRET_MISMATCH"));
 
         mvc.perform(save(session, """
-                {"company":"SCP Florent","address":"1 place du Palais","siren":"123456782",
+                {"company":"SCP Florent","address":{"line1":"1 place du Palais","postalCode":"75001","city":"Paris"},"siren":"123456782",
                  "vatNumber":"DE123456789"}"""))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors[0].field").value("vatNumber"))
                 .andExpect(jsonPath("$.errors[0].code").value("INVALID_VAT"));
 
         mvc.perform(save(session, """
-                {"company":"   ","address":"1 place du Palais","siren":"123456782"}"""))
+                {"company":"   ","address":{"line1":"1 place du Palais","postalCode":"75001","city":"Paris"},"siren":"123456782"}"""))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors[0].field").value("company"));
 
@@ -114,7 +118,7 @@ class BillingProfileTests extends IntegrationTest {
         try {
             Cookie session = registeredUser(email);
             mvc.perform(save(session, """
-                    {"company":"SCP Florent","address":"1 place du Palais","siren":"123456782"}"""))
+                    {"company":"SCP Florent","address":{"line1":"1 place du Palais","postalCode":"75001","city":"Paris"},"siren":"123456782"}"""))
                     .andExpect(status().isOk());
         } catch (Exception e) {
             throw new IllegalStateException(e);
