@@ -60,7 +60,7 @@ export const routeMeta: RouteMeta = {
 
       <section>
         <h2>Texte intégral — anglais, version officielle</h2>
-        <pre class="licence__text">{{ licenseText }}</pre>
+        <pre class="licence__text" tabindex="0" aria-label="Texte de la licence GPLv3">{{ licenseText }}</pre>
       </section>
     </div>
   `,

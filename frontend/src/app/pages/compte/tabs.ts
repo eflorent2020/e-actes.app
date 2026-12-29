@@ -18,14 +18,25 @@ export const ACCOUNT_TABS: readonly RouteTab[] = [
   { path: ROUTES.compteSecurite, label: 'Sécurité', icon: 'lock' },
 ];
 
-/** Les onglets avec leurs pastilles d'état (badges du résumé du compte). */
+/**
+ * Les onglets avec leurs pastilles d'état (badges du résumé du compte), courtes pour que les huit rubriques tiennent
+ * sur une ligne : ce qui attend une action devient une icône d'attention (le texte reste lu et en infobulle), l'essai
+ * « J-12 », les nouvelles factures leur nombre.
+ */
 export function accountTabs(badges: TabBadges | null): RouteTab[] {
-  const byPath: Record<string, string | null | undefined> = {
-    [ROUTES.compteAssistantIa]: badges?.assistant,
-    [ROUTES.compteAbonnement]: badges?.subscription,
-    [ROUTES.compteFactures]: badges?.invoices,
-    [ROUTES.compteSauvegardes]: badges?.backup,
-    [ROUTES.compteProfil]: badges?.profile,
+  const trial = badges?.subscription?.match(/^Essai · (J-\d+)$/)?.[1] ?? null;
+  const newInvoices = badges?.invoices?.match(/^(\d+) /)?.[1] ?? null;
+  const byPath: Record<string, Pick<RouteTab, 'badge' | 'badgeLabel' | 'alert'>> = {
+    [ROUTES.compteProfil]: { alert: !!badges?.profile, badgeLabel: badges?.profile },
+    [ROUTES.compteSauvegardes]: { alert: !!badges?.backup, badgeLabel: badges?.backup },
+    [ROUTES.compteAssistantIa]: {
+      alert: !!badges?.assistant,
+      badgeLabel: badges?.assistant && `crédits IA ${badges.assistant}`,
+    },
+    [ROUTES.compteAbonnement]: trial
+      ? { badge: trial, badgeLabel: badges?.subscription }
+      : { alert: !!badges?.subscription, badgeLabel: badges?.subscription },
+    [ROUTES.compteFactures]: { badge: newInvoices, badgeLabel: badges?.invoices },
   };
-  return ACCOUNT_TABS.map((t) => ({ ...t, badge: byPath[t.path] ?? null }));
+  return ACCOUNT_TABS.map((t) => ({ ...t, ...byPath[t.path] }));
 }

@@ -19,6 +19,11 @@ Des parcours complets joués **contre www.alex-app.fr**, après chaque release (
 
   Le compte est préparé par l'API du site depuis le navigateur (`support/site.js`) et rattaché à un client Stripe
   vivant sur l'horloge. Supprimer l'horloge (nettoyage) supprime ses clients et abonnements.
+- `tests/payments_test.js` : prélèvement SEPA, contestation bancaire ; `tests/admin_refund_test.js` : remboursement
+  par un administrateur (second facteur).
+- `tests/accessibility_test.js` : ce que déclare `/accessibilite` (WCAG 2.2 AA) : toutes les pages du sitemap et les
+  pages d'accès au compte, à 1280 et 390 px, analysées par axe-core ; aucune non-conformité tolérée. Sans compte
+  créé (les pages connectées sont vérifiées sur le site construit, avant la release).
 
 ## État propre et rejouable
 

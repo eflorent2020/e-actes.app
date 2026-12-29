@@ -13,7 +13,7 @@ import { HOST, HOST_TRUST } from '../content/site';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [RouterLink, EaIcon],
   template: `
-    <section class="host-trust" [attr.aria-labelledby]="titleId()">
+    <section class="host-trust" [attr.aria-labelledby]="region() ? titleId() : null">
       <div class="host-trust__text">
         <h2 class="host-trust__title" [id]="titleId()">
           <ea-icon name="shield" [size]="16" /> Hébergement certifié
@@ -36,12 +36,7 @@ import { HOST, HOST_TRUST } from '../content/site';
       <ul class="trust-badges" aria-label="Certifications de l’hébergeur">
         @for (badge of trust.badges; track badge.label) {
           <li>
-            <a
-              class="trust-badge"
-              [href]="badge.href"
-              rel="noopener"
-              [attr.aria-label]="badge.label + ' — ' + badge.detail + ' (Trust Center Scaleway)'"
-            >
+            <a class="trust-badge" [href]="badge.href" rel="noopener">
               <span class="trust-badge__logo" [class.trust-badge__logo--pending]="badge.pending">
                 @if (badge.src) {
                   <img
@@ -61,6 +56,7 @@ import { HOST, HOST_TRUST } from '../content/site';
               </span>
               <span class="trust-badge__label">{{ badge.label }}</span>
               <span class="trust-badge__detail">{{ badge.detail }}</span>
+              <span class="visually-hidden"> (Trust Center Scaleway)</span>
             </a>
           </li>
         }
@@ -71,6 +67,8 @@ import { HOST, HOST_TRUST } from '../content/site';
 export class EaHostTrust {
   /** L'id du titre : unique dans la page (le pied et /tarifs en ont chacun un). */
   readonly titleId = input('host-trust-title');
+  /** Une région nommée (repère de navigation) ; false dans le pied de page, qui en est déjà un. */
+  readonly region = input(true);
   protected readonly trust = HOST_TRUST;
   protected readonly host = HOST.name.replace(/ SAS$/, '');
 }

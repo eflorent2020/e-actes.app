@@ -17,6 +17,9 @@ export const LINKS = {
   /** Coffre de départ (alex-app.fr, Templater et Copilot, l’interface de l’assistant IA, déjà installés), construit à chaque release. */
   starterVault:
     'https://github.com/eflorent2020/e-actes-obsidian-plugin/releases/latest/download/alex-coffre.zip',
+  /** Le même coffre avec Accessibility Enhancer (clavier, lecteurs d'écran). */
+  starterVaultAccessible:
+    'https://github.com/eflorent2020/e-actes-obsidian-plugin/releases/latest/download/alex-coffre-accessible.zip',
   obsidianDownload: 'https://obsidian.md/download',
   claudeCode: 'https://code.claude.com/docs/en/setup',
   mistralConsole: 'https://console.mistral.ai',

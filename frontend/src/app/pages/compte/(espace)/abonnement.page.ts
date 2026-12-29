@@ -250,7 +250,7 @@ export const routeMeta: RouteMeta = {
       }
       <div class="offers offers--sale">
         @for (o of offers(); track o.product?.code) {
-          <ea-offer-card [product]="o.product!">
+          <ea-offer-card [product]="o.product!" [level]="2">
             @if (o.eligible) {
               <button
                 type="button"

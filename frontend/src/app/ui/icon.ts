@@ -20,6 +20,8 @@ export const ICONS = {
   'arrow-up-right': 'M7 17 17 7m-8.5 0H17v8.5',
   'chevron-down': 'M6 9.5l6 6 6-6',
   menu: 'M3.5 7h17m-17 5h17m-17 5h17',
+  pause: 'M9 6.5v11m6-11v11',
+  play: 'M8.5 6.5v11l9-5.5z',
   close: 'M6.5 6.5l11 11m0-11l-11 11',
   book: 'M5 4h9.5a2.5 2.5 0 0 1 2.5 2.5V20H7.5A2.5 2.5 0 0 1 5 17.5zM17 12H8m9 3.5H8',
   'book-open':

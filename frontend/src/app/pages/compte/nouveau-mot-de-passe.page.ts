@@ -20,6 +20,7 @@ import { AuthService } from '../../auth/auth.service';
 import { applyServerErrors, authErrorMessage, problemOf } from '../../auth/auth-errors';
 import { isToken, matchValidator, passwordPolicyValidator } from '../../auth/validators';
 import { ROUTES } from '../../routes';
+import { EaFocusFirstError } from '../../ui/focus-first-error';
 
 export const routeMeta: RouteMeta = {
   title: 'Nouveau mot de passe · alex-app.fr',
@@ -37,7 +38,15 @@ export const routeMeta: RouteMeta = {
 @Component({
   selector: 'ea-nouveau-mot-de-passe',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, RouterLink, AuthShell, EaField, EaAlert, EaIcon],
+  imports: [
+    EaFocusFirstError,
+    ReactiveFormsModule,
+    RouterLink,
+    AuthShell,
+    EaField,
+    EaAlert,
+    EaIcon,
+  ],
   template: `
     <ea-auth-shell eyebrow="Votre compte">
       <span heading>Nouveau mot de passe</span>
@@ -68,7 +77,7 @@ export const routeMeta: RouteMeta = {
           </a>
         </div>
       } @else {
-        <form class="form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+        <form eaFocusFirstError class="form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
           @if (error(); as message) {
             <ea-alert kind="error">{{ message }}</ea-alert>
           }
