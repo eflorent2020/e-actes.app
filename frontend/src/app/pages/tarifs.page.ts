@@ -150,8 +150,10 @@ export const routeMeta: RouteMeta = {
           <details>
             <summary>Dans quels pays tournent les modèles d’IA ?</summary>
             <p>
-              Chaque modèle affiche sa zone (Europe, États-Unis…) dans votre compte, avant que vous
-              ne l’utilisiez. L’assistant ne travaille que sur des copies anonymisées.
+              En Europe : l’offre avec IA vous connecte aux modèles de Mistral AI, hébergés dans
+              l’Union européenne, sans entraînement sur vos échanges et avec une conservation nulle.
+              Avec votre propre clé, vous choisissez le fournisseur. Dans tous les cas, l’assistant
+              ne travaille que sur des copies anonymisées.
             </p>
           </details>
           <details>
