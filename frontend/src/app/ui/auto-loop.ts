@@ -20,7 +20,8 @@ import {
  * - cède la main à l’utilisateur qui clique : bascule immédiate, puis reprend après 25 s sans
  *   interaction (un arrêt définitif ferait passer la démo pour cassée) ;
  * - le survol ne met PAS en pause : on observe la démo en la survolant ;
- * - `prefers-reduced-motion` désactive la boucle (les fondus sont coupés par la règle globale base.css).
+ * - `prefers-reduced-motion` désactive la boucle (les fondus sont coupés par la règle globale base.css) ;
+ * - un bouton Pause / Lecture (ui/loop-toggle.ts) l'arrête jusqu'à nouvel ordre (WCAG 2.2.2).
  *
  * À appeler dans le contexte d’injection d’un composant (initialiseur de champ ou constructeur) :
  * `protected readonly loop = autoLoop(this.monEtat);`. afterNextRender ne s’exécute jamais côté
@@ -41,6 +42,11 @@ export interface AutoLoop {
   choose(value: boolean): void;
   /** focusin : ne met en pause qu’au focus clavier. */
   onFocusIn(): void;
+  /** La boucle peut tourner ici (pas de réglage « réduire les animations ») : le bouton Pause / Lecture s'affiche. */
+  autoplay: Signal<boolean>;
+  /** Mise en pause par le visiteur (bouton), jusqu'à ce qu'il relance. */
+  paused: Signal<boolean>;
+  togglePause(): void;
 }
 
 export function autoLoop(state: WritableSignal<boolean>): AutoLoop {
@@ -54,10 +60,17 @@ export function autoLoop(state: WritableSignal<boolean>): AutoLoop {
   const reducedMotion = signal(false);
   const held = signal(false);
   const autoPlaying = signal(false);
+  const paused = signal(false);
 
   const canPlay = computed(
     () =>
-      autoPlaying() && inView() && docVisible() && !focused() && !reducedMotion() && !held(),
+      autoPlaying() &&
+      inView() &&
+      docVisible() &&
+      !focused() &&
+      !reducedMotion() &&
+      !held() &&
+      !paused(),
   );
   const looping = computed(() => canPlay());
 
@@ -146,5 +159,11 @@ export function autoLoop(state: WritableSignal<boolean>): AutoLoop {
     }
   });
 
-  return { fading, looping, focused, choose, onFocusIn };
+  const autoplay = computed(() => autoPlaying() && !reducedMotion());
+  const togglePause = () => {
+    paused.update((p) => !p);
+    held.set(false);
+  };
+
+  return { fading, looping, focused, choose, onFocusIn, autoplay, paused, togglePause };
 }
