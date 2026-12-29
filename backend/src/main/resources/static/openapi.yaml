@@ -303,6 +303,33 @@ paths:
         '400': { $ref: '#/components/responses/ValidationError' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
 
+  /desktop/v1/account:
+    get:
+      tags: [Desktop app]
+      operationId: getAccountFromDesktop
+      summary: The account's email and billing identity, read by the desktop app
+      description: |
+        A new vault provisions the default lawyer's note from it (raison sociale, address, SIRET, VAT number, email).
+        Same token as `PUT /desktop/v1/billing` (`https://api.alex-app.fr/account`, scope `account:billing`).
+      security:
+        - backupDpop: []
+      parameters:
+        - $ref: '#/components/parameters/BackupDPoP'
+        - $ref: '#/components/parameters/AlexClient'
+      responses:
+        '200':
+          description: The account, its billing profile null while never filled.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [email]
+                properties:
+                  email: { type: string, format: email }
+                  billing:
+                    oneOf:
+                      - $ref: '#/components/schemas/BillingProfile'
+                      - type: 'null'
   /desktop/v1/billing:
     put:
       tags: [Desktop app]
