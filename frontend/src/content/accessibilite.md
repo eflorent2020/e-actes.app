@@ -25,7 +25,7 @@ Un outil automatique ne détecte qu’une partie des difficultés possibles : ce
 
 - **Paiement** : la page de paiement et le portail client sont fournis par Stripe ; leur accessibilité relève de Stripe.
 - **Factures PDF** : les factures sont des documents Factur-X dont le PDF n’est pas balisé pour les lecteurs d’écran ; leurs informations sont aussi disponibles dans votre compte.
-- **Application de bureau** : le plugin alex-app.fr fonctionne dans Obsidian, dont l’accessibilité relève de son éditeur.
+- **Application de bureau** : le plugin alex-app.fr fonctionne dans Obsidian, dont l’accessibilité relève de son éditeur. Pour le clavier et les lecteurs d’écran, la [page d’installation](/installation) propose un **coffre de départ accessible** : il ajoute le plugin communautaire [Accessibility Enhancer](https://community.obsidian.md/plugins/accessibility-enhancer) (licence MIT, en version bêta selon son auteur), qui complète l’interface d’Obsidian (navigation au clavier, rôles et noms des éléments, focus visible, annonces, animations réduites). Il n’a pas été audité par alex-app.fr.
 
 ## Technologies et environnement de test
 

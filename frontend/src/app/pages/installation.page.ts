@@ -87,6 +87,25 @@ export const routeMeta: RouteMeta = {
                       <ea-icon name="download" [size]="17" /> Télécharger alex-coffre.zip
                     </a>
                   </p>
+                  <p>
+                    <strong>Vous naviguez au clavier ou avec un lecteur d’écran ?</strong> Prenez la
+                    version accessible : le même coffre, avec en plus
+                    <a
+                      href="https://community.obsidian.md/plugins/accessibility-enhancer"
+                      rel="noopener"
+                      >Accessibility Enhancer</a
+                    >, qui complète l’interface d’Obsidian (navigation au clavier, noms et rôles des
+                    éléments pour les lecteurs d’écran, focus visible, animations réduites).
+                  </p>
+                  <p>
+                    <a
+                      class="btn btn--secondary"
+                      [href]="links.starterVaultAccessible"
+                      rel="noopener"
+                    >
+                      <ea-icon name="download" [size]="17" /> Télécharger alex-coffre-accessible.zip
+                    </a>
+                  </p>
                   <p class="field__hint">
                     Toutes les versions :
                     <a [href]="links.release" rel="noopener">page des versions sur GitHub</a>.
