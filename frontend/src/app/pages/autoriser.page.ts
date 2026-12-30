@@ -55,7 +55,9 @@ export const routeMeta: RouteMeta = {
           }
         </header>
 
-        @if (!request()) {
+        <!-- pré-rendu (sans paramètres d'URL) : « Vérification de la demande… », jamais « Lien incomplet », qui
+             clignotait avant que le navigateur ne lise la vraie demande -->
+        @if (browser && !request()) {
           <div class="consent__body">
             <h1 class="consent__title">Lien incomplet</h1>
             <p class="consent__text">
@@ -144,7 +146,7 @@ export default class AutoriserPage {
   private readonly auth = inject(AuthService);
   private readonly authApi = inject(AuthApi);
   private readonly router = inject(Router);
-  private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
+  protected readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
   private readonly query = toSignal(inject(ActivatedRoute).queryParamMap);
 
   /** La demande de l'URL (null : paramètre manquant ; pré-rendu : pas de requête du tout). */

@@ -211,7 +211,17 @@ public class CheckoutService {
         if (subscriptionPayment(e)) {
             return subscriptionPaymentDisputedOrRefunded(e);
         }
-        Order o = locate(e);
+        Order o;
+        try {
+            o = locate(e);
+        } catch (Outcome.UnknownTarget unknown) {
+            // a payment page that expired for an order we no longer have (test data deleted, e.g. the acceptance
+            // cleanup): nothing was paid, nothing to undo — not a failure (it alerted the admins on every retry)
+            if (e.kind() == PaymentEvent.Kind.CHECKOUT_EXPIRED) {
+                return Outcome.ignored("expired checkout of an unknown " + unknown.getMessage());
+            }
+            throw unknown;
+        }
         boolean full = e.kind() == PaymentEvent.Kind.REFUNDED && e.amountCents() != null && e.amountCents() >= o.totalCents();
         Status next = OrderStates.next(o.status(), e.kind(), full);
         if (next == null) {
