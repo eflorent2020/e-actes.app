@@ -173,6 +173,25 @@ export async function deleteClocks() {
   }
 }
 
+/**
+ * Expires a customer's open checkout sessions. Deleting the customer does not close them: they would expire on their
+ * own 24 h later, and their `checkout.session.expired` would reach the site for orders the cleanup has deleted.
+ */
+export async function expireOpenCheckouts(customer) {
+  const list = ok(
+    await stripe(
+      'GET',
+      `/v1/checkout/sessions?limit=100&status=open&customer=${encodeURIComponent(customer)}`,
+    ),
+    'checkout sessions',
+  );
+  for (const s of list.data ?? []) {
+    const res = await stripe('POST', `/v1/checkout/sessions/${encodeURIComponent(s.id)}/expire`);
+    if (res.status !== 200 && res.status !== 400)
+      throw new Error(`Stripe expire: ${res.status} ${JSON.stringify(res.body)}`); // 400: no longer open
+  }
+}
+
 export async function deleteCustomer(customerId) {
   const res = await stripe('DELETE', `/v1/customers/${encodeURIComponent(customerId)}`);
   if (res.status !== 200 && res.status !== 404)

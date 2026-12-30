@@ -4,7 +4,7 @@
 import { randomBytes } from 'node:crypto';
 
 import { exec, lit, rows } from './db.js';
-import { deleteClocks, deleteCustomer, paymentIds } from './stripe.js';
+import { deleteClocks, deleteCustomer, expireOpenCheckouts, paymentIds } from './stripe.js';
 
 const DOMAIN = process.env.ACCEPTANCE_EMAIL_DOMAIN ?? 'alex-app.fr';
 const PATTERN = `acceptance+%@${DOMAIN}`;
@@ -30,6 +30,8 @@ export async function cleanup() {
                           WHERE provider = 'STRIPE_TEST' AND user_id IN (${users})`);
   const payments = [];
   for (const c of customers) payments.push(...(await paymentIds(c.external_id)));
+  // open payment pages closed first: left open, they expire 24 h later for deleted orders (alert e-mails)
+  for (const c of customers) await expireOpenCheckouts(c.external_id);
   for (const c of customers) await deleteCustomer(c.external_id);
   await deleteClocks();
   const paid = payments.map((p) => ` UNION SELECT ${lit(p)}`).join('');

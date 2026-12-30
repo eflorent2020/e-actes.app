@@ -128,15 +128,19 @@ public class PaymentEventProcessor {
                     : e.getClass().getSimpleName() + (e.getMessage() == null ? "" : ": " + truncate(e.getMessage()));
             log.warn("payment event {} {} failed: {}", provider, event.eventId(), why);
             tx.executeWithoutResult(s -> {
-                jdbc.sql("""
+                // the admins are alerted once per event, at its first failure: the provider retries for days
+                boolean first = jdbc.sql("""
                         INSERT INTO payment_event (provider, event_id, type, normalized, received_at, status, error, payload)
                         VALUES (:p, :id, :type, :norm, :now, 'FAILED', :err, CAST(:payload AS jsonb))
-                        ON CONFLICT (provider, event_id) DO UPDATE SET status = 'FAILED', error = :err""")
+                        ON CONFLICT (provider, event_id) DO UPDATE SET status = 'FAILED', error = :err
+                        RETURNING (xmax = 0)""")
                         .param("p", provider).param("id", event.eventId()).param("type", event.type())
                         .param("norm", event.kind().name()).param("now", ts(received)).param("err", why)
-                        .param("payload", rawBody).update();
-                events.emailAdmins(Template.BILLING_ADMIN_FULFILLMENT_FAILED,
-                        Map.of("event", provider + " " + event.eventId(), "type", event.type(), "error", why), clock.instant());
+                        .param("payload", rawBody).query(Boolean.class).single();
+                if (first) {
+                    events.emailAdmins(Template.BILLING_ADMIN_FULFILLMENT_FAILED,
+                            Map.of("event", provider + " " + event.eventId(), "type", event.type(), "error", why), clock.instant());
+                }
             });
             throw new ProcessingFailed(why);
         }
