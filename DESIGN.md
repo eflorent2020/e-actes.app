@@ -17,7 +17,7 @@ Reference client in Java: `backend/src/test/java/fr/alex_app/api/oauth/DesktopAp
 | `client_id` | `alex-desktop` (public client: no secret) | same |
 | Resources → scope | `https://ocr.alex-app.fr` → `ocr:convert`; `https://mcp.alex-app.fr` → `mcp:tools`; `https://api.alex-app.fr/backup` → `backup:rw` (served by this API under `/backup/v1`, role `BACKUP_BETA` during the beta); `https://api.alex-app.fr/account` → `account:billing` (served under `/desktop/v1`: the plugin writes the account's billing identity) | same URIs |
 | Roles allowed on both | `CUSTOMER` or `FREEBIE` | same |
-| Lifetimes | access token 5 min, code 60 s, refresh token 14 days idle, device 90 days | same |
+| Lifetimes | access token 5 min, code 60 s, refresh token 30 days idle, device 90 days idle (each refresh moves both forward) | same |
 | MCP endpoint (= DPoP `htu`) | `https://mcp.alex-app.fr/mcp` | `http://localhost:8090/mcp` (mcp.alex-app.fr stack, `LEGI_AUTH_*` from its `.env.example`) |
 
 ## 1. Electron: getting credentials for a service

@@ -28,7 +28,7 @@ import { deviceLine, liveDevices } from '../auth/backup';
             chiffrement de son disque.
           </p>
           <p class="field__hint">
-            Une autorisation dure 90 jours et se prolonge seule tant que l’appareil sert ; sa clé de
+            Une autorisation se prolonge seule tant que l’appareil sert, et expire après 90 jours sans usage ; sa clé de
             l’assistant IA est renouvelée automatiquement.
           </p>
           @if (error(); as message) {

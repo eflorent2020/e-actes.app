@@ -119,9 +119,11 @@ class DesktopAuthorizationTests extends IntegrationTest {
         Exchange stranger = refresh(new DesktopApp(), first.refreshToken(), OCR, first.nonce());
         assertThat(stranger.error()).isEqualTo("invalid_grant");
         assertThat(stranger.wipe()).isFalse();
+        assertThat(stranger.reason()).isNull();
         Exchange own = refresh(app, first.refreshToken(), OCR, stranger.nonce());
         assertThat(own.error()).isEqualTo("invalid_grant");
         assertThat(own.wipe()).isTrue();
+        assertThat(own.reason()).isEqualTo("revoked");
     }
 
     @Test
@@ -280,14 +282,38 @@ class DesktopAuthorizationTests extends IntegrationTest {
         mvc.perform(post("/oauth/revoke").contentType(MediaType.APPLICATION_FORM_URLENCODED)
                 .param("token", first.refreshToken()).param("client_id", "alex-desktop"))
                 .andExpect(status().isOk());
-        assertThat(refresh(app, first.refreshToken(), OCR, first.nonce()).error()).isEqualTo("invalid_grant");
+        Exchange signedOut = refresh(app, first.refreshToken(), OCR, first.nonce());
+        assertThat(signedOut.error()).isEqualTo("invalid_grant");
+        assertThat(signedOut.reason()).isEqualTo("signed_out");
 
         DesktopApp laptop = new DesktopApp();
         Exchange second = exchange(laptop, approve(session, laptop, null, OCR), OCR);
         String deviceId = jdbc.queryForObject("SELECT id::text FROM oauth_grant WHERE dpop_jkt = ?", String.class,
                 laptop.jkt());
         mvc.perform(delete("/account/devices/" + deviceId).cookie(session).with(csrf())).andExpect(status().isNoContent());
-        assertThat(refresh(laptop, second.refreshToken(), OCR, second.nonce()).error()).isEqualTo("invalid_grant");
+        Exchange removed = refresh(laptop, second.refreshToken(), OCR, second.nonce());
+        assertThat(removed.error()).isEqualTo("invalid_grant");
+        // the device's own key learns why (the plugin tells its user what to do); another key would learn nothing
+        assertThat(removed.reason()).isEqualTo("revoked");
+    }
+
+    @Test
+    void aDeviceInUseStaysConnectedAndAnUnusedOneIsToldItExpired() throws Exception {
+        Cookie session = registeredUser(uniqueEmail(), "USER", "FREEBIE");
+        DesktopApp app = new DesktopApp();
+        Exchange first = exchange(app, approve(session, app, null, OCR), OCR);
+        // created 80 days ago: a refresh moves its expiry 90 days from now (no fixed ceiling)
+        jdbc.update("UPDATE oauth_grant SET created_at = now() - interval '80 days', expires_at = now() + interval '10 days' WHERE dpop_jkt = ?",
+                app.jkt());
+        Exchange second = refresh(app, first.refreshToken(), OCR, first.nonce());
+        assertThat(second.status()).isEqualTo(200);
+        assertThat(jdbc.queryForObject("SELECT expires_at > now() + interval '89 days' FROM oauth_grant WHERE dpop_jkt = ?",
+                Boolean.class, app.jkt())).isTrue();
+        // unused too long: told so
+        jdbc.update("UPDATE oauth_grant SET expires_at = now() - interval '1 minute' WHERE dpop_jkt = ?", app.jkt());
+        Exchange expired = refresh(app, second.refreshToken(), OCR, second.nonce());
+        assertThat(expired.error()).isEqualTo("invalid_grant");
+        assertThat(expired.reason()).isEqualTo("expired");
     }
 
     @Test
@@ -307,7 +333,8 @@ class DesktopAuthorizationTests extends IntegrationTest {
 
     // ------------------------------------------------------------------ helpers
 
-    record Exchange(int status, String accessToken, String refreshToken, String error, String nonce, boolean wipe) {
+    record Exchange(int status, String accessToken, String refreshToken, String error, String nonce, boolean wipe,
+            String reason) {
     }
 
     private SignedJWT verifiedWithJwks(String accessToken) throws Exception {
@@ -344,7 +371,8 @@ class DesktopAuthorizationTests extends IntegrationTest {
         Map<String, Object> body = JSONObjectUtils.parse(result.getResponse().getContentAsString());
         return new Exchange(result.getResponse().getStatus(), (String) body.get("access_token"),
                 (String) body.get("refresh_token"), (String) body.get("error"),
-                result.getResponse().getHeader("DPoP-Nonce"), Boolean.TRUE.equals(body.get("alex_wipe")));
+                result.getResponse().getHeader("DPoP-Nonce"), Boolean.TRUE.equals(body.get("alex_wipe")),
+                (String) body.get("alex_reason"));
     }
 
     private static org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder token(String proof,
