@@ -97,8 +97,10 @@ alex:
         resources: [https://mcp.alex-app.fr]
     access-token-ttl: 5m
     code-ttl: 60s
-    refresh-idle-ttl: 14d
-    grant-max-ttl: 90d
+    # a device stays connected while it is used: its refresh token dies after 30 days unused, the device after 90
+    # days unused (each refresh pushes both forward)
+    refresh-idle-ttl: 30d
+    grant-idle-ttl: 90d
     key-rotation: 24h
     resources:
       - uri: https://ocr.alex-app.fr

@@ -36,7 +36,8 @@ public record AlexProperties(
             Duration accessTokenTtl,
             Duration codeTtl,
             Duration refreshIdleTtl,
-            Duration grantMaxTtl,
+            /** A device (grant) expires after this long unused; each refresh pushes it forward. */
+            Duration grantIdleTtl,
             Duration keyRotation,
             List<Resource> resources) {
 

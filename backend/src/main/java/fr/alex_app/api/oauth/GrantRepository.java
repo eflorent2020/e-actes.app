@@ -105,9 +105,16 @@ public class GrantRepository {
                 .param("user", userId).param("jkt", jkt).param("now", ts(now)).query(Boolean.class).single();
     }
 
-    public void touch(UUID id, Instant now) {
-        jdbc.sql("UPDATE oauth_grant SET last_used_at = :now WHERE id = :id").param("id", id).param("now", ts(now))
-                .update();
+    /** Used now: the device's expiry moves forward (it expires after a while unused). */
+    public void touch(UUID id, Instant expiresAt, Instant now) {
+        jdbc.sql("UPDATE oauth_grant SET last_used_at = :now, expires_at = greatest(expires_at, :expires) WHERE id = :id")
+                .param("id", id).param("now", ts(now)).param("expires", ts(expiresAt)).update();
+    }
+
+    /** Why this device was revoked (USER, PASSWORD_CHANGED, SIGN_OUT…), null if it was not. */
+    public String revokedReason(UUID id) {
+        return jdbc.sql("SELECT revoked_reason FROM oauth_grant WHERE id = :id").param("id", id).query(String.class)
+                .optional().orElse(null);
     }
 
     /** Revokes one grant (its refresh tokens die with it: they are only valid while the grant is live). */
