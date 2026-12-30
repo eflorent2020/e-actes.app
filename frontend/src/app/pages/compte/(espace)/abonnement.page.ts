@@ -95,15 +95,7 @@ export const routeMeta: RouteMeta = {
       @case ('welcome') {
         <section class="welcome" aria-labelledby="welcome-title">
           <h2 id="welcome-title">Bienvenue ! Votre offre est active.</h2>
-          <ol>
-            <li><a [routerLink]="ROUTES.installation">Relier Obsidian à votre compte</a></li>
-            <li>
-              <a [routerLink]="ROUTES.compteAssistantIa" fragment="copilot"
-                >Configurer l’assistant IA</a
-              >
-              (avec l’offre IA)
-            </li>
-          </ol>
+          <p><a [routerLink]="ROUTES.installation">Installation</a></p>
         </section>
       }
     }
