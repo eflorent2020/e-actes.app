@@ -2052,6 +2052,10 @@ a.admin__link:focus-visible {
   font-size: var(--fs-500);
 }
 
+.welcome p {
+  margin: 0;
+}
+
 .offer .btn {
   justify-self: start;
 }
