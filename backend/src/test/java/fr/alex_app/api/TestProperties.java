@@ -21,7 +21,7 @@ public final class TestProperties {
                                         List.of("https://ocr.alex-app.fr", "https://mcp.alex-app.fr")),
                                 new AlexProperties.OAuth.Client("alex-assistant", "Assistant IA (Claudian, Claude Code…)", false, true,
                                         List.of("https://mcp.alex-app.fr"))),
-                        Duration.ofMinutes(5), Duration.ofSeconds(60), Duration.ofDays(14),
+                        Duration.ofMinutes(5), Duration.ofSeconds(60), Duration.ofDays(30),
                         Duration.ofDays(90), Duration.ofHours(24),
                         List.of(new AlexProperties.OAuth.Resource("https://ocr.alex-app.fr", "ocr:convert",
                                 List.of("CUSTOMER", "FREEBIE"), List.of()),

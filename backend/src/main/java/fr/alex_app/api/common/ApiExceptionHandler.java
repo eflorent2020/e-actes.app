@@ -59,6 +59,9 @@ public class ApiExceptionHandler {
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("error", e.error());
         body.put("error_description", e.getMessage());
+        if (e.reason() != null) {
+            body.put("alex_reason", e.reason().code());
+        }
         if (e.wipe()) {
             body.put("alex_wipe", true);
         }

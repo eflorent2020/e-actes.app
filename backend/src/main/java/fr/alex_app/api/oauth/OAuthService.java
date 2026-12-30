@@ -210,7 +210,7 @@ public class OAuthService {
             codes.burn(row.hash(), now);
             throw user == null ? OAuthException.invalidGrant() : invalidTarget();
         }
-        Instant grantExpiry = now.plus(config.grantMaxTtl());
+        Instant grantExpiry = now.plus(config.grantIdleTtl());
         UUID grantId = grantFor(user, row, jkt, grantExpiry, now);
         codes.consume(row.hash(), grantId, now);
         String refresh = refreshTokens.issue(grantId, earliest(now.plus(config.refreshIdleTtl()), grantExpiry), now);
@@ -246,11 +246,16 @@ public class OAuthService {
             grants.revoke(grant.id(), "KEY_MISMATCH", now); // the token left the device without its key
             throw OAuthException.invalidGrant();
         }
-        if (grant.revokedAt() != null && grants.wipeRequested(grant.id())) {
-            throw OAuthException.invalidGrantWipe(); // the device's own key: it may learn it must erase its vault
+        // from here the device's own key: it may learn why it must sign in again (and whether to erase its vault)
+        if (grant.revokedAt() != null) {
+            throw grants.wipeRequested(grant.id()) ? OAuthException.invalidGrantWipe()
+                    : OAuthException.invalidGrant(revocationReason(grants.revokedReason(grant.id())));
         }
-        if (!grant.liveAt(now) || !rt.expiresAt().isAfter(now) || !grant.clientId().equals(clientId)) {
+        if (!grant.clientId().equals(clientId)) {
             throw OAuthException.invalidGrant();
+        }
+        if (!grant.liveAt(now) || !rt.expiresAt().isAfter(now)) {
+            throw OAuthException.invalidGrant(OAuthException.Reason.EXPIRED);
         }
         User user = users.findById(grant.userId()).orElseThrow(OAuthException::invalidGrant);
         Client client = config.client(grant.clientId());
@@ -262,9 +267,10 @@ public class OAuthService {
             throw invalidTarget(); // the refresh token stays valid for the other resources
         }
         refreshTokens.markUsed(rt.hash(), now);
-        grants.touch(grant.id(), now);
-        String next = refreshTokens.issue(grant.id(), earliest(now.plus(config.refreshIdleTtl()), grant.expiresAt()),
-                now);
+        // a device in use stays connected: its expiry moves forward at each refresh
+        Instant grantExpiry = now.plus(config.grantIdleTtl());
+        grants.touch(grant.id(), grantExpiry, now);
+        String next = refreshTokens.issue(grant.id(), earliest(now.plus(config.refreshIdleTtl()), grantExpiry), now);
         return tokens(user, target, grant.scopes(), grant.id(), client, jkt, next);
     }
 
@@ -314,6 +320,19 @@ public class OAuthService {
         String clean = name.replaceAll("\\p{Cntrl}", "").strip();
         clean = clean.length() > 64 ? clean.substring(0, 64) : clean;
         return clean.isEmpty() ? fallback : clean;
+    }
+
+    /** What the device is told of its revocation (the stored reason, coarsened). (pure, tested) */
+    static OAuthException.Reason revocationReason(String stored) {
+        if (stored == null) {
+            return OAuthException.Reason.REVOKED;
+        }
+        return switch (stored) {
+            case "PASSWORD_CHANGED" -> OAuthException.Reason.PASSWORD_CHANGED;
+            case "SIGN_OUT" -> OAuthException.Reason.SIGNED_OUT;
+            case "REFRESH_TOKEN_REUSE", "KEY_MISMATCH", "CODE_REUSE" -> OAuthException.Reason.SECURITY;
+            default -> OAuthException.Reason.REVOKED; // USER, ADMIN, account deletion…
+        };
     }
 
     private static Instant earliest(Instant a, Instant b) {

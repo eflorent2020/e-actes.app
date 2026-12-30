@@ -16,6 +16,16 @@ import fr.alex_app.api.common.Tokens;
 class SmallRulesTests {
 
     @Test
+    void aRevokedDeviceIsToldACoarseReason() {
+        assertThat(OAuthService.revocationReason("PASSWORD_CHANGED")).isEqualTo(OAuthException.Reason.PASSWORD_CHANGED);
+        assertThat(OAuthService.revocationReason("SIGN_OUT")).isEqualTo(OAuthException.Reason.SIGNED_OUT);
+        assertThat(OAuthService.revocationReason("KEY_MISMATCH")).isEqualTo(OAuthException.Reason.SECURITY);
+        assertThat(OAuthService.revocationReason("USER")).isEqualTo(OAuthException.Reason.REVOKED);
+        assertThat(OAuthService.revocationReason(null)).isEqualTo(OAuthException.Reason.REVOKED);
+        assertThat(OAuthException.Reason.PASSWORD_CHANGED.code()).isEqualTo("password_changed");
+    }
+
+    @Test
     void tokensHaveOneExactShape() {
         String token = Tokens.newToken();
         assertThat(token).hasSize(43);
