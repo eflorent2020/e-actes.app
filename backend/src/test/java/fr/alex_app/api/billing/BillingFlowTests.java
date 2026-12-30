@@ -370,6 +370,10 @@ class BillingFlowTests extends IntegrationTest {
         String event = jdbc.queryForObject("""
                 SELECT event_id FROM payment_event WHERE payload->'data'->>'order' = ? AND status = 'FAILED'""",
                 String.class, order);
+        // the provider retries a failed event for days: the admins are alerted once, not at every attempt
+        int alerted = templateCount("BILLING_ADMIN_FULFILLMENT_FAILED");
+        mvc.perform(post("/admin/billing/events/FAKE/" + event + "/replay").cookie(admin).with(csrf()));
+        assertThat(templateCount("BILLING_ADMIN_FULFILLMENT_FAILED")).isEqualTo(alerted);
 
         recorder.fail = false;
         mvc.perform(post("/admin/billing/events/FAKE/" + event + "/replay").cookie(admin).with(csrf()))
@@ -379,6 +383,22 @@ class BillingFlowTests extends IntegrationTest {
         // the rolled-back attempt took no number: no gap
         mvc.perform(get("/admin/billing/invoices/sequence-check").cookie(admin)).andExpect(status().isOk())
                 .andExpect(jsonPath("$[?(@.gaps > 0)]").isEmpty());
+    }
+
+    @Test
+    void anExpiredCheckoutOfADeletedOrderIsIgnoredWithoutAlert() throws Exception {
+        // the acceptance cleanup deletes its orders; their open payment pages expired 24 h later and every provider
+        // retry alerted the admins (« unknown target: order … »)
+        Cookie c = customer(uniqueEmail(), siren());
+        MvcResult r = checkout(c, topUpPrice, false);
+        String order = json(r, "$.orderId");
+        jdbc.update("DELETE FROM billing_order WHERE id = ?::uuid", order);
+        int failures = templateCount("BILLING_ADMIN_FULFILLMENT_FAILED");
+        fakeAction("checkout/" + checkoutId(r) + "/abandon");
+        assertThat(templateCount("BILLING_ADMIN_FULFILLMENT_FAILED")).isEqualTo(failures);
+        assertThat(jdbc.queryForObject("""
+                SELECT status FROM payment_event WHERE payload->'data'->>'order' = ? ORDER BY received_at DESC LIMIT 1""",
+                String.class, order)).isEqualTo("IGNORED");
     }
 
     @Test
