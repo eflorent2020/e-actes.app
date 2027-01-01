@@ -17,12 +17,19 @@ import fr.alex_app.api.llm.config.LlmConfig.Model;
 /**
  * The client's Chat Completions body, rewritten for one route (CONCEPTION-model-router.md §4.3): whitelist, output
  * cap, reasoning effort (the client's choice among the route's, else the recommended one), usage always asked in
- * streaming, pseudonymous `user`, the route's forced parameters last.
+ * streaming, pseudonymous `user`, the route's forced parameters last. The provider's dialect adapts what its API
+ * refuses: Mistral rejects unknown fields (422 "Extra inputs are not permitted"), so it gets neither `user` nor
+ * `stream_options` (it sends the usage in the last chunk anyway), `max_tokens` and `random_seed`.
  */
 public final class RequestSanitizer {
 
     private static final Set<String> PASSED = Set.of("messages", "tools", "tool_choice", "response_format",
             "temperature", "top_p", "stop", "seed", "parallel_tool_calls", "frequency_penalty", "presence_penalty");
+
+    /** The provider dialects (`llm_provider.dialect`). */
+    public static final String OPENAI = "OPENAI";
+    public static final String MISTRAL = "MISTRAL";
+    public static final Set<String> DIALECTS = Set.of(OPENAI, MISTRAL);
 
     /** The client's intent, read once. */
     public record ClientRequest(Map<String, Object> body, String model, boolean stream, boolean wantsUsage,
@@ -73,25 +80,28 @@ public final class RequestSanitizer {
      * The body for one route. `strict`: the requested route refuses an effort it does not allow (400); a failover
      * route quietly uses its recommended effort instead.
      */
-    public static Upstream forRoute(ClientRequest c, Model m, UUID userId, boolean strict) {
+    public static Upstream forRoute(ClientRequest c, Model m, String dialect, UUID userId, boolean strict) {
+        boolean mistral = MISTRAL.equals(dialect);
         Map<String, Object> out = new LinkedHashMap<>();
         for (Map.Entry<String, Object> e : c.body().entrySet()) {
             if (PASSED.contains(e.getKey())) {
-                out.put(e.getKey(), e.getValue());
+                out.put(mistral && e.getKey().equals("seed") ? "random_seed" : e.getKey(), e.getValue());
             }
         }
         out.put("model", m.upstreamModel());
         long max = c.maxTokens() == null ? m.maxOutputTokens() : Math.min(c.maxTokens(), m.maxOutputTokens());
-        out.put(c.maxTokensField(), max);
+        out.put(mistral ? "max_tokens" : c.maxTokensField(), max);
         String effort = effort(c.reasoningEffort(), m, strict);
         if (effort != null) {
             out.put("reasoning_effort", effort);
         }
         out.put("stream", c.stream());
-        if (c.stream()) {
-            out.put("stream_options", Map.of("include_usage", true));
+        if (!mistral) {
+            if (c.stream()) {
+                out.put("stream_options", Map.of("include_usage", true));
+            }
+            out.put("user", pseudonym(userId));
         }
-        out.put("user", pseudonym(userId));
         out.putAll(m.extraParams());
         return new Upstream(out, effort, max);
     }

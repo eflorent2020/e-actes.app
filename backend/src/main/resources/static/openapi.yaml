@@ -5435,6 +5435,7 @@ components:
         dataRetention: { type: string }
         baseUrl: { type: string, format: uri, example: 'https://api.mistral.ai/v1' }
         keyStrategy: { type: string, enum: [PRIORITY, STICKY, ROUND_ROBIN] }
+        dialect: { type: string, enum: [OPENAI, MISTRAL], description: 'The API flavour: MISTRAL gets neither `user` nor `stream_options`, `seed` as `random_seed`. OPENAI by default.' }
         priceCurrency: { type: string, enum: [EUR, USD] }
         timeoutHeadersSeconds: { type: integer, minimum: 1, maximum: 600 }
         timeoutFirstByteSeconds: { type: integer, minimum: 1, maximum: 900 }
