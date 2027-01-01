@@ -97,7 +97,7 @@ export const routeMeta: RouteMeta = {
         <div>
           <span class="chip chip--brand hero__kicker">
             <ea-icon name="scales" [size]="15" />
-            Plugin Obsidian pour cabinets d’avocats
+            Application complète pour cabinets d’avocats
           </span>
           <h1>L’IA au cabinet, <em>sans lever le secret.</em></h1>
           <p class="lede">
