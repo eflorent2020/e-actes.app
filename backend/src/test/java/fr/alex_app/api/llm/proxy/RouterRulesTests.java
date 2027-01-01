@@ -38,16 +38,28 @@ class RouterRulesTests {
         var c = RequestSanitizer.read(body);
         assertThat(c.stream()).isTrue();
         assertThat(c.wantsUsage()).isFalse();
-        var up = RequestSanitizer.forRoute(c, route(List.of("low"), "low"), UUID.randomUUID(), true);
+        var up = RequestSanitizer.forRoute(c, route(List.of("low"), "low"), RequestSanitizer.OPENAI,
+                UUID.randomUUID(), true);
         assertThat(up.body()).containsEntry("model", "up").containsEntry("max_completion_tokens", 100L)
                 .containsEntry("stream_options", Map.of("include_usage", true)).containsEntry("safe", true)
-                .doesNotContainKeys("logprobs", "extra", "max_tokens");
+                .doesNotContainKeys("logprobs", "extra", "max_tokens").containsKey("user");
         assertThat(RequestSanitizer.pseudonym(UUID.fromString("00000000-0000-0000-0000-000000000001")))
                 .matches("u_[0-9a-f]{24}");
         assertThatThrownBy(() -> RequestSanitizer.read(Map.of("messages", List.of(), "model", "x")))
                 .isInstanceOf(OpenAiException.class);
         assertThatThrownBy(() -> RequestSanitizer.read(Map.of("messages", List.of(Map.of()), "max_tokens", -1)))
                 .isInstanceOf(OpenAiException.class);
+    }
+
+    @Test
+    void mistralGetsOnlyTheFieldsItAccepts() {
+        Map<String, Object> body = Map.of("messages", List.of(Map.of("role", "user", "content", "x")),
+                "max_completion_tokens", 5000, "stream", true, "seed", 7, "temperature", 0.2);
+        var up = RequestSanitizer.forRoute(RequestSanitizer.read(body), route(List.of("low"), "low"),
+                RequestSanitizer.MISTRAL, UUID.randomUUID(), true);
+        assertThat(up.body()).containsEntry("max_tokens", 100L).containsEntry("random_seed", 7)
+                .containsEntry("temperature", 0.2).containsEntry("stream", true)
+                .doesNotContainKeys("user", "stream_options", "seed", "max_completion_tokens");
     }
 
     @Test

@@ -3881,6 +3881,11 @@ export interface components {
       baseUrl?: string;
       /** @enum {string} */
       keyStrategy?: 'PRIORITY' | 'STICKY' | 'ROUND_ROBIN';
+      /**
+       * @description The API flavour: MISTRAL gets neither `user` nor `stream_options`, `seed` as `random_seed`. OPENAI by default.
+       * @enum {string}
+       */
+      dialect?: 'OPENAI' | 'MISTRAL';
       /** @enum {string} */
       priceCurrency?: 'EUR' | 'USD';
       timeoutHeadersSeconds?: number;

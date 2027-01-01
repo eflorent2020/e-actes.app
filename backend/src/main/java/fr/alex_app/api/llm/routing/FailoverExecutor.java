@@ -3,9 +3,12 @@ package fr.alex_app.api.llm.routing;
 import java.io.IOException;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 
@@ -22,6 +25,7 @@ import fr.alex_app.api.llm.proxy.UpstreamClient;
 import fr.alex_app.api.llm.proxy.UpstreamClient.Opened;
 import fr.alex_app.api.llm.proxy.UpstreamClient.UpstreamUnreachable;
 import fr.alex_app.api.llm.routing.RoutePlanner.Candidate;
+import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
@@ -32,6 +36,8 @@ import tools.jackson.databind.json.JsonMapper;
  */
 @Component
 public class FailoverExecutor {
+
+    private static final Logger log = LoggerFactory.getLogger(FailoverExecutor.class);
 
     /** The attempt that answered: route, key, what was sent, the open answer. */
     public record Success(Candidate candidate, ProviderKey key, RequestSanitizer.Upstream sent, Opened response,
@@ -105,7 +111,8 @@ public class FailoverExecutor {
         boolean lastWasTimeout = false;
         for (int i = 0; i < candidates.size(); i++) {
             Candidate c = candidates.get(i);
-            RequestSanitizer.Upstream sent = RequestSanitizer.forRoute(request, c.model(), userId, i == 0);
+            RequestSanitizer.Upstream sent = RequestSanitizer.forRoute(request, c.model(), c.provider().dialect(), userId,
+                    i == 0);
             byte[] body = json.writeValueAsBytes(sent.body());
             boolean routeFailed = false;
             List<ProviderKey> order = keys.order(c.provider(), userId);
@@ -151,7 +158,10 @@ public class FailoverExecutor {
                         routeFailed = true;
                         continue;
                     }
-                    throw new ClientError(s, read(r), c, attempts);
+                    byte[] refused = read(r);
+                    log.warn("llm: {} / {} refused the request: HTTP {} {}", c.provider().code(),
+                            c.model().routeId(), s, refusal(json, refused));
+                    throw new ClientError(s, refused, c, attempts);
                 } catch (UpstreamUnreachable e) {
                     lastWasTimeout = e.failure() == UpstreamClient.Failure.TIMEOUT;
                     if (lastWasTimeout && !request.stream()) {
@@ -192,6 +202,40 @@ public class FailoverExecutor {
         } catch (IOException ignored) {
             // nothing to relay
         }
+    }
+
+    /**
+     * What a provider's 4xx says, for the log, without what the client wrote: the OpenAI `error` (code, message) or
+     * Mistral's flat `message` (and `param`), the FastAPI `detail` (type, loc, msg per field), never `input`, which
+     * may echo the messages. (tested)
+     */
+    static String refusal(JsonMapper json, byte[] body) {
+        try {
+            JsonNode root = json.readTree(body);
+            if (root.path("detail").isArray()) {
+                List<String> out = new ArrayList<>();
+                for (JsonNode d : root.path("detail")) {
+                    out.add(d.path("type").asString("") + " " + d.path("loc") + " " + d.path("msg").asString(""));
+                }
+                return cut(String.join("; ", out));
+            }
+            JsonNode e = root.path("error");
+            if (e.isObject()) {
+                return cut(e.path("code").asString("") + " " + e.path("message").asString(""));
+            }
+            if (root.path("message").isString()) {
+                return cut(root.path("code").asString("") + " " + root.path("message").asString("")
+                        + (root.path("param").isString() ? " (param " + root.path("param").asString() + ")" : ""));
+            }
+            JsonNode detail = root.path("detail");
+            return detail.isString() ? cut(detail.asString()) : "(unrecognised body)";
+        } catch (RuntimeException e) {
+            return "(not JSON)";
+        }
+    }
+
+    private static String cut(String s) {
+        return s.length() > 500 ? s.substring(0, 500) + "…" : s;
     }
 
     private static byte[] read(Opened r) {
