@@ -64,7 +64,7 @@ public class LlmConfigRepository {
     public void updateProvider(Provider p, Instant now) {
         jdbc.sql("""
                 UPDATE llm_provider SET display_name = :name, legal_entity = :legal, country = :country,
-                    region = :region, data_retention = :retention, base_url = :url, key_strategy = :strategy,
+                    region = :region, data_retention = :retention, dialect = :dialect, base_url = :url, key_strategy = :strategy,
                     supports_stream_usage = :usage, price_currency = :currency, timeout_headers_seconds = :th,
                     timeout_first_byte_seconds = :tf, timeout_idle_seconds = :ti, enabled = :enabled,
                     updated_at = :now WHERE id = :id""")

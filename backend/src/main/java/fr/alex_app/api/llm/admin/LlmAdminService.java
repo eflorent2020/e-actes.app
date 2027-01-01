@@ -33,6 +33,7 @@ import fr.alex_app.api.llm.config.LlmSecretBox;
 import fr.alex_app.api.llm.config.ProviderProbe;
 import fr.alex_app.api.llm.config.UpstreamUrlGuard;
 import fr.alex_app.api.llm.pricing.Pricing;
+import fr.alex_app.api.llm.proxy.RequestSanitizer;
 
 /**
  * The router's configuration as admins write it (CONCEPTION-model-router.md §5.4): every write is validated before
@@ -54,7 +55,7 @@ public class LlmAdminService {
     public record ProviderRequest(String code, String displayName, String legalEntity, String country, Region region,
             String dataRetention, String baseUrl, KeyStrategy keyStrategy, String priceCurrency,
             Integer timeoutHeadersSeconds, Integer timeoutFirstByteSeconds, Integer timeoutIdleSeconds,
-            Boolean enabled) {
+            Boolean enabled, String dialect) {
     }
 
     public record KeyRequest(String label, String secret, Integer priority, Integer rpmLimit, Boolean enabled) {
@@ -129,7 +130,7 @@ public class LlmAdminService {
     @Transactional
     public ProviderView createProvider(UUID admin, ProviderRequest r) {
         Provider p = new Provider(null, r.code(), r.displayName(), r.legalEntity(), r.country(), r.region(),
-                r.dataRetention(), "OPENAI", r.baseUrl(), or(r.keyStrategy(), KeyStrategy.PRIORITY), true,
+                r.dataRetention(), or(r.dialect(), RequestSanitizer.OPENAI), r.baseUrl(), or(r.keyStrategy(), KeyStrategy.PRIORITY), true,
                 or(r.priceCurrency(), "EUR"), or(r.timeoutHeadersSeconds(), 20), or(r.timeoutFirstByteSeconds(), 300),
                 or(r.timeoutIdleSeconds(), 120), false, null, null);
         validateProvider(p, true);
@@ -149,7 +150,7 @@ public class LlmAdminService {
         Provider old = findProvider(id);
         Provider p = new Provider(id, old.code(), or(r.displayName(), old.displayName()),
                 or(r.legalEntity(), old.legalEntity()), or(r.country(), old.country()), or(r.region(), old.region()),
-                r.dataRetention() != null ? r.dataRetention() : old.dataRetention(), old.dialect(),
+                r.dataRetention() != null ? r.dataRetention() : old.dataRetention(), or(r.dialect(), old.dialect()),
                 or(r.baseUrl(), old.baseUrl()), or(r.keyStrategy(), old.keyStrategy()), old.supportsStreamUsage(),
                 or(r.priceCurrency(), old.priceCurrency()), or(r.timeoutHeadersSeconds(), old.timeoutHeadersSeconds()),
                 or(r.timeoutFirstByteSeconds(), old.timeoutFirstByteSeconds()),
@@ -191,6 +192,9 @@ public class LlmAdminService {
         }
         if (p.region() == null) {
             errors.add(err("region", "REQUIRED", "FR, EU, US or OTHER."));
+        }
+        if (!RequestSanitizer.DIALECTS.contains(p.dialect())) {
+            errors.add(err("dialect", "INVALID", "OPENAI or MISTRAL."));
         }
         if (!Set.of("EUR", "USD").contains(p.priceCurrency())) {
             errors.add(err("priceCurrency", "INVALID", "EUR or USD."));
