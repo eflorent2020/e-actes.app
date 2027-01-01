@@ -9,7 +9,7 @@ export const SITE = {
   domain: 'www.alex-app.fr',
   baseline: 'Le cabinet dans Obsidian. L’IA, sans lever le secret.',
   description:
-    'Un plugin Obsidian pour cabinets d’avocats : dossiers, pièces, délais et audiences en fichiers Markdown sur votre disque, et un assistant IA qui ne travaille que sur des copies anonymisées.',
+    'Une application complète pour cabinets d’avocats : dossiers, pièces, délais et audiences en fichiers Markdown sur votre disque, et un assistant IA qui ne travaille que sur des copies anonymisées.',
 } as const;
 
 export const LINKS = {
