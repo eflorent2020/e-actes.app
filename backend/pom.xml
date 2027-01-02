@@ -14,6 +14,14 @@
 	<name>alex-api</name>
 	<description>API of www.alex-app.fr</description>
 
+	<licenses>
+		<license>
+			<name>GNU Affero General Public License v3.0 only</name>
+			<url>https://www.gnu.org/licenses/agpl-3.0.html</url>
+			<distribution>repo</distribution>
+		</license>
+	</licenses>
+
 	<properties>
 		<java.version>25</java.version>
 		<!-- the version Spring Security 7.2.1 is built against -->

@@ -29,7 +29,7 @@ Ci-après « l’Éditeur ».
 
 - **« Client »** : l’avocat, ou la structure d’exercice d’avocats, titulaire d’un Compte.
 - **« Compte »** : l’espace personnel du Client sur www.alex-app.fr, accessible par identifiant et mot de passe.
-- **« Module »** : le module alex-app.fr pour le logiciel Obsidian, installé sur les postes du Client, distribué sous licence GPL-3.0.
+- **« Module »** : le module alex-app.fr pour le logiciel Obsidian, installé sur les postes du Client, distribué sous licence AGPL-3.0.
 - **« Services »** : les services en ligne fournis par l’Éditeur : reconnaissance de texte, serveur de recherche juridique, sauvegarde chiffrée, assistant IA, décrits à l’article 3.
 - **« Offre »** : la formule d’abonnement souscrite par le Client (article 3.2).
 - **« Abonnement »** : le contrat à durée déterminée renouvelable par lequel le Client accède aux Services de son Offre.
@@ -124,7 +124,7 @@ Chaque remboursement donne lieu à un avoir. Le Client est invité à contacter 
 
 ## Article 9. Propriété intellectuelle et licence
 
-**9.1. Module et code source.** Le code source du Module et des Services est publié sous la licence publique générale GNU, version 3 (GPL-3.0). Les droits du Client sur ce code résultent de cette licence, que les présentes Conditions ne restreignent pas.
+**9.1. Module et code source.** Le code source du Module et des Services est publié sous la licence publique générale GNU Affero, version 3 (AGPL-3.0). Les droits du Client sur ce code résultent de cette licence, que les présentes Conditions ne restreignent pas.
 
 **9.2. Services.** Pour la durée de son Abonnement, l’Éditeur concède au Client un **droit d’accès et d’utilisation des Services**, personnel, non exclusif et non transférable, pour les besoins de son activité professionnelle. L’Éditeur demeure seul titulaire de la marque « alex-app.fr », des noms de domaine, de la documentation et des contenus du site, ainsi que de l’infrastructure qui exécute les Services.
 

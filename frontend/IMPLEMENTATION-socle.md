@@ -47,7 +47,7 @@ complètent le socle pour les lots F2 et suivants.
 - **Tests** : règle d'`AGENT.md` — tester toute fonction de complexité cognitive > 5 (mesurée avec
   `./bin/cccc frontend/src --format table`) ou contenant une expression régulière ; plus les tests de composants
   imposés par §8 (`ea-secret-once`, `ea-stepup-dialog`, intercepteur de re-vérification). Vitest (`*.spec.ts`).
-- Dépendances : versions **épinglées** (sans `^`), licence compatible GPLv3 vérifiée en phase 0. Toute dépendance
+- Dépendances : versions **épinglées** (sans `^`), licence compatible AGPLv3 vérifiée en phase 0. Toute dépendance
   absente de la liste de la phase 0 : s'arrêter et demander.
 
 **Invariants à ne jamais casser**

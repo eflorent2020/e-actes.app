@@ -52,7 +52,7 @@ export const routeMeta: RouteMeta = {
       operatingSystem: 'Windows, macOS, Linux (Obsidian desktop)',
       url: SITE_URL,
       description: SITE.description,
-      license: 'https://www.gnu.org/licenses/gpl-3.0.html',
+      license: 'https://www.gnu.org/licenses/agpl-3.0.html',
       inLanguage: 'fr',
       downloadUrl: LINKS.release,
       screenshot: `${SITE_URL}/brand/og-image.jpg`,

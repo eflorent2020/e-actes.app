@@ -178,7 +178,7 @@ export const routeMeta: RouteMeta = {
             <h2>Ne nous croyez pas sur parole : <em>lisez le code.</em></h2>
             <p class="lede" style="margin-top: 0.75rem">
               L’ensemble du code est publié (sources ouvertes), sous licence
-              <a href="https://www.gnu.org/licenses/gpl-3.0.html" rel="noopener">GPL-3.0</a>.
+              <a href="https://www.gnu.org/licenses/agpl-3.0.html" rel="noopener">AGPL-3.0</a>.
             </p>
           </div>
           <div class="cta__actions">

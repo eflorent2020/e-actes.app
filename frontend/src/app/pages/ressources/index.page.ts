@@ -12,7 +12,7 @@ import { ROUTES } from '../../routes';
 
 const TITLE = 'Guides pour avocats : IA juridique, Obsidian, sécurité · alex-app.fr';
 const DESCRIPTION =
-  'Guides pour les avocats : Obsidian, IA juridique et secret professionnel, sauvegarde chiffrée, facture électronique 2026-2027, licence GPLv3.';
+  'Guides pour les avocats : Obsidian, IA juridique et secret professionnel, sauvegarde chiffrée, facture électronique 2026-2027, licence AGPLv3.';
 
 export const routeMeta: RouteMeta = {
   title: TITLE,

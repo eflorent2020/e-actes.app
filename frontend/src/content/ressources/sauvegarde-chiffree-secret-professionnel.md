@@ -272,7 +272,7 @@ premier, pour que le coffre soit consultable très vite.
 
 Tout ce qui précède est une promesse : « nous ne pouvons pas lire vos dossiers ». Un avocat n’a aucune raison de
 croire un prestataire sur parole quand le secret professionnel est en jeu. La seule réponse sérieuse est de
-permettre de **vérifier**. C’est pourquoi le code d’alex-app.fr est public, sous licence libre GPL-3.0.
+permettre de **vérifier**. C’est pourquoi le code d’alex-app.fr est public, sous licence libre AGPL-3.0.
 
 **Le chiffrement se fait dans un code que chacun peut lire.** Vos fichiers sont chiffrés par le plugin installé
 sur votre poste, avant de partir. Ce plugin est
@@ -296,7 +296,7 @@ dépend pas : le protocole est conçu pour qu’un serveur qui mentirait soit d�
 malveillant » plus haut). Ce qui compte, c’est le code qui tourne chez vous, et celui-là, vous pouvez le lire.
 
 **Pas d’enfermement.** Vos fichiers restent sur vos postes, en clair, dans le format ouvert d’Obsidian. Le code de
-la sauvegarde ne disparaîtrait pas avec son éditeur : la licence GPL-3.0 permet à quiconque de le reprendre, de le
+la sauvegarde ne disparaîtrait pas avec son éditeur : la licence AGPL-3.0 permet à quiconque de le reprendre, de le
 corriger et de le faire vivre.
 
 Le code ouvert **permet** l’audit, il ne le remplace pas : qu’un code soit lisible ne signifie pas que quelqu’un
@@ -356,7 +356,7 @@ Une fonction de sécurité doit dire ses limites.
 | Quarantaine                 | une destruction massive retenue par le service jusqu’à votre confirmation    |
 | Délai de grâce              | les trente jours pendant lesquels un contenu supprimé reste récupérable      |
 | Chiffrement du disque       | BitLocker, FileVault ou LUKS : protège les fichiers d’un ordinateur éteint   |
-| Code ouvert                 | un code public, que chacun peut lire et vérifier (licence GPL-3.0)           |
+| Code ouvert                 | un code public, que chacun peut lire et vérifier (licence AGPL-3.0)           |
 
 ## Pour commencer
 
