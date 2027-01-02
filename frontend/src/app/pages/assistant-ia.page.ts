@@ -62,6 +62,11 @@ export const routeMeta: RouteMeta = {
               Le cabinet, <em>écrit pour la machine</em>
             </h2>
             <p class="lede">
+              Notre métier n’est pas de créer le meilleur modèle d’IA, mais de donner aux meilleurs
+              tout ce qu’ils doivent savoir : votre dossier, le droit en vigueur, les règles du
+              cabinet. C’est l’<strong>ingénierie de contexte</strong>.
+            </p>
+            <p>
               Un assistant générique ignore vos conventions. L’application tient à jour, à la racine
               du coffre, un fichier d’instructions que l’assistant lira avant toute chose.
               (AGENTS.md)
