@@ -4,7 +4,7 @@ slug: apportez-votre-ia
 description: 'L’offre avec IA d’alex-app.fr (Mistral AI, en Europe) ou le fournisseur de votre choix : comparaison et réglages pour respecter le secret professionnel.'
 categorie: Nos choix
 date: 2026-12-28
-lecture: 9 min
+lecture: 11 min
 ordre: 4
 ---
 
@@ -59,22 +59,69 @@ est couvert par notre [accord de traitement des données](/ressources/accord-de-
 Mistral AI comme sous-traitant ultérieur et consigne ces réglages (hébergement européen, conservation nulle). Le code du service est
 public, comme le reste d’alex-app.fr.
 
+### Les modèles de l’offre avec IA
+
+Quatre modèles sont proposés, tous exécutés par Mistral AI dans l’Union européenne :
+
+| Modèle                  | Conçu par           | Pour…                                                              |
+| ----------------------- | ------------------- | ------------------------------------------------------------------ |
+| **Mistral 5 Flash**     | Mistral AI (France) | le travail quotidien : rédaction, synthèse, courriers ; recommandé |
+| **GLM 5.4**             | Z.ai (Chine)        | une recherche juridique approfondie, pour un coût plus élevé       |
+| **DeepSeek V4.1 Flash** | DeepSeek (Chine)    | une alternative à Mistral 5 Flash, au même prix                    |
+| **Mistral Large 4**     | Mistral AI (France) | non recommandé en l’état de ses résultats                          |
+
+Les modèles conçus en Chine sont exécutés sur l’infrastructure européenne de Mistral AI, dans les mêmes conditions
+que les siens : c’est l’hébergement qui détermine où vos requêtes sont traitées. Leurs résultats aux bancs d’essai
+juridiques sont détaillés dans [Quel modèle d’IA pour un avocat ?](/ressources/quel-modele-d-ia-pour-un-avocat).
+
+## Les garanties, face à la déontologie du cabinet
+
+Le secret professionnel de l’avocat est général, absolu et illimité dans le temps (article 66-5 de la loi du
+31 décembre 1971, article 2 du Règlement intérieur national). Le cabinet doit donc savoir **où** part ce que lit
+l’agent, **sous quel droit**, et **ce qui en reste**. Voici ce que garantit l’offre avec IA, et ce qu’il vous
+revient de vérifier avec votre propre fournisseur.
+
+| Exigence                      | Offre avec IA (Mistral AI)                                                                                                                             | Votre propre fournisseur                                                             |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------ |
+| Ce qui est transmis           | la copie anonymisée seulement, jamais le dossier original                                                                                              | la même copie anonymisée                                                             |
+| Où les requêtes sont traitées | dans l’Union européenne (hébergement européen activé) ; tout transfert éventuel hors de l’Union est encadré par les clauses types (article 46 du RGPD) | selon l’hébergement choisi sur le compte                                             |
+| Sous quel droit               | une société de droit français : n’étant pas américaine, elle n’est pas directement soumise au _CLOUD Act_                                              | celui du fournisseur : une société américaine y est soumise, même hébergée en Europe |
+| Ce qui est conservé           | rien : conservation nulle activée chez Mistral AI ; alex-app.fr ne garde que les métadonnées de facturation                                            | selon vos réglages et votre contrat                                                  |
+| L’entraînement des modèles    | exclu par les conditions de Mistral AI pour son API                                                                                                    | à vérifier et à désactiver                                                           |
+| Qui en répond                 | alex-app.fr, par son [accord de traitement des données](/ressources/accord-de-traitement-des-donnees)                                                  | le cabinet, par son contrat avec le fournisseur                                      |
+
+Le _CLOUD Act_ est une loi américaine de 2018 qui permet aux autorités des États-Unis d’exiger d’un fournisseur
+américain les données qu’il détient, y compris lorsqu’elles sont hébergées hors des États-Unis. Avec la
+conservation nulle, il n’y a, en principe, rien à remettre : c’est pourquoi ce réglage compte autant que le lieu
+d’hébergement.
+
 ## Votre propre fournisseur : une option
 
 Le cabinet peut aussi utiliser son propre compte chez un fournisseur. Les requêtes partent alors directement de son
 poste vers ce fournisseur, sans transiter par alex-app.fr, et le contrat se conclut entre le cabinet et lui.
 
+**Pour le moment, les modèles de pointe comme Claude, d’Anthropic, sont les plus performants** sur le travail de
+l’assistant : c’est notre constat à l’usage, et c’est ce que montrent les tests de recherche juridique (voir
+[Quel modèle d’IA pour un avocat ?](/ressources/quel-modele-d-ia-pour-un-avocat)). Nous vous recommandons donc
+d’envisager Claude pour les dossiers qui le demandent. Nous ne le proposons pas par notre propre serveur : ce serait
+engager la responsabilité d’alex-app.fr sur un service dont nous ne fixons ni les conditions contractuelles ni les
+règles d’hébergement et de conservation. Ce choix reste celui du cabinet, pris en connaissance de cause, au regard
+de sa déontologie.
+
 Notre recommandation, si vous choisissez cette voie :
 
-- **modèle : Mistral 5 Flash**, rapide et économique, adapté au travail quotidien de l’assistant ;
-- **hébergement dans l’Union européenne** ;
-- **conservation nulle des échanges** (_zero data retention_) **configurée** sur le compte ;
-- **utilisation des données pour l’entraînement désactivée**.
+- **modèle** : Claude pour le travail le plus exigeant ; Mistral 5 Flash, rapide et économique, pour le travail
+  quotidien ;
+- **hébergement dans l’Union européenne**, lorsque le fournisseur le propose ;
+- **conservation nulle des échanges** (_zero data retention_) **configurée** sur le compte, ou obtenue par contrat
+  lorsque le fournisseur ne l’accorde que sur demande ;
+- **utilisation des données pour l’entraînement désactivée** ;
+- **contrat et accord de traitement lus** : ils disent sous quel droit le fournisseur répond, et à qui il peut
+  devoir remettre des données.
 
 Prenez le temps de vérifier ces réglages avant d’envoyer une première requête : ce sont eux qui déterminent ce que le
-fournisseur conserve de vos échanges. Tout autre fournisseur compatible, ou Claude d’Anthropic avec un compte Claude,
-se règle de la même façon ; les modèles gratuits proposés par défaut par certains agents sont masqués et refusés par
-alex-app.fr.
+fournisseur conserve de vos échanges. Tout autre fournisseur compatible se règle de la même façon ; les modèles
+gratuits proposés par défaut par certains agents sont masqués et refusés par alex-app.fr.
 
 ## Des modèles de pointe interchangeables
 
@@ -159,14 +206,15 @@ européen et la conservation nulle des échanges en sont les trois leviers.
 
 ## En résumé
 
-| Critère                    | Offre avec IA alex-app.fr                                                         | Votre propre fournisseur                            |
-| -------------------------- | --------------------------------------------------------------------------------- | --------------------------------------------------- |
-| Compte chez un fournisseur | non                                                                               | oui, à ouvrir et à configurer                       |
-| Modèles                    | Mistral AI, nommés, zone affichée                                                 | au choix ; recommandé : Mistral 5 Flash             |
-| Hébergement                | Union européenne (hébergement européen activé chez Mistral AI)                    | à choisir : Union européenne recommandée            |
-| Conservation               | aucun contenu conservé, ni par alex-app.fr ni par Mistral AI (conservation nulle) | selon vos réglages : conservation nulle recommandée |
-| Facturation                | comprise dans l’abonnement (20 € de crédits par mois), recharges                  | par le fournisseur, à l’usage                       |
-| Cadre contractuel          | accord de traitement d’alex-app.fr                                                | contrat entre le cabinet et le fournisseur          |
+| Critère                    | Offre avec IA alex-app.fr                                                         | Votre propre fournisseur                                                                 |
+| -------------------------- | --------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| Compte chez un fournisseur | non                                                                               | oui, à ouvrir et à configurer                                                            |
+| Modèles                    | Mistral 5 Flash, GLM 5.4, DeepSeek V4.1 Flash, Mistral Large 4 ; zone affichée    | au choix ; pour le moment, Claude pour le travail exigeant, Mistral 5 Flash au quotidien |
+| Hébergement                | Union européenne (hébergement européen activé chez Mistral AI)                    | à choisir : Union européenne recommandée                                                 |
+| Droit applicable           | société de droit français, pas directement soumise au _CLOUD Act_                 | celui du fournisseur : à vérifier                                                        |
+| Conservation               | aucun contenu conservé, ni par alex-app.fr ni par Mistral AI (conservation nulle) | selon vos réglages : conservation nulle recommandée                                      |
+| Facturation                | comprise dans l’abonnement (20 € de crédits par mois), recharges                  | par le fournisseur, à l’usage                                                            |
+| Cadre contractuel          | accord de traitement d’alex-app.fr                                                | contrat entre le cabinet et le fournisseur                                               |
 
 ## Pour commencer
 
@@ -176,7 +224,9 @@ européen et la conservation nulle des échanges en sont les trois leviers.
    « Assistant IA ») et suivez la configuration de Copilot indiquée sur la même page.
 3. **Avec votre propre fournisseur** : ouvrez un compte, par exemple sur [console.mistral.ai](https://console.mistral.ai),
    choisissez l’hébergement européen, activez la conservation nulle, créez une clé, puis collez-la dans les réglages de
-   l’assistant avec le modèle Mistral 5 Flash.
+   l’assistant avec le modèle Mistral 5 Flash. Pour Claude, ouvrez un compte sur
+   [console.anthropic.com](https://console.anthropic.com), vérifiez la conservation des échanges et l’entraînement, puis
+   choisissez Claude dans les mêmes réglages.
 4. Connectez l’agent au droit français depuis les réglages d’alex-app.fr : il pourra consulter Légifrance et Judilibre
    grâce à [mcp.alex-app.fr](https://mcp.alex-app.fr).
 5. Découvrez comment l’agent travaille sur un dossier anonymisé : [le workflow assistant IA](/assistant-ia).
