@@ -174,7 +174,7 @@ Conformément à l’article 32 du RGPD, l’Éditeur met en œuvre les mesures 
 - absence de conservation du contenu des requêtes adressées à l’assistant IA, y compris dans les journaux
   applicatifs ;
 - sauvegarde quotidienne chiffrée du registre de la sauvegarde et test de restauration mensuel ;
-- publication du code source sous licence GPL-3.0, permettant la vérification des mesures décrites.
+- publication du code source sous licence AGPL-3.0, permettant la vérification des mesures décrites.
 
 ## Article 7. Droits des personnes concernées
 

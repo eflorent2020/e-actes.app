@@ -10,7 +10,7 @@
  *   /fonctionnalites/facturation   Temps passé, facturation électronique, règlements
  *   /ressources          Guides (Markdown de src/content/ressources), un par fiche
  *   /installation        Prérequis et installation
- *   /licence             Licence GPLv3 du code source : texte intégral + LICENSE.md téléchargeable
+ *   /licence             Licence AGPLv3 du code source : texte intégral + LICENSE.md téléchargeable
  *   /mentions-legales /confidentialite
  *   /conditions-generales  Conditions générales d'utilisation et de vente (src/content/conditions-generales.md)
  *   /accessibilite       Déclaration d'accessibilité (legal design : l'essentiel, vérifié, limites, recours)
@@ -84,7 +84,7 @@ export const RESSOURCES = [
   'sauvegarde-chiffree-secret-professionnel',
   'apportez-votre-ia',
   'accord-de-traitement-des-donnees',
-  'qu-est-ce-que-la-licence-gplv3',
+  'qu-est-ce-que-la-licence-agplv3',
   'facture-electronique-avocats',
   'quel-modele-d-ia-pour-un-avocat',
 ] as const;

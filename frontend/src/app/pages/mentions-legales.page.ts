@@ -68,7 +68,7 @@ export const routeMeta: RouteMeta = {
       <section>
         <h2>Logiciel</h2>
         <p>
-          L’application alex-app.fr est distribuée sous licence GNU GPL version 3. Son code source
+          L’application alex-app.fr est distribuée sous licence GNU Affero GPL version 3. Son code source
           est public :
           <a [href]="links.code" rel="noopener">{{ links.code }}</a>. Les composants tiers embarqués
           conservent leur propre licence (liste dans le fichier THIRD-PARTY-NOTICES.md de chaque

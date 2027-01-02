@@ -151,7 +151,7 @@ modèle d’IA qui répond (voir [L’assistant IA : notre solution Mistral, ou 
 
 > Un module communautaire s’exécute sur votre ordinateur avec les mêmes droits qu’Obsidian : il peut lire
 > les fichiers du coffre et se connecter à Internet. N’installez que des modules dont vous connaissez
-> l’auteur. Le code d’alex-app.fr est public, sous licence libre GPL-3.0 : il peut être audité.
+> l’auteur. Le code d’alex-app.fr est public, sous licence libre AGPL-3.0 : il peut être audité.
 
 ## Le meilleur format pour l’IA : l’ingénierie de contexte
 

@@ -57,15 +57,15 @@ import { ROUTES } from '../routes';
             [routerLink]="ROUTES.licence"
           >
             <img
-              src="/licence/gplv3.png"
+              src="/licence/agplv3.png"
               alt=""
-              width="127"
+              width="155"
               height="51"
               loading="lazy"
               decoding="async"
             />
             <span>
-              Logiciel libre sous <abbr title="GNU General Public License, version 3">GPLv3</abbr
+              Logiciel libre sous <abbr title="GNU Affero General Public License, version 3">AGPLv3</abbr
               ><br />
               <span class="license-badge__cta">Lire la licence</span>
             </span>

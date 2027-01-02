@@ -145,7 +145,7 @@ export const FOOTER_COLUMNS = [
       { label: 'Ce qui sort du poste', path: `${ROUTES.securite}#sorties` },
       { label: 'Anonymisation', path: `${ROUTES.assistant}#anonymisation` },
       { label: 'Accord de traitement (DPA)', path: `${ROUTES.ressources}/accord-de-traitement-des-donnees` },
-      { label: 'Code source (GPL-3.0)', path: LINKS.code, external: true },
+      { label: 'Code source (AGPL-3.0)', path: LINKS.code, external: true },
     ],
   },
   {
