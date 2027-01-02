@@ -1,20 +1,24 @@
 ---
 title: 'Quel modèle d’IA pour un avocat ?'
 slug: quel-modele-d-ia-pour-un-avocat
-description: 'Les quatre modèles de notre assistant face aux bancs d’essai juridiques, comparés à Claude et ChatGPT.'
+description: 'Les quatre modèles de notre assistant face aux bancs d’essai juridiques, comparés à Claude et ChatGPT, et pourquoi envisager aussi Claude avec votre propre compte.'
 categorie: Nos choix
 date: 2027-01-01
-lecture: 9 min
+lecture: 10 min
 ordre: 8
 ---
 
 L’assistant d’alex-app.fr propose quatre modèles de langage, tous exécutés par **Mistral AI dans l’Union
 européenne**. Lequel choisir pour travailler un dossier ? Plutôt que de vous répondre par une impression, nous
-avons regardé ce que mesurent les bancs d’essai juridiques publics, et nous les avons mis en regard de Claude
-et de ChatGPT.
+avons regardé ce que mesurent les bancs d’essai juridiques publics, nous les avons mis en regard de Claude
+et de ChatGPT, et nous y ajoutons ce que nous constatons nous-mêmes en travaillant avec l’assistant.
 
 ## En bref
 
+- **Aujourd’hui, les modèles de pointe comme Claude font mieux.** C’est ce que nous constatons à l’usage, et
+  c’est ce que montrent les tests de recherche juridique. Nous vous recommandons donc d’**envisager aussi
+  Claude**, avec le compte du cabinet (« apportez votre propre IA ») : nous ne le proposons pas par notre serveur,
+  pour ne pas endosser la responsabilité d’un service dont nous ne fixons pas les conditions.
 - **Pour l’usage courant : Mistral 5 Flash.** Sur l’indice juridique de
   référence, il se situe à un point et demi des meilleurs modèles de Claude et de ChatGPT, pour un coût environ
   **trente fois moindre**.
@@ -22,6 +26,8 @@ et de ChatGPT.
   coûte environ sept fois plus cher que Mistral 5 Flash.
 - **Aucun test public ne porte sur le droit français.** Les chiffres ci-dessous mesurent le droit américain. Ils
   classent les modèles entre eux ; ils ne dispensent pas de vérifier chaque source.
+- **Ce classement changera.** Un nouveau modèle paraît tous les quelques mois. Nous mettrons cette page à jour, et
+  l’assistant vous permet de changer de modèle à tout moment.
 
 ## Ce qu’est un banc d’essai
 
@@ -127,14 +133,44 @@ la réduit à 8 points.
 Quel que soit le modèle, la règle reste celle du collaborateur débutant : **relire, vérifier chaque source,
 signer soi-même**.
 
+## Notre expérience
+
+Les tests mesurent des questions isolées. Au cabinet, l’assistant fait autre chose : il lit une copie anonymisée du
+dossier, cherche les textes dans Légifrance et la jurisprudence dans Judilibre, puis rédige une note ou un courrier.
+C’est un travail en plusieurs étapes, qui ressemble davantage à la **recherche autonome** du Legal Research Bench
+qu’à une question de cours.
+
+Sur ce travail, notre constat rejoint les chiffres : **pour le moment, les modèles de pointe comme Claude
+d’Anthropic sont plus performants**. Ils suivent mieux les règles du coffre, enchaînent mieux les étapes et
+s’arrêtent moins en chemin. Les modèles de l’offre avec IA restent de bons outils pour rédiger, résumer ou préparer un
+courrier, à un coût bien moindre.
+
+Nous ne proposons pas Claude dans l’offre avec IA, c’est-à-dire par notre propre serveur. Le faire reviendrait à
+engager la responsabilité d’alex-app.fr sur un service dont nous ne fixons ni les conditions contractuelles ni les
+règles d’hébergement et de conservation des données. Nous préférons que ce choix reste celui du cabinet, pris en
+connaissance de cause et sous sa propre responsabilité, avec un contrat conclu directement auprès du fournisseur.
+
+C’est pourquoi nous recommandons d’**envisager aussi Claude**, en travaillant avec le compte du cabinet : c’est le
+mode « apportez votre propre IA ». Les requêtes partent alors de votre poste vers Anthropic, sans passer par
+alex-app.fr, et le contrat se conclut entre le cabinet et Anthropic. Avant la première requête, vérifiez les
+réglages du compte : conservation des échanges, utilisation des données pour l’entraînement, facturation au nom du
+cabinet (voir [L’assistant IA : notre solution Mistral, ou votre propre fournisseur](/ressources/apportez-votre-ia)).
+
+Dans les deux cas, l’assistant travaille sur la même copie anonymisée, avec les mêmes garde-fous et le même accès au
+droit français.
+
 ## Notre recommandation
 
-| Pour…                                                        | Choisissez          | Nom à saisir dans l’assistant |
-| ------------------------------------------------------------ | ------------------- | ----------------------------- |
-| le travail quotidien : rédaction, synthèse, courriers, actes | **Mistral 5 Flash** | `mistral-5-flash`             |
-| une recherche juridique approfondie                          | **GLM 5.4**         | `zai-glm-5.4`                 |
+| Pour…                                                            | Choisissez                            | Où le régler                                                                          |
+| ---------------------------------------------------------------- | ------------------------------------- | ------------------------------------------------------------------------------------- |
+| le travail le plus exigeant : recherche longue, dossier complexe | **Claude**, avec le compte du cabinet | vos réglages de fournisseur (voir [apportez votre IA](/ressources/apportez-votre-ia)) |
+| le travail quotidien : rédaction, synthèse, courriers, actes     | **Mistral 5 Flash**                   | l’assistant, nom `mistral-5-flash`                                                    |
+| une recherche approfondie, dans l’offre avec IA                  | **GLM 5.4**                           | l’assistant, nom `zai-glm-5.4`                                                        |
 
-**Mistral 5 Flash** est notre premier choix. Il est conçu et exécuté par une société française soumise au droit
+**Claude** est, pour le moment, le plus performant sur le travail de l’assistant. Si le cabinet accepte d’ouvrir
+son propre compte et d’en vérifier les réglages, c’est le choix à envisager pour les dossiers qui le demandent.
+
+Dans l’offre avec IA, **Mistral 5 Flash** est notre premier choix. Il est conçu et exécuté par une société française soumise au droit
 de l’Union, se classe au niveau des meilleurs de nos quatre modèles, et son coût permet de l’utiliser sans
 compter chaque question.
 
@@ -144,12 +180,24 @@ c’est le plus proche de Claude et de ChatGPT sur cette épreuve.
 DeepSeek V4.1 Flash est une alternative honorable à Mistral 5 Flash, au même prix. Nous ne recommandons pas
 Mistral Large 4 en l’état de ses résultats.
 
-Si le cabinet souhaite travailler avec Claude ou ChatGPT, c’est possible avec sa propre clé : voir
-[L’assistant IA : notre solution Mistral, ou votre propre fournisseur](/ressources/apportez-votre-ia).
+Rien n’oblige à choisir une fois pour toutes : le cabinet peut garder l’offre avec IA pour le quotidien et recourir
+à Claude pour les dossiers les plus lourds.
+
+## Un paysage qui change vite
+
+Ces recommandations valent **à la date de cette page**. Les classements changent à chaque nouvelle version, et
+l’avance d’aujourd’hui peut se réduire, ou changer de camp, dans quelques mois : un modèle européen peut rejoindre
+les meilleurs, un nouvel éditeur peut apparaître, un tarif ou un contrat peut évoluer.
+
+Nous suivrons ces évolutions et mettrons cette page à jour. alex-app.fr est conçu pour que vous puissiez suivre le
+mouvement sans rien perdre : le modèle se change dans les réglages de l’assistant, vos dossiers restent des fichiers
+ordinaires et les règles du cabinet restent écrites dans le coffre (voir
+« Des modèles de pointe interchangeables », dans [L’assistant IA : notre solution Mistral, ou votre propre fournisseur](/ressources/apportez-votre-ia)).
 
 ## Sources
 
-Résultats relevés le 1ᵉʳ janvier 2027. Les classements évoluent à chaque nouvelle version de modèle.
+Résultats relevés le 1ᵉʳ janvier 2027 ; page mise à jour le 2 janvier 2027. Les classements évoluent à chaque
+nouvelle version de modèle.
 
 - Vals AI, [Vals Legal Index](https://www.vals.ai/benchmarks/legal_index), mis à jour le 31 décembre 2026
 - Vals AI, [Legal Research Bench](https://www.vals.ai/benchmarks/legal_research), mis à jour le 31 décembre 2026
